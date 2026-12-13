@@ -50,3 +50,7 @@ Run `python tests/context_browser.py` with Playwright and Chromium. The suite bu
 ## Weekly-only navigation
 
 Run the coverage tests and `python tests/context_browser.py`. Synthetic cases include the seven-day endpoint, ambiguous and missing team keys, conflicting IDs, a weekly-only date, lookup by code, an empty board and an elapsed start. Check that the schedule-only card has no estimate editor or game context, both team histories have distinct accessible names, and navigation leaves the notebook unchanged. Compare existing normalized fields with the previous revision using identical source files and build clock.
+
+## Missing matchup explanations
+
+Use the coverage suite for kickoff and team mismatches, missing keys, ambiguous mappings, duplicate team identities, missing ratings and older copies of a board ID. Check the mixed college case with numeric board IDs and a board-only game. In the season browser suite, filter the seven-day table to missing Matchups, check the displayed reason and weekly age, then restore all rows. The filter should be absent when every timed weekly start is available.

@@ -17,15 +17,25 @@ def check_freshness(t):
       const at = hours => new Date(base + hours * hour).toISOString();
       const starts = ["Shown", "Absent", "Withheld", "Board only"].map((status,i) => ({
         away: "<img src=x>", home: "H", time: at(i + 1), status,
-        weeklyAt: i === 3 ? null : at([-1, -24, -25][i])
+        weeklyAt: i === 3 ? null : at([-1, -24, -25][i]),
+        hidden: i === 2,
+        reason: ["Teams and kickoff agree","Schedule only","Kickoffs differ","No weekly listing"][i]
       }));
       d = {...d, generated: at(-24), audit: {...d.audit, starts, expected: 3,
-        matched: 1, absent: 1, withheld: 1, onlyBoard: 1}};
+        matched: 1, absent: 1, withheld: 1, onlyBoard: 1, hidden: 1}};
       render();
     }""")
     t.click("#scheduleStarts summary")
     assert not t.locator("#scheduleStarts img").count()
     assert "1 of 3" in t.inner_text("#weeklyAge")
+    assert "Schedule only" in t.inner_text("#scheduleStarts")
+    t.check("#onlyMissing")
+    visible = t.locator("#scheduleStarts tbody tr:visible")
+    assert visible.count() == 1
+    assert "Kickoffs differ" in visible.inner_text()
+    assert "Over 24 hours" in visible.inner_text()
+    t.uncheck("#onlyMissing")
+    assert visible.count() == 4
     assert t.inner_text("#scheduleAge") == ""
     assert t.locator("[data-weekly-age]").all_text_contents() == [
         "Within 24 hours",

@@ -311,3 +311,12 @@ progress {
   max-height: 55vh;
   overflow: auto;
 }
+#scheduleStarts .missingStarts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#onlyMissing {
+  width: 20px;
+  height: 20px;
+}

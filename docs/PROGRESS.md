@@ -80,3 +80,11 @@ The private football list now includes eligible weekly starts missing from the b
 All 46 unit and release tests passed, including public-file checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core identified duplicate region labels on paired histories. After labeling each by team, the schedule-only and paired-history views passed. With identical inputs and clock, every existing football field matched the previous revision, including all 67 prospective records, exclusions and scoring.
 
 Next, make the reasons for withheld and unresolved weekly starts visible in Data health. Keep monitoring for corroborated finals without substituting newer forecasts or treating missing results as losses.
+
+## Missing matchup explanations · December 13, 2026
+
+Data health now distinguishes weekly games missing from the timed board from games unavailable in Matchups. Each start shows why it was included or excluded. A keyboard-accessible filter isolates unavailable games. The build reconciles weekly starts against matched, schedule-only and unavailable counts.
+
+All 50 unit and release tests passed, including tracked-file safety checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core found no violations in the expanded league tables or a synthetic filtered view. The refreshed feeds had no hidden timed weekly starts, so synthetic cases exercised the conflict paths. Same-clock replay reproduced every existing normalized football field, including all 67 prospective records and their scoring.
+
+College postseason coverage and corroborated finals remain outstanding. Next, distinguish weekly files that predate kickoff from post-kickoff reports still missing scores in the frozen panel. Keep every unresolved game outside grading.

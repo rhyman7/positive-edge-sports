@@ -348,17 +348,24 @@ function updateTimes() {
     );
   }
 }
-function startTable(starts) {
+function startTable({ starts, hidden }) {
   if (!starts.length) return "";
   return `<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. A recent file cannot guarantee a correct kickoff.</p>
+    ${hidden ? `<label class="missingStarts"><input id="onlyMissing" type="checkbox"> Show only starts missing from Matchups (${hidden})</label>` : ""}
     ${table(
-      ["Teams", "Kickoff", "Board status", "Weekly update", "Weekly file age"],
+      [
+        "Teams",
+        "Kickoff",
+        "Board status and reason",
+        "Weekly update",
+        "Weekly file age",
+      ],
       starts.map((row, i) => [
         esc(row.away || "?") + " vs " + esc(row.home || "?"),
         stamp(row.time) +
           `<span class="warning" data-start-index="${i}"></span>`,
-        esc(row.status),
+        `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}`,
         row.weeklyAt ? stamp(row.weeklyAt) : "—",
         `<span data-weekly-age="${i}"></span>`,
       ]),
@@ -423,7 +430,8 @@ function scheduleSummary() {
   <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games matched to the board` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
   <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : a.expected ? "All weekly starts in this window match the board." : "Weekly coverage cannot be established."} Board-only games have a single schedule source. The files may omit games entirely.</p>
   ${d.weeklyListings?.length ? "<p>Matchups also lists weekly games with two identified teams and no board entry. These schedule-only listings stay outside the board match count.</p>" : ""}
-  ${startTable(a.starts)}
+  ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
+  ${startTable(a)}
   ${weeklyPanel()}
   ${resultSummary(a)}
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
@@ -707,6 +715,7 @@ function render() {
         (d.weeklyListings?.length
           ? " · Schedule only " + d.weeklyListings.length
           : "") +
+        (d.audit.hidden ? ` · Unavailable in Matchups ${d.audit.hidden}` : "") +
         " · Board-only games " +
         d.audit.onlyBoard +
         '<span id="weeklyAge"></span>' +
@@ -890,6 +899,13 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "onlyMissing") {
+    // Keep original row indexes so age and kickoff labels stay linked.
+    document.querySelectorAll("#scheduleStarts tbody tr").forEach((row, i) => {
+      row.hidden = e.target.checked && !d.audit.starts[i].hidden;
+    });
+    return;
+  }
   if (e.target.id === "priorReview") return compareWeekly(e.target);
   if (e.target.id === "gapReason") return filterGaps();
   if (e.target.id === "auditFilter") return auditFilter();

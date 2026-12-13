@@ -4,7 +4,7 @@ from datetime import timedelta
 import unittest
 
 from preflight import utc
-from season import result_gaps, schedule_audit, weekly_index, weekly_listings
+from season import matchups, result_gaps, schedule_audit, weekly_index, weekly_listings
 
 NOW = utc("2026-12-13T12:00Z")
 
@@ -38,7 +38,9 @@ class CoverageTests(unittest.TestCase):
             game(7, 7, False),
             game(8, 169, False),
         ]
-        report = schedule_audit(events, games, {1, 3, 4, 5, 7, 8}, NOW)
+        report = schedule_audit(
+            events, games, {1, 3, 4, 5, 7, 8}, NOW, {3: "Kickoffs differ"}
+        )
         self.assertEqual(report["expected"], 4)
         self.assertEqual(report["matched"], 2)
         self.assertEqual(report["absent"], 1)
@@ -51,7 +53,9 @@ class CoverageTests(unittest.TestCase):
         for i, row in events.items():
             row["generated"] = NOW - timedelta(hours=i * 12)
         games = [game(1, 1), game(4, 1.5, False)]
-        audit = schedule_audit(events, games, {1, 3, 4}, NOW)
+        audit = schedule_audit(
+            events, games, {1, 3, 4}, NOW, {3: "Teams or order differ"}
+        )
         rows = audit["starts"]
         self.assertEqual(
             [r["status"] for r in rows], ["Shown", "Board only", "Absent", "Withheld"]
@@ -72,17 +76,17 @@ class CoverageTests(unittest.TestCase):
     def test_no_elapsed_or_unknown_starts_in_window(self):
         events = {1: event(None), 2: event(0), 3: event(-1, [0, 0]), 4: event(169)}
         games = [game(5, 0, False), game(6, 169, False)]
-        self.assertEqual(schedule_audit(events, games, {5, 6}, NOW)["starts"], [])
+        self.assertEqual(schedule_audit(events, games, {5, 6}, NOW, {})["starts"], [])
 
     def test_missing_comparator(self):
-        report = schedule_audit({}, [game("post", 1, False)], {"post"}, NOW)
+        report = schedule_audit({}, [game("post", 1, False)], {"post"}, NOW, {})
         self.assertEqual(report["expected"], 0)
         self.assertEqual(report["onlyBoard"], 1)
         self.assertIsNone(report["oldestPending"])
 
     def test_lag_threshold_and_zero(self):
         events = {1: event(-5.99), 2: event(-6), 3: event(-24), 4: event(-100, [0, 0])}
-        report = schedule_audit(events, [], set(), NOW)
+        report = schedule_audit(events, [], set(), NOW, {})
         self.assertEqual(report["overdue"], 2)
         self.assertEqual(report["oldestPending"], events[3]["time"].isoformat())
 
@@ -124,7 +128,9 @@ class ResultGaps(unittest.TestCase):
             ["Weekly score missing", "Weekly file predates kickoff"],
         )
         self.assertFalse(any(g["final"] for g in gaps))
-        self.assertEqual(len(gaps), schedule_audit(events, [], set(), NOW)["overdue"])
+        self.assertEqual(
+            len(gaps), schedule_audit(events, [], set(), NOW, {})["overdue"]
+        )
         self.assertEqual(gaps[1]["updated"], events["old"]["generated"].isoformat())
 
     def test_ambiguous_archive_counted_once_until_verified(self):
@@ -155,7 +161,7 @@ class WeeklyListings(unittest.TestCase):
             names or {"A": {"Visitors"}, "B": {"Hosts"}},
             {"Visitors", "Hosts"},
             NOW,
-        )
+        )[0]
 
     def test_window_order_and_board_exclusions(self):
         events = {
@@ -192,3 +198,104 @@ class WeeklyListings(unittest.TestCase):
                 )
         events["one"]["resolved"] = False
         self.assertFalse(self.listings(events))
+
+
+class MatchupReasons(unittest.TestCase):
+    def setUp(self):
+        self.names = {"A": {"Visitors"}, "B": {"Hosts"}}
+        self.teams = {"Visitors", "Hosts"}
+        self.events = {"ONE": {**event(2), "resolved": True}}
+        self.game = dict(
+            id="ONE",
+            kickoff=event(2)["time"].isoformat(),
+            away="A",
+            home="B",
+            away_name="Visitors",
+            home_name="Hosts",
+        )
+
+    def build(self, *rows):
+        board = {"slate": {"games": rows}}
+        return matchups("nfl", board, self.events, self.names, self.teams, NOW)
+
+    def test_timed_conflicts_do_not_become_listing(self):
+        for patch, reason in [
+            (dict(kickoff=event(3)["time"].isoformat()), "Kickoffs differ"),
+            (dict(away="B", home="A"), "Teams or order differ"),
+            (dict(home_name="Other"), "Board team name differs"),
+        ]:
+            with self.subTest(reason=reason):
+                games, listings, audit, conflicts, _ = self.build(
+                    {**self.game, **patch}
+                )
+                self.assertFalse(games or listings)
+                self.assertEqual(
+                    (conflicts, audit["withheld"], audit["hidden"]), (1, 1, 1)
+                )
+                self.assertEqual(audit["starts"][0]["reason"], reason)
+
+    def test_absent_timed_row_and_old_copy_precedence(self):
+        for kickoff, reason in [
+            (None, "Board kickoff missing"),
+            (NOW.isoformat(), "Board kickoff already passed"),
+        ]:
+            other = {**self.game, "kickoff": kickoff}
+            _, listings, audit, _, _ = self.build(other)
+            self.assertFalse(listings)
+            self.assertEqual(audit["absent"], 1)
+            self.assertEqual(audit["starts"][0]["reason"], reason)
+            for rows in [(other, self.game), (self.game, other)]:
+                games, _, audit, _, _ = self.build(*rows)
+                self.assertEqual(len(games), 1)
+                self.assertEqual(audit["hidden"], 0)
+                self.assertEqual(
+                    audit["starts"][0]["reason"], "Teams and kickoff agree"
+                )
+
+    def test_missing_board_is_not_always_missing_from_matchups(self):
+        _, listings, audit, _, _ = self.build()
+        self.assertEqual(len(listings), 1)
+        self.assertEqual(audit["hidden"], 0)
+        self.assertEqual(audit["starts"][0]["reason"], "Schedule only")
+        for keys, reason in [
+            (set(), "No team mapping"),
+            ({"Visitors", "Hosts"}, "Ambiguous team code"),
+            ({"Other"}, "Team outside ratings"),
+            ({"Hosts"}, "Teams resolve to the same identity"),
+        ]:
+            self.names["A"] = keys
+            _, listings, audit, _, _ = self.build()
+            self.assertFalse(listings)
+            self.assertEqual(audit["hidden"], 1)
+            self.assertEqual(audit["starts"][0]["reason"], reason)
+        self.events["ONE"]["resolved"] = False
+        self.assertEqual(
+            self.build()[2]["starts"][0]["reason"], "Missing weekly team key"
+        )
+
+    def test_college_ids_and_weekly_denominator(self):
+        events = {
+            "42": {**event(2), "resolved": True},
+            "43": {**event(3), "resolved": False},
+            "44": {**event(4), "resolved": True},
+        }
+        board = {
+            "slate": {
+                "games": [
+                    {**self.game, "game_id": 42, "away": "B", "home": "A"},
+                    {**self.game, "game_id": 45},
+                ]
+            }
+        }
+        games, listings, audit, _, _ = matchups(
+            "cfb", board, events, self.names, self.teams, NOW
+        )
+        self.assertEqual([g["id"] for g in games], ["45"])
+        self.assertEqual([g["id"] for g in listings], ["44"])
+        self.assertEqual(
+            (audit["hidden"], audit["expected"], audit["onlyBoard"]), (2, 3, 1)
+        )
+        self.assertEqual(
+            [r["reason"] for r in audit["starts"] if r["hidden"]],
+            ["Teams or order differ", "Missing weekly team key"],
+        )

@@ -45,3 +45,9 @@ Both pregame displays expire at scheduled kickoff. The page checks every 30 seco
 The private Matchups list combines board games with a separate weeklyListings collection in kickoff order. A weekly start qualifies only within the seven-day window, without a score, with unique team mappings to two different rated teams and with no corresponding event ID anywhere on the board. Even an elapsed or undated board entry blocks the fallback. College games require both weekly team keys.
 
 The weekly update time controls the 24-hour warning. The board match count excludes these listings. Absent in the source audit means absent from the upcoming timed board, so an absent row may still be visible in Matchups. Conflicts and ambiguous pairings remain outside the fallback. The weekly listing does not supply a forecast, availability, weather, a notebook estimate or a grade.
+
+## Missing starts in the seven-day review
+
+Every timed weekly start in the window belongs to exactly one group. It either matches the board, appears as schedule only or is unavailable in Matchups. The build checks that these groups sum to the weekly count. Board-only games and undated weekly entries remain outside that denominator.
+
+Each start has a reason and a hidden flag. Withheld starts failed timing, side order or team validation. An absent start can appear as schedule only, or remain unavailable because its board ID occurs on an elapsed or untimed entry, a weekly team key is missing, or a code cannot map uniquely to a distinct rated team. The missing-start filter selects unavailable weekly games and retains their original clock labels.

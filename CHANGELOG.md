@@ -29,3 +29,7 @@ Open football matchups now hide expired forecast wind and injury counts, explain
 ## Weekly listings in Matchups
 
 Eligible football games missing from the board now appear as read-only schedule entries for the next seven days. Search by team code or name, filter by date and open both team histories in the Research lab.
+
+## Missing matchup explanations
+
+The private Data health view now explains each seven-day football start and can isolate games unavailable in Matchups. Schedule-only games remain visible even when the timed board omits them.

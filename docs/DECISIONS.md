@@ -31,3 +31,7 @@ Use the same clock as the schedule warnings and retain independent limits for wi
 ## Weekly games missing from the board
 
 Keep schedule-only listings outside the board dataset so that an incomplete board stays measurable. Allow direct navigation to the two teams' historical results using their validated names. Label each history region by team for keyboard and screen reader navigation. A reference to a weekly event in the frozen panel keeps its existing disposition independently of this display.
+
+## Explaining missing matchups
+
+Keep the comparison with the timed board separate from visibility in Matchups. Record the first failed check during validation so the explanation and the decision use the same evidence. An upcoming timed board entry takes precedence over an older or undated copy of the same ID. A missing weekly counterpart cannot establish a cancellation. The filter changes only visible rows.

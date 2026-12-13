@@ -143,27 +143,42 @@ def overdue(event, now):
     )
 
 
+def resolve_pair(codes, names, teams, board_game=None):
+    """Return the first failed identity check without exposing source fields."""
+    pair = []
+    for side, code in zip(SIDES, codes):
+        if board_game is None and (not isinstance(code, str) or not code.strip()):
+            return None, "Missing team code"
+        keys = names.get(code)
+        if not keys:
+            return None, "No team mapping"
+        if len(keys) != 1:
+            return None, "Ambiguous team code"
+        team = next(iter(keys))
+        if team not in teams:
+            return None, "Team outside ratings"
+        if board_game is not None:
+            label = board_game[side + "_name"]
+            if label != team and not label.startswith(team + " "):
+                return None, "Board team name differs"
+        pair.append(team)
+    if len(set(pair)) != 2:
+        return None, "Teams resolve to the same identity"
+    return pair, None
+
+
 def weekly_listings(events, board_ids, names, teams, now):
-    """Read-only schedule entries, separate from board games and grading."""
-    rows = []
+    """Keep reasons for every missing weekly listing that fails validation."""
+    rows, blocked = [], {}
     for gid, event in events.items():
-        if gid in board_ids or not in_window(event, now) or not event["resolved"]:
+        if gid in board_ids or not in_window(event, now):
             continue
-        pair = []
-        for code in event["codes"]:
-            keys = names.get(code)
-            if (
-                not isinstance(code, str)
-                or not code.strip()
-                or not keys
-                or len(keys) != 1
-            ):
-                break
-            team = next(iter(keys))
-            if team not in teams:
-                break
-            pair.append(team)
-        if len(set(pair)) != 2:
+        if not event["resolved"]:
+            blocked[gid] = "Missing weekly team key"
+            continue
+        pair, reason = resolve_pair(event["codes"], names, teams)
+        if reason:
+            blocked[gid] = reason
             continue
         rows.append(
             dict(
@@ -176,7 +191,7 @@ def weekly_listings(events, board_ids, names, teams, now):
                 scheduleOnly=True,
             )
         )
-    return sorted(rows, key=lambda row: utc(row["time"]))
+    return sorted(rows, key=lambda row: utc(row["time"])), blocked
 
 
 def in_window(event, now):
@@ -187,7 +202,7 @@ def in_window(event, now):
     )
 
 
-def schedule_audit(events, games, board_ids, now):
+def schedule_audit(events, games, board_ids, now, blocked):
     """Compare only the next seven days of known weekly starts with the visible slate."""
     end = now + timedelta(days=7)
     visible = {g["id"] for g in games}
@@ -198,10 +213,13 @@ def schedule_audit(events, games, board_ids, now):
             continue
         if gid in visible:
             status = "Shown"
+            reason = "Teams and kickoff agree"
         elif gid in board_ids:
             status = "Withheld"
+            reason = blocked[gid]
         else:
             status = "Absent"
+            reason = blocked.get(gid, "Schedule only")
         starts.append(
             dict(
                 time=kickoff.isoformat(),
@@ -209,6 +227,8 @@ def schedule_audit(events, games, board_ids, now):
                 home=event["codes"][1],
                 weeklyAt=event["generated"].isoformat(),
                 status=status,
+                reason=reason,
+                hidden=gid in blocked,
             )
         )
     for game in games:
@@ -220,6 +240,8 @@ def schedule_audit(events, games, board_ids, now):
                     home=game["home"],
                     weeklyAt=None,
                     status="Board only",
+                    reason="No weekly listing",
+                    hidden=False,
                 )
             )
     counts = Counter(row["status"] for row in starts)
@@ -227,6 +249,7 @@ def schedule_audit(events, games, board_ids, now):
     return dict(
         end=end.isoformat(),
         starts=sorted(starts, key=lambda row: utc(row["time"])),
+        hidden=sum(r["hidden"] for r in starts),
         expected=len(starts) - counts["Board only"],
         matched=counts["Shown"],
         absent=counts["Absent"],
@@ -236,6 +259,71 @@ def schedule_audit(events, games, board_ids, now):
         overdue=len(pending),
         oldestPending=min(pending).isoformat() if pending else None,
     )
+
+
+def matchups(league, board, events, names, teams, now):
+    games = []
+    ids = set()
+    blocked = {}
+    conflicts = 0
+    undated = 0
+    for g in board["slate"]["games"]:
+        # Even an untimed or elapsed board row may signal a schedule conflict.
+        board_id = g.get("game_id" if league == "cfb" else "id")
+        ko = utc(g["kickoff"]) if g.get("kickoff") else None
+        if ko is None or ko <= now:
+            if ko is None:
+                undated += 1
+            if board_id is not None and str(board_id) not in ids:
+                blocked[str(board_id)] = (
+                    "Board kickoff missing"
+                    if ko is None
+                    else "Board kickoff already passed"
+                )
+            continue
+        gid = str(g["game_id"]) if league == "cfb" else g["id"]
+        check(re.fullmatch("[A-Z0-9_]{1,40}", gid) and gid not in ids)
+        ids.add(gid)
+        codes = [g[s] for s in SIDES]
+        event = events.get(gid)
+        # A timed upcoming row takes precedence over an old or undated copy.
+        blocked.pop(gid, None)
+        if not event and league == "nfl":
+            reason = "No weekly NFL listing"
+        elif event and event["time"] != ko:
+            reason = "Kickoffs differ"
+        elif event and event["codes"] != codes:
+            reason = "Teams or order differ"
+        elif event and event["score"] is not None:
+            reason = "Weekly score already present"
+        else:
+            pair, reason = resolve_pair(codes, names, teams, g)
+        if reason:
+            blocked[gid] = reason
+            conflicts += 1
+            continue
+        wind = g.get("wind") or {}
+        mph = wind.get("mph")
+        if wind.get("source") != "forecast" or not finite(mph) or not 0 <= mph <= 200:
+            mph = None
+        games.append(
+            dict(
+                wind=mph,
+                id=gid,
+                time=ko.isoformat(),
+                away=pair[0],
+                home=pair[1],
+                neutral=bool(g.get("neutral")),
+                matched=bool(event),
+                weeklyAt=event["generated"].isoformat() if event else None,
+            )
+        )
+    listings, unresolved = weekly_listings(
+        events, ids | blocked.keys(), names, teams, now
+    )
+    audit = schedule_audit(events, games, ids, now, blocked | unresolved)
+    check(audit["matched"] + len(listings) + audit["hidden"] == audit["expected"])
+    return games, listings, audit, conflicts, undated
 
 
 def integrate(base, league, now):
@@ -289,70 +377,9 @@ def integrate(base, league, now):
                 )
                 for status in ("Out", "Doubtful", "Questionable")
             ]
-    games = []
-    ids = set()
-    all_board_ids = set()
-    conflicts = 0
-    undated = 0
-    for g in board["slate"]["games"]:
-        # Even an untimed or elapsed board row may signal a schedule conflict.
-        board_id = g.get("game_id" if league == "cfb" else "id")
-        if board_id is not None:
-            all_board_ids.add(str(board_id))
-        if not g.get("kickoff"):
-            undated += 1
-            continue
-        if utc(g["kickoff"]) <= now:
-            continue
-        ko = utc(g["kickoff"])
-        gid = str(g["game_id"]) if league == "cfb" else g["id"]
-        check(re.fullmatch("[A-Z0-9_]{1,40}", gid) and gid not in ids)
-        ids.add(gid)
-        codes = [g[s] for s in SIDES]
-        event = events.get(gid)
-        if (
-            event
-            and (
-                event["time"] != ko
-                or event["codes"] != codes
-                or event["score"] is not None
-            )
-            or not event
-            and league == "nfl"
-        ):
-            conflicts += 1
-            continue
-        pair = []
-        for side, code in zip(SIDES, codes):
-            keys = names[code]
-            if len(keys) != 1:
-                break
-            key = next(iter(keys))
-            if key not in teams or not (
-                g[side + "_name"] == key or g[side + "_name"].startswith(key + " ")
-            ):
-                break
-            pair.append(key)
-        if len(pair) != 2 or pair[0] == pair[1]:
-            conflicts += 1
-            continue
-        wind = g.get("wind") or {}
-        mph = wind.get("mph")
-        if wind.get("source") != "forecast" or not finite(mph) or not 0 <= mph <= 200:
-            mph = None
-        games.append(
-            dict(
-                wind=mph,
-                id=gid,
-                time=ko.isoformat(),
-                away=pair[0],
-                home=pair[1],
-                neutral=bool(g.get("neutral")),
-                matched=bool(event),
-                weeklyAt=event["generated"].isoformat() if event else None,
-            )
-        )
-    audit = schedule_audit(events, games, ids, now)
+    games, listings, audit, conflicts, undated = matchups(
+        league, board, events, names, teams, now
+    )
     audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
     audit["gaps"] = result_gaps(events, verified, checks, now)
@@ -373,7 +400,7 @@ def integrate(base, league, now):
         undatedBoard=undated,
         audit=audit,
         weeklyV1=weekly_index(events, verified),
-        weeklyListings=weekly_listings(events, all_board_ids, names, teams, now),
+        weeklyListings=listings,
         evaluation=evaluation,
         outcomes=outcomes,
         forward=load_review(
