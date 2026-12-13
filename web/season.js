@@ -191,26 +191,8 @@ function details(g) {
           `<div class="compare"><b>${display(d.teams[g.away][i], i)}</b><span>${metrics[i]}</span><b>${display(d.teams[g.home][i], i)}</b></div>`,
       )
       .join("");
-  const report =
-    d.reportTime &&
-    !stale(d.reportTime) &&
-    Date.parse(g.time) - Date.parse(d.reportTime) < 7 * 86400000;
   const context = football
-    ? `<p>${g.wind != null && !stale(d.generated, 6) ? "Forecast wind " + val(g.wind, 1) + " mph at the board update." : "Wind unavailable or outside the snapshot freshness window."}</p>
-    ${
-      report
-        ? "<p>Recent injury listings · " +
-          stamp(d.reportTime) +
-          " · last seven days, not verified game designations.</p>" +
-          table(
-            ["Team", "Out", "Doubtful", "Questionable"],
-            pairing.map((t) => [
-              name(t),
-              ...(d.injuries[t] || ["—", "—", "—"]),
-            ]),
-          )
-        : "<p>No recent event-specific availability report. Missing reports do not imply healthy rosters.</p>"
-    }`
+    ? '<div role="status"><p id="windStatus"></p><p id="injuryStatus"></p></div><div id="injuryCounts"></div>'
     : "<p>Rest days · " +
       pairing.map((t, i) => name(t) + " " + val(g.rest[i], 0)).join(" / ") +
       "</p>";
@@ -224,7 +206,7 @@ function details(g) {
     <p>Season averages describe past play. They cannot account for every injury, lineup change or opponent.</p></section>
     <details><summary>League percentiles</summary>${pairing.map(profile).join("")}<p>Adjusted net efficiency among ${Object.keys(d.teams).length} rated teams. Each bar shows the share below the team plus half the share tied. This is a descriptive rank, not a win probability.</p></details>
     <details><summary>Raw vs. adjusted statistics</summary>${compare([2, 3, 7, 8, 4, 5, 9, 10])}<p>${method()}</p></details>
-    <details><summary>Game context</summary>${context}<p>${g.matched ? `Weekly schedule from ${stamp(g.weeklyAt)} and board agree on teams and kickoff.` : "Single schedule source. Verify timing before use."}</p></details>
+    <details id="gameContext"><summary>Game context</summary>${context}<p>${g.matched ? `Weekly schedule from ${stamp(g.weeklyAt)} and board agree on teams and kickoff.` : "Single schedule source. Verify timing before use."}</p></details>
     ${
       football
         ? ""
@@ -268,8 +250,54 @@ function setTiming(label, text) {
   // Avoid repeated live-region announcements when no threshold was crossed.
   if (label.textContent !== text) label.textContent = text;
 }
+function windMessage(g) {
+  if (startPassed(g.time))
+    return "Pregame wind hidden because the scheduled start has passed.";
+  if (g.wind == null) return "No forecast wind available for this matchup.";
+  if (stale(d.generated, 6))
+    return `Wind hidden because the board update from ${stamp(d.generated)} is over six hours old.`;
+  return `Forecast wind ${val(g.wind, 1)} mph · Board updated ${stamp(d.generated)}.`;
+}
+
+function reportWarning(g) {
+  if (league !== "nfl" || !d.reportTime) return "No injury report available.";
+  if (startPassed(g.time))
+    return "Pregame listings hidden because the scheduled start has passed.";
+  if (stale(d.reportTime))
+    return `Injury report from ${stamp(d.reportTime)} is over 24 hours old.`;
+  if (Date.parse(g.time) - Date.parse(d.reportTime) >= 7 * 86400000)
+    return "Kickoff is at least seven days after the injury report.";
+  if (![g.away, g.home].some((t) => Object.hasOwn(d.injuries, t)))
+    return "No injury listings available for either team.";
+  return "";
+}
+
+function updateContext(g) {
+  setTiming($("windStatus"), windMessage(g));
+  const warning = reportWarning(g);
+  const counts = $("injuryCounts");
+  const message = warning
+    ? warning + " Missing information does not mean players are healthy."
+    : `Injury listings for the seven days ending ${stamp(d.reportTime)}. Counts do not confirm game availability. A dash means the team was missing from the report.`;
+  setTiming($("injuryStatus"), message);
+  if (warning) {
+    if (counts.contains(document.activeElement))
+      $("gameContext").querySelector("summary").focus({ preventScroll: true });
+    if (counts.firstChild) counts.replaceChildren();
+  } else if (!counts.firstChild) {
+    counts.innerHTML = table(
+      ["Team", "Out", "Doubtful", "Questionable"],
+      [g.away, g.home].map((t) => [
+        name(t),
+        ...(Object.hasOwn(d.injuries, t) ? d.injuries[t] : ["—", "—", "—"]),
+      ]),
+    );
+  }
+}
+
 function updateTimes() {
   const lookup = new Map(d.games.map((g) => [g.id, g]));
+  if ($("windStatus")) updateContext(lookup.get(selected));
   for (const label of document.querySelectorAll("[data-timing]")) {
     const g = lookup.get(label.dataset.timing);
     if (g) setTiming(label, scheduleLabel(g));
@@ -798,8 +826,9 @@ document.addEventListener("click", (e) => {
 document.addEventListener(
   "toggle",
   (e) => {
-    if (e.target.id === "resultGaps" && e.target.open && e.target.isConnected)
-      filterGaps();
+    if (!e.target.open || !e.target.isConnected) return;
+    if (e.target.id === "resultGaps") filterGaps();
+    if (e.target.id === "gameContext") updateTimes();
   },
   true,
 );
@@ -829,3 +858,4 @@ window.addEventListener("beforeunload", (e) => {
 configure();
 setInterval(updateTimes, 30000);
 document.addEventListener("visibilitychange", updateTimes);
+window.addEventListener("pageshow", updateTimes);

@@ -64,3 +64,11 @@ The private football header now counts weekly starts drawn from files older than
 All 44 unit and release tests passed, including public-file checks. Four Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core found no violations on the two expanded football schedule views. Replaying the same inputs at the same instant reproduced every pre-existing football field, including the original 67-game panel, exclusions and scores. No model or public archive changes.
 
 College postseason corroboration and verified finals remain external dependencies. Next, check wind and availability freshness while a matchup stays open across age thresholds, preserving edits and keyboard focus.
+
+## Pregame context expiry · December 13, 2026
+
+Football Game context now rechecks forecast wind and injury counts while the page stays open. Stale values disappear independently. Both pregame displays expire at scheduled kickoff. Draft notes, selections and probability edits stay intact. Focus moves to the disclosure only when the disappearing injury table held focus.
+
+All 44 unit and release tests and five Chromium suites passed at the applicable widths of 360, 768 and 1280 pixels. Synthetic clock tests covered age boundaries, missing teams, zero values, page restoration and focus. Desktop axe-core found no violations in the sampled expanded NFL and college matchup views. Rebuilding the previous revision with identical refreshed inputs and time reproduced the entire normalized payload, including the original 67-game panel and exclusions.
+
+The latest refresh exposed upcoming NFL weekly starts absent from the timed board. Next, provide a clearly labeled schedule-only path to those games without fabricating forecasts, using unverified context or changing grading. College postseason corroboration and verified results remain pending.

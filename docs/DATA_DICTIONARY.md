@@ -33,3 +33,9 @@ Private football snapshots include weeklyV1 rows ordered by event ID. Each row c
 The private football review lists one row for each timed weekly start in the build window plus each displayed board-only game in that window. Shown means the weekly game passed the board checks. Absent means its ID was missing from the upcoming timed board. Withheld means its ID was present but the matchup failed validation. Board-only games have no weekly timestamp and stay outside the weekly age count. The table uses weekly team codes where available and board names for board-only games.
 
 Count games by the age of their own weekly file. Multiple games can share an update time. Only ages strictly greater than 24 hours trigger a warning. Use the later of the build and device clocks. The board update has its own warning. Passing kickoff changes a label without moving the window or inferring a result.
+
+## Football context freshness
+
+Wind uses the board update as a proxy for freshness. The weather provider's forecast issue time is unavailable. Hide wind after six hours. Hide NFL injury counts after 24 hours from the injury report or when kickoff is at least seven days after that report. An observed count of zero differs from a missing team, shown with dashes. No table appears if both teams are missing. Counts cannot confirm participation.
+
+Both pregame displays expire at scheduled kickoff. The page checks every 30 seconds, when Game context opens, when visibility changes and on page restoration. Background tabs may throttle timers. The later of device time and build time drives the check. No new observations are fetched.

@@ -23,3 +23,7 @@ Compare two user-selected builds in memory by league, season and weekly event ID
 ## Schedule freshness
 
 Use all timed weekly starts in the build window as the denominator for weekly age warnings. Restricting this count to visible matches would hide stale sources when validation withholds a game. Keep board age, weekly age and elapsed kickoff separate. Refresh labels in place to preserve unsaved notes, focus and open details. An empty weekly window supplies no freshness evidence.
+
+## Expiring pregame context
+
+Use the same clock as the schedule warnings and retain independent limits for wind and injury listings. Suppress both at the scheduled start because the private snapshot cannot establish whether a game is underway or postponed. Change only the relevant text and table. If the expiring table held keyboard focus, return focus to Game context. Leave the editor and other controls in place.

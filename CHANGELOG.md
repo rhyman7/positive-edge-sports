@@ -21,3 +21,7 @@ Compare two compatible NFL or college football snapshots offline in Data health.
 ## Football schedule freshness
 
 Data health now lists seven-day starts with their board status, weekly update and age warning. The header counts stale weekly starts even for games absent from the board or withheld during validation.
+
+## Matchup context freshness
+
+Open football matchups now hide expired forecast wind and injury counts, explain why information is unavailable and preserve unfinished notebook edits. Both pregame displays expire at scheduled kickoff.
