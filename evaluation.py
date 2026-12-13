@@ -20,6 +20,23 @@ def finite(x):
     return type(x) in (int, float) and math.isfinite(x)
 
 
+def overdue(event, now):
+    return (
+        event["time"] is not None
+        and event["time"] <= now - timedelta(hours=6)
+        and event["score"] is None
+    )
+
+
+def missing_score_reason(event):
+    """Describe the weekly source clock without inferring game completion."""
+    if event["generated"] < event["time"]:
+        return "Weekly file predates kickoff"
+    if event["generated"] == event["time"]:
+        return "Kickoff-time file missing score"
+    return "Post-kickoff file missing score"
+
+
 def summarize(rows):
     """Each row is (home outcome, raw, adjusted, market), with identical samples."""
     if not rows:

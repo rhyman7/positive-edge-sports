@@ -33,3 +33,7 @@ Eligible football games missing from the board now appear as read-only schedule 
 ## Missing matchup explanations
 
 The private Data health view now explains each seven-day football start and can isolate games unavailable in Matchups. Schedule-only games remain visible even when the timed board omits them.
+
+## Weekly report timing
+
+The private forward review now shows when each weekly file was generated, distinguishes missing scores by update time and flags matching listings still without a score six hours after kickoff. Filter by reason, status or team code.

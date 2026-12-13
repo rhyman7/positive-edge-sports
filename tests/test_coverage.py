@@ -125,7 +125,7 @@ class ResultGaps(unittest.TestCase):
         gaps = result_gaps(events, set(), {}, NOW)
         self.assertEqual(
             [g["reason"] for g in gaps],
-            ["Weekly score missing", "Weekly file predates kickoff"],
+            ["Post-kickoff file missing score", "Weekly file predates kickoff"],
         )
         self.assertFalse(any(g["final"] for g in gaps))
         self.assertEqual(

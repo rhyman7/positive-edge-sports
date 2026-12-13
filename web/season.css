@@ -288,14 +288,17 @@ progress {
   color: #ffd18a;
 }
 #scheduleStarts .scroll,
+#auditRows .scroll,
 #gapRows .scroll {
   max-height: 55vh;
   overflow: auto;
 }
+#forwardAudit label,
 #resultGaps label {
   min-width: 0;
   margin-bottom: 10px;
 }
+#forwardAudit select,
 #resultGaps select {
   min-width: 0;
   width: 100%;

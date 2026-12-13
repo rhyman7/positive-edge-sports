@@ -10,7 +10,7 @@ from forward import load_review
 from pathlib import Path
 
 from build import ROOT
-from evaluation import evaluate, finite, stamp
+from evaluation import evaluate, finite, missing_score_reason, overdue, stamp
 from preflight import inspect, utc
 
 SIDES = ("away", "home")
@@ -112,11 +112,7 @@ def result_gaps(events, verified, checks, now):
         if event["score"] is None:
             if not overdue(event, now):
                 continue
-            reason = (
-                "Weekly file predates kickoff"
-                if event["generated"] < start
-                else "Weekly score missing"
-            )
+            reason = missing_score_reason(event)
         elif gid in verified:
             continue
         else:
@@ -133,14 +129,6 @@ def result_gaps(events, verified, checks, now):
             )
         )
     return sorted(rows, key=lambda row: row["time"], reverse=True)
-
-
-def overdue(event, now):
-    return (
-        event["time"] is not None
-        and event["time"] <= now - timedelta(hours=6)
-        and event["score"] is None
-    )
 
 
 def resolve_pair(codes, names, teams, board_game=None):

@@ -6,6 +6,32 @@ import os
 import sys
 
 
+def check_delayed_scores(t):
+    """Exercise overdue and absent listings even before real results arrive."""
+    t.evaluate("""() => {
+      window.previousLeague = d;
+      const time = "2026-12-13T18:00:00Z";
+      const audit = [
+        {away:"V", home:"H", status:"Unverified", time, weeklyAt:"2026-12-13T17:00:00Z",
+          reason:"Weekly file predates kickoff", overdue:true},
+        {away:"C", home:"D", status:"Unverified", time, weeklyAt:null,
+          reason:"No weekly listing", overdue:false}
+      ];
+      d = {...d, forward:{generated:time, cutoff:time, size:2, graded:0,
+        counts:{Unverified:2}, audit}};
+      render();
+    }""")
+    t.click("#forwardAudit summary")
+    assert "1 weekly listing still lacked a score" in t.inner_text("#view")
+    t.select_option("#auditReason", "Weekly file predates kickoff")
+    assert "Score missing after 6+ hours" in t.inner_text("#auditRows")
+    t.select_option("#auditReason", "No weekly listing")
+    assert not t.locator("#auditRows .warning").count()
+    assert "No listing" in t.inner_text("#auditRows")
+    assert t.inner_text("#auditCount") == "1 of 2 games"
+    t.evaluate("() => { d = window.previousLeague; render(); }")
+
+
 def check_freshness(t):
     """Simulate independent board and weekly clocks without altering saved data."""
     t.evaluate("""() => {
@@ -147,7 +173,28 @@ with sync_playwright() as p:
                     t.fill("#auditQuery", "")
                     t.select_option("#auditFilter", index=1)
                     assert t.locator("#auditRows tbody tr").count() > 0
+                    t.select_option("#auditReason", index=1)
+                    expected = t.evaluate("""d.forward.audit.filter(r =>
+                        r.status === d.forward.audit[0].status &&
+                        r.reason === d.forward.audit[0].reason).length""")
+                    assert t.locator("#auditRows tbody tr").count() == expected
+                    t.fill("#auditQuery", "impossible search term")
+                    assert t.inner_text("#auditCount") == f"0 of {count} games"
+                    t.fill("#auditQuery", "")
+                    t.select_option("#auditFilter", "")
+                    t.select_option("#auditReason", "")
+                    assert t.locator("#auditRows tbody tr").count() == count
+                    assert t.locator("#auditRows .warning").count() == t.evaluate(
+                        "d.forward.audit.filter(r => r.overdue).length"
+                    )
+                    assert t.locator("#auditRows tbody tr").first.locator(
+                        "td"
+                    ).last.inner_text() == t.evaluate(
+                        "d.forward.audit[0].weeklyAt ? stamp(d.forward.audit[0].weeklyAt) : 'No listing'"
+                    )
                 fits()
+                if lg == "nfl":
+                    check_delayed_scores(t)
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:
                 assert "Seven-day coverage" in t.inner_text("#view")

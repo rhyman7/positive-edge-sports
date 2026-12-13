@@ -1,4 +1,5 @@
 import unittest
+from datetime import timedelta
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from forward import review, load_review
@@ -57,14 +58,19 @@ class ForwardTests(unittest.TestCase):
         v = self.score()
         self.assertEqual(v["audit"][0]["status"], "Graded")
         self.assertEqual(
-            set(v["audit"][0]), {"time", "away", "home", "status", "reason"}
+            set(v["audit"][0]),
+            {"time", "away", "home", "status", "reason", "weeklyAt", "overdue"},
         )
         self.assertEqual(len(v["audit"]), v["graded"] + sum(v["counts"].values()))
 
     def test_unresolved_reasons(self):
         for key, evt, why in [
             ("missing", {}, "No weekly listing"),
-            ("waiting", {"A": {**self.event, "score": None}}, "Weekly score missing"),
+            (
+                "waiting",
+                {"A": {**self.event, "score": None}},
+                "Post-kickoff file missing score",
+            ),
             ("archive", {"A": self.event}, "Archive entry missing"),
         ]:
             with self.subTest(key=key):
@@ -101,3 +107,60 @@ class ForwardTests(unittest.TestCase):
         self.game["win"]["adj"] = 1.1
         with self.assertRaises(ValueError):
             self.score()
+
+    def test_missing_score_clock_and_delay_are_distinct(self):
+        start = self.event["time"]
+        for delta, why in [
+            (-1, "Weekly file predates kickoff"),
+            (0, "Kickoff-time file missing score"),
+            (1, "Post-kickoff file missing score"),
+        ]:
+            updated = start + timedelta(seconds=delta)
+            self.event.update(score=None, generated=updated)
+            for seconds, late in [(21599, False), (21600, True)]:
+                with self.subTest(delta=delta, seconds=seconds):
+                    self.now = start + timedelta(seconds=seconds)
+                    result = self.score()
+                    row = result["audit"][0]
+                    self.assertEqual(row["weeklyAt"], updated.isoformat())
+                    self.assertEqual(row["reason"], why)
+                    self.assertIs(row["overdue"], late)
+                    self.assertEqual(result["counts"], {"Unverified": 1})
+                    self.assertFalse(result["results"])
+
+    def test_impossible_score_clock_never_grades(self):
+        for updated in [
+            self.event["time"] - timedelta(seconds=1),
+            self.event["time"],
+            self.now + timedelta(seconds=1),
+        ]:
+            self.event["generated"] = updated
+            result = self.score()
+            self.assertEqual(result["counts"], {"Unverified": 1})
+            self.assertFalse(result["results"])
+            self.assertFalse(result["audit"][0]["overdue"])
+
+    def test_distinguish_missing_listing_change_and_archive_gap(self):
+        for events, reason in [
+            ({}, "No weekly listing"),
+            (
+                {"A": {**self.event, "score": None, "codes": ["H", "V"]}},
+                "Team order or kickoff differs",
+            ),
+            ({"A": self.event}, "Archive entry missing"),
+        ]:
+            result = review("nfl", self.data, events, set(), self.now)
+            row = result["audit"][0]
+            self.assertEqual(row["reason"], reason)
+            self.assertFalse(row["overdue"])
+            self.assertEqual(row["weeklyAt"], self.now.isoformat() if events else None)
+
+    def test_missing_score_does_not_dilute_an_adverse_result(self):
+        self.data["slate"]["games"].append({**self.game, "id": "B"})
+        events = {"A": self.event, "B": {**self.event, "score": None}}
+        result = review("nfl", self.data, events, {"A"}, self.now)
+        self.assertEqual((result["graded"], result["size"]), (1, 2))
+        self.assertEqual(
+            [r["brier"] for r in result["results"]], [0.5625, 0.25, 0.0625]
+        )
+        self.assertEqual(sum(r["overdue"] for r in result["audit"]), 1)

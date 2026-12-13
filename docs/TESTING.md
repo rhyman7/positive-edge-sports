@@ -54,3 +54,7 @@ Run the coverage tests and `python tests/context_browser.py`. Synthetic cases in
 ## Missing matchup explanations
 
 Use the coverage suite for kickoff and team mismatches, missing keys, ambiguous mappings, duplicate team identities, missing ratings and older copies of a board ID. Check the mixed college case with numeric board IDs and a board-only game. In the season browser suite, filter the seven-day table to missing Matchups, check the displayed reason and weekly age, then restore all rows. The filter should be absent when every timed weekly start is available.
+
+## Frozen report timing
+
+Run the forward and coverage tests through unit discovery. Check source generation one second before kickoff, at kickoff and one second later. Check the six-hour warning at 21,599 and 21,600 seconds and verify that an ungraded row cannot dilute an adverse score. The season browser suite exercises team search, exact reason and status together, restores the full count and distinguishes a delayed score from a missing listing. Verify that keyboard filtering leaves the original scoring summary unchanged.

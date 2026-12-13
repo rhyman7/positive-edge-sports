@@ -35,3 +35,7 @@ Keep schedule-only listings outside the board dataset so that an incomplete boar
 ## Explaining missing matchups
 
 Keep the comparison with the timed board separate from visibility in Matchups. Record the first failed check during validation so the explanation and the decision use the same evidence. An upcoming timed board entry takes precedence over an older or undated copy of the same ID. A missing weekly counterpart cannot establish a cancellation. The filter changes only visible rows.
+
+## Result timing in the prospective review
+
+Use the same missing-score explanations and six-hour threshold in Data health and Performance. Keep both tied to build time so reopening an old file cannot imply that a refresh occurred. A file generated exactly at kickoff provides no post-kickoff evidence. Distinguish report generation from the time a provider observed a result, which is unknown.

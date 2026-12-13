@@ -88,3 +88,11 @@ Data health now distinguishes weekly games missing from the timed board from gam
 All 50 unit and release tests passed, including tracked-file safety checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core found no violations in the expanded league tables or a synthetic filtered view. The refreshed feeds had no hidden timed weekly starts, so synthetic cases exercised the conflict paths. Same-clock replay reproduced every existing normalized football field, including all 67 prospective records and their scoring.
 
 College postseason coverage and corroborated finals remain outstanding. Next, distinguish weekly files that predate kickoff from post-kickoff reports still missing scores in the frozen panel. Keep every unresolved game outside grading.
+
+## Frozen review report timing · December 13, 2026
+
+Performance now shows the weekly update alongside the original kickoff and distinguishes missing scores in files generated before, at or after kickoff. An exact reason filter combines with status and team search. Six-hour warnings apply to matching weekly listings without scores. The review also rejects a score timestamped at or before kickoff if the normal schedule adapter is bypassed.
+
+All 54 unit and release tests passed, including public-file checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core reported no violations in the expanded NFL and college forward reviews. Keyboard filtering and snapshot comparison passed. Same-clock replay against the parent reproduced both leagues’ prior normalized fields apart from timing diagnostics, including all 67 prospective records, exclusions and scoring summaries.
+
+The refreshed panel still needs post-kickoff weekly updates, corroborated scores and college postseason listings. Next, track changes in individual frozen game dispositions between compatible private reviews, including withdrawn grades. Preserve the original forecast and retain adverse evidence.

@@ -24,3 +24,9 @@ The normal local refresh fetches the frozen pair and rechecks digests. Modified 
 ### Reviewing individual outcomes
 
 The private Performance view lists each frozen matchup once with its original kickoff, status and reason. Search by team code or reason and filter by status. Before kickoff, a missing weekly listing is flagged within Pending. After kickoff it becomes Unverified until the required sources agree. A changed kickoff or team order takes precedence over Pending. Archive scores must be finite numbers. Boolean values cannot stand in for 0 or 1. A tie remains in the panel and outside binary scoring. Filters affect only the visible rows.
+
+### Weekly report clocks in the frozen review
+
+Performance shows the weekly file's generation time separately from the scheduled kickoff and the original forecast time. After kickoff, an unscored matching listing distinguishes a file generated before, exactly at or after kickoff. A missing listing has no weekly timestamp. The evaluator also enforces the schedule adapter's existing requirement that a score must come from a weekly file generated strictly after kickoff and no later than the build.
+
+At build time, flag a missing weekly score once six hours have elapsed since scheduled kickoff. This flag applies only to a matching weekly listing. Changed schedules, absent listings, invalid future timestamps and scores awaiting archive agreement remain separate. A flag cannot establish game completion. It never changes eligibility, replaces an outcome or adds an error to the scoring sample. Status and reason filters intersect with the text search and leave the full panel intact.

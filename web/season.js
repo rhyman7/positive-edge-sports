@@ -574,21 +574,27 @@ function updateLab() {
 function auditTable(rows) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
-    ["Scheduled start (ET)", "Teams", "Status", "Reason"],
+    ["Scheduled start (ET)", "Teams", "Status", "Reason", "Weekly update (ET)"],
     rows.map((r) => [
       stamp(r.time),
       esc(r.away) + " vs " + esc(r.home),
-      esc(r.status),
+      esc(r.status) +
+        (r.overdue
+          ? '<br><span class="warning">Score missing after 6+ hours</span>'
+          : ""),
       esc(r.reason),
+      r.weeklyAt ? stamp(r.weeklyAt) : "No listing",
     ]),
   );
 }
 function auditFilter() {
   const filter = $("auditFilter").value;
+  const reason = $("auditReason").value;
   const q = $("auditQuery").value.trim().toLowerCase();
   const rows = d.forward.audit.filter(
     (r) =>
       (!filter || r.status === filter) &&
+      (!reason || r.reason === reason) &&
       [r.away, r.home, r.reason].some((x) => x.toLowerCase().includes(q)),
   );
   $("auditCount").textContent =
@@ -599,6 +605,10 @@ function forwardPanel(f) {
   if (!f)
     return "<article><h2>Forward test unavailable</h2><p>The required pregame snapshot is missing or outside this season.</p></article>";
   const labels = ["Raw board", "Adjusted board", "Market"];
+  const reasons = new Map();
+  for (const row of f.audit)
+    reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
+  const late = f.audit.filter((r) => r.overdue).length;
   return `<article><small>FORWARD TEST · FIXED DEC 13, 2026 SAMPLE</small>
     <h2>${f.graded} of ${f.size} games graded</h2>
     <p>Forecast snapshot ${stamp(f.generated)} · Selected ${stamp(f.cutoff)}. Frozen prices and forecasts remain together even if the market moves.</p>
@@ -612,15 +622,18 @@ function forwardPanel(f) {
               val(r.loss, 4),
             ]),
           )
-        : '<div class="finding">No verified results yet. This test is separate from the historical results above.</div>'
+        : '<div class="finding">No eligible binary results yet. This test is separate from the historical results above.</div>'
     }
     <p>${Object.entries(f.counts)
       .map(([k, v]) => esc(k) + " · " + v)
       .join(" &nbsp; / &nbsp; ")}</p>
+    ${late ? `<p class="warning">${late} weekly ${late === 1 ? "listing" : "listings"} still lacked a score at least six hours after scheduled kickoff. A delay does not establish a final result.</p>` : ""}
     <details id="forwardAudit"><summary>Review all ${f.size} games</summary>
     <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
+    <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Reason counts cover the full sample.</p>
     <label>Find a team code or reason<input id="auditQuery" type="search" maxlength="64"></label>
     <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...[...new Set(f.audit.map((r) => r.status))].map((v) => [v, v])])}</select></label>
+    <label>Filter by reason<select id="auditReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     <p id="auditCount" role="status">${f.size} of ${f.size} games</p>
     <div id="auditRows">${auditTable(f.audit)}</div></details>
     <p>Refresh the file to check new finals. Missing results, changes in kickoff or team identity and ties are excluded. Small samples cannot demonstrate a lasting advantage.</p></article>`;
@@ -908,7 +921,8 @@ document.addEventListener("change", (e) => {
   }
   if (e.target.id === "priorReview") return compareWeekly(e.target);
   if (e.target.id === "gapReason") return filterGaps();
-  if (e.target.id === "auditFilter") return auditFilter();
+  if (["auditFilter", "auditReason"].includes(e.target.id))
+    return auditFilter();
   if (e.target.id === "importBook") {
     if (canMove()) importBook(e.target.files[0]);
     return;

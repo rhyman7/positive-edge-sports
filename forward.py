@@ -4,7 +4,7 @@ from collections import Counter
 from hashlib import sha256
 import json
 
-from evaluation import finite, stamp, summarize
+from evaluation import finite, missing_score_reason, overdue, stamp, summarize
 from preflight import utc
 
 REVISION = "3b362739ef50d66232cc650d01b57ead6c01eb13"
@@ -48,7 +48,7 @@ def review(league, original, events, verified, now, checks=None):
             not event
             or gid not in verified
             or event["score"] is None
-            or event["generated"] > now
+            or not start < event["generated"] <= now
         ):
             status = "Unverified"
             if not event:
@@ -56,7 +56,9 @@ def review(league, original, events, verified, now, checks=None):
             elif event["generated"] > now:
                 reason = "Future source timestamp"
             elif event["score"] is None:
-                reason = "Weekly score missing"
+                reason = missing_score_reason(event)
+            elif event["generated"] <= start:
+                reason = "Score timestamp at or before kickoff"
             else:
                 reason = checks.get(gid, "Archive entry missing")
         else:
@@ -73,6 +75,13 @@ def review(league, original, events, verified, now, checks=None):
                 time=start.isoformat(),
                 away=g["away"],
                 home=g["home"],
+                weeklyAt=event["generated"].isoformat() if event else None,
+                overdue=bool(
+                    event
+                    and status == "Unverified"
+                    and event["generated"] <= now
+                    and overdue(event, now)
+                ),
                 status=status,
                 reason=reason,
             )
