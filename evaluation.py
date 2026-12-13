@@ -67,7 +67,7 @@ def sensitivity(rows, days):
     return [len(groups), mean(delta), min(diffs), max(diffs)]
 
 
-def evaluate(league, root, docs, season, events, now):
+def evaluate(league, root, docs, season, events, now, verified=None):
     log = root / "data/forecast_log"
     with (log / "known_bad.csv").open() as f:
         bad = {stamp(r["at"]) for r in csv.DictReader(f) if r["league"] == league}
@@ -145,6 +145,8 @@ def evaluate(league, root, docs, season, events, now):
             if event_id in used:
                 raise ValueError("Repeated final")
             used.add(event_id)
+            if verified is not None:
+                verified.add(event_id)
             if gid in by_id:
                 _, r = by_id[gid]
                 fields = [

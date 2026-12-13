@@ -17,14 +17,14 @@ The original order is a starting point for prioritization, not an immutable deve
 | 9 | Uncertainty and insufficient-evidence states | MVP | Prior sample checks |
 | 10 | Sample-size and contextual checks | MVP | Counts and caveats |
 | 11 | Market odds comparison | MVP subject to licensing | Pending |
-| 12 | Fair probability comparisons | Expansion | Pending |
+| 12 | Fair probability comparisons | Expansion | Manual proportional odds conversion |
 | 13 | Mobile-responsive layout | MVP | Chromium tested |
 | 14 | Forecast change log | Expansion | Aggregate 24h and 1h changes |
 | 15 | Data quality status page | MVP | Snapshot source and coverage checks |
-| 16 | Paper tracking | MVP | Local estimates without grading |
+| 16 | Paper tracking | MVP | Notebook import and private Brier scoring |
 | 17 | Distribution and percentile charts | Advanced | League percentile bars |
 | 18 | Historical player prop charts | Expansion | Pending |
-| 19 | Implied probability education | MVP | Pending |
+| 19 | Implied probability education | MVP | Manual American and decimal prices |
 | 20 | Limit and pause controls | MVP | Pause only |
 | 21 | Historical query builder | Advanced | Team, date and score filters |
 | 22 | Injury scenario comparisons | Advanced | Pending |
@@ -36,12 +36,12 @@ The original order is a starting point for prioritization, not an immutable deve
 | 28 | Search and league filters | MVP | Local |
 | 29 | Model comparison views | Advanced | Paired football benchmarks |
 | 30 | Weather and venue conditions | MVP | Limited wind and neutral-site flag |
-| 31 | Saved research and notes | Expansion | Device only |
+| 31 | Saved research and notes | Expansion | Portable notebook and local filters |
 | 32 | Rest, travel, and scheduling | MVP | Basketball rest |
 | 33 | Correlation risk explanations | Expansion | Pending |
 | 34 | Closing line review | Advanced | Pending |
 | 35 | Source-linked AI summaries | Expansion | Pending |
-| 36 | Authorized CSV exports | Advanced | Pending |
+| 36 | Authorized CSV exports | Advanced | Personal JSON only |
 | 37 | Natural-language statistical queries | Advanced | Pending |
 | 38 | Opponent scheme breakdown | Advanced | Pending |
 | 39 | Custom dashboard | Expansion | Pending |

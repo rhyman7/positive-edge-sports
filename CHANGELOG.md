@@ -5,3 +5,7 @@ Introduced the NFL and college playoff archive with matchup comparisons, earlier
 ## Season review
 
 Added a separate private refresh path for current football and basketball schedules, adjusted statistics, research filters, saved estimates, historical validation and source coverage. Left the bundled historical example unchanged.
+
+## Portable research and forward validation
+
+Added notebook backup and restore, personal Brier scoring, an isolated forward cohort, manual two-way probability comparisons and a Cloudflare Pages static package builder. The generated season view stays private.

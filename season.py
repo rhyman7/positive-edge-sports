@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from basketball import basketball
+from forward import load_review
 from pathlib import Path
 
 from build import ROOT
@@ -99,7 +100,10 @@ def integrate(base, league, now):
     generated = stamp(board["meta"]["generated"])
     check(board["meta"]["season"] == season and generated <= now)
     history = {t: [] for t in teams}
-    for e in events.values():
+    verified = set()
+    evaluation = evaluate(league, root, docs, season, events, now, verified)
+    outcomes = {}
+    for gid, e in events.items():
         if e["score"] is None:
             continue
         pair = [
@@ -107,6 +111,8 @@ def integrate(base, league, now):
         ]
         if not all(t in teams for t in pair):
             continue
+        if gid in verified:
+            outcomes[gid] = [e["time"].isoformat(), *pair, *e["score"]]
         for i, t in enumerate(pair):
             history[t].append(
                 [e["time"].isoformat(), pair[1 - i], e["score"][i], e["score"][1 - i]]
@@ -194,7 +200,11 @@ def integrate(base, league, now):
         ratedAt=utc(epa["generatedAt"]).isoformat(),
         conflicts=conflicts,
         unresolved=unresolved,
-        evaluation=evaluate(league, root, docs, season, events, now),
+        evaluation=evaluation,
+        outcomes=outcomes,
+        forward=load_review(
+            base / "forward" / (league + ".json"), league, events, verified, now, season
+        ),
     )
 
 

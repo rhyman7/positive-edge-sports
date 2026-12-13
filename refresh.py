@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from build import ROOT
+from forward import REVISION
 
 SOURCES = {
     "nfl": "d93f9bc82ee3285f35b589c724460bb55c765dac",
@@ -74,6 +75,26 @@ def collect(tmp, pinned):
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(materialize, selected))
+        if repo == "fb-value-board" and not pinned:
+            if sha != REVISION:
+                git(
+                    cache,
+                    "fetch",
+                    "-q",
+                    "--depth=1",
+                    "--filter=blob:none",
+                    "origin",
+                    REVISION,
+                )
+            frozen = tmp / "forward"
+            frozen.mkdir()
+            for league, path in (
+                ("nfl", "docs/data.json"),
+                ("cfb", "docs/cfb/data.json"),
+            ):
+                (frozen / (league + ".json")).write_bytes(
+                    git(cache, "show", REVISION + ":" + path)
+                )
         print(repo, len(selected), "input files", sha[:10], flush=True)
     (tmp / "revisions.json").write_text(json.dumps(refs))
 

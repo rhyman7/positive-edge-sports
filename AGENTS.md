@@ -1,3 +1,5 @@
 # Development rules
 
 Work on feature branches in this repository only. Treat every other repository as read-only. No merge, deployment, paid services, domain or visibility changes without explicit authorization. All tracked files and logs must be public-safe. Never import private models, credentials, restricted data or provider dumps. Check field permissions before adding sources. Preserve versions, timestamps, missingness and adverse evidence. Keep forecasts separate from results. Rebuild the standalone page from web/ and the approved data files. Run the tests in docs/TESTING.md and update progress, decisions and documentation with each milestone.
+
+The operating budget remains $0. Make routine technical and design decisions without waiting between phases. Cloudflare is the hosting target. Do not assume that the existing domain uses Pages, or modify the hosting project, DNS or production. Keep season reports and notebook exports out of the public tree. Preserve forward.py's first prospective cohort and add separately identified cohorts for future changes.

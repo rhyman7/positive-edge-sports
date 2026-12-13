@@ -96,6 +96,8 @@ def render():
         "const archive="
         + json.dumps(archive(), separators=(",", ":"))
         + ";\n"
+        + read("probability.js")
+        + "\n"
         + read("app.js")
     )
     digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()
@@ -117,7 +119,16 @@ def season_page(snapshot, built):
     payload = json.dumps(
         {"leagues": snapshot, "built": built}, allow_nan=False, separators=(",", ":")
     ).replace("<", r"\u003c")
-    js = "const data=" + payload + ";\n" + read("season.js")
+    js = (
+        "const data="
+        + payload
+        + ";\n"
+        + read("probability.js")
+        + "\n"
+        + read("notebook.js")
+        + "\n"
+        + read("season.js")
+    )
     digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()
     return (
         read("season.html")

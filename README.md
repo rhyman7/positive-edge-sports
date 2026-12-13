@@ -22,3 +22,9 @@ This is a dated snapshot. It does not update in the background. The browser may 
 Open **index.html** for the separate, fixed 2024 football playoff archive. Rebuild with `python build.py`. Only this historical example is bundled in Git.
 
 [Progress](docs/PROGRESS.md) · [Setup](docs/DEPLOYMENT.md) · [Testing](docs/TESTING.md) · [Evaluation](docs/MODEL_STANDARDS.md) · [Data sources](docs/DATA_SOURCES.md) · [Audit](docs/REPOSITORY_AUDIT.md) · [Backlog](docs/FEATURES.md) · [Release checklist](docs/RELEASE.md)
+
+## Research update
+
+The notebook supports portable JSON backup, import and personal scoring. Export under Notebook → Move notes to another snapshot before switching to another file. A later review can grade your self-reported probabilities when it has matching, verified results. Do not put backups in Git. Both builds include Odds math for two-outcome probability calculations using manual input.
+
+Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.

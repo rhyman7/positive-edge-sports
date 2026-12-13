@@ -8,17 +8,21 @@
 | Football | Separate NFL and CFB adapters, upcoming games, adjusted and raw efficiency, success, logs, limited wind and NFL report summaries, filters and timestamps | No public current-data license, complete college availability feed, live scoreboard or current projections. |
 | Research intelligence | Deterministic comparisons, conditional caveats, earlier and later forecast comparison, calibration and sample sensitivity | No per-feature causal explanation or certified time machine. |
 | Basketball | NBA and men's college schedules, possession metrics, team histories, rest and rotation summaries | No probability release, complete player explorer or cross-sport comparability claim. |
-| Research lab | Compare two teams, filter scores and dates, vary samples, restore filters, inspect ranges and drop-one sensitivity, record personal forecasts and notes | No synchronized accounts, scenario forecasts, automated paper grading or historical odds. |
+| Research lab | Compare two teams, filter scores and dates, vary samples, restore filters, inspect ranges and drop-one sensitivity, export and restore personal entries, score verified outcomes, compare two-way implied probabilities | No synchronized accounts, scenario forecasts or historical odds. |
 | Commercial readiness and expansion | Security tests, source review, refresh and rollback instructions, evaluation policy, customer test plan and provider gates | No commercial launch, new sport activation, payments or customer results. See RELEASE.md. |
 
 ## Verification
 
 The reviewed build linked 32 NFL, 138 college football, 30 NBA and 365 men's college basketball teams. The board counts vary by time. Current-season files remain outside version control. Two pinned fetches reproduced the normalized datasets. A separate pandas/NumPy implementation matched cohort sizes, Brier scores and log losses. The paired samples are short and incomplete. Do not interpret these checks as forward validation.
 
-21 unit and release tests passed, including malformed input, fixed forecast cutoffs, known-bad builds, repeated event IDs and zero/one probability handling. Both HTML builds passed Chromium checks at 360, 768 and 1280 pixels. Desktop axe-core found no violations on six default season views. Tested storage failure and inactive user-provided HTML. No external requests observed in browser tests. No guarantee of universal accessibility or security.
+30 unit and release tests passed, including malformed input, fixed forecast cutoffs, known-bad builds, repeated event IDs and zero/one probability handling. Both HTML builds passed Chromium checks at 360, 768 and 1280 pixels. Desktop axe-core found no violations on seven default season views and five archive views. Tested storage failure and inactive user-provided HTML. No external requests observed in browser tests. No guarantee of universal accessibility or security.
 
 ## Decisions and next dependencies
 
 Use an offline private build separate from the shareable playoff example. Keep source data temporary. Require new filenames for each review. Main implementation files are refresh.py, season.py, evaluation.py, basketball.py, build.py, web/season.* and tests/. The current report contains aggregate model results, not per-event model inputs. No estimate is certified for publication.
 
-Next evidence needed is an independently frozen future cohort with model versions, field-level publication rights and actual usability sessions. Resolve browser portability and source failures before any deployment. No scheduled jobs or recurring service changes were made.
+The first prospective sample is frozen. Next evidence needed includes verified future results, training lineage, field-level publication rights and actual usability sessions. Resolve browser portability and source failures before any deployment. No scheduled jobs or recurring service changes were made.
+
+## Current checkpoint
+
+The local Cloudflare Pages build contains only the historical archive, two-way calculator and static review controls. The current-season app has a distinct offline report and a portable notebook. The normal refresh reproduced identical normalized data from five repositories. The first 67-event prospective test has 30 NFL and 37 college games pending at preparation. No forward result is available yet. No Cloudflare project, DNS, domain or production change has occurred. See DEPLOYMENT.md and MODEL_STANDARDS.md.

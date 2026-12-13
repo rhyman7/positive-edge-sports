@@ -34,6 +34,7 @@ const titles = {
   Saved: "Notebook",
   Health: "Data health",
   Performance: "Model performance",
+  Odds: "Probability lab",
 };
 const options = (items) =>
   items
@@ -353,6 +354,30 @@ function updateLab() {
           .join("")
       : "<p>Choose a valid date and score.</p>";
 }
+function forwardPanel(f) {
+  if (!f)
+    return "<article><h2>Forward test unavailable</h2><p>The required pregame snapshot is missing or outside this season.</p></article>";
+  const labels = ["Raw board", "Adjusted board", "Market"];
+  return `<article><small>FORWARD TEST · FIXED DEC 13, 2026 SAMPLE</small>
+    <h2>${f.graded} of ${f.size} games graded</h2>
+    <p>Forecast snapshot ${stamp(f.generated)} · Selected ${stamp(f.cutoff)}. Frozen prices and forecasts remain together even if the market moves.</p>
+    ${
+      f.graded
+        ? table(
+            ["Source", "Brier score", "Log loss"],
+            f.results.map((r, i) => [
+              labels[i],
+              val(r.brier, 4),
+              val(r.loss, 4),
+            ]),
+          )
+        : '<div class="finding">No verified results yet. This test is separate from the historical results above.</div>'
+    }
+    <p>${Object.entries(f.counts)
+      .map(([k, v]) => esc(k) + " · " + v)
+      .join(" &nbsp; / &nbsp; ")}</p>
+    <p>Refresh the file to check new finals. Missing results, changes in kickoff or team identity and ties are excluded. Small samples cannot demonstrate a lasting advantage.</p></article>`;
+}
 function performanceView() {
   const v = d.evaluation;
   if (!v)
@@ -396,7 +421,7 @@ function performanceView() {
     }
     <details><summary>Coverage and exclusions</summary><p>Inspected ${v.archived} archive entries including upcoming games. Exclusions below apply to probability evaluation. Log rows are counted separately. No bets or selected plays enter this comparison.</p>
     ${table(["Archive exclusion", "Entries"], Object.entries(v.omitted))}${table(["Log exclusion", "Rows"], Object.entries(v.logChecks))}
-    <p>Matching requires consistent score, kickoff, side IDs and pregame timing. A live record must precede or coincide with the freeze. Feature arrival times still need a separate audit.</p></details></article>`;
+    <p>Matching requires consistent score, kickoff, side IDs and pregame timing. A live record must precede or coincide with the freeze. Feature arrival times still need a separate audit.</p></details></article>${forwardPanel(d.forward)}`;
 }
 function health() {
   return `<article><small>STATIC SNAPSHOT · ${stamp(data.built)}</small><h2>Source coverage</h2>
@@ -433,12 +458,15 @@ function render() {
     " · No live updates";
   $("view").innerHTML = {
     Board: board,
-    Saved: board,
+    Saved: notebook,
+    Odds: probabilityLab,
     Teams: rankings,
     Lab: lab,
     Performance: performanceView,
     Health: health,
   }[page]();
+  $("sports").hidden = page === "Odds";
+  if (page === "Odds") priceUpdate();
   if ($("note")) {
     const saved = notes[key(d.games.find((g) => g.id === selected))];
     $("note").value = saved?.note || "";
@@ -455,10 +483,22 @@ function render() {
 }
 function save() {
   if (!$("chance").reportValidity()) return false;
-  const id = key(d.games.find((g) => g.id === selected));
+  const game = d.games.find((g) => g.id === selected);
+  const id = key(game);
+  const previous = notes[id];
+  if ($("chance").value !== "")
+    $("chance").value = String(Number($("chance").value));
   notes[id] = {
     note: $("note").value,
+    ...identity(game),
     chance: $("chance").value,
+    forecastAt:
+      previous?.chance === $("chance").value &&
+      previous?.start === game.time &&
+      previous?.home === game.home &&
+      previous?.away === game.away
+        ? previous?.forecastAt
+        : new Date().toISOString(),
     edited: new Date().toISOString(),
   };
   persist();
@@ -481,6 +521,10 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
+  if (b.id === "exportBook") {
+    if (canMove()) exportBook();
+    return;
+  }
   if (b.id === "bookmark") {
     notes["query-" + league] = { ...query };
     persist();
@@ -501,6 +545,13 @@ document.addEventListener("click", (e) => {
     $("labMessage").textContent = "Filters restored.";
     return;
   }
+  if (x.remove && canMove() && confirm("Remove this entry and its note?")) {
+    delete notes[x.remove];
+    dirty = false;
+    persist();
+    render();
+    return;
+  }
   if (b.id === "pause") return $("break").showModal();
   if (b.id === "resume") return $("break").close();
   if (b.id === "clear") {
@@ -512,7 +563,15 @@ document.addEventListener("click", (e) => {
     }
     return;
   }
-  if (b.id === "write") return save();
+  if (b.id === "write") {
+    if (save() && page === "Saved") {
+      render();
+      $("message").textContent = local
+        ? "Saved on this device."
+        : "Session only.";
+    }
+    return;
+  }
   if (b.id === "save") {
     const id = key(d.games.find((g) => g.id === selected));
     if (!Object.hasOwn(notes, id)) return save();
@@ -550,6 +609,10 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "importBook") {
+    if (canMove()) importBook(e.target.files[0]);
+    return;
+  }
   if (e.target.closest("fieldset")) updateLab();
   else if (["date", "sort"].includes(e.target.id) && canMove()) render();
 });

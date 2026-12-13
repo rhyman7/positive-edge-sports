@@ -24,3 +24,9 @@ Use CFB for college. Nonzero exit means invalid, incomplete or older than 24 hou
 Choose a fresh output filename for each run. The 50 KB budget above applies only to the fixed archive. The reviewed season build was under 500 KiB. Use the same clock when reproducing an exact future slate. Compare the normalized leagues object, excluding build time, between repeated runs. No refresh needs to occur during browser testing.
 
 Unit tests cover hand-calculated errors, paired horizons, exclusions and repository hygiene. Browser tests cover all available leagues, rankings to lab navigation, cutoff controls, saving and restoring filters, inert note markup, invalid probabilities, pause, storage failure, no page errors, no network and viewport overflow. Axe-core was run separately on default desktop routes. Windows launcher, Firefox, Safari, assistive technology and live scheduled refreshes have not been verified.
+
+## Forward test, notebook and Pages packaging
+
+Run `python tests/research_browser.py /path/to/private-review.html` with Playwright and Chromium. The local test origin serves just the four Pages assets and emulates their response headers. Check the calculator at equal and asymmetric prices, invalid input, American and decimal conversion, notebook export, restore, duplicate handling, malformed backups, inert user text, early and late estimates and unknown outcomes. Run the full discovery suite for prospective exclusions, corruption failures and packaging rules. A local origin cannot establish production response behavior.
+
+The expanded private file contains verified score lookup data and may exceed the earlier 500 KiB observation. The public archive retains its 50 KB limit.

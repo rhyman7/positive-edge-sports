@@ -86,6 +86,16 @@ def basketball(data, league, now):
                 sum(r[0] / r[1] for r in primary) / len(primary),
                 sum(r[2] for r in primary) / len(primary),
             ]
+    # Require schedule time and two agreeing game logs to score personal entries.
+    results = {}
+    for code, t in source.items():
+        for row in t["games"]:
+            if row["date"] <= data["throughDate"] and "id" in row:
+                results.setdefault(str(row["id"]), []).append(
+                    (code, row["opp"], row["pts"], row["oppPts"], row["date"])
+                )
+    outcomes = {}
+    seen_ids = set()
     games = []
     conflicts = 0
     seen = set()
@@ -94,7 +104,26 @@ def basketball(data, league, now):
             conflicts += 1
             continue
         start = utc(g["start"])
+        gid = str(g["id"])
+        if gid in seen_ids:
+            outcomes.pop(gid, None)
+            conflicts += 1
+            continue
+        seen_ids.add(gid)
         if start <= now:
+            a, h = g["away"], g["home"]
+            x, y = g.get("awayScore"), g.get("homeScore")
+            if (
+                a in names
+                and h in names
+                and a != h
+                and start < when
+                and all(type(v) is int and 0 <= v <= 250 for v in [x, y])
+                and len(results.get(gid, [])) == 2
+                and (a, h, x, y, g["date"]) in results[gid]
+                and (h, a, y, x, g["date"]) in results[gid]
+            ):
+                outcomes[gid] = [start.isoformat(), names[a], names[h], x, y]
             continue
         if (
             g["away"] not in names
@@ -126,5 +155,6 @@ def basketball(data, league, now):
         ratedAt=when.isoformat(),
         conflicts=conflicts,
         history=history,
+        outcomes=outcomes,
         rotation=rotations,
     )

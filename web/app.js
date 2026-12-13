@@ -4,7 +4,7 @@ const rounds = {
   NFL: ['Wild card','Divisional','Conference championships','Super Bowl LIX'],
   CFB: ['First round','Quarterfinals','Semifinals','National championship']
 };
-const labels = {Board:'Matchup center', Teams:'Team statistics', Saved:'Saved matchups', Health:'Data health'};
+const labels = {Odds:'Probability lab',Board:'Matchup center', Teams:'Team statistics', Saved:'Saved matchups', Health:'Data health'};
 const dateLabel = date => new Date(date+'T12:00Z').toLocaleDateString('en-US',
   {timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
 const stage = g => rounds[g.league][g.round-1];
@@ -87,12 +87,14 @@ function render(reset=false) {
   for(const b of document.querySelectorAll('nav button, .switch button'))
     b.setAttribute('aria-pressed', String(b.dataset.page===page || b.dataset.league===league));
   const list = games.filter(g=>g.league===league).reverse();
-  $('filters').hidden = ['Teams','Health'].includes(page);
+  $('filters').hidden = ['Teams','Health','Odds'].includes(page);
   if(reset) {
     $('query').value='';
     $('day').innerHTML='<option value="">All dates</option>'+[...new Set(list.map(g=>g.date))]
       .map(d=>`<option value="${d}">${dateLabel(d)}</option>`).join('');
   }
+  $('leagues').hidden=page==='Odds';
+  if(page==='Odds'){ $('view').innerHTML=probabilityLab(); priceUpdate(); return; }
   if(page==='Teams') return $('view').innerHTML=standings(list);
   if(page==='Health') return $('view').innerHTML=`<article><small>HISTORICAL · V1</small>
     <h2>${league} · ${list.length} of ${list.length===13?13:11} playoff results</h2>

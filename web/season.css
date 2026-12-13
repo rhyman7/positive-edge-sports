@@ -246,3 +246,38 @@ progress {
 #recall {
   margin-top: 12px;
 }
+@media (min-width: 801px) and (max-width: 1180px) {
+  .badge {
+    display: none;
+  }
+  nav button {
+    font-size: 14px;
+    padding: 5px;
+  }
+}
+@media (max-width: 800px) {
+  nav button:last-child {
+    grid-column: span 3;
+  }
+}
+.record {
+  margin-bottom: 20px;
+}
+.record summary {
+  white-space: normal;
+}
+.record th:first-child {
+  min-width: 180px;
+}
+.record .plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 340px;
+}
+.record label {
+  margin-top: 12px;
+}
+.record input {
+  width: 100%;
+  max-width: 340px;
+}
