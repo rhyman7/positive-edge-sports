@@ -11,12 +11,21 @@ NOW = utc("2026-12-13T12:00Z")
 
 def event(hours, score=None):
     return dict(
-        time=NOW + timedelta(hours=hours) if hours is not None else None, score=score
+        time=NOW + timedelta(hours=hours) if hours is not None else None,
+        score=score,
+        generated=NOW,
+        codes=["A", "B"],
     )
 
 
 def game(key, hours, matched=True):
-    return dict(id=key, time=event(hours)["time"].isoformat(), matched=matched)
+    return dict(
+        id=key,
+        time=event(hours)["time"].isoformat(),
+        matched=matched,
+        away="Away",
+        home="Home",
+    )
 
 
 class CoverageTests(unittest.TestCase):
@@ -37,6 +46,34 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(report["onlyBoard"], 1)
         self.assertEqual(report["undated"], 1)
 
+    def test_all_weekly_sources_keep_their_own_clock(self):
+        events = {i: event(i) for i in (3, 1, 2)}
+        for i, row in events.items():
+            row["generated"] = NOW - timedelta(hours=i * 12)
+        games = [game(1, 1), game(4, 1.5, False)]
+        audit = schedule_audit(events, games, {1, 3, 4}, NOW)
+        rows = audit["starts"]
+        self.assertEqual(
+            [r["status"] for r in rows], ["Shown", "Board only", "Absent", "Withheld"]
+        )
+        self.assertEqual(
+            [r["weeklyAt"] for r in rows],
+            [
+                events[1]["generated"].isoformat(),
+                None,
+                events[2]["generated"].isoformat(),
+                events[3]["generated"].isoformat(),
+            ],
+        )
+        self.assertEqual(len(rows), audit["expected"] + audit["onlyBoard"])
+        self.assertEqual(rows[1]["away"], "Away")
+        self.assertEqual(rows[3]["away"], "A")
+
+    def test_no_elapsed_or_unknown_starts_in_window(self):
+        events = {1: event(None), 2: event(0), 3: event(-1, [0, 0]), 4: event(169)}
+        games = [game(5, 0, False), game(6, 169, False)]
+        self.assertEqual(schedule_audit(events, games, {5, 6}, NOW)["starts"], [])
+
     def test_missing_comparator(self):
         report = schedule_audit({}, [game("post", 1, False)], {"post"}, NOW)
         self.assertEqual(report["expected"], 0)
@@ -52,12 +89,12 @@ class CoverageTests(unittest.TestCase):
 
 class ResultGaps(unittest.TestCase):
     def weekly(self, hours, score=None, age=0):
-        return dict(
+        return {
             **event(hours, score),
-            generated=NOW - timedelta(hours=age),
-            codes=["V", "H"],
-            week=3,
-        )
+            "generated": NOW - timedelta(hours=age),
+            "codes": ["V", "H"],
+            "week": 3,
+        }
 
     def test_weekly_denominator_includes_finals_outside_archive(self):
         events = {

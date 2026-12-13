@@ -80,7 +80,7 @@ with sync_playwright() as p:
         ]
         t.evaluate(
             """([current, built]) => {
-          d = {...current, games: []};
+          d = {...current, games: [], generated: built, audit: {...current.audit, starts: [], expected: 0}};
           data.built = built;
           window.baseline = JSON.stringify(d);
         }""",

@@ -248,21 +248,86 @@ function details(g) {
     <p>Browser storage only. Personal estimates are editable and excluded from model evaluation.</p></details>
     <p class="tiny">Ratings generated ${stamp(d.ratedAt)} · <button data-page="Health">Sources and limits ↗</button></p></article>`;
 }
+function startPassed(time) {
+  return Date.parse(time) <= Math.max(Date.now(), Date.parse(data.built));
+}
 function scheduleLabel(g) {
-  const passed =
-    Date.parse(g.time) <= Math.max(Date.now(), Date.parse(data.built));
-  if (passed) return "Start time passed · result unknown";
-  if (stale(d.generated)) return "Schedule over 24 hours old";
-  if (!football) return "";
-  if (!g.matched) return "Board only · verify kickoff";
-  return stale(g.weeklyAt) ? "Weekly file over 24 hours old" : "";
+  if (startPassed(g.time)) return "Start time passed · result unknown";
+  const warnings = [];
+  if (stale(d.generated))
+    warnings.push(
+      football ? "Board over 24 hours old" : "Schedule over 24 hours old",
+    );
+  if (football) {
+    if (!g.matched) warnings.push("Board only · verify kickoff");
+    else if (stale(g.weeklyAt)) warnings.push("Weekly file over 24 hours old");
+  }
+  return warnings.join(" · ");
+}
+function setTiming(label, text) {
+  // Avoid repeated live-region announcements when no threshold was crossed.
+  if (label.textContent !== text) label.textContent = text;
 }
 function updateTimes() {
   const lookup = new Map(d.games.map((g) => [g.id, g]));
   for (const label of document.querySelectorAll("[data-timing]")) {
     const g = lookup.get(label.dataset.timing);
-    if (g) label.textContent = scheduleLabel(g);
+    if (g) setTiming(label, scheduleLabel(g));
   }
+  setTiming(
+    $("scheduleAge"),
+    stale(d.generated)
+      ? football
+        ? "Board over 24 hours old · "
+        : "Schedule over 24 hours old · "
+      : "",
+  );
+  if (!d.audit) return;
+  const { starts, expected } = d.audit;
+  const old = starts.filter((r) => r.weeklyAt && stale(r.weeklyAt)).length;
+  const summary = $("weeklyAge");
+  setTiming(
+    summary,
+    expected
+      ? ` · ${old} of ${expected} weekly starts from files over 24 hours old`
+      : "",
+  );
+  summary.classList.toggle("warning", old > 0);
+  for (const label of document.querySelectorAll("[data-weekly-age]")) {
+    const row = starts[label.dataset.weeklyAge];
+    const delayed = row.weeklyAt && stale(row.weeklyAt);
+    const age = !row.weeklyAt
+      ? "No weekly listing"
+      : delayed
+        ? "Over 24 hours"
+        : "Within 24 hours";
+    setTiming(label, age);
+    label.classList.toggle("warning", !row.weeklyAt || delayed);
+  }
+  for (const label of document.querySelectorAll("[data-start-index]")) {
+    setTiming(
+      label,
+      startPassed(starts[label.dataset.startIndex].time)
+        ? " · Start passed"
+        : "",
+    );
+  }
+}
+function startTable(starts) {
+  if (!starts.length) return "";
+  return `<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
+    <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. A recent file cannot guarantee a correct kickoff.</p>
+    ${table(
+      ["Teams", "Kickoff", "Board status", "Weekly update", "Weekly file age"],
+      starts.map((row, i) => [
+        esc(row.away || "?") + " vs " + esc(row.home || "?"),
+        stamp(row.time) +
+          `<span class="warning" data-start-index="${i}"></span>`,
+        esc(row.status),
+        row.weeklyAt ? stamp(row.weeklyAt) : "—",
+        `<span data-weekly-age="${i}"></span>`,
+      ]),
+    )}</details>`;
 }
 function gapTable(rows) {
   if (!rows.length) return "<p>No games match this filter.</p>";
@@ -321,7 +386,8 @@ function scheduleSummary() {
   return `<section><h3>Seven-day coverage at build time</h3>
   <p>From ${stamp(data.built)} through ${stamp(a.end)}. Only games with scheduled starts in that window count.</p>
   <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games shown` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
-  <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : "No unmatched weekly starts in this window."} Board-only games have a single schedule source. The files may omit games entirely.</p>
+  <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : a.expected ? "All weekly starts in this window are shown." : "Weekly coverage cannot be established."} Board-only games have a single schedule source. The files may omit games entirely.</p>
+  ${startTable(a.starts)}
   ${weeklyPanel()}
   ${resultSummary(a)}
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
@@ -562,8 +628,8 @@ function render() {
   $("date").hidden = page === "Teams";
   $("status").innerHTML =
     (local ? "" : "<strong>Session only · storage unavailable. </strong>") +
-    (stale(d.generated) ? "<strong>Older snapshot · </strong>" : "") +
-    "Schedule as of " +
+    '<strong class="warning" id="scheduleAge"></strong>' +
+    (football ? "Board as of " : "Schedule as of ") +
     stamp(d.generated) +
     " · " +
     coverage() +
@@ -575,6 +641,7 @@ function render() {
           : "No weekly games to compare") +
         " · Board-only games " +
         d.audit.onlyBoard +
+        '<span id="weeklyAge"></span>' +
         " · Late score reports this season " +
         d.audit.overdue +
         ' · <button data-page="Health">Check coverage</button>'

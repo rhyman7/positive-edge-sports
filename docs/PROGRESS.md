@@ -56,3 +56,11 @@ Added an offline comparison to private football Data health. Each changed weekly
 All 42 unit and release tests passed. Four Chromium suites passed at 360, 768 and 1280 pixels. Two local builds compared successfully in both football leagues. Desktop axe-core found no violations in the sampled comparison views. Identical inputs and clock reproduced every pre-existing normalized football field from the parent revision, including the 67-game panel. Public files contain no generated season review.
 
 Weekly college postseason listings and corroborated finals remain dependencies. Next, distinguish stale weekly updates from current source coverage across the full upcoming window, including starts withheld from the board. Preserve the original prospective sample and exclusions.
+
+## Seven-day source ages · December 13, 2026
+
+The private football header now counts weekly starts drawn from files older than 24 hours. Data health shows the kickoff, board status, update time and age for each start. Absent and withheld weekly games remain in the count. Board-only games have no weekly age. Warnings refresh in place without shifting the build window.
+
+All 44 unit and release tests passed, including public-file checks. Four Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core found no violations on the two expanded football schedule views. Replaying the same inputs at the same instant reproduced every pre-existing football field, including the original 67-game panel, exclusions and scores. No model or public archive changes.
+
+College postseason corroboration and verified finals remain external dependencies. Next, check wind and availability freshness while a matchup stays open across age thresholds, preserving edits and keyboard focus.

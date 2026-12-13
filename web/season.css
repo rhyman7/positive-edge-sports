@@ -287,6 +287,7 @@ progress {
 .list .warning[data-timing] {
   color: #ffd18a;
 }
+#scheduleStarts .scroll,
 #gapRows .scroll {
   max-height: 55vh;
   overflow: auto;

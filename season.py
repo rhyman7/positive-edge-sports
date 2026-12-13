@@ -3,7 +3,7 @@
 import argparse
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timezone, timedelta
 from basketball import basketball
 from forward import load_review
@@ -146,19 +146,47 @@ def schedule_audit(events, games, board_ids, now):
     """Compare only the next seven days of known weekly starts with the visible slate."""
     end = now + timedelta(days=7)
     visible = {g["id"] for g in games}
-    expected = {
-        gid
-        for gid, e in events.items()
-        if e["time"] and now < e["time"] <= end and e["score"] is None
-    }
+    starts = []
+    for gid, event in events.items():
+        kickoff = event["time"]
+        if not kickoff or not now < kickoff <= end or event["score"] is not None:
+            continue
+        if gid in visible:
+            status = "Shown"
+        elif gid in board_ids:
+            status = "Withheld"
+        else:
+            status = "Absent"
+        starts.append(
+            dict(
+                time=kickoff.isoformat(),
+                away=event["codes"][0],
+                home=event["codes"][1],
+                weeklyAt=event["generated"].isoformat(),
+                status=status,
+            )
+        )
+    for game in games:
+        if not game["matched"] and now < utc(game["time"]) <= end:
+            starts.append(
+                dict(
+                    time=game["time"],
+                    away=game["away"],
+                    home=game["home"],
+                    weeklyAt=None,
+                    status="Board only",
+                )
+            )
+    counts = Counter(row["status"] for row in starts)
     pending = [e["time"] for e in events.values() if overdue(e, now)]
     return dict(
         end=end.isoformat(),
-        expected=len(expected),
-        matched=len(expected & visible),
-        absent=len(expected - board_ids),
-        withheld=len((expected & board_ids) - visible),
-        onlyBoard=sum(not g["matched"] and utc(g["time"]) <= end for g in games),
+        starts=sorted(starts, key=lambda row: utc(row["time"])),
+        expected=len(starts) - counts["Board only"],
+        matched=counts["Shown"],
+        absent=counts["Absent"],
+        withheld=counts["Withheld"],
+        onlyBoard=counts["Board only"],
         undated=sum(e["time"] is None for e in events.values()),
         overdue=len(pending),
         oldestPending=min(pending).isoformat() if pending else None,

@@ -19,3 +19,7 @@ Start with weekly events so missing archive entries remain visible. Count each w
 ## Comparing private snapshots
 
 Compare two user-selected builds in memory by league, season and weekly event ID. A new ID and a missing ID remain separate even when the teams look alike. The browser reads only the embedded JSON as data and never opens the selected HTML as a document. Check the earlier build clock, duplicate IDs, row format and aggregate counts. These checks cannot authenticate a user-edited file. Keep all comparisons outside grading, notebook storage and the public archive.
+
+## Schedule freshness
+
+Use all timed weekly starts in the build window as the denominator for weekly age warnings. Restricting this count to visible matches would hide stale sources when validation withholds a game. Keep board age, weekly age and elapsed kickoff separate. Refresh labels in place to preserve unsaved notes, focus and open details. An empty weekly window supplies no freshness evidence.

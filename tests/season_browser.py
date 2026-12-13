@@ -5,6 +5,59 @@ from playwright.sync_api import sync_playwright
 import os
 import sys
 
+
+def check_freshness(t):
+    """Simulate independent board and weekly clocks without altering saved data."""
+    t.evaluate("""() => {
+      window.originalClock = Date.now;
+      window.originalLeague = d;
+      const base = Date.parse(data.built);
+      Date.now = () => base;
+      const hour = 3600000;
+      const at = hours => new Date(base + hours * hour).toISOString();
+      const starts = ["Shown", "Absent", "Withheld", "Board only"].map((status,i) => ({
+        away: "<img src=x>", home: "H", time: at(i + 1), status,
+        weeklyAt: i === 3 ? null : at([-1, -24, -25][i])
+      }));
+      d = {...d, generated: at(-24), audit: {...d.audit, starts, expected: 3,
+        matched: 1, absent: 1, withheld: 1, onlyBoard: 1}};
+      render();
+    }""")
+    t.click("#scheduleStarts summary")
+    assert not t.locator("#scheduleStarts img").count()
+    assert "1 of 3" in t.inner_text("#weeklyAge")
+    assert t.inner_text("#scheduleAge") == ""
+    assert t.locator("[data-weekly-age]").all_text_contents() == [
+        "Within 24 hours",
+        "Within 24 hours",
+        "Over 24 hours",
+        "No weekly listing",
+    ]
+    t.evaluate("""() => {
+      Date.now = () => Date.parse(data.built) + 1;
+      document.dispatchEvent(new Event("visibilitychange"));
+    }""")
+    assert "2 of 3" in t.inner_text("#weeklyAge")
+    assert "Board over 24 hours old" in t.inner_text("#scheduleAge")
+    assert t.inner_text('[data-weekly-age="1"]') == "Over 24 hours"
+    assert "Weekly file over 24 hours old" in t.evaluate(
+        "scheduleLabel({...d.audit.starts[2], matched:true})"
+    )
+    assert "Board only" in t.evaluate(
+        "scheduleLabel({...d.audit.starts[3], matched:false})"
+    )
+    t.evaluate("""() => {
+      Date.now = () => Date.parse(data.built) + 3600000;
+      updateTimes();
+    }""")
+    assert "Start passed" in t.inner_text('[data-start-index="0"]')
+    assert t.locator("#scheduleStarts tbody tr").count() == 4
+    assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    t.evaluate(
+        "() => { Date.now = window.originalClock; d = window.originalLeague; render(); }"
+    )
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.getenv("CHROME"), args=["--disable-gpu"])
     for width in [360, 768, 1280]:
@@ -89,6 +142,16 @@ with sync_playwright() as p:
             if lg in ["nfl", "cfb"]:
                 assert "Seven-day coverage" in t.inner_text("#view")
                 assert "six hours" in t.inner_text("#view")
+                assert t.locator("#scheduleStarts tbody tr").count() == t.evaluate(
+                    "d.audit.expected + d.audit.onlyBoard"
+                )
+                if not t.evaluate("d.audit.expected"):
+                    assert t.inner_text("#weeklyAge") == ""
+                    assert "Weekly coverage cannot be established" in t.inner_text(
+                        "#view"
+                    )
+                if lg == "nfl":
+                    check_freshness(t)
                 total = t.evaluate(
                     "d.evaluation.finals - d.audit.verified + d.audit.overdue"
                 )

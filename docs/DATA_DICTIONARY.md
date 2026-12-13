@@ -27,3 +27,9 @@ Across the weekly season, flag unscored events at least six hours past kickoff. 
 ## Weekly comparison v1
 
 Private football snapshots include weeklyV1 rows ordered by event ID. Each row contains ID, week, away code, home code, UTC kickoff or null, and result state. A null result means no weekly score. The string "unverified" withholds the score. Only verified results carry the two integer scores in away/home order. The comparison checks score revisions only when both records have verified results and unchanged side codes. It counts each changed event once and can show multiple reasons. Changes between two unverified scores are invisible. Board-only entries, source-only timestamp changes and forecast revisions are outside this comparison.
+
+## Seven-day source ages
+
+The private football review lists one row for each timed weekly start in the build window plus each displayed board-only game in that window. Shown means the weekly game passed the board checks. Absent means its ID was missing from the upcoming timed board. Withheld means its ID was present but the matchup failed validation. Board-only games have no weekly timestamp and stay outside the weekly age count. The table uses weekly team codes where available and board names for board-only games.
+
+Count games by the age of their own weekly file. Multiple games can share an update time. Only ages strictly greater than 24 hours trigger a warning. Use the later of the build and device clocks. The board update has its own warning. Passing kickoff changes a label without moving the window or inferring a result.

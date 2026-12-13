@@ -38,3 +38,7 @@ In each football Data health view, verify that unverified weekly finals plus ove
 ## Comparing two reviews
 
 Run `python tests/weekly_browser.py /path/to/private-review.html` with the same Chromium setup. This suite uses synthetic events in disposable tabs. It covers multiple changes per event, distinct added and missing IDs, a verified tie, withdrawn scores, lost verification, duplicate IDs, incorrect counts, incompatible seasons, timestamps and inert markup. Also compare two freshly built files in both football leagues. Confirm that a same-file selection fails and no evaluation or notebook data changes.
+
+## Seven-day freshness
+
+The season browser suite simulates shown, absent, withheld and board-only starts. Check the exact 24-hour boundary and one millisecond later, simultaneous board and weekly warnings, inert team labels, empty weekly coverage and elapsed kickoffs. The table row count must equal the weekly denominator plus displayed board-only games. Confirm that changing the clock leaves unsaved text and open details intact.

@@ -17,3 +17,7 @@ Added a searchable list of unverified football finals and overdue starts to the 
 ## Private review comparison
 
 Compare two compatible NFL or college football snapshots offline in Data health. Review schedule changes and changes to verified results without replacing earlier evidence.
+
+## Football schedule freshness
+
+Data health now lists seven-day starts with their board status, weekly update and age warning. The header counts stale weekly starts even for games absent from the board or withheld during validation.
