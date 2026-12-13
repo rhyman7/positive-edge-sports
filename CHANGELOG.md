@@ -9,3 +9,7 @@ Added a separate private refresh path for current football and basketball schedu
 ## Portable research and forward validation
 
 Added notebook backup and restore, personal Brier scoring, an isolated forward cohort, manual two-way probability comparisons and a Cloudflare Pages static package builder. The generated season view stays private.
+
+## Weekly result review
+
+Added a searchable list of unverified football finals and overdue starts to the private Data health view. The public archive is unchanged.

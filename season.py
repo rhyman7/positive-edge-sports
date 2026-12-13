@@ -84,6 +84,45 @@ def schedules(folder, league, manifest, now):
     return events, names, unresolved
 
 
+def result_gaps(events, verified, checks, now):
+    """One row per unverified weekly final or overdue start, newest first."""
+    rows = []
+    for gid, event in events.items():
+        start = event["time"]
+        if event["score"] is None:
+            if not overdue(event, now):
+                continue
+            reason = (
+                "Weekly file predates kickoff"
+                if event["generated"] < start
+                else "Weekly score missing"
+            )
+        elif gid in verified:
+            continue
+        else:
+            reason = checks.get(gid, "Archive entry missing")
+        rows.append(
+            dict(
+                week=event["week"],
+                time=start.isoformat(),
+                away=event["codes"][0],
+                home=event["codes"][1],
+                updated=event["generated"].isoformat(),
+                reason=reason,
+                final=event["score"] is not None,
+            )
+        )
+    return sorted(rows, key=lambda row: row["time"], reverse=True)
+
+
+def overdue(event, now):
+    return (
+        event["time"] is not None
+        and event["time"] <= now - timedelta(hours=6)
+        and event["score"] is None
+    )
+
+
 def schedule_audit(events, games, board_ids, now):
     """Compare only the next seven days of known weekly starts with the visible slate."""
     end = now + timedelta(days=7)
@@ -93,11 +132,7 @@ def schedule_audit(events, games, board_ids, now):
         for gid, e in events.items()
         if e["time"] and now < e["time"] <= end and e["score"] is None
     }
-    pending = [
-        e["time"]
-        for e in events.values()
-        if e["time"] and e["time"] <= now - timedelta(hours=6) and e["score"] is None
-    ]
+    pending = [e["time"] for e in events.values() if overdue(e, now)]
     return dict(
         end=end.isoformat(),
         expected=len(expected),
@@ -220,6 +255,10 @@ def integrate(base, league, now):
                 weeklyAt=event["generated"].isoformat() if event else None,
             )
         )
+    audit = schedule_audit(events, games, ids, now)
+    audit["verified"] = len(verified)
+    audit["gaps"] = result_gaps(events, verified, checks, now)
+    check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
     return dict(
         history=history,
         injuries=statuses,
@@ -234,7 +273,7 @@ def integrate(base, league, now):
         conflicts=conflicts,
         unresolved=unresolved,
         undatedBoard=undated,
-        audit=schedule_audit(events, games, ids, now),
+        audit=audit,
         evaluation=evaluation,
         outcomes=outcomes,
         forward=load_review(

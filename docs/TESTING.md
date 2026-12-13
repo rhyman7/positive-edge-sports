@@ -30,3 +30,7 @@ Unit tests cover hand-calculated errors, paired horizons, exclusions and reposit
 Run `python tests/research_browser.py /path/to/private-review.html` with Playwright and Chromium. The local test origin serves just the four Pages assets and emulates their response headers. Check the calculator at equal and asymmetric prices, invalid input, American and decimal conversion, notebook export, restore, duplicate handling, malformed backups, inert user text, early and late estimates and unknown outcomes. Run the full discovery suite for prospective exclusions, corruption failures and packaging rules. A local origin cannot establish production response behavior.
 
 The expanded private file contains verified score lookup data and may exceed the earlier 500 KiB observation. The public archive retains its 50 KB limit.
+
+## Weekly result review
+
+In each football Data health view, verify that unverified weekly finals plus overdue starts equal the unfiltered review count. Filter by reason and team code together, clear the query and check the count again. Synthetic tests include absent and ambiguous archives, a verified scoreless tie, the six-hour boundary and a weekly update before kickoff. Compare the same inputs and build clock against the previous revision to check scoring stability.

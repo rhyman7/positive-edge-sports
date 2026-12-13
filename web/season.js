@@ -264,6 +264,56 @@ function updateTimes() {
     if (g) label.textContent = scheduleLabel(g);
   }
 }
+function gapTable(rows) {
+  if (!rows.length) return "<p>No games match this filter.</p>";
+  return table(
+    ["Week", "Teams", "Kickoff", "Weekly update", "Status", "Reason"],
+    rows.map((r) => [
+      esc(r.week),
+      esc(r.away || "?") + " vs " + esc(r.home || "?"),
+      stamp(r.time),
+      stamp(r.updated),
+      r.final ? "Unverified final" : "Overdue",
+      esc(r.reason),
+    ]),
+  );
+}
+function filterGaps() {
+  const reason = $("gapReason").value;
+  const q = $("gapTeam").value.trim().toLowerCase();
+  const rows = d.audit.gaps.filter(
+    (r) =>
+      (!reason || reason === r.reason) &&
+      [r.away, r.home].some((code) =>
+        String(code || "")
+          .toLowerCase()
+          .includes(q),
+      ),
+  );
+  $("gapCount").textContent =
+    rows.length + " of " + d.audit.gaps.length + " games";
+  $("gapRows").innerHTML = gapTable(rows);
+}
+function resultSummary(a) {
+  const finals = d.evaluation.finals;
+  const reasons = new Map();
+  for (const row of a.gaps)
+    reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
+  return `<h3>Weekly results across the season</h3>
+  <p>${finals ? `${a.verified} of ${finals} weekly finals verified against the archive · ${finals - a.verified} unverified.` : "No finals reported in the weekly files."} Verification checks the matchup, kickoff and score. Verified finals include ties and games without eligible forecasts.</p>
+  <p>${a.overdue} additional weekly games without a reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
+  ${
+    a.gaps.length
+      ? `<details id="resultGaps"><summary>Review ${a.gaps.length} unverified finals and overdue games</summary>
+    <p>Newest starts first, in Eastern time. Games absent from the weekly schedule are outside this list. Check Performance for frozen games without a weekly listing.</p>
+    <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
+    <label>Find a team code<input type="search" id="gapTeam" maxlength="40"></label>
+    <p role="status" id="gapCount">${a.gaps.length} of ${a.gaps.length} games</p>
+    <div id="gapRows"></div></details>`
+      : ""
+  }
+  `;
+}
 function scheduleSummary() {
   const a = d.audit;
   if (!a) return "";
@@ -272,8 +322,7 @@ function scheduleSummary() {
   <p>From ${stamp(data.built)} through ${stamp(a.end)}. Only games with scheduled starts in that window count.</p>
   <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games shown` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
   <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : "No unmatched weekly starts in this window."} Board-only games have a single schedule source. The files may omit games entirely.</p>
-  <h3>Results and timing across the season</h3>
-  <p>${a.overdue} weekly games without a reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
+  ${resultSummary(a)}
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
 }
 
@@ -678,12 +727,22 @@ document.addEventListener("click", (e) => {
     window.scrollTo(0, 0);
   }
 });
+document.addEventListener(
+  "toggle",
+  (e) => {
+    if (e.target.id === "resultGaps" && e.target.open && e.target.isConnected)
+      filterGaps();
+  },
+  true,
+);
 document.addEventListener("input", (e) => {
+  if (e.target.id === "gapTeam") return filterGaps();
   if (e.target.id === "auditQuery") return auditFilter();
   if (["note", "chance"].includes(e.target.id)) dirty = true;
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "gapReason") return filterGaps();
   if (e.target.id === "auditFilter") return auditFilter();
   if (e.target.id === "importBook") {
     if (canMove()) importBook(e.target.files[0]);

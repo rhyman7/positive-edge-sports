@@ -89,6 +89,25 @@ with sync_playwright() as p:
             if lg in ["nfl", "cfb"]:
                 assert "Seven-day coverage" in t.inner_text("#view")
                 assert "six hours" in t.inner_text("#view")
+                total = t.evaluate(
+                    "d.evaluation.finals - d.audit.verified + d.audit.overdue"
+                )
+                assert t.locator("#resultGaps").count() == int(total > 0)
+                if total:
+                    t.click("#resultGaps summary")
+                    t.wait_for_selector("#gapRows tbody tr")
+                    rows = t.locator("#gapRows tbody tr")
+                    assert rows.count() == total
+                    t.select_option("#gapReason", index=1)
+                    expected = t.evaluate(
+                        "d.audit.gaps.filter(r => r.reason === d.audit.gaps[0].reason).length"
+                    )
+                    assert rows.count() == expected
+                    t.fill("#gapTeam", "impossible team code")
+                    assert rows.count() == 0
+                    assert t.inner_text("#gapCount") == f"0 of {total} games"
+                    t.fill("#gapTeam", "")
+                    assert rows.count() == expected
             fits()
         t.click("#pause")
         assert t.locator("dialog").is_visible()

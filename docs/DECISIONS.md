@@ -11,3 +11,7 @@ Include basketball alongside football because the existing static team feeds sup
 ## Schedule checks
 
 Use a rolling seven-day window at build time rather than assuming the board should contain all remaining weeks. Surface college board-only events with their uncertainty. Use a six-hour lag flag for investigation only. Keep retrospective comparisons and forward scoring gates unchanged.
+
+## Weekly result reconciliation
+
+Start with weekly events so missing archive entries remain visible. Count each weekly ID once even if multiple archive rows claim it. Show overdue starts separately from reported finals and include the weekly update time to distinguish stale files from missing scores. Reuse the existing verification decisions. Keep archive exclusion counts and the frozen panel independent of these filters.

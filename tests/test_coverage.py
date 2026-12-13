@@ -4,7 +4,7 @@ from datetime import timedelta
 import unittest
 
 from preflight import utc
-from season import schedule_audit
+from season import result_gaps, schedule_audit
 
 NOW = utc("2026-12-13T12:00Z")
 
@@ -48,3 +48,51 @@ class CoverageTests(unittest.TestCase):
         report = schedule_audit(events, [], set(), NOW)
         self.assertEqual(report["overdue"], 2)
         self.assertEqual(report["oldestPending"], events[3]["time"].isoformat())
+
+
+class ResultGaps(unittest.TestCase):
+    def weekly(self, hours, score=None, age=0):
+        return dict(
+            **event(hours, score),
+            generated=NOW - timedelta(hours=age),
+            codes=["V", "H"],
+            week=3,
+        )
+
+    def test_weekly_denominator_includes_finals_outside_archive(self):
+        events = {
+            "tie": self.weekly(-40, [0, 0]),
+            "missing": self.weekly(-20, [0, 7]),
+            "conflict": self.weekly(-10, [14, 7]),
+        }
+        checks = {"tie": "Scores agree", "conflict": "Score conflict"}
+        gaps = result_gaps(events, {"tie"}, checks, NOW)
+        self.assertEqual(
+            [g["reason"] for g in gaps], ["Score conflict", "Archive entry missing"]
+        )
+        self.assertTrue(all(g["final"] and "score" not in g for g in gaps))
+        self.assertEqual(gaps[0]["time"], events["conflict"]["time"].isoformat())
+
+    def test_source_clock_and_lag(self):
+        events = {
+            "old": self.weekly(-7, age=8),
+            "recent": self.weekly(-6, age=1),
+            "live": self.weekly(-5),
+            "future": self.weekly(1),
+            "unknown": self.weekly(None),
+        }
+        gaps = result_gaps(events, set(), {}, NOW)
+        self.assertEqual(
+            [g["reason"] for g in gaps],
+            ["Weekly score missing", "Weekly file predates kickoff"],
+        )
+        self.assertFalse(any(g["final"] for g in gaps))
+        self.assertEqual(len(gaps), schedule_audit(events, [], set(), NOW)["overdue"])
+        self.assertEqual(gaps[1]["updated"], events["old"]["generated"].isoformat())
+
+    def test_ambiguous_archive_counted_once_until_verified(self):
+        events = {"id": self.weekly(-9, [7, 3])}
+        gaps = result_gaps(events, set(), {"id": "Ambiguous event identity"}, NOW)
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["reason"], "Ambiguous event identity")
+        self.assertFalse(result_gaps(events, {"id"}, {"id": "Scores agree"}, NOW))

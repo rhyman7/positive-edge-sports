@@ -40,3 +40,11 @@ Added a searchable game list to the private Performance view. Each frozen matchu
 All 38 unit and release tests passed. Three browser suites passed at 360, 768 and 1280 CSS pixels. Automated accessibility checks found no violations on the sampled screens. Rebuilding the preceding revision with the same refreshed inputs reproduced both leagues' retrospective and prospective scoring summaries. No private data or reports were added to Git.
 
 Next, check that postseason games appear in the weekly feed and reconcile completed games against the archive as finals arrive. Keep unresolved games visible and ungraded.
+
+## Weekly result reconciliation · December 13, 2026
+
+The private football Data health view now accounts for weekly finals with no archive entry, ambiguous matches, reconstructed games and conflicting or missing scores. Filter by reason and team code to inspect kickoff and weekly update times. Overdue starts are separate from reported finals. No forecast, grade or exclusion rule changed.
+
+All 41 unit and release tests passed, including tracked-file checks. Three Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core found no violations in either expanded football result review. With identical inputs and clock, every existing normalized football field matched the previous revision, including both scoring summaries and the original 67-game panel.
+
+College postseason listings are still absent from the weekly feed. Next, track changes in schedule and score coverage between private snapshots so corrections and newly available finals can be reviewed without overwriting earlier evidence.
