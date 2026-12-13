@@ -26,3 +26,9 @@ The first prospective sample is frozen. Next evidence needed includes verified f
 ## Current checkpoint
 
 The local Cloudflare Pages build contains only the historical archive, two-way calculator and static review controls. The current-season app has a distinct offline report and a portable notebook. The normal refresh reproduced identical normalized data from five repositories. The first 67-event prospective test has 30 NFL and 37 college games pending at preparation. No forward result is available yet. No Cloudflare project, DNS, domain or production change has occurred. See DEPLOYMENT.md and MODEL_STANDARDS.md.
+
+## Schedule coverage update · December 13, 2026
+
+Added seven-day weekly-to-board reconciliation, separate single-source and withheld counts, unconfirmed starts and late score warnings to the private football views. Matchups flag elapsed starts without clearing unsaved work. The prospective panel and scoring rules were unchanged. No private reports were added to Git.
+
+33 unit and release tests passed. Verified both browser builds, the local Pages response simulation, notebook transfer and the kickoff transition at 360, 768 and 1280 CSS pixels. Next dependency is postseason schedule and final-result corroboration. Preserve the original cohort and keep unresolved outcomes ungraded.

@@ -7,3 +7,7 @@ Use a portable Python-built page to match the existing static ecosystem and avoi
 Use the existing rating engines through validated adapters. No model coefficients or source changes. Keep a current private build separate from the public historical example because publication rights vary by field. Use last valid recorded forecast at or before each point horizon and a separate frozen probability cohort. Exclude both ambiguous copies of an event. Treat 24 hours for schedule warnings, six hours for displayed wind and seven days for injury entry recency as operational defaults subject to review.
 
 Include basketball alongside football because the existing static team feeds support reuse. Keep efficiency scales sport-specific. Limit round-trip storage to the browser, with one restorable filter selection per league. No paid data access, signup, tracking, push notifications or hosted backend.
+
+## Schedule checks
+
+Use a rolling seven-day window at build time rather than assuming the board should contain all remaining weeks. Surface college board-only events with their uncertainty. Use a six-hour lag flag for investigation only. Keep retrospective comparisons and forward scoring gates unchanged.

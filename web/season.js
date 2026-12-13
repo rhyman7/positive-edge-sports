@@ -216,6 +216,7 @@ function details(g) {
       "</p>";
   return `<article id="match" tabindex="-1">
     <div class="row"><small>${stamp(g.time)}${g.neutral ? " · Neutral site" : ""}</small><button id="save" aria-pressed="${saved}">${saved ? "★ Saved" : "☆ Save"}</button></div>
+    <small class="warning" data-timing="${esc(g.id)}"></small>
     <div class="versus">${pairing.map((t) => `<div><strong>${name(t)}</strong><p>${rank(t)} · ${metrics[0]} ${display(d.teams[t][0], 0)}</p></div>`).join("<em>vs</em>")}</div>
     ${evidence(g)}
     <section><h2>${football ? "EPA per play" : "Possession efficiency"}</h2>
@@ -223,7 +224,7 @@ function details(g) {
     <p>Season averages describe past play. They cannot account for every injury, lineup change or opponent.</p></section>
     <details><summary>League percentiles</summary>${pairing.map(profile).join("")}<p>Adjusted net efficiency among ${Object.keys(d.teams).length} rated teams. Each bar shows the share below the team plus half the share tied. This is a descriptive rank, not a win probability.</p></details>
     <details><summary>Raw vs. adjusted statistics</summary>${compare([2, 3, 7, 8, 4, 5, 9, 10])}<p>${method()}</p></details>
-    <details><summary>Game context</summary>${context}<p>${g.matched ? "Schedule and board agree on teams and kickoff." : "Single schedule source. Verify timing before use."}</p></details>
+    <details><summary>Game context</summary>${context}<p>${g.matched ? `Weekly schedule from ${stamp(g.weeklyAt)} and board agree on teams and kickoff.` : "Single schedule source. Verify timing before use."}</p></details>
     ${
       football
         ? ""
@@ -247,6 +248,35 @@ function details(g) {
     <p>Browser storage only. Personal estimates are editable and excluded from model evaluation.</p></details>
     <p class="tiny">Ratings generated ${stamp(d.ratedAt)} · <button data-page="Health">Sources and limits ↗</button></p></article>`;
 }
+function scheduleLabel(g) {
+  const passed =
+    Date.parse(g.time) <= Math.max(Date.now(), Date.parse(data.built));
+  if (passed) return "Start time passed · result unknown";
+  if (stale(d.generated)) return "Schedule over 24 hours old";
+  if (!football) return "";
+  if (!g.matched) return "Board only · verify kickoff";
+  return stale(g.weeklyAt) ? "Weekly file over 24 hours old" : "";
+}
+function updateTimes() {
+  const lookup = new Map(d.games.map((g) => [g.id, g]));
+  for (const label of document.querySelectorAll("[data-timing]")) {
+    const g = lookup.get(label.dataset.timing);
+    if (g) label.textContent = scheduleLabel(g);
+  }
+}
+function scheduleSummary() {
+  const a = d.audit;
+  if (!a) return "";
+  const gaps = a.absent + a.withheld;
+  return `<section><h3>Seven-day coverage at build time</h3>
+  <p>From ${stamp(data.built)} through ${stamp(a.end)}. Only games with scheduled starts in that window count.</p>
+  <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games shown` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
+  <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : "No unmatched weekly starts in this window."} Board-only games have a single schedule source. The files may omit games entirely.</p>
+  <h3>Results and timing across the season</h3>
+  <p>${a.overdue} weekly games without a reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
+  <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
+}
+
 function board() {
   const q = $("search").value.toLowerCase().trim(),
     date = $("date").value;
@@ -266,6 +296,7 @@ function board() {
         (
           r,
         ) => `<button data-game="${esc(r.id)}" aria-pressed="${selected === r.id}"><span>${stamp(r.time)} ${Object.hasOwn(notes, key(r)) ? "★" : ""}</span>
+    <span class="warning" data-timing="${esc(r.id)}"></span>
     ${[r.away, r.home].map((t) => "<strong>" + name(t) + "</strong><i>" + rank(t) + "</i>").join("")}</button>`,
       )
       .join("")}</div></aside>${details(g)}</div>`;
@@ -427,6 +458,7 @@ function health() {
   return `<article><small>STATIC SNAPSHOT · ${stamp(data.built)}</small><h2>Source coverage</h2>
     <p>${d.games.length} upcoming games at build time · ${Object.keys(d.teams).length} rated teams · ${d.conflicts} excluded schedule entries.</p>
     <h3>Schedule · ${stamp(d.generated)}</h3><p>${football ? "Football board matched against weekly dashboard files when available. " + d.games.filter((g) => g.matched).length + " games confirmed in both. The college postseason may be board-only. " + d.unresolved + " weekly games lacked one or more team keys." : "Basketball dashboard built from hoopR schedule and team boxes. Only games with rated teams and verified times are included."}</p>
+    ${scheduleSummary()}
     <h3>Ratings · ${stamp(d.ratedAt)}</h3><p>${coverage()}. ${method()}</p>
     <p>${football ? "Football performance uses historical board archives and live forecast logs. Injury counts, when shown, summarize recent NFL feed entries. Wind comes from the board forecast." : "Basketball game histories omit opponents outside this dataset."}</p>
     <h3>Source revisions</h3><p>${
@@ -455,7 +487,18 @@ function render() {
     stamp(d.generated) +
     " · " +
     coverage() +
-    " · No live updates";
+    " · No live updates" +
+    (d.audit
+      ? "<br><strong>Next 7 days at build time</strong> · " +
+        (d.audit.expected
+          ? d.audit.matched + " of " + d.audit.expected + " weekly games shown"
+          : "No weekly games to compare") +
+        " · Board-only games " +
+        d.audit.onlyBoard +
+        " · Late score reports this season " +
+        d.audit.overdue +
+        ' · <button data-page="Health">Check coverage</button>'
+      : "");
   $("view").innerHTML = {
     Board: board,
     Saved: notebook,
@@ -465,6 +508,7 @@ function render() {
     Performance: performanceView,
     Health: health,
   }[page]();
+  updateTimes();
   $("sports").hidden = page === "Odds";
   if (page === "Odds") priceUpdate();
   if ($("note")) {
@@ -623,3 +667,5 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 configure();
+setInterval(updateTimes, 30000);
+document.addEventListener("visibilitychange", updateTimes);

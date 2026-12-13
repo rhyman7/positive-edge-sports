@@ -281,3 +281,9 @@ progress {
   width: 100%;
   max-width: 340px;
 }
+[data-timing]:empty {
+  display: none;
+}
+.list .warning[data-timing] {
+  color: #ffd18a;
+}

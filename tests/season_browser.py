@@ -36,7 +36,18 @@ with sync_playwright() as p:
                 assert t.locator("progress").count() == 2
                 t.get_by_text("Game context", exact=True).click()
                 fits()
+                # Cross kickoff while editing. A label update must not discard notes.
                 t.click("#entry summary")
+                t.fill("#note", "Unfinished research")
+                t.evaluate("""()=>{
+                  window.savedNow=Date.now;
+                  Date.now=()=>Date.parse(d.games.find(g=>g.id===selected).time);
+                  updateTimes();
+                }""")
+                assert "Start time passed" in t.inner_text("#match [data-timing]")
+                assert t.input_value("#note") == "Unfinished research"
+                t.evaluate("()=>{Date.now=window.savedNow;updateTimes()}")
+
                 t.fill("#chance", "110")
                 t.click("#write")
                 assert not t.evaluate(
@@ -66,6 +77,9 @@ with sync_playwright() as p:
                 assert t.locator("table").count() >= 4
                 fits()
             t.click("nav [data-page=Health]")
+            if lg in ["nfl", "cfb"]:
+                assert "Seven-day coverage" in t.inner_text("#view")
+                assert "six hours" in t.inner_text("#view")
             fits()
         t.click("#pause")
         assert t.locator("dialog").is_visible()

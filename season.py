@@ -84,6 +84,33 @@ def schedules(folder, league, manifest, now):
     return events, names, unresolved
 
 
+def schedule_audit(events, games, board_ids, now):
+    """Compare only the next seven days of known weekly starts with the visible slate."""
+    end = now + timedelta(days=7)
+    visible = {g["id"] for g in games}
+    expected = {
+        gid
+        for gid, e in events.items()
+        if e["time"] and now < e["time"] <= end and e["score"] is None
+    }
+    pending = [
+        e["time"]
+        for e in events.values()
+        if e["time"] and e["time"] <= now - timedelta(hours=6) and e["score"] is None
+    ]
+    return dict(
+        end=end.isoformat(),
+        expected=len(expected),
+        matched=len(expected & visible),
+        absent=len(expected - board_ids),
+        withheld=len((expected & board_ids) - visible),
+        onlyBoard=sum(not g["matched"] and utc(g["time"]) <= end for g in games),
+        undated=sum(e["time"] is None for e in events.values()),
+        overdue=len(pending),
+        oldestPending=min(pending).isoformat() if pending else None,
+    )
+
+
 def integrate(base, league, now):
     folder = base / league / "data"
     root = base / "fb-value-board"
@@ -137,8 +164,12 @@ def integrate(base, league, now):
     games = []
     ids = set()
     conflicts = 0
+    undated = 0
     for g in board["slate"]["games"]:
-        if not g.get("kickoff") or utc(g["kickoff"]) <= now:
+        if not g.get("kickoff"):
+            undated += 1
+            continue
+        if utc(g["kickoff"]) <= now:
             continue
         ko = utc(g["kickoff"])
         gid = str(g["game_id"]) if league == "cfb" else g["id"]
@@ -185,6 +216,7 @@ def integrate(base, league, now):
                 home=pair[1],
                 neutral=bool(g.get("neutral")),
                 matched=bool(event),
+                weeklyAt=event["generated"].isoformat() if event else None,
             )
         )
     return dict(
@@ -200,6 +232,8 @@ def integrate(base, league, now):
         ratedAt=utc(epa["generatedAt"]).isoformat(),
         conflicts=conflicts,
         unresolved=unresolved,
+        undatedBoard=undated,
+        audit=schedule_audit(events, games, ids, now),
         evaluation=evaluation,
         outcomes=outcomes,
         forward=load_review(
