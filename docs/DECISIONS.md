@@ -15,3 +15,7 @@ Use a rolling seven-day window at build time rather than assuming the board shou
 ## Weekly result reconciliation
 
 Start with weekly events so missing archive entries remain visible. Count each weekly ID once even if multiple archive rows claim it. Show overdue starts separately from reported finals and include the weekly update time to distinguish stale files from missing scores. Reuse the existing verification decisions. Keep archive exclusion counts and the frozen panel independent of these filters.
+
+## Comparing private snapshots
+
+Compare two user-selected builds in memory by league, season and weekly event ID. A new ID and a missing ID remain separate even when the teams look alike. The browser reads only the embedded JSON as data and never opens the selected HTML as a document. Check the earlier build clock, duplicate IDs, row format and aggregate counts. These checks cannot authenticate a user-edited file. Keep all comparisons outside grading, notebook storage and the public archive.

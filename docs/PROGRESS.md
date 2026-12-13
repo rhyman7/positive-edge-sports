@@ -48,3 +48,11 @@ The private football Data health view now accounts for weekly finals with no arc
 All 41 unit and release tests passed, including tracked-file checks. Three Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core found no violations in either expanded football result review. With identical inputs and clock, every existing normalized football field matched the previous revision, including both scoring summaries and the original 67-game panel.
 
 College postseason listings are still absent from the weekly feed. Next, track changes in schedule and score coverage between private snapshots so corrections and newly available finals can be reviewed without overwriting earlier evidence.
+
+## Weekly snapshot comparison · December 13, 2026
+
+Added an offline comparison to private football Data health. Each changed weekly event appears once with its earlier and current listing and verification status. The comparison requires two builds with the new index. It cannot infer cancellations, authenticate imported files or compare board-only events.
+
+All 42 unit and release tests passed. Four Chromium suites passed at 360, 768 and 1280 pixels. Two local builds compared successfully in both football leagues. Desktop axe-core found no violations in the sampled comparison views. Identical inputs and clock reproduced every pre-existing normalized football field from the parent revision, including the 67-game panel. Public files contain no generated season review.
+
+Weekly college postseason listings and corroborated finals remain dependencies. Next, distinguish stale weekly updates from current source coverage across the full upcoming window, including starts withheld from the board. Preserve the original prospective sample and exclusions.

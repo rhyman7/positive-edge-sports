@@ -4,7 +4,7 @@ from datetime import timedelta
 import unittest
 
 from preflight import utc
-from season import result_gaps, schedule_audit
+from season import result_gaps, schedule_audit, weekly_index
 
 NOW = utc("2026-12-13T12:00Z")
 
@@ -96,3 +96,15 @@ class ResultGaps(unittest.TestCase):
         self.assertEqual(len(gaps), 1)
         self.assertEqual(gaps[0]["reason"], "Ambiguous event identity")
         self.assertFalse(result_gaps(events, {"id"}, {"id": "Scores agree"}, NOW))
+
+    def test_comparison_index_suppresses_unverified_scores(self):
+        events = {
+            "3": self.weekly(None),
+            "1": self.weekly(-9, [0, 0]),
+            "2": self.weekly(-9, [17, 24]),
+        }
+        rows = weekly_index(events, {"1"})
+        self.assertEqual([r[0] for r in rows], ["1", "2", "3"])
+        self.assertEqual([r[-1] for r in rows], [[0, 0], "unverified", None])
+        self.assertEqual(rows[2][1:5], [3, "V", "H", None])
+        self.assertEqual(events["2"]["score"], [17, 24])

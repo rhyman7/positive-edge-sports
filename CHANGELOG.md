@@ -13,3 +13,7 @@ Added notebook backup and restore, personal Brier scoring, an isolated forward c
 ## Weekly result review
 
 Added a searchable list of unverified football finals and overdue starts to the private Data health view. The public archive is unchanged.
+
+## Private review comparison
+
+Compare two compatible NFL or college football snapshots offline in Data health. Review schedule changes and changes to verified results without replacing earlier evidence.

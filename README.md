@@ -28,3 +28,9 @@ Open **index.html** for the separate, fixed 2024 football playoff archive. Rebui
 The notebook supports portable JSON backup, import and personal scoring. Export under Notebook → Move notes to another snapshot before switching to another file. A later review can grade your self-reported probabilities when it has matching, verified results. Do not put backups in Git. Both builds include Odds math for two-outcome probability calculations using manual input.
 
 Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.
+
+## Compare private football reviews
+
+Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.
+
+The table flags added or missing weekly listings, changes in teams, week or kickoff, and changes in result verification. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.

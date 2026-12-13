@@ -127,6 +127,8 @@ def season_page(snapshot, built):
         + "\n"
         + read("notebook.js")
         + "\n"
+        + read("weekly.js")
+        + "\n"
         + read("season.js")
     )
     digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()

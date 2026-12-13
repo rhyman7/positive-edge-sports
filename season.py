@@ -84,6 +84,25 @@ def schedules(folder, league, manifest, now):
     return events, names, unresolved
 
 
+def weekly_index(events, verified):
+    """Private comparison rows. Unconfirmed scores never enter the index."""
+    rows = []
+    for gid, event in sorted(events.items()):
+        result = None
+        if event["score"] is not None:
+            result = event["score"] if gid in verified else "unverified"
+        rows.append(
+            [
+                gid,
+                event["week"],
+                *event["codes"],
+                event["time"].isoformat() if event["time"] else None,
+                result,
+            ]
+        )
+    return rows
+
+
 def result_gaps(events, verified, checks, now):
     """One row per unverified weekly final or overdue start, newest first."""
     rows = []
@@ -256,6 +275,7 @@ def integrate(base, league, now):
             )
         )
     audit = schedule_audit(events, games, ids, now)
+    audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
     audit["gaps"] = result_gaps(events, verified, checks, now)
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
@@ -274,6 +294,7 @@ def integrate(base, league, now):
         unresolved=unresolved,
         undatedBoard=undated,
         audit=audit,
+        weeklyV1=weekly_index(events, verified),
         evaluation=evaluation,
         outcomes=outcomes,
         forward=load_review(

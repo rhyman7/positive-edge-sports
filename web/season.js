@@ -322,6 +322,7 @@ function scheduleSummary() {
   <p>From ${stamp(data.built)} through ${stamp(a.end)}. Only games with scheduled starts in that window count.</p>
   <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games shown` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
   <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : "No unmatched weekly starts in this window."} Board-only games have a single schedule source. The files may omit games entirely.</p>
+  ${weeklyPanel()}
   ${resultSummary(a)}
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
 }
@@ -742,6 +743,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "priorReview") return compareWeekly(e.target);
   if (e.target.id === "gapReason") return filterGaps();
   if (e.target.id === "auditFilter") return auditFilter();
   if (e.target.id === "importBook") {

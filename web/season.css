@@ -299,3 +299,14 @@ progress {
   min-width: 0;
   width: 100%;
 }
+#weeklyChanges {
+  margin: 18px 0;
+}
+#priorReview {
+  width: 100%;
+  min-width: 0;
+}
+#changeRows .scroll {
+  max-height: 55vh;
+  overflow: auto;
+}
