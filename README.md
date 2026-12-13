@@ -2,10 +2,23 @@
 
 Every game has a line. We find the edge.
 
-Open **index.html** locally in a browser. This standalone research build covers all 13 NFL and 11 College Football Playoff games from the 2024 season. Select a team or date, compare earlier games, reveal the result and save a note. Team stats include finals. The matchup comparison excludes the selected game and all later games.
+## Current season · private research
 
-No live feeds, forecasts or account required. Notes are browser-local and may disappear if storage is cleared, blocked or the file moves.
+Use Git and Python 3.11+ with time zone support. Run from the checkout. On Windows, double-click **refresh_windows.cmd** or run the command below in PowerShell.
 
-Rebuild with Python 3.11+ using `python build.py`. Run `python -m unittest discover -s tests` and see [browser testing](docs/TESTING.md).
+    py -3 refresh.py
 
-[Audit](docs/REPOSITORY_AUDIT.md) · [Progress](docs/PROGRESS.md) · [Architecture](docs/ARCHITECTURE.md) · [Backlog](docs/FEATURES.md) · [Sources](docs/DATA_SOURCES.md) · [Roadmap](docs/ROADMAP.md)
+On macOS or Linux run `python3 refresh.py`. The builder reads five public repository revisions, validates fields and writes a new standalone HTML file in the PositiveEdge folder under your home directory. Open it locally. A refresh takes multiple network requests. No subscription, account, GitHub write permissions or runtime network calls are needed. Check source terms before use. Keep the generated file outside public repositories and hosting.
+
+- Matchups, team rankings, adjusted statistics and context across NFL, CFB, NBA and men's college basketball
+- Research lab with date filters, opponent histories, sample sensitivity and saved filters
+- Football performance with paired model and market scores, calibration, changes at two horizons and coverage checks
+- Local notebook, personal probabilities and a pause control
+
+This is a dated snapshot. It does not update in the background. The browser may isolate saved entries by filename. Saving a new snapshot does not migrate notes.
+
+## Historical example
+
+Open **index.html** for the separate, fixed 2024 football playoff archive. Rebuild with `python build.py`. Only this historical example is bundled in Git.
+
+[Progress](docs/PROGRESS.md) · [Setup](docs/DEPLOYMENT.md) · [Testing](docs/TESTING.md) · [Evaluation](docs/MODEL_STANDARDS.md) · [Data sources](docs/DATA_SOURCES.md) · [Audit](docs/REPOSITORY_AUDIT.md) · [Backlog](docs/FEATURES.md) · [Release checklist](docs/RELEASE.md)

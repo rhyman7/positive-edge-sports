@@ -43,3 +43,9 @@ No repeated game/time pair, orphan grade or repeated row ID within either ledger
 2. Resolve team aliases and source permissions, check manifests, event delays and timestamp drift on successive snapshots. Validate NFL first, then CFB.
 3. Compare raw and adjusted metrics against independent play samples. Gate availability, weather and markets separately.
 4. Run private chronological evaluation. Approve only a narrow aggregate export with version, coverage, uncertainty and benchmark before showing any performance or forecasts.
+
+## Phase 2 source review
+
+Reviewed updated snapshots nfl d93f9bc82e, cfb 75d5758282 and fb-value-board c73f94d855. The board supplements the college postseason beyond the weekly schedule. One board listing had already kicked off by build time. One college final occurred under two week IDs. Quarantine both records. Missing weekly team keys affect 127 college pairings across the season, including the original Week 1 flags. These are not necessarily errors. Retain original IDs for grading and exclude unsupported matches from history.
+
+Basketball snapshots nba 0357b32777 and cbb 32989839d0 use separate team environments and season-ending years. Both publish possession-adjusted ratings. The college implementation strongly regularizes the home effect, reflecting early-season opponent imbalance. Check estimates separately before cross-season comparisons. Reviewed team and game-log shapes and refresh workflows. No basketball forecast approval.

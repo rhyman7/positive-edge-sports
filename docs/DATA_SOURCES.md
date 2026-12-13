@@ -1,6 +1,6 @@
 # Source register · 13 December 2026
 
-The only public input approved for this development build is a hand-entered record of historical facts. No provider payloads, team logos, commentary, odds or player data. Review rights again before commercialization.
+The only public input approved for the bundled historical page is a hand-entered record of historical facts. No provider payloads, team logos, commentary, odds or player data. Review rights again before commercialization.
 
 | Source | Scope, access and rights | Cadence, cost and failure policy |
 |---|---|---|
@@ -12,3 +12,24 @@ The only public input approved for this development build is a hand-entered reco
 | Existing boards and external injury, availability, odds, weather and premium feeds | Mixed upstream rights. No publication, including derived forecasts, pending field-level clearance. | Disabled. No runtime fetch, no retention of raw data in this repository. |
 
 All other providers remain deferred. Unknown coverage, retention, commercial rights, usage ceilings and future pricing block activation. Require a named owner, audit date, permitted fields and fallback before adding any source.
+
+## Local-only season review
+
+No rights to externally distribute the generated page are assumed. Only local analysis of selected owner dashboard outputs is enabled. The app makes no direct request to commercial data services. Refresh reads up to five sets of Git objects, with UTC timestamps and pinned revisions available. It discards temporary source files after execution. The review page persists until its owner deletes it. Never publish the assembled page without renewed field-level review.
+
+| Input | Private use in this build | Remaining review |
+|---|---|---|
+| nfl and cfb | Season manifests, weekly outcomes and filtered team EPA summaries. NFL recent injury category counts only. | Verify attribution and rights for nflverse, cfbfastR, ESPN and downstream joins. NFL feed age alone does not verify game status. |
+| fb-value-board | Current event identity, kickoff, venue type, eligible wind estimates, aggregate errors from recorded forecasts. No book-by-book quotes, stakes, player fields or upcoming probabilities. | Upstream odds, weather and private feature lineage remain separate release gates. [Open-Meteo](https://open-meteo.com/) free API is for noncommercial use. Attribute the data and review commercial access before product use. |
+| nba and cbb | hoopR-derived team histories, schedule and aggregated workloads from dashboard files. No individual logs in output. | [SportsDataverse data policy](https://github.com/sportsdataverse/sportsdataverse-data/blob/main/DATA-USE.md) covers its own processing. Preserve [hoopR](https://github.com/sportsdataverse/hoopR-nba-data/blob/main/LICENSE.md) and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) credit. Check underlying provider terms separately. |
+
+### Expansion gates
+
+| Sport | Research candidate | Decision |
+|---|---|---|
+| MLB | [Baseball Savant](https://baseballsavant.mlb.com/statcast_search) | Verify MLB terms and commercial availability before collecting pitch data. |
+| NHL | [MoneyPuck](https://moneypuck.com/data.htm) | Free research terms do not establish commercial permission. Request rights before commercial use. |
+| WNBA | [wehoop](https://github.com/sportsdataverse/wehoop-wnba-data) | Verify upstream coverage and rights, possession definition and season calendar independently. |
+| Soccer | [StatsBomb open data](https://github.com/hudl/open-data) | Review the release license, branding and competition coverage. No assumption of rights to a current commercial feed. |
+
+No calls or new commitments to these providers. Coverage, quota, retention, cadence and price must be established separately. Until then these leagues remain disabled.

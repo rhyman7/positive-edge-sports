@@ -1,11 +1,24 @@
 # Development report · December 13, 2026
 
-**Discovery ongoing.** Reviewed public football code and samples, secondary projects at varying depths, the supplied brief and prototype, public product pages and terms. See REPOSITORY_AUDIT.md and MARKET_RESEARCH.md. Private archives received documentation review only. No full model reproduction, launch approval, interviews or paid competitor trials.
+**Status.** Functional private research build, not approved for commercial release. Existing website, main, source repositories and production workflows unchanged. No added infrastructure cost or paid service.
 
-**Functional development build.** build.py validates data/ and bundles web/ into index.html. The 2024 playoff archive covers both leagues. Users can search and filter, compare prior games, inspect the final, sort full postseason statistics, review data limitations and save local notes. preflight.py checks weekly files without importing them. See DECISIONS.md, DATA_SOURCES.md and TESTING.md. No paid services, external runtime or production changes.
+| Area | Implemented | Open |
+|---|---|---|
+| Discovery and foundation | Read-only source inspection, public archive, source inventory and local verification | Private review copies were sampled at documentation level. No full model reproduction or customer interviews. |
+| Football | Separate NFL and CFB adapters, upcoming games, adjusted and raw efficiency, success, logs, limited wind and NFL report summaries, filters and timestamps | No public current-data license, complete college availability feed, live scoreboard or current projections. |
+| Research intelligence | Deterministic comparisons, conditional caveats, earlier and later forecast comparison, calibration and sample sensitivity | No per-feature causal explanation or certified time machine. |
+| Basketball | NBA and men's college schedules, possession metrics, team histories, rest and rotation summaries | No probability release, complete player explorer or cross-sport comparability claim. |
+| Research lab | Compare two teams, filter scores and dates, vary samples, restore filters, inspect ranges and drop-one sensitivity, record personal forecasts and notes | No synchronized accounts, scenario forecasts, automated paper grading or historical odds. |
+| Commercial readiness and expansion | Security tests, source review, refresh and rollback instructions, evaluation policy, customer test plan and provider gates | No commercial launch, new sport activation, payments or customer results. See RELEASE.md. |
 
-**Checks.** Six unittest methods passed including malformed bracket and schedule cases. Chromium workflows passed at 360, 768 and 1280 CSS pixels. Desktop axe-core reported no violations on the four default views. Verified earlier scoring and margin examples. Blocked-storage feedback was moved outside collapsed notes and retested. No external requests observed in the tested flows. These checks do not establish universal accessibility, security or statistical validity.
+## Verification
 
-**Limitations.** Manual archive, no live schedule or authorized current data, no adjusted ratings, odds, player status, weather, model results or paper performance tracking in the UI. Notes require explicit saving and depend on browser storage. Full-bracket navigation can reveal progression. Scheduled validation, cross-browser testing and production hardening remain open.
+The reviewed build linked 32 NFL, 138 college football, 30 NBA and 365 men's college basketball teams. The board counts vary by time. Current-season files remain outside version control. Two pinned fetches reproduced the normalized datasets. A separate pandas/NumPy implementation matched cohort sizes, Brier scores and log losses. The paired samples are short and incomplete. Do not interpret these checks as forward validation.
 
-**Next.** Resolve college team identities, confirm schedule field permissions and validate successive snapshots before connecting current NFL then CFB data. Keep model validation private until approved aggregate release. See FEATURES.md for the full backlog.
+21 unit and release tests passed, including malformed input, fixed forecast cutoffs, known-bad builds, repeated event IDs and zero/one probability handling. Both HTML builds passed Chromium checks at 360, 768 and 1280 pixels. Desktop axe-core found no violations on six default season views. Tested storage failure and inactive user-provided HTML. No external requests observed in browser tests. No guarantee of universal accessibility or security.
+
+## Decisions and next dependencies
+
+Use an offline private build separate from the shareable playoff example. Keep source data temporary. Require new filenames for each review. Main implementation files are refresh.py, season.py, evaluation.py, basketball.py, build.py, web/season.* and tests/. The current report contains aggregate model results, not per-event model inputs. No estimate is certified for publication.
+
+Next evidence needed is an independently frozen future cohort with model versions, field-level publication rights and actual usability sessions. Resolve browser portability and source failures before any deployment. No scheduled jobs or recurring service changes were made.

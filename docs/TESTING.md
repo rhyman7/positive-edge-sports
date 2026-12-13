@@ -15,3 +15,12 @@ Optional private check outside the build, using local files only
     python preflight.py NFL /path/to/season.json /path/to/weeks/1.json
 
 Use CFB for college. Nonzero exit means invalid, incomplete or older than 24 hours. A pass does not authorize data release. Require manual keyboard and screen-reader checks, Safari and Firefox tests and source reconciliation before launch.
+
+## Private season path
+
+    python refresh.py --pinned --output ../review.html
+    python tests/season_browser.py ../review.html
+
+Choose a fresh output filename for each run. The 50 KB budget above applies only to the fixed archive. The reviewed season build was under 500 KiB. Use the same clock when reproducing an exact future slate. Compare the normalized leagues object, excluding build time, between repeated runs. No refresh needs to occur during browser testing.
+
+Unit tests cover hand-calculated errors, paired horizons, exclusions and repository hygiene. Browser tests cover all available leagues, rankings to lab navigation, cutoff controls, saving and restoring filters, inert note markup, invalid probabilities, pause, storage failure, no page errors, no network and viewport overflow. Axe-core was run separately on default desktop routes. Windows launcher, Firefox, Safari, assistive technology and live scheduled refreshes have not been verified.

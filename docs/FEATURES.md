@@ -6,38 +6,38 @@ The original order is a starting point for prioritization, not an immutable deve
 
 | Rank | Feature | Initial phase | Build scope |
 |---|---|---| --- |
-| 1 | Data freshness and source labels | MVP | Archive only |
-| 2 | Matchup overview | MVP | Historical |
-| 3 | Opponent-adjusted team ratings | MVP | Pending |
-| 4 | Player role and opportunity statistics | Expansion | Pending |
-| 5 | Model performance dashboard | MVP | Pending |
-| 6 | Injury and lineup status | MVP | Pending |
+| 1 | Data freshness and source labels | MVP | Dated snapshots and stale warnings |
+| 2 | Matchup overview | MVP | Four leagues in private build |
+| 3 | Opponent-adjusted team ratings | MVP | Adapted upstream ratings |
+| 4 | Player role and opportunity statistics | Expansion | Basketball rotation summaries |
+| 5 | Model performance dashboard | MVP | Private football evaluation |
+| 6 | Injury and lineup status | MVP | Limited NFL listing counts |
 | 7 | Game prediction probabilities | MVP after validation | Pending |
-| 8 | Daily game board | MVP | Archive dates |
+| 8 | Daily game board | MVP | Date filter on snapshot |
 | 9 | Uncertainty and insufficient-evidence states | MVP | Prior sample checks |
 | 10 | Sample-size and contextual checks | MVP | Counts and caveats |
 | 11 | Market odds comparison | MVP subject to licensing | Pending |
 | 12 | Fair probability comparisons | Expansion | Pending |
 | 13 | Mobile-responsive layout | MVP | Chromium tested |
-| 14 | Forecast change log | Expansion | Pending |
-| 15 | Data quality status page | MVP | Archive only |
-| 16 | Paper tracking | MVP | Pending |
-| 17 | Distribution and percentile charts | Advanced | Pending |
+| 14 | Forecast change log | Expansion | Aggregate 24h and 1h changes |
+| 15 | Data quality status page | MVP | Snapshot source and coverage checks |
+| 16 | Paper tracking | MVP | Local estimates without grading |
+| 17 | Distribution and percentile charts | Advanced | League percentile bars |
 | 18 | Historical player prop charts | Expansion | Pending |
 | 19 | Implied probability education | MVP | Pending |
-| 20 | Limit and pause controls | MVP | Pending |
-| 21 | Historical query builder | Advanced | Pending |
+| 20 | Limit and pause controls | MVP | Pause only |
+| 21 | Historical query builder | Advanced | Team, date and score filters |
 | 22 | Injury scenario comparisons | Advanced | Pending |
 | 23 | Historical odds timeline | Expansion | Pending |
-| 24 | Walk-forward backtesting | Advanced | Pending |
+| 24 | Walk-forward backtesting | Advanced | Recorded forecast replay only |
 | 25 | Player on/off splits | Advanced | Pending |
 | 26 | Statistical glossary | MVP | Inline scoring definitions |
-| 27 | Team game logs | MVP | Prior playoff games |
+| 27 | Team game logs | MVP | Supported opponents only |
 | 28 | Search and league filters | MVP | Local |
-| 29 | Model comparison views | Advanced | Pending |
-| 30 | Weather and venue conditions | MVP | Pending |
+| 29 | Model comparison views | Advanced | Paired football benchmarks |
+| 30 | Weather and venue conditions | MVP | Limited wind and neutral-site flag |
 | 31 | Saved research and notes | Expansion | Device only |
-| 32 | Rest, travel, and scheduling | MVP | Pending |
+| 32 | Rest, travel, and scheduling | MVP | Basketball rest |
 | 33 | Correlation risk explanations | Expansion | Pending |
 | 34 | Closing line review | Advanced | Pending |
 | 35 | Source-linked AI summaries | Expansion | Pending |
@@ -47,7 +47,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 39 | Custom dashboard | Expansion | Pending |
 | 40 | Optional research update notifications | Expansion | Pending |
 | 41 | Custom model builder | Long-term | Pending |
-| 42 | Head-to-head historical context | Expansion | Pending |
+| 42 | Head-to-head historical context | Expansion | Two-team historical comparison |
 | 43 | Live forecasting | Long-term | Pending |
 | 44 | Futures research | Long-term | Pending |
 | 45 | DFS research workspace | Long-term | Pending |

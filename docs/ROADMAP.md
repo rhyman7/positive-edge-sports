@@ -8,3 +8,7 @@
 5. Add historical filtering, scenario comparisons and source-grounded research assistance.
 6. Verify security, commercial licensing, responsible use, legal requirements and costs before launch.
 7. Evaluate MLB, NHL, WNBA and soccer individually.
+
+## Milestone review
+
+Private implementations now span football, evidence, basketball and the research lab. The commercial and expansion gates have been assessed. See PROGRESS.md and RELEASE.md for incomplete work. These milestones have no promised delivery dates.

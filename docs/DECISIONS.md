@@ -1,3 +1,9 @@
 # 2026-12-13
 
 Use a portable Python-built page to match the existing static ecosystem and avoid a hosted runtime. Start with the completed 2024 playoffs in both sports because the entire bracket can be checked manually. Keep outcomes collapsed in matchup views. Use separate full-bracket statistics. Preserve owner branding. Use a provisional 24-hour schedule review threshold only in preflight. It is not a freshness guarantee for other feeds.
+
+## Season implementation
+
+Use the existing rating engines through validated adapters. No model coefficients or source changes. Keep a current private build separate from the public historical example because publication rights vary by field. Use last valid recorded forecast at or before each point horizon and a separate frozen probability cohort. Exclude both ambiguous copies of an event. Treat 24 hours for schedule warnings, six hours for displayed wind and seven days for injury entry recency as operational defaults subject to review.
+
+Include basketball alongside football because the existing static team feeds support reuse. Keep efficiency scales sport-specific. Limit round-trip storage to the browser, with one restorable filter selection per league. No paid data access, signup, tracking, push notifications or hosted backend.
