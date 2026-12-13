@@ -4,7 +4,7 @@ from datetime import timedelta
 import unittest
 
 from preflight import utc
-from season import result_gaps, schedule_audit, weekly_index
+from season import result_gaps, schedule_audit, weekly_index, weekly_listings
 
 NOW = utc("2026-12-13T12:00Z")
 
@@ -145,3 +145,50 @@ class ResultGaps(unittest.TestCase):
         self.assertEqual([r[-1] for r in rows], [[0, 0], "unverified", None])
         self.assertEqual(rows[2][1:5], [3, "V", "H", None])
         self.assertEqual(events["2"]["score"], [17, 24])
+
+
+class WeeklyListings(unittest.TestCase):
+    def listings(self, events, board_ids=(), names=None):
+        return weekly_listings(
+            events,
+            set(board_ids),
+            names or {"A": {"Visitors"}, "B": {"Hosts"}},
+            {"Visitors", "Hosts"},
+            NOW,
+        )
+
+    def test_window_order_and_board_exclusions(self):
+        events = {
+            key: {**event(hours), "resolved": True}
+            for key, hours in [
+                ("end", 168),
+                ("first", 1),
+                ("late", 169),
+                ("started", 0),
+                ("unknown", None),
+                ("visible", 2),
+                ("conflict", 3),
+                ("untimed", 4),
+                ("final", 5),
+            ]
+        }
+        events["final"]["score"] = [0, 0]
+        rows = self.listings(events, ["visible", "conflict", "untimed"])
+        self.assertEqual([r["id"] for r in rows], ["first", "end"])
+        self.assertEqual(
+            set(rows[0]),
+            {"id", "time", "weeklyAt", "away", "home", "codes", "scheduleOnly"},
+        )
+        self.assertEqual(rows[0]["away"], "Visitors")
+        self.assertTrue(rows[0]["scheduleOnly"])
+        self.assertEqual(rows[0]["weeklyAt"], NOW.isoformat())
+
+    def test_no_inferred_pairing(self):
+        events = {"one": {**event(1), "resolved": True}}
+        for missing in [set(), {"Visitors", "Hosts"}, {"Unknown"}, {"Hosts"}]:
+            with self.subTest(keys=missing):
+                self.assertFalse(
+                    self.listings(events, names={"A": missing, "B": {"Hosts"}})
+                )
+        events["one"]["resolved"] = False
+        self.assertFalse(self.listings(events))

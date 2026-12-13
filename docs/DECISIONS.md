@@ -27,3 +27,7 @@ Use all timed weekly starts in the build window as the denominator for weekly ag
 ## Expiring pregame context
 
 Use the same clock as the schedule warnings and retain independent limits for wind and injury listings. Suppress both at the scheduled start because the private snapshot cannot establish whether a game is underway or postponed. Change only the relevant text and table. If the expiring table held keyboard focus, return focus to Game context. Leave the editor and other controls in place.
+
+## Weekly games missing from the board
+
+Keep schedule-only listings outside the board dataset so that an incomplete board stays measurable. Allow direct navigation to the two teams' historical results using their validated names. Label each history region by team for keyboard and screen reader navigation. A reference to a weekly event in the frozen panel keeps its existing disposition independently of this display.

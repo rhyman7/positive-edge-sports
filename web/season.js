@@ -40,8 +40,8 @@ const options = (items) =>
   items
     .map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`)
     .join("");
-const table = (headers, rows) =>
-  `<div class="scroll" tabindex="0" role="region" aria-label="${esc(headers.join(", "))}"><table><thead><tr>${headers.map((h) => '<th scope="col">' + esc(h) + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((v, i) => (i ? "<td>" + v + "</td>" : '<th scope="row">' + v + "</th>")).join("") + "</tr>").join("")}</tbody></table></div>`;
+const table = (headers, rows, label = headers.join(", ")) =>
+  `<div class="scroll" tabindex="0" role="region" aria-label="${esc(label)}"><table><thead><tr>${headers.map((h) => '<th scope="col">' + esc(h) + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((v, i) => (i ? "<td>" + v + "</td>" : '<th scope="row">' + v + "</th>")).join("") + "</tr>").join("")}</tbody></table></div>`;
 let league = "nfl",
   page = "Board",
   selected = "",
@@ -119,7 +119,7 @@ function configure() {
     .join("");
   $("date").innerHTML = options([
     ["", "All dates"],
-    ...[...new Set(d.games.map((g) => day(g.time)))].map((s) => [
+    ...[...new Set(matchupList().map((g) => day(g.time)))].map((s) => [
       s,
       dateText(s),
     ]),
@@ -234,6 +234,13 @@ function startPassed(time) {
   return Date.parse(time) <= Math.max(Date.now(), Date.parse(data.built));
 }
 function scheduleLabel(g) {
+  if (g.scheduleOnly) {
+    if (startPassed(g.time))
+      return "Schedule only · Start time passed · result unknown";
+    return stale(g.weeklyAt)
+      ? "Schedule only · Weekly file over 24 hours old"
+      : "Schedule only · Verify kickoff";
+  }
   if (startPassed(g.time)) return "Start time passed · result unknown";
   const warnings = [];
   if (stale(d.generated))
@@ -296,7 +303,7 @@ function updateContext(g) {
 }
 
 function updateTimes() {
-  const lookup = new Map(d.games.map((g) => [g.id, g]));
+  const lookup = new Map(matchupList().map((g) => [g.id, g]));
   if ($("windStatus")) updateContext(lookup.get(selected));
   for (const label of document.querySelectorAll("[data-timing]")) {
     const g = lookup.get(label.dataset.timing);
@@ -413,37 +420,63 @@ function scheduleSummary() {
   const gaps = a.absent + a.withheld;
   return `<section><h3>Seven-day coverage at build time</h3>
   <p>From ${stamp(data.built)} through ${stamp(a.end)}. Only games with scheduled starts in that window count.</p>
-  <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games shown` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
-  <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : a.expected ? "All weekly starts in this window are shown." : "Weekly coverage cannot be established."} Board-only games have a single schedule source. The files may omit games entirely.</p>
+  <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games matched to the board` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
+  <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : a.expected ? "All weekly starts in this window match the board." : "Weekly coverage cannot be established."} Board-only games have a single schedule source. The files may omit games entirely.</p>
+  ${d.weeklyListings?.length ? "<p>Matchups also lists weekly games with two identified teams and no board entry. These schedule-only listings stay outside the board match count.</p>" : ""}
   ${startTable(a.starts)}
   ${weeklyPanel()}
   ${resultSummary(a)}
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
 }
 
+function matchupList() {
+  if (page !== "Board" || !d.weeklyListings?.length) return d.games;
+  return [...d.games, ...d.weeklyListings].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time),
+  );
+}
+
+function weeklyDetails(g) {
+  return `<article id="match" tabindex="-1">
+    <small>${stamp(g.time)}</small>
+    <h2>${name(g.away)} vs ${name(g.home)}</h2>
+    <p class="warning" data-timing="${esc(g.id)}"></p>
+    <p>Weekly schedule updated ${stamp(g.weeklyAt)}. This game is missing from the board. Confirm the kickoff before using it.</p>
+    <p>No game forecast, weather, injury report or paper estimate is available here. You can compare the teams’ past results in the Research lab.</p>
+    <button id="weeklyLab">Compare team histories</button>
+    <button data-page="Health">Check coverage</button>
+  </article>`;
+}
+
+function matchupButton(r) {
+  const teams = [r.away, r.home]
+    .map(
+      (t) =>
+        `<strong>${name(t)}</strong><i>${r.scheduleOnly ? "" : rank(t)}</i>`,
+    )
+    .join("");
+  const saved = !r.scheduleOnly && Object.hasOwn(notes, key(r));
+  return `<button ${r.scheduleOnly ? "data-weekly-game" : "data-game"}="${esc(r.id)}" aria-pressed="${selected === r.id}"><span>${stamp(r.time)} ${saved ? "★" : ""}</span>
+    <span class="warning" data-timing="${esc(r.id)}"></span>${teams}</button>`;
+}
+
 function board() {
   const q = $("search").value.toLowerCase().trim(),
     date = $("date").value;
-  const shown = d.games.filter(
+  const shown = matchupList().filter(
     (g) =>
       (!date || day(g.time) === date) &&
       (page !== "Saved" || Object.hasOwn(notes, key(g))) &&
-      [g.away, g.home].some((t) => t.toLowerCase().includes(q)),
+      [g.away, g.home, ...(g.codes || [])].some((t) =>
+        t.toLowerCase().includes(q),
+      ),
   );
   if (!shown.length)
     return '<article><h2>No matching games</h2><p>Check the date, league and team filters. The notebook shows saved games on this snapshot.</p><button data-page="Board">All games</button></article>';
   const g = shown.find((g) => g.id === selected) || shown[0];
   selected = g.id;
   return `<div class="grid"><aside><div class="row"><h2>${league.toUpperCase()}</h2><small>${shown.length} GAME${shown.length === 1 ? "" : "S"}</small></div><div class="list">
-    ${shown
-      .map(
-        (
-          r,
-        ) => `<button data-game="${esc(r.id)}" aria-pressed="${selected === r.id}"><span>${stamp(r.time)} ${Object.hasOwn(notes, key(r)) ? "★" : ""}</span>
-    <span class="warning" data-timing="${esc(r.id)}"></span>
-    ${[r.away, r.home].map((t) => "<strong>" + name(t) + "</strong><i>" + rank(t) + "</i>").join("")}</button>`,
-      )
-      .join("")}</div></aside>${details(g)}</div>`;
+    ${shown.map(matchupButton).join("")}</div></aside>${g.scheduleOnly ? weeklyDetails(g) : details(g)}</div>`;
 }
 function rankings() {
   const field = Number($("sort").value),
@@ -499,6 +532,7 @@ function logs(t, n, cutoff = "9999", min = 0) {
     ${table(
       ["Date", "Opponent", "For", "Against", "Margin"],
       rows.map((r) => [dateText(r[0]), name(r[1]), r[2], r[3], r[2] - r[3]]),
+      t + " game history",
     )}`;
 }
 function lab() {
@@ -630,7 +664,7 @@ function performanceView() {
 }
 function health() {
   return `<article><small>STATIC SNAPSHOT · ${stamp(data.built)}</small><h2>Source coverage</h2>
-    <p>${d.games.length} upcoming games at build time · ${Object.keys(d.teams).length} rated teams · ${d.conflicts} excluded schedule entries.</p>
+    <p>${d.games.length} board games at build time${d.weeklyListings?.length ? " · " + d.weeklyListings.length + " additional schedule-only listings" : ""} · ${Object.keys(d.teams).length} rated teams · ${d.conflicts} excluded schedule entries.</p>
     <h3>Schedule · ${stamp(d.generated)}</h3><p>${football ? "Football board matched against weekly dashboard files when available. " + d.games.filter((g) => g.matched).length + " games confirmed in both. The college postseason may be board-only. " + d.unresolved + " weekly games lacked one or more team keys." : "Basketball dashboard built from hoopR schedule and team boxes. Only games with rated teams and verified times are included."}</p>
     ${scheduleSummary()}
     <h3>Ratings · ${stamp(d.ratedAt)}</h3><p>${coverage()}. ${method()}</p>
@@ -655,7 +689,7 @@ function render() {
   $("sort").hidden = page !== "Teams";
   $("date").hidden = page === "Teams";
   $("status").innerHTML =
-    (local ? "" : "<strong>Session only · storage unavailable. </strong>") +
+    `<strong id="sessionWarning">${local ? "" : "Session only · storage unavailable. "}</strong>` +
     '<strong class="warning" id="scheduleAge"></strong>' +
     (football ? "Board as of " : "Schedule as of ") +
     stamp(d.generated) +
@@ -665,8 +699,14 @@ function render() {
     (d.audit
       ? "<br><strong>Next 7 days at build time</strong> · " +
         (d.audit.expected
-          ? d.audit.matched + " of " + d.audit.expected + " weekly games shown"
+          ? d.audit.matched +
+            " of " +
+            d.audit.expected +
+            " weekly games matched to the board"
           : "No weekly games to compare") +
+        (d.weeklyListings?.length
+          ? " · Schedule only " + d.weeklyListings.length
+          : "") +
         " · Board-only games " +
         d.audit.onlyBoard +
         '<span id="weeklyAge"></span>' +
@@ -690,7 +730,9 @@ function render() {
     const saved = notes[key(d.games.find((g) => g.id === selected))];
     $("note").value = saved?.note || "";
     $("chance").value = saved?.chance ?? "";
-    const active = document.querySelector("[data-game][aria-pressed=true]");
+  }
+  if (page === "Board" || page === "Saved") {
+    const active = document.querySelector(".list button[aria-pressed=true]");
     if (active)
       active.parentNode.scrollTop =
         active.offsetTop - active.parentNode.firstElementChild.offsetTop;
@@ -730,7 +772,8 @@ function save() {
   const mark = document.querySelector('.list [aria-pressed="true"] span');
   if (mark && !mark.textContent.includes("★")) mark.textContent += " ★";
   if (!local)
-    $("status").textContent = "Session only. Browser storage unavailable.";
+    $("sessionWarning").textContent =
+      "Session only. Browser storage unavailable. ";
   return true;
 }
 function canMove() {
@@ -803,8 +846,16 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (!canMove()) return;
-  if (x.game) {
-    selected = x.game;
+  if (b.id === "weeklyLab") {
+    const game = d.weeklyListings.find((g) => g.id === selected);
+    query = { first: game.away, second: game.home };
+    page = "Lab";
+    configure();
+    $("first").focus();
+    return;
+  }
+  if (x.game || x.weeklyGame) {
+    selected = x.game || x.weeklyGame;
     render();
     $("match").focus({ preventScroll: true });
     if (innerWidth <= 800) $("match").scrollIntoView();

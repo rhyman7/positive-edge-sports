@@ -146,6 +146,53 @@ def exercise(browser, url, width):
     assert not errors, errors
 
 
+def weekly_only(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      d.history = {
+        Visitors: [["2026-09-01", "Hosts", 7, 3]],
+        Hosts: [["2026-09-01", "Visitors", 3, 7]]
+      };
+      d.weeklyListings = [{
+        id: "MISSING", codes: ["XYZ", "ZZZ"], away: "Visitors", home: "Hosts",
+        time: "2026-10-04T12:00:00Z", weeklyAt: data.built, scheduleOnly: true
+      }];
+      configure();
+    }""")
+    assert page.locator("[data-game]").count() == 3
+    assert page.locator("[data-weekly-game]").count() == 1
+    page.fill("#search", "xyz")
+    assert not page.locator("[data-game]").count()
+    assert "Schedule only" in page.inner_text("#match")
+    page.fill("#search", "")
+    page.select_option("#date", "2026-10-04")
+    assert not page.locator("[data-game]").count()
+    page.click("[data-weekly-game]")
+    assert page.evaluate("document.activeElement.id === 'match'")
+    assert not page.locator("#gameContext, #save, #entry, #chance").count()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.clock.fast_forward(25 * HOUR)
+    assert "over 24 hours" in page.inner_text("#match")
+    page.clock.fast_forward(47 * HOUR)
+    assert "result unknown" in page.inner_text("#match")
+    page.click("#weeklyLab")
+    assert page.input_value("#first") == "Visitors"
+    assert page.input_value("#second") == "Hosts"
+    for team in ["Visitors", "Hosts"]:
+        assert page.get_by_role("region", name=team + " game history").count() == 1
+    page.click("nav [data-page=Saved]")
+    assert not page.locator("[data-weekly-game]").count()
+    assert page.evaluate("Object.keys(notes).length === 0")
+    page.click("nav [data-page=Board]")
+    page.click("[data-game=FIRST]")
+    assert page.locator("#chance").count() == 1
+    page.evaluate("() => { d.games = []; configure(); }")
+    assert page.locator("#weeklyLab").count() == 1
+    page.close()
+    assert not errors, errors
+
+
 with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
     path = Path(folder) / "synthetic.html"
     path.write_text(review(), encoding="utf8")
@@ -154,5 +201,6 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
     )
     for width in [360, 768, 1280]:
         exercise(browser, path.as_uri(), width)
+        weekly_only(browser, path.as_uri(), width)
         print(width, "passed")
     browser.close()

@@ -72,3 +72,11 @@ Football Game context now rechecks forecast wind and injury counts while the pag
 All 44 unit and release tests and five Chromium suites passed at the applicable widths of 360, 768 and 1280 pixels. Synthetic clock tests covered age boundaries, missing teams, zero values, page restoration and focus. Desktop axe-core found no violations in the sampled expanded NFL and college matchup views. Rebuilding the previous revision with identical refreshed inputs and time reproduced the entire normalized payload, including the original 67-game panel and exclusions.
 
 The latest refresh exposed upcoming NFL weekly starts absent from the timed board. Next, provide a clearly labeled schedule-only path to those games without fabricating forecasts, using unverified context or changing grading. College postseason corroboration and verified results remain pending.
+
+## Schedule-only Matchups · December 13, 2026
+
+The private football list now includes eligible weekly starts missing from the board. These read-only entries support date and team filters, kickoff and age warnings, and a direct comparison of the two teams’ histories. Board coverage remains separately counted. The refreshed NFL list covered every timed weekly start in the seven-day window. The college weekly source still lacks postseason corroboration.
+
+All 46 unit and release tests passed, including public-file checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core identified duplicate region labels on paired histories. After labeling each by team, the schedule-only and paired-history views passed. With identical inputs and clock, every existing football field matched the previous revision, including all 67 prospective records, exclusions and scoring.
+
+Next, make the reasons for withheld and unresolved weekly starts visible in Data health. Keep monitoring for corroborated finals without substituting newer forecasts or treating missing results as losses.

@@ -39,3 +39,9 @@ Count games by the age of their own weekly file. Multiple games can share an upd
 Wind uses the board update as a proxy for freshness. The weather provider's forecast issue time is unavailable. Hide wind after six hours. Hide NFL injury counts after 24 hours from the injury report or when kickoff is at least seven days after that report. An observed count of zero differs from a missing team, shown with dashes. No table appears if both teams are missing. Counts cannot confirm participation.
 
 Both pregame displays expire at scheduled kickoff. The page checks every 30 seconds, when Game context opens, when visibility changes and on page restoration. Background tabs may throttle timers. The later of device time and build time drives the check. No new observations are fetched.
+
+## Schedule-only listings
+
+The private Matchups list combines board games with a separate weeklyListings collection in kickoff order. A weekly start qualifies only within the seven-day window, without a score, with unique team mappings to two different rated teams and with no corresponding event ID anywhere on the board. Even an elapsed or undated board entry blocks the fallback. College games require both weekly team keys.
+
+The weekly update time controls the 24-hour warning. The board match count excludes these listings. Absent in the source audit means absent from the upcoming timed board, so an absent row may still be visible in Matchups. Conflicts and ambiguous pairings remain outside the fallback. The weekly listing does not supply a forecast, availability, weather, a notebook estimate or a grade.

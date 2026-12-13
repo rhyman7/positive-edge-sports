@@ -77,6 +77,7 @@ def schedules(folder, league, manifest, now):
             events[g["id"]] = dict(
                 time=ko,
                 codes=codes,
+                resolved=not college or all(g[s]["key"] for s in SIDES),
                 score=scores,
                 week=entry["week"],
                 generated=utc(week["generatedAt"]),
@@ -142,6 +143,50 @@ def overdue(event, now):
     )
 
 
+def weekly_listings(events, board_ids, names, teams, now):
+    """Read-only schedule entries, separate from board games and grading."""
+    rows = []
+    for gid, event in events.items():
+        if gid in board_ids or not in_window(event, now) or not event["resolved"]:
+            continue
+        pair = []
+        for code in event["codes"]:
+            keys = names.get(code)
+            if (
+                not isinstance(code, str)
+                or not code.strip()
+                or not keys
+                or len(keys) != 1
+            ):
+                break
+            team = next(iter(keys))
+            if team not in teams:
+                break
+            pair.append(team)
+        if len(set(pair)) != 2:
+            continue
+        rows.append(
+            dict(
+                id=gid,
+                time=event["time"].isoformat(),
+                weeklyAt=event["generated"].isoformat(),
+                away=pair[0],
+                home=pair[1],
+                codes=event["codes"],
+                scheduleOnly=True,
+            )
+        )
+    return sorted(rows, key=lambda row: utc(row["time"]))
+
+
+def in_window(event, now):
+    return (
+        event["time"] is not None
+        and now < event["time"] <= now + timedelta(days=7)
+        and event["score"] is None
+    )
+
+
 def schedule_audit(events, games, board_ids, now):
     """Compare only the next seven days of known weekly starts with the visible slate."""
     end = now + timedelta(days=7)
@@ -149,7 +194,7 @@ def schedule_audit(events, games, board_ids, now):
     starts = []
     for gid, event in events.items():
         kickoff = event["time"]
-        if not kickoff or not now < kickoff <= end or event["score"] is not None:
+        if not in_window(event, now):
             continue
         if gid in visible:
             status = "Shown"
@@ -246,9 +291,14 @@ def integrate(base, league, now):
             ]
     games = []
     ids = set()
+    all_board_ids = set()
     conflicts = 0
     undated = 0
     for g in board["slate"]["games"]:
+        # Even an untimed or elapsed board row may signal a schedule conflict.
+        board_id = g.get("game_id" if league == "cfb" else "id")
+        if board_id is not None:
+            all_board_ids.add(str(board_id))
         if not g.get("kickoff"):
             undated += 1
             continue
@@ -323,6 +373,7 @@ def integrate(base, league, now):
         undatedBoard=undated,
         audit=audit,
         weeklyV1=weekly_index(events, verified),
+        weeklyListings=weekly_listings(events, all_board_ids, names, teams, now),
         evaluation=evaluation,
         outcomes=outcomes,
         forward=load_review(

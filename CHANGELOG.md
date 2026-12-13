@@ -25,3 +25,7 @@ Data health now lists seven-day starts with their board status, weekly update an
 ## Matchup context freshness
 
 Open football matchups now hide expired forecast wind and injury counts, explain why information is unavailable and preserve unfinished notebook edits. Both pregame displays expire at scheduled kickoff.
+
+## Weekly listings in Matchups
+
+Eligible football games missing from the board now appear as read-only schedule entries for the next seven days. Search by team code or name, filter by date and open both team histories in the Research lab.

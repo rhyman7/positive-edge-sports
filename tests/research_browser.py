@@ -60,6 +60,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Preview) as server, sync_playwright()
             assert "100.00%" in page.inner_text("#probResults")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.click("[data-page=Board]")
+        # The first kickoff may only have a weekly listing, without an editor.
+        page.locator("[data-game]").first.click()
         page.click("#entry summary")
         page.fill("#chance", "0")
         page.fill("#note", "Private <img src=x onerror=alert(1)>")

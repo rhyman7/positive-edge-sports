@@ -46,3 +46,7 @@ The season browser suite simulates shown, absent, withheld and board-only starts
 ## Expiring matchup context
 
 Run `python tests/context_browser.py` with Playwright and Chromium. The suite builds a temporary synthetic review and advances the browser clock. It checks six-hour wind and 24-hour injury boundaries, the seven-day kickoff limit, kickoff itself, unknown reports, missing teams, zero values and independent source ages. Verify keyboard focus when the table disappears and preservation of draft text, selection and estimated probability. No provider files are needed.
+
+## Weekly-only navigation
+
+Run the coverage tests and `python tests/context_browser.py`. Synthetic cases include the seven-day endpoint, ambiguous and missing team keys, conflicting IDs, a weekly-only date, lookup by code, an empty board and an elapsed start. Check that the schedule-only card has no estimate editor or game context, both team histories have distinct accessible names, and navigation leaves the notebook unchanged. Compare existing normalized fields with the previous revision using identical source files and build clock.
