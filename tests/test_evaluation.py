@@ -1,0 +1,161 @@
+import csv
+import json
+import math
+import tempfile
+import unittest
+from pathlib import Path
+
+from evaluation import evaluate, sensitivity, summarize
+from preflight import utc
+from build import season_page
+from season import ratings
+
+
+class Scores(unittest.TestCase):
+    def test_pairing(self):
+        raw, adj, market = summarize([(1, 0.75, 1, 0.5), (0, 0.25, 0, 0.5)])
+        self.assertEqual(raw["brier"], 1 / 16)
+        self.assertAlmostEqual(raw["loss"], -math.log(0.75))
+        self.assertEqual(market["brier"], 0.25)
+        self.assertAlmostEqual(market["loss"], math.log(2))
+        self.assertEqual(adj["loss"], 0)
+        self.assertEqual(adj["bins"], [[0, 1, 0, 0], [4, 1, 1, 1]])
+
+    def test_invalid(self):
+        for v in [1.01, -0.1, math.nan, math.inf, None, True]:
+            with self.assertRaises(ValueError):
+                summarize([(0, 0.5, v, 0.5)])
+        self.assertEqual(summarize([]), [])
+
+    def test_week_groups(self):
+        self.assertEqual(
+            sensitivity([(1, 1, 1, 0), (0, 0, 1, 0)], ["2026-11-01", "2026-11-08"]),
+            [2, 0, -1, 1],
+        )
+
+    def test_script_data(self):
+        html = season_page({"label": "</script><script>bad()"}, "2026-12-01")
+        self.assertNotIn("</script><script>bad()", html)
+
+    def test_ratings(self):
+        side = dict(raw=0.1, adj=0.1, sr=50, rush=0.08)
+        side["pass"] = 0.11
+        team = {"net": 0, "rk": {"net": 1}, "off": side, "def": side}
+        data = dict(
+            teams={"A": team, "B": team},
+            teamCount=2,
+            season=2026,
+            generatedAt="2026-11-10T00:00Z",
+        )
+        self.assertEqual(ratings(data, 2026, utc("2026-11-11T00:00Z"))["A"][0], 0)
+        for field, v in [("sr", 101), ("adj", float("nan"))]:
+            with self.assertRaises(ValueError):
+                ratings(
+                    {
+                        **data,
+                        "teams": {"A": {**team, "off": {**side, field: v}}, "B": team},
+                    },
+                    2026,
+                    utc("2026-11-11T00:00Z"),
+                )
+
+
+class Archive(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.log = self.root / "data/forecast_log"
+        self.log.mkdir(parents=True)
+        self.docs = self.root / "docs"
+        (self.docs / "archive").mkdir(parents=True)
+        self.ko = "2026-11-12T18:00Z"
+        self.row = dict(
+            season=2026,
+            source="live",
+            at="2026-11-12 17:00",
+            kickoff=self.ko,
+            game_id="A",
+            home="H",
+            away="V",
+            model_margin=2,
+            proj_margin=3,
+            market_spread=4,
+            model_total=40,
+            proj_total=41,
+            market_total=42,
+        )
+        self.game = dict(
+            id="A",
+            away="V",
+            home="H",
+            kickoff=self.ko,
+            frozen_at="2026-11-12 17:55 UTC",
+            win=dict(raw=0.6, adj=0.7, market=0.8),
+            game_id=123,
+        )
+        self.outcome = {
+            "123": dict(time=utc(self.ko), codes=["V", "H"], score=[17, 21])
+        }
+        self.bad = "league,at,reason\n"
+        self.rows = [self.row]
+
+    def run_eval(self):
+        (self.log / "known_bad.csv").write_text(self.bad)
+        with (self.log / "cfb_2026.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=self.row)
+            writer.writeheader()
+            writer.writerows(self.rows)
+        w = dict(
+            season=2026,
+            games={"A": self.game},
+            results={"A": dict(home_score=21, away_score=17)},
+        )
+        (self.docs / "archive/2026_w01.json").write_text(json.dumps(w))
+        return evaluate(
+            "cfb", self.root, self.docs, 2026, self.outcome, utc("2026-11-13T00:00Z")
+        )
+
+    def test_fixed_cutoff(self):
+        self.rows.append({**self.row, "at": "2026-11-12 17:01", "model_margin": 60})
+        v = self.run_eval()
+        self.assertEqual(v["n"], 1)
+        self.assertEqual(v["point"], [[2, 2], [1, 1], [0, 0], [2, 2], [3, 3], [4, 4]])
+
+    def test_revision_pair(self):
+        self.rows.append({**self.row, "at": "2026-11-11 17:00", "proj_margin": 8})
+        self.assertEqual(self.run_eval()["revisions"], [1, 4, 1, 5])
+
+    def test_known_bad(self):
+        self.bad += "cfb,2026-11-12 17:00,invalid\n"
+        self.assertEqual(self.run_eval()["n"], 0)
+
+    def test_rebuilt_or_late(self):
+        for row in [
+            dict(source="backfill"),
+            dict(at="2026-11-12 18:00"),
+            dict(away="X"),
+        ]:
+            self.rows = [{**self.row, **row}]
+            self.assertEqual(self.run_eval()["n"], 0)
+
+    def test_archives(self):
+        original = self.game
+        for patch in [
+            dict(backfilled=True),
+            dict(frozen_at="2026-11-12 18:00 UTC"),
+            dict(kickoff="2026-11-12T18:01Z"),
+            dict(home="A"),
+        ]:
+            self.game = {**original, **patch}
+            self.assertEqual(self.run_eval()["n"], 0)
+
+    def test_repeat(self):
+        self.rows.append(self.row)
+        with self.assertRaises(ValueError):
+            self.run_eval()
+
+    def test_duplicate_identity(self):
+        w = dict(season=2026, games={"B": {**self.game, "id": "B"}}, results={})
+        (self.docs / "archive/2026_w02.json").write_text(json.dumps(w))
+        self.assertEqual(self.run_eval()["omitted"], {"Ambiguous event identity": 2})

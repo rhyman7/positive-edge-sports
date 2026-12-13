@@ -1,0 +1,226 @@
+"""Paired, retrospective checks of existing board outputs. No model fitting."""
+
+import csv
+import json
+import math
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from statistics import mean
+
+from preflight import utc
+
+
+def stamp(value):
+    return datetime.strptime(value.removesuffix(" UTC"), "%Y-%m-%d %H:%M").replace(
+        tzinfo=timezone.utc
+    )
+
+
+def finite(x):
+    return type(x) in (int, float) and math.isfinite(x)
+
+
+def summarize(rows):
+    """Each row is (home outcome, raw, adjusted, market), with identical samples."""
+    if not rows:
+        return []
+    if any(
+        y not in (0, 1)
+        or len(ps) != 3
+        or any(not finite(p) or not 0 <= p <= 1 for p in ps)
+        for y, *ps in rows
+    ):
+        raise ValueError("Invalid probability or outcome")
+    report = []
+    for i in range(1, 4):
+        pairs = [(r[0], r[i]) for r in rows]
+        bins = []
+        for j in range(5):
+            group = [(y, p) for y, p in pairs if min(int(p * 5), 4) == j]
+            if group:
+                bins.append(
+                    [
+                        j,
+                        len(group),
+                        mean(p for y, p in group),
+                        mean(y for y, p in group),
+                    ]
+                )
+        report.append(
+            dict(
+                brier=mean((p - y) ** 2 for y, p in pairs),
+                loss=mean(-math.log(max(1e-15, p if y else 1 - p)) for y, p in pairs),
+                bins=bins,
+            )
+        )
+    return report
+
+
+def sensitivity(rows, days):
+    """Range of paired Brier differences after dropping one UTC calendar week."""
+    weeks = [datetime.fromisoformat(d).isocalendar()[:2] for d in days]
+    groups = set(weeks)
+    if len(groups) < 2:
+        return None
+    delta = [(r[2] - r[0]) ** 2 - (r[3] - r[0]) ** 2 for r in rows]
+    diffs = [mean(x for x, w in zip(delta, weeks) if w != omit) for omit in groups]
+    return [len(groups), mean(delta), min(diffs), max(diffs)]
+
+
+def evaluate(league, root, docs, season, events, now):
+    log = root / "data/forecast_log"
+    with (log / "known_bad.csv").open() as f:
+        bad = {stamp(r["at"]) for r in csv.DictReader(f) if r["league"] == league}
+    samples = set()
+    early = {}
+    movement = []
+    by_id = {}
+    native = {}
+    excluded = Counter()
+    with (log / f"{league}_{season}.csv").open() as f:
+        for r in csv.DictReader(f):
+            if r["source"] != "live":
+                excluded["Reconstructed log rows"] += 1
+                continue
+            at = stamp(r["at"])
+            kickoff = utc(r["kickoff"])
+            if at in bad or at >= min(now, kickoff):
+                excluded["Invalid or flagged log rows"] += 1
+                continue
+            gid = r["game_id"]
+            if (gid, at) in samples or int(r["season"]) != season:
+                raise ValueError("Duplicate timestamp or inconsistent season")
+            samples.add((gid, at))
+            native.setdefault(gid, set()).add((kickoff, at, r["away"], r["home"]))
+            if at <= kickoff - timedelta(hours=24):
+                if gid not in early or early[gid][0] < at:
+                    early[gid] = at, r
+            if at <= kickoff - timedelta(hours=1):
+                if gid not in by_id or by_id[gid][0] < at:
+                    by_id[gid] = at, r
+
+    probabilities, errors, days = [], [], []
+    used, seen = set(), set()
+    reasons = Counter()
+    archive = sorted((docs / "archive").glob(f"{season}_w*.json"))
+    if not archive:
+        raise ValueError("Missing weekly archives")
+    counts = Counter(
+        str(g["game_id"]) if league == "cfb" else gid
+        for file in archive
+        for gid, g in json.loads(file.read_bytes())["games"].items()
+    )
+    for file in archive:
+        w = json.loads(file.read_bytes())
+        if w["season"] != season:
+            raise ValueError("Wrong season")
+        for gid, g in w["games"].items():
+            event_id = str(g["game_id"]) if league == "cfb" else gid
+            if gid in seen or gid != g["id"]:
+                raise ValueError("Duplicate or inconsistent archive ID")
+            seen.add(gid)
+            if counts[event_id] > 1:
+                reasons["Ambiguous event identity"] += 1
+                continue
+            if g.get("backfilled"):
+                reasons["Reconstructed archive"] += 1
+                continue
+            event = events.get(event_id)
+            if not event or event["score"] is None:
+                reasons["No verified final"] += 1
+                continue
+            ko = event["time"]
+            if (
+                not g.get("kickoff")
+                or utc(g["kickoff"]) != ko
+                or [g["away"], g["home"]] != event["codes"]
+            ):
+                reasons["Kickoff or identity conflict"] += 1
+                continue
+            result = w["results"].get(gid, {})
+            away, home = event["score"]
+            if [result.get("away_score"), result.get("home_score")] != [away, home]:
+                reasons["Score disagreement or absent grade"] += 1
+                continue
+            if event_id in used:
+                raise ValueError("Repeated final")
+            used.add(event_id)
+            if gid in by_id:
+                _, r = by_id[gid]
+                fields = [
+                    r[k]
+                    for k in (
+                        "model_margin",
+                        "proj_margin",
+                        "market_spread",
+                        "model_total",
+                        "proj_total",
+                        "market_total",
+                    )
+                ]
+                if (
+                    utc(r["kickoff"]) == ko
+                    and [r["away"], r["home"]] == event["codes"]
+                    and all(fields)
+                    and all(math.isfinite(float(v)) for v in fields)
+                ):
+                    errors.append(
+                        [
+                            float(v) - (home - away if i < 3 else home + away)
+                            for i, v in enumerate(fields)
+                        ]
+                    )
+                    if gid in early:
+                        first = early[gid][1]
+                        if (
+                            utc(first["kickoff"]) == ko
+                            and [first["away"], first["home"]] == event["codes"]
+                            and first["proj_margin"]
+                            and math.isfinite(float(first["proj_margin"]))
+                        ):
+                            initial = float(first["proj_margin"])
+                            revised = float(r["proj_margin"])
+                            movement.append(
+                                [
+                                    abs(initial - (home - away)),
+                                    abs(revised - (home - away)),
+                                    abs(revised - initial),
+                                ]
+                            )
+            if home == away:
+                reasons["Tie"] += 1
+                continue
+            frozen = stamp(g["frozen_at"]) if g.get("frozen_at") else None
+            if not frozen or frozen >= ko or frozen in bad:
+                reasons["Invalid freeze"] += 1
+                continue
+            if not any(
+                k == ko and t <= frozen and [a, h] == event["codes"]
+                for k, t, a, h in native.get(gid, ())
+            ):
+                reasons["No prior live log"] += 1
+                continue
+            ps = [g["win"].get(k) for k in ("raw", "adj", "market")]
+            if not all(finite(p) and 0 <= p <= 1 for p in ps):
+                reasons["Invalid probability"] += 1
+                continue
+            probabilities.append((int(home > away), *ps))
+            days.append(ko.date().isoformat())
+    metrics = [
+        [mean(abs(e) for e in col), math.sqrt(mean(e * e for e in col))]
+        for col in zip(*errors)
+    ]
+    return dict(
+        revisions=[len(movement), *[mean(c) for c in zip(*movement)]],
+        sensitivity=sensitivity(probabilities, days),
+        n=len(probabilities),
+        evaluations=summarize(probabilities),
+        start=min(days, default=None),
+        end=max(days, default=None),
+        finals=sum(e["score"] is not None for e in events.values()),
+        archived=len(seen),
+        omitted=dict(reasons),
+        logChecks=dict(excluded),
+        nPoint=len(errors),
+        point=metrics,
+    )

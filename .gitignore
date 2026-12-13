@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private season reports and local source material
+Positive-Edge-*.html
+private/
+snapshots/
+**/forecast_log/
+**/data/weeks/
+**/data/epa.json
+**/data/injuries.json
+**/data/availability.json
+**/data/data.json
+*.parquet
+*.joblib
+*.pkl

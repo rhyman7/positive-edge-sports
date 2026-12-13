@@ -1,0 +1,224 @@
+"""Build a local review page from read-only football snapshots."""
+
+import argparse
+import json
+import re
+from collections import defaultdict
+from datetime import datetime, timezone, timedelta
+from basketball import basketball
+from pathlib import Path
+
+from build import ROOT
+from evaluation import evaluate, finite, stamp
+from preflight import inspect, utc
+
+SIDES = ("away", "home")
+
+
+def check(condition):
+    if not condition:
+        raise ValueError("Inconsistent input. No snapshot produced.")
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def ratings(data, season, now):
+    check(data["season"] == season and utc(data["generatedAt"]) <= now)
+    check(len(data["teams"]) == data["teamCount"] > 1)
+    out = {}
+    for name, t in data["teams"].items():
+        check(re.fullmatch(r"[\w .&'()/-]{1,60}", name))
+        row = [t["net"], t["rk"]["net"]]
+        for k in ("off", "def"):
+            row.extend(t[k][stat] for stat in ("raw", "adj", "pass", "rush", "sr"))
+        check(all(finite(v) for v in row))
+        check(type(row[1]) is int and 1 <= row[1] <= data["teamCount"])
+        check(0 <= row[6] <= 100 and 0 <= row[11] <= 100)
+        check(all(abs(v) <= 10 for i, v in enumerate(row) if i not in (1, 6, 11)))
+        check(abs(row[3] - row[8] - row[0]) <= 0.00101)
+        out[name] = row
+    return out
+
+
+def schedules(folder, league, manifest, now):
+    events, names = {}, defaultdict(set)
+    unresolved = 0
+    for entry in manifest["weeks"]:
+        week = read(folder / f'weeks/{int(entry["week"])}.json')
+        check(week["week"] == entry["week"])
+        report = inspect(league.upper(), manifest, week, now)
+        unresolved += report["unresolved_pairings"]
+        college = league == "cfb"
+        for g in week["weekGames"] if college else week["schedule"]["games"]:
+            check(g["id"] not in events)
+            if college:
+                codes = [g[s]["abbr"] for s in SIDES]
+                for code, side in zip(codes, SIDES):
+                    if g[side]["key"]:
+                        names[code].add(g[side]["key"])
+                scores = [g[s]["score"] for s in SIDES] if g["completed"] else None
+            else:
+                codes = g["id"].split("_")[2:]
+                for code, side in zip(codes, SIDES):
+                    names[code].add(g[side])
+                scores = [g[s + "Score"] for s in SIDES]
+                if scores == [None, None]:
+                    scores = None
+            ko = None if g.get("timeTbd") else utc(g["start"])
+            if scores is not None:
+                check(
+                    ko
+                    and ko < utc(week["generatedAt"])
+                    and all(type(v) is int and 0 <= v <= 150 for v in scores)
+                )
+            events[g["id"]] = dict(
+                time=ko,
+                codes=codes,
+                score=scores,
+                week=entry["week"],
+                generated=utc(week["generatedAt"]),
+            )
+    return events, names, unresolved
+
+
+def integrate(base, league, now):
+    folder = base / league / "data"
+    root = base / "fb-value-board"
+    docs = root / "docs"
+    if league == "cfb":
+        docs = docs / "cfb"
+    manifest = read(folder / "season.json")
+    season = manifest["season"]
+    check(type(season) is int)
+    events, names, unresolved = schedules(folder, league, manifest, now)
+    epa = read(folder / "epa.json")
+    teams = ratings(epa, season, now)
+    board = read(docs / "data.json")
+    generated = stamp(board["meta"]["generated"])
+    check(board["meta"]["season"] == season and generated <= now)
+    history = {t: [] for t in teams}
+    for e in events.values():
+        if e["score"] is None:
+            continue
+        pair = [
+            next(iter(names[c])) if len(names[c]) == 1 else None for c in e["codes"]
+        ]
+        if not all(t in teams for t in pair):
+            continue
+        for i, t in enumerate(pair):
+            history[t].append(
+                [e["time"].isoformat(), pair[1 - i], e["score"][i], e["score"][1 - i]]
+            )
+    statuses = {}
+    report_time = None
+    injury_file = folder / "injuries.json"
+    if league == "nfl" and injury_file.exists():
+        injuries = read(injury_file)
+        report_time = utc(injuries["generatedAt"])
+        check(report_time <= now)
+        for t in injuries["injuries"]:
+            statuses[t["displayName"]] = [
+                sum(
+                    1
+                    for r in t["injuries"]
+                    if r["status"] == status
+                    and report_time - timedelta(days=7) <= utc(r["date"]) <= report_time
+                )
+                for status in ("Out", "Doubtful", "Questionable")
+            ]
+    games = []
+    ids = set()
+    conflicts = 0
+    for g in board["slate"]["games"]:
+        if not g.get("kickoff") or utc(g["kickoff"]) <= now:
+            continue
+        ko = utc(g["kickoff"])
+        gid = str(g["game_id"]) if league == "cfb" else g["id"]
+        check(re.fullmatch("[A-Z0-9_]{1,40}", gid) and gid not in ids)
+        ids.add(gid)
+        codes = [g[s] for s in SIDES]
+        event = events.get(gid)
+        if (
+            event
+            and (
+                event["time"] != ko
+                or event["codes"] != codes
+                or event["score"] is not None
+            )
+            or not event
+            and league == "nfl"
+        ):
+            conflicts += 1
+            continue
+        pair = []
+        for side, code in zip(SIDES, codes):
+            keys = names[code]
+            if len(keys) != 1:
+                break
+            key = next(iter(keys))
+            if key not in teams or not (
+                g[side + "_name"] == key or g[side + "_name"].startswith(key + " ")
+            ):
+                break
+            pair.append(key)
+        if len(pair) != 2 or pair[0] == pair[1]:
+            conflicts += 1
+            continue
+        wind = g.get("wind") or {}
+        mph = wind.get("mph")
+        if wind.get("source") != "forecast" or not finite(mph) or not 0 <= mph <= 200:
+            mph = None
+        games.append(
+            dict(
+                wind=mph,
+                id=gid,
+                time=ko.isoformat(),
+                away=pair[0],
+                home=pair[1],
+                neutral=bool(g.get("neutral")),
+                matched=bool(event),
+            )
+        )
+    return dict(
+        history=history,
+        injuries=statuses,
+        reportTime=report_time.isoformat() if report_time else None,
+        season=season,
+        games=sorted(games, key=lambda g: g["time"]),
+        teams=teams,
+        generated=generated.isoformat(),
+        week=int(epa["throughWeek"]),
+        plays=int(epa["playsUsed"]),
+        ratedAt=utc(epa["generatedAt"]).isoformat(),
+        conflicts=conflicts,
+        unresolved=unresolved,
+        evaluation=evaluate(league, root, docs, season, events, now),
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("input", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    now = datetime.now(timezone.utc)
+    check(not args.output.resolve().is_relative_to(ROOT.resolve()))
+    check(args.output.suffix == ".html" and not args.output.exists())
+    snapshot = {l: integrate(args.input, l, now) for l in ("nfl", "cfb")}
+    for league in ("nba", "cbb"):
+        path = args.input / league / "data/data.json"
+        if path.exists():
+            snapshot[league] = basketball(read(path), league, now)
+    revisions = args.input / "revisions.json"
+    if revisions.exists():
+        refs = read(revisions)
+        for l, d in snapshot.items():
+            sources = [l, "fb-value-board"] if l in ("nfl", "cfb") else [l]
+            check(all(re.fullmatch("[0-9a-f]{40}", refs[k]) for k in sources))
+            d["sources"] = {k: refs[k][:10] for k in sources}
+    from build import season_page
+
+    with args.output.open("x", encoding="utf8", newline="\n") as f:
+        f.write(season_page(snapshot, now.isoformat()))

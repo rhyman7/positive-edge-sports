@@ -1,0 +1,562 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (x) =>
+  String(x)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const zone = "America/New_York";
+const day = (s) =>
+  s.length === 10
+    ? s
+    : new Date(s).toLocaleDateString("sv-SE", { timeZone: zone });
+const dateText = (s) =>
+  new Date(s.length === 10 ? s + "T12:00Z" : s).toLocaleDateString("en-US", {
+    timeZone: zone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+const time = (s) =>
+  new Date(s).toLocaleTimeString("en-US", {
+    timeZone: zone,
+    hour: "numeric",
+    minute: "2-digit",
+  });
+const stamp = (s) => dateText(s) + " · " + time(s) + " ET";
+const val = (v, n = 3) => (Number.isFinite(v) ? v.toFixed(n) : "—");
+const pct = (v) => val(v * 100, 1) + "%";
+const titles = {
+  Board: "Matchup center",
+  Teams: "Team rankings",
+  Lab: "Research lab",
+  Saved: "Notebook",
+  Health: "Data health",
+  Performance: "Model performance",
+};
+const options = (items) =>
+  items
+    .map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`)
+    .join("");
+const table = (headers, rows) =>
+  `<div class="scroll" tabindex="0" role="region" aria-label="${esc(headers.join(", "))}"><table><thead><tr>${headers.map((h) => '<th scope="col">' + esc(h) + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((v, i) => (i ? "<td>" + v + "</td>" : '<th scope="row">' + v + "</th>")).join("") + "</tr>").join("")}</tbody></table></div>`;
+let league = "nfl",
+  page = "Board",
+  selected = "",
+  d,
+  football,
+  metrics,
+  local = true,
+  notes = {},
+  query = {},
+  dirty = false;
+const storage = "pes-research-v2";
+try {
+  const parsed = JSON.parse(localStorage.getItem(storage) || "{}");
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+    notes = parsed;
+} catch {
+  local = false;
+}
+function persist() {
+  try {
+    localStorage.setItem(storage, JSON.stringify(notes));
+  } catch {
+    local = false;
+  }
+}
+function stale(at, hours = 24) {
+  return (
+    Math.max(Date.now(), Date.parse(data.built)) - Date.parse(at) >
+    hours * 3600000
+  );
+}
+const key = (g) => [league, d.season, g.id].join("/");
+const name = (t) => esc(t);
+const rank = (t) => "#" + d.teams[t][1];
+const display = (v, i) =>
+  val(v, football && ![6, 11].includes(i) ? 3 : 1) +
+  ([6, 11].includes(i) && v != null ? "%" : "");
+function configure() {
+  d = data.leagues[league];
+  football = !!d.evaluation;
+  metrics = football
+    ? [
+        "Net EPA",
+        "Rank",
+        "Raw offense",
+        "Adjusted offense",
+        "Pass EPA",
+        "Rush EPA",
+        "Success rate",
+        "Raw allowed",
+        "Adjusted allowed",
+        "Pass allowed",
+        "Rush allowed",
+        "Success allowed",
+      ]
+    : [
+        "Adjusted net",
+        "Rank",
+        "Offense",
+        "Adjusted offense",
+        "Pace",
+        "Turnover %",
+        "Effective FG",
+        "Defense",
+        "Adjusted defense",
+        "Off. rebound %",
+        "Def. rebound %",
+        "Opponent eFG",
+      ];
+  $("sports").innerHTML = Object.keys(data.leagues)
+    .map(
+      (k) =>
+        `<button data-league="${k}" aria-pressed="${k === league}">${k.toUpperCase()}</button>`,
+    )
+    .join("");
+  $("date").innerHTML = options([
+    ["", "All dates"],
+    ...[...new Set(d.games.map((g) => day(g.time)))].map((s) => [
+      s,
+      dateText(s),
+    ]),
+  ]);
+  $("sort").innerHTML = options(
+    metrics.flatMap((m, i) => (i === 1 ? [] : [[i, m]])),
+  );
+  $("search").value = "";
+  render();
+}
+function coverage() {
+  return football
+    ? `Week ${d.week} · ${d.plays.toLocaleString("en-US")} filtered plays`
+    : `Through ${d.through} · ${d.count.toLocaleString("en-US")} games`;
+}
+function method() {
+  return football
+    ? "EPA is the estimated change in expected points per play. Adjusted ratings account for opponents and home field using ridge regression. Passing and rushing ratings are adjusted. Success rate uses the source’s play labels. Lower allowed values are better. NFL excludes extreme win probabilities. College filters by score and quarter."
+    : "Efficiency is points per 100 possessions. Adjusted ratings account for opponents and home court. Pace estimates possessions per game. Effective field goal percentage gives made threes extra weight. Lower defensive efficiency is better.";
+}
+function evidence(g) {
+  const a = d.teams[g.away],
+    b = d.teams[g.home];
+  const leader = (k, low) =>
+    a[k] === b[k] ? null : a[k] > b[k] !== low ? g.away : g.home;
+  const offense = leader(3, false),
+    defense = leader(8, true);
+  const line =
+    offense && offense === defense
+      ? name(offense) + " leads on both adjusted offense and defense."
+      : (offense
+          ? name(offense) + " leads on adjusted offense."
+          : "Adjusted offenses are level.") +
+        " " +
+        (defense
+          ? name(defense) + " leads on adjusted defense."
+          : "Adjusted defenses are level.");
+  const flipped = Math.sign(a[2] - b[2]) * Math.sign(a[3] - b[3]) < 0;
+  return `<div class="finding summary">${line} ${flipped ? "Opponent adjustment reverses the raw offensive ranking." : ""}</div>`;
+}
+function profile(t) {
+  const values = Object.values(d.teams).map((r) => r[0]);
+  const v = d.teams[t][0];
+  const result =
+    (100 *
+      (values.filter((x) => x < v).length +
+        values.filter((x) => x === v).length / 2)) /
+    values.length;
+  return (
+    '<div class="dist"><span>' +
+    name(t) +
+    '</span><progress max="100" value="' +
+    result +
+    '" aria-label="' +
+    name(t) +
+    ' percentile"></progress><b>' +
+    val(result, 0) +
+    "%</b></div>"
+  );
+}
+function details(g) {
+  const id = key(g),
+    saved = Object.hasOwn(notes, id);
+  const pairing = [g.away, g.home];
+  const compare = (indices) =>
+    indices
+      .map(
+        (i) =>
+          `<div class="compare"><b>${display(d.teams[g.away][i], i)}</b><span>${metrics[i]}</span><b>${display(d.teams[g.home][i], i)}</b></div>`,
+      )
+      .join("");
+  const report =
+    d.reportTime &&
+    !stale(d.reportTime) &&
+    Date.parse(g.time) - Date.parse(d.reportTime) < 7 * 86400000;
+  const context = football
+    ? `<p>${g.wind != null && !stale(d.generated, 6) ? "Forecast wind " + val(g.wind, 1) + " mph at the board update." : "Wind unavailable or outside the snapshot freshness window."}</p>
+    ${
+      report
+        ? "<p>Recent injury listings · " +
+          stamp(d.reportTime) +
+          " · last seven days, not verified game designations.</p>" +
+          table(
+            ["Team", "Out", "Doubtful", "Questionable"],
+            pairing.map((t) => [
+              name(t),
+              ...(d.injuries[t] || ["—", "—", "—"]),
+            ]),
+          )
+        : "<p>No recent event-specific availability report. Missing reports do not imply healthy rosters.</p>"
+    }`
+    : "<p>Rest days · " +
+      pairing.map((t, i) => name(t) + " " + val(g.rest[i], 0)).join(" / ") +
+      "</p>";
+  return `<article id="match" tabindex="-1">
+    <div class="row"><small>${stamp(g.time)}${g.neutral ? " · Neutral site" : ""}</small><button id="save" aria-pressed="${saved}">${saved ? "★ Saved" : "☆ Save"}</button></div>
+    <div class="versus">${pairing.map((t) => `<div><strong>${name(t)}</strong><p>${rank(t)} · ${metrics[0]} ${display(d.teams[t][0], 0)}</p></div>`).join("<em>vs</em>")}</div>
+    ${evidence(g)}
+    <section><h2>${football ? "EPA per play" : "Possession efficiency"}</h2>
+    <p>${coverage()}</p>${compare([3, 8, 6, 11])}
+    <p>Season averages describe past play. They cannot account for every injury, lineup change or opponent.</p></section>
+    <details><summary>League percentiles</summary>${pairing.map(profile).join("")}<p>Adjusted net efficiency among ${Object.keys(d.teams).length} rated teams. Each bar shows the share below the team plus half the share tied. This is a descriptive rank, not a win probability.</p></details>
+    <details><summary>Raw vs. adjusted statistics</summary>${compare([2, 3, 7, 8, 4, 5, 9, 10])}<p>${method()}</p></details>
+    <details><summary>Game context</summary>${context}<p>${g.matched ? "Schedule and board agree on teams and kickoff." : "Single schedule source. Verify timing before use."}</p></details>
+    ${
+      football
+        ? ""
+        : "<details><summary>Rotation workload</summary>" +
+          table(
+            ["Team", "Top five share", "Season min", "Recent min"],
+            pairing.map((t) => [
+              name(t),
+              ...(d.rotation[t] || [null, null, null]).map(
+                (v, i) => val(v, 1) + (i === 0 && v != null ? "%" : ""),
+              ),
+            ]),
+          ) +
+          "<p>Five players with the most minutes per team. Share uses minutes in the supplied player logs. Minutes average each player’s season and last five appearances, excluding zero-minute games. This cannot confirm availability.</p></details>"
+    }
+    <details><summary>Recent results</summary>${pairing.map((t) => logs(t, 5)).join("")}</details>
+    <details id="entry" ${saved ? "open" : ""}><summary>Research notes and paper forecast</summary>
+    <label>Estimated chance that ${name(g.home)} wins (%)<input type="number" id="chance" min="0" max="100" step="0.1" placeholder="Optional"></label>
+    <textarea id="note" aria-label="Research note" maxlength="1500" placeholder="What could change this comparison?"></textarea>
+    <button id="write">Save entry</button><span role="status" id="message"></span>
+    <p>Browser storage only. Personal estimates are editable and excluded from model evaluation.</p></details>
+    <p class="tiny">Ratings generated ${stamp(d.ratedAt)} · <button data-page="Health">Sources and limits ↗</button></p></article>`;
+}
+function board() {
+  const q = $("search").value.toLowerCase().trim(),
+    date = $("date").value;
+  const shown = d.games.filter(
+    (g) =>
+      (!date || day(g.time) === date) &&
+      (page !== "Saved" || Object.hasOwn(notes, key(g))) &&
+      [g.away, g.home].some((t) => t.toLowerCase().includes(q)),
+  );
+  if (!shown.length)
+    return '<article><h2>No matching games</h2><p>Check the date, league and team filters. The notebook shows saved games on this snapshot.</p><button data-page="Board">All games</button></article>';
+  const g = shown.find((g) => g.id === selected) || shown[0];
+  selected = g.id;
+  return `<div class="grid"><aside><div class="row"><h2>${league.toUpperCase()}</h2><small>${shown.length} GAME${shown.length === 1 ? "" : "S"}</small></div><div class="list">
+    ${shown
+      .map(
+        (
+          r,
+        ) => `<button data-game="${esc(r.id)}" aria-pressed="${selected === r.id}"><span>${stamp(r.time)} ${Object.hasOwn(notes, key(r)) ? "★" : ""}</span>
+    ${[r.away, r.home].map((t) => "<strong>" + name(t) + "</strong><i>" + rank(t) + "</i>").join("")}</button>`,
+      )
+      .join("")}</div></aside>${details(g)}</div>`;
+}
+function rankings() {
+  const field = Number($("sort").value),
+    q = $("search").value.trim().toLowerCase();
+  const lower = (football ? [7, 8, 9, 10, 11] : [5, 7, 8, 11]).includes(field);
+  const all = Object.keys(d.teams).sort((a, b) => {
+    const x = d.teams[a][field],
+      y = d.teams[b][field];
+    if (x == null || y == null) return Number(x == null) - Number(y == null);
+    return (x - y) * (lower ? 1 : -1);
+  });
+  const cols = [...new Set([field, 0, 3, 8, 6, 11])];
+  return `<article><h2>${metrics[field]} · ${lower ? "lowest" : "highest"} first</h2><p>${coverage()} · Rank always refers to ${metrics[0].toLowerCase()}.</p>
+    ${table(
+      ["Team", "Rank", ...cols.map((i) => metrics[i])],
+      all
+        .filter((t) => t.toLowerCase().includes(q))
+        .map((t) => [
+          `<button class="tableButton" data-team="${esc(t)}">${name(t)}</button>`,
+          rank(t),
+          ...cols.map((i) => display(d.teams[t][i], i)),
+        ]),
+    )}
+    <p>${method()}</p></article>`;
+}
+function logs(t, n, cutoff = "9999", min = 0) {
+  const rows = d.history[t]
+    .filter((r) => day(r[0]) <= cutoff && r[2] + r[3] >= min)
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, n);
+  if (!rows.length)
+    return (
+      "<h3>" +
+      name(t) +
+      "</h3><p>No eligible results. Coverage may be incomplete.</p>"
+    );
+  const avg = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length;
+  const margins = rows.map((r) => r[2] - r[3]);
+  const total = margins.reduce((sum, x) => sum + x, 0);
+  const omitted =
+    margins.length > 1
+      ? margins.map((x) => (total - x) / (margins.length - 1))
+      : [];
+  const stability =
+    rows.length > 1
+      ? "Removing one game at a time moves the mean margin between " +
+        val(Math.min(...omitted), 1) +
+        " and " +
+        val(Math.max(...omitted), 1) +
+        " points."
+      : "One result cannot establish a trend.";
+  return `<h3>${name(t)}</h3><p>${rows.length} games · ${val(avg(2), 1)} scored · ${val(avg(3), 1)} allowed · Margin ${val(avg(2) - avg(3), 1)} · Range ${Math.min(...margins)} to ${Math.max(...margins)}</p><p>${stability}</p>
+    ${table(
+      ["Date", "Opponent", "For", "Against", "Margin"],
+      rows.map((r) => [dateText(r[0]), name(r[1]), r[2], r[3], r[2] - r[3]]),
+    )}`;
+}
+function lab() {
+  const teams = Object.keys(d.teams).sort(),
+    opts = options(teams.map((t) => [t, t]));
+  return `<article><h2>Compare team histories</h2><p>Only games with both teams identified in this dataset count. Filters can exaggerate trends. Small samples and scoring ranges do not predict future probabilities.</p>
+    <fieldset><label>Team<select id="first">${opts}</select></label><label>Compare with<select id="second"><option value="">None</option>${opts}</select></label>
+    <label>Through (ET)<input id="cut" type="date" value="${day(data.built)}" max="${day(data.built)}"></label>
+    <label>Sample<select id="limit"><option value="5">Last 5</option><option value="10">Last 10</option><option value="999">Season</option></select></label>
+    <label>Minimum combined score<input id="minimum" type="number" min="0" max="500" value="0"></label></fieldset>
+    <button id="bookmark">Remember these filters</button> <button id="recall">Restore filters</button>
+    <span id="labMessage" role="status"></span><div id="log"></div></article>`;
+}
+function updateLab() {
+  const [first, second, cut, limit, minimum] = [
+    "first",
+    "second",
+    "cut",
+    "limit",
+    "minimum",
+  ].map((k) => $(k).value);
+  query = { first, second, cut, limit, minimum };
+  $("log").innerHTML =
+    $("minimum").checkValidity() && $("cut").checkValidity() && cut
+      ? [...new Set([first, second])]
+          .filter(Boolean)
+          .map((t) => logs(t, Number(limit), cut, Number(minimum)))
+          .join("")
+      : "<p>Choose a valid date and score.</p>";
+}
+function performanceView() {
+  const v = d.evaluation;
+  if (!v)
+    return "<article><h2>Basketball forecasting is under review</h2><p>No validated basketball probabilities are included. Select NFL or CFB for the football evaluation.</p></article>";
+  const labels = ["Raw board", "Adjusted board", "Market"];
+  const s = v.sensitivity;
+  return `<article><small>RETROSPECTIVE · ${v.start || "—"} TO ${v.end || "—"} UTC</small>
+    <h2>Home win probability</h2><p>${v.n} matched games from ${v.finals} schedule finals · Last eligible frozen board before kickoff. Lower scores are better.</p>
+    ${table(
+      ["Source", "Brier score", "Log loss"],
+      v.evaluations.map((r, i) => [labels[i], val(r.brier, 4), val(r.loss, 4)]),
+    )}
+    ${s ? `<div class="finding">Adjusted minus market Brier score · ${val(s[1], 4)}. Leaving out one of ${s[0]} calendar weeks at a time gives ${val(s[2], 4)} to ${val(s[3], 4)}.</div>` : ""}
+    <p>Negative differences favor the adjusted board. This sensitivity check is not a confidence interval. The forecasts use market information, can span multiple model versions and cover only part of the season. Even raw board probabilities can incorporate market inputs. These are paired comparisons, not independent market tests.</p>
+    <details><summary>Calibration and definitions</summary>
+    <p>Brier score averages squared probability errors. Log loss penalizes confident misses more strongly. Calibration compares average forecasts with observed home wins. Sparse bins are unstable.</p>
+    ${v.evaluations
+      .map(
+        (e, i) =>
+          "<h3>" +
+          labels[i] +
+          "</h3>" +
+          table(
+            ["Range", "Games", "Predicted", "Observed"],
+            e.bins.map(([j, n, p, y]) => [
+              j * 20 + "–" + (j + 1) * 20 + "%",
+              n,
+              pct(p),
+              pct(y),
+            ]),
+          ),
+      )
+      .join("")}</details>
+    <h3>Point errors · ${v.nPoint} games</h3><p>Latest live entry at least one hour before kickoff. MAE is average absolute error. RMSE weights large misses more heavily. All values are points.</p>
+    ${table(["Source", "Margin MAE", "Margin RMSE", "Total MAE", "Total RMSE"], v.point.length ? labels.map((label, i) => [label, ...[...v.point[i], ...v.point[i + 3]].map((x) => val(x, 2))]) : [])}
+    ${
+      v.revisions[0]
+        ? `<h3>Forecast changes · ${v.revisions[0]} games</h3>
+    <p>On games with both snapshots, adjusted margin MAE was ${val(v.revisions[1], 2)} points at 24 hours and ${val(v.revisions[2], 2)} at one hour. The mean absolute change was ${val(v.revisions[3], 2)} points. Each cutoff uses the last valid logged value at or before that time. No cause is inferred.</p>`
+        : ""
+    }
+    <details><summary>Coverage and exclusions</summary><p>Inspected ${v.archived} archive entries including upcoming games. Exclusions below apply to probability evaluation. Log rows are counted separately. No bets or selected plays enter this comparison.</p>
+    ${table(["Archive exclusion", "Entries"], Object.entries(v.omitted))}${table(["Log exclusion", "Rows"], Object.entries(v.logChecks))}
+    <p>Matching requires consistent score, kickoff, side IDs and pregame timing. A live record must precede or coincide with the freeze. Feature arrival times still need a separate audit.</p></details></article>`;
+}
+function health() {
+  return `<article><small>STATIC SNAPSHOT · ${stamp(data.built)}</small><h2>Source coverage</h2>
+    <p>${d.games.length} upcoming games at build time · ${Object.keys(d.teams).length} rated teams · ${d.conflicts} excluded schedule entries.</p>
+    <h3>Schedule · ${stamp(d.generated)}</h3><p>${football ? "Football board matched against weekly dashboard files when available. " + d.games.filter((g) => g.matched).length + " games confirmed in both. The college postseason may be board-only. " + d.unresolved + " weekly games lacked one or more team keys." : "Basketball dashboard built from hoopR schedule and team boxes. Only games with rated teams and verified times are included."}</p>
+    <h3>Ratings · ${stamp(d.ratedAt)}</h3><p>${coverage()}. ${method()}</p>
+    <p>${football ? "Football performance uses historical board archives and live forecast logs. Injury counts, when shown, summarize recent NFL feed entries. Wind comes from the board forecast." : "Basketball game histories omit opponents outside this dataset."}</p>
+    <h3>Source revisions</h3><p>${
+      Object.entries(d.sources || {})
+        .map(([k, v]) => esc(k) + " · " + esc(v))
+        .join(" / ") || "Local files without Git identifiers"
+    }</p>
+    <p>Team summaries and comparisons adapted from the owner’s dashboards. ${football ? 'NFL data via nflverse, college data via cfbfastR and SportsDataverse. NFL listings via ESPN. Weather data by <a href="https://open-meteo.com/">Open-Meteo</a>.' : "Basketball data via hoopR and SportsDataverse."} <a href="https://github.com/sportsdataverse/sportsdataverse-data/blob/main/DATA-USE.md">Data use</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 where applicable</a>.</p>
+    <h3>Privacy and limits</h3><p>This file does not refresh. To build another private snapshot, run refresh.py from your project checkout. Dates and times use Eastern time unless marked UTC. Saved entries stay in this browser. No private model weights, live odds or individual player records are included. Keep this review copy private.</p>
+    <button id="clear">Clear local notebook</button></article>`;
+}
+function render() {
+  $("season").textContent =
+    league.toUpperCase() + "   /   " + d.season + " SEASON";
+  $("heading").textContent = titles[page];
+  document
+    .querySelectorAll("nav button")
+    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.page === page));
+  $("filters").hidden = !["Board", "Saved", "Teams"].includes(page);
+  $("sort").hidden = page !== "Teams";
+  $("date").hidden = page === "Teams";
+  $("status").innerHTML =
+    (local ? "" : "<strong>Session only · storage unavailable. </strong>") +
+    (stale(d.generated) ? "<strong>Older snapshot · </strong>" : "") +
+    "Schedule as of " +
+    stamp(d.generated) +
+    " · " +
+    coverage() +
+    " · No live updates";
+  $("view").innerHTML = {
+    Board: board,
+    Saved: board,
+    Teams: rankings,
+    Lab: lab,
+    Performance: performanceView,
+    Health: health,
+  }[page]();
+  if ($("note")) {
+    const saved = notes[key(d.games.find((g) => g.id === selected))];
+    $("note").value = saved?.note || "";
+    $("chance").value = saved?.chance ?? "";
+    const active = document.querySelector("[data-game][aria-pressed=true]");
+    if (active)
+      active.parentNode.scrollTop =
+        active.offsetTop - active.parentNode.firstElementChild.offsetTop;
+  }
+  if (page === "Lab") {
+    for (const [k, v] of Object.entries(query)) $(k).value = v;
+    updateLab();
+  }
+}
+function save() {
+  if (!$("chance").reportValidity()) return false;
+  const id = key(d.games.find((g) => g.id === selected));
+  notes[id] = {
+    note: $("note").value,
+    chance: $("chance").value,
+    edited: new Date().toISOString(),
+  };
+  persist();
+  dirty = false;
+  $("message").textContent = local
+    ? "Saved on this device."
+    : "Session only. Storage unavailable.";
+  $("save").textContent = "★ Saved";
+  $("save").setAttribute("aria-pressed", "true");
+  const mark = document.querySelector('.list [aria-pressed="true"] span');
+  if (mark && !mark.textContent.includes("★")) mark.textContent += " ★";
+  if (!local)
+    $("status").textContent = "Session only. Browser storage unavailable.";
+  return true;
+}
+function canMove() {
+  return !dirty || save();
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const x = b.dataset;
+  if (b.id === "bookmark") {
+    notes["query-" + league] = { ...query };
+    persist();
+    $("labMessage").textContent = local
+      ? "Saved in this browser."
+      : "Session only.";
+    return;
+  }
+  if (b.id === "recall") {
+    const v = notes["query-" + league];
+    if (!v || !Object.hasOwn(d.teams, v.first)) {
+      $("labMessage").textContent = "No matching saved filters.";
+      return;
+    }
+    for (const k of ["first", "second", "cut", "limit", "minimum"])
+      $(k).value = v[k];
+    updateLab();
+    $("labMessage").textContent = "Filters restored.";
+    return;
+  }
+  if (b.id === "pause") return $("break").showModal();
+  if (b.id === "resume") return $("break").close();
+  if (b.id === "clear") {
+    if (confirm("Delete all saved entries on this device?")) {
+      notes = {};
+      query = {};
+      persist();
+      render();
+    }
+    return;
+  }
+  if (b.id === "write") return save();
+  if (b.id === "save") {
+    const id = key(d.games.find((g) => g.id === selected));
+    if (!Object.hasOwn(notes, id)) return save();
+    if (confirm("Remove this saved matchup and its note?")) {
+      delete notes[id];
+      dirty = false;
+      persist();
+      render();
+    }
+    return;
+  }
+  if (!canMove()) return;
+  if (x.game) {
+    selected = x.game;
+    render();
+    $("match").focus({ preventScroll: true });
+    if (innerWidth <= 800) $("match").scrollIntoView();
+  } else if (x.page || x.league || x.team) {
+    if (x.league) {
+      league = x.league;
+      selected = "";
+      query = {};
+    }
+    if (x.team) {
+      query = { first: x.team };
+      page = "Lab";
+    }
+    if (x.page) page = x.page;
+    configure();
+    window.scrollTo(0, 0);
+  }
+});
+document.addEventListener("input", (e) => {
+  if (["note", "chance"].includes(e.target.id)) dirty = true;
+  if (e.target.id === "search" && canMove()) render();
+});
+document.addEventListener("change", (e) => {
+  if (e.target.closest("fieldset")) updateLab();
+  else if (["date", "sort"].includes(e.target.id) && canMove()) render();
+});
+window.addEventListener("beforeunload", (e) => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+configure();
