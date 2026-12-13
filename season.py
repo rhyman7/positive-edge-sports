@@ -128,7 +128,8 @@ def integrate(base, league, now):
     check(board["meta"]["season"] == season and generated <= now)
     history = {t: [] for t in teams}
     verified = set()
-    evaluation = evaluate(league, root, docs, season, events, now, verified)
+    checks = {}
+    evaluation = evaluate(league, root, docs, season, events, now, verified, checks)
     outcomes = {}
     for gid, e in events.items():
         if e["score"] is None:
@@ -237,7 +238,13 @@ def integrate(base, league, now):
         evaluation=evaluation,
         outcomes=outcomes,
         forward=load_review(
-            base / "forward" / (league + ".json"), league, events, verified, now, season
+            base / "forward" / (league + ".json"),
+            league,
+            events,
+            verified,
+            now,
+            season,
+            checks,
         ),
     )
 

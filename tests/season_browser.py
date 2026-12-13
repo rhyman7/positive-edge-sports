@@ -75,6 +75,15 @@ with sync_playwright() as p:
             if lg in ["nfl", "cfb"]:
                 t.get_by_text("Calibration and definitions", exact=True).click()
                 assert t.locator("table").count() >= 4
+                if t.locator("#forwardAudit").count():
+                    t.click("#forwardAudit summary")
+                    count = t.evaluate("d.forward.size")
+                    assert t.locator("#auditRows tbody tr").count() == count
+                    t.fill("#auditQuery", "impossible search term")
+                    assert t.locator("#auditRows tbody tr").count() == 0
+                    t.fill("#auditQuery", "")
+                    t.select_option("#auditFilter", index=1)
+                    assert t.locator("#auditRows tbody tr").count() > 0
                 fits()
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:

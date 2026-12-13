@@ -16,13 +16,15 @@ DIGEST = {
 EXPECTED = {"nfl": 30, "cfb": 37}
 
 
-def review(league, original, events, verified, now):
+def review(league, original, events, verified, now, checks=None):
     generated = stamp(original["meta"]["generated"])
     if generated > CUTOFF or original["meta"]["season"] != 2026:
         raise ValueError("Invalid forward sample clock or season")
     seen = set()
     counts = Counter()
     rows = []
+    audit = []
+    checks = checks or {}
     for g in original["slate"]["games"]:
         start = utc(g["kickoff"])
         if start <= CUTOFF:
@@ -38,23 +40,47 @@ def review(league, original, events, verified, now):
         if event and (
             event["time"] != start or event["codes"] != [g["away"], g["home"]]
         ):
-            counts["Schedule changed"] += 1
+            status, reason = "Schedule changed", "Team order or kickoff differs"
         elif start >= now:
-            counts["Pending"] += 1
+            status = "Pending"
+            reason = "Awaiting kickoff" if event else "No weekly listing yet"
         elif (
             not event
             or gid not in verified
             or event["score"] is None
             or event["generated"] > now
         ):
-            counts["Unverified"] += 1
+            status = "Unverified"
+            if not event:
+                reason = "No weekly listing"
+            elif event["generated"] > now:
+                reason = "Future source timestamp"
+            elif event["score"] is None:
+                reason = "Weekly score missing"
+            else:
+                reason = checks.get(gid, "Archive entry missing")
         else:
             away, home = event["score"]
             if home == away:
-                counts["Tie"] += 1
+                status, reason = "Tie", "Excluded from binary scoring"
             else:
                 rows.append((int(home > away), *ps))
+                status, reason = "Graded", "Scores agree"
+        if status != "Graded":
+            counts[status] += 1
+        audit.append(
+            dict(
+                time=start.isoformat(),
+                away=g["away"],
+                home=g["home"],
+                status=status,
+                reason=reason,
+            )
+        )
+    if len(rows) + sum(counts.values()) != len(seen):
+        raise ValueError("Incomplete disposition count")
     return dict(
+        audit=sorted(audit, key=lambda r: r["time"]),
         size=len(seen),
         graded=len(rows),
         counts=dict(counts),
@@ -64,13 +90,13 @@ def review(league, original, events, verified, now):
     )
 
 
-def load_review(path, league, events, verified, now, season):
+def load_review(path, league, events, verified, now, season, checks=None):
     if season != 2026 or not path.is_file() or now < CUTOFF:
         return None
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != DIGEST[league]:
         raise ValueError("Frozen snapshot has changed")
-    result = review(league, json.loads(raw), events, verified, now)
+    result = review(league, json.loads(raw), events, verified, now, checks)
     if result["size"] != EXPECTED[league]:
         raise ValueError("Incomplete forward sample")
     return result

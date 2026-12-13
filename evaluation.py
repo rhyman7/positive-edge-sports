@@ -67,7 +67,9 @@ def sensitivity(rows, days):
     return [len(groups), mean(delta), min(diffs), max(diffs)]
 
 
-def evaluate(league, root, docs, season, events, now, verified=None):
+def evaluate(league, root, docs, season, events, now, verified=None, checks=None):
+    if checks is None:
+        checks = {}
     log = root / "data/forecast_log"
     with (log / "known_bad.csv").open() as f:
         bad = {stamp(r["at"]) for r in csv.DictReader(f) if r["league"] == league}
@@ -120,13 +122,16 @@ def evaluate(league, root, docs, season, events, now, verified=None):
                 raise ValueError("Duplicate or inconsistent archive ID")
             seen.add(gid)
             if counts[event_id] > 1:
+                checks[event_id] = "Ambiguous event identity"
                 reasons["Ambiguous event identity"] += 1
                 continue
             if g.get("backfilled"):
+                checks[event_id] = "Reconstructed archive"
                 reasons["Reconstructed archive"] += 1
                 continue
             event = events.get(event_id)
             if not event or event["score"] is None:
+                checks[event_id] = "No verified final"
                 reasons["No verified final"] += 1
                 continue
             ko = event["time"]
@@ -135,16 +140,22 @@ def evaluate(league, root, docs, season, events, now, verified=None):
                 or utc(g["kickoff"]) != ko
                 or [g["away"], g["home"]] != event["codes"]
             ):
+                checks[event_id] = "Kickoff or identity conflict"
                 reasons["Kickoff or identity conflict"] += 1
                 continue
             result = w["results"].get(gid, {})
             away, home = event["score"]
-            if [result.get("away_score"), result.get("home_score")] != [away, home]:
+            recorded = [result.get("away_score"), result.get("home_score")]
+            if not all(finite(x) for x in recorded) or recorded != [away, home]:
+                checks[event_id] = (
+                    "Archive score missing" if None in recorded else "Score conflict"
+                )
                 reasons["Score disagreement or absent grade"] += 1
                 continue
             if event_id in used:
                 raise ValueError("Repeated final")
             used.add(event_id)
+            checks[event_id] = "Scores agree"
             if verified is not None:
                 verified.add(event_id)
             if gid in by_id:

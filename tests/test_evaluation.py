@@ -100,7 +100,9 @@ class Archive(unittest.TestCase):
         self.bad = "league,at,reason\n"
         self.rows = [self.row]
 
-    def run_eval(self):
+    def run_eval(self, scores=(21, 17)):
+        self.checks = {}
+        self.verified = set()
         (self.log / "known_bad.csv").write_text(self.bad)
         with (self.log / "cfb_2026.csv").open("w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=self.row)
@@ -109,12 +111,32 @@ class Archive(unittest.TestCase):
         w = dict(
             season=2026,
             games={"A": self.game},
-            results={"A": dict(home_score=21, away_score=17)},
+            results={"A": dict(home_score=scores[0], away_score=scores[1])},
         )
         (self.docs / "archive/2026_w01.json").write_text(json.dumps(w))
         return evaluate(
-            "cfb", self.root, self.docs, 2026, self.outcome, utc("2026-11-13T00:00Z")
+            "cfb",
+            self.root,
+            self.docs,
+            2026,
+            self.outcome,
+            utc("2026-11-13T00:00Z"),
+            self.verified,
+            self.checks,
         )
+
+    def test_missing_and_conflicting_grades(self):
+        for score, reason in [(None, "Archive score missing"), (20, "Score conflict")]:
+            self.assertEqual(self.run_eval((score, 17))["n"], 0)
+            self.assertEqual(self.checks["123"], reason)
+            self.assertFalse(self.verified)
+        self.assertEqual(self.run_eval()["n"], 1)
+        self.assertEqual(self.verified, {"123"})
+
+    def test_boolean_is_not_a_score(self):
+        self.outcome["123"]["score"] = [17, 1]
+        self.assertEqual(self.run_eval((True, 17))["n"], 0)
+        self.assertEqual(self.checks["123"], "Score conflict")
 
     def test_fixed_cutoff(self):
         self.rows.append({**self.row, "at": "2026-11-12 17:01", "model_margin": 60})

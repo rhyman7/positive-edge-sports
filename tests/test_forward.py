@@ -53,6 +53,39 @@ class ForwardTests(unittest.TestCase):
         v = review("nfl", self.data, {}, set(), self.now)
         self.assertEqual(v["counts"], {"Unverified": 1})
 
+    def test_private_status_rows(self):
+        v = self.score()
+        self.assertEqual(v["audit"][0]["status"], "Graded")
+        self.assertEqual(
+            set(v["audit"][0]), {"time", "away", "home", "status", "reason"}
+        )
+        self.assertEqual(len(v["audit"]), v["graded"] + sum(v["counts"].values()))
+
+    def test_unresolved_reasons(self):
+        for key, evt, why in [
+            ("missing", {}, "No weekly listing"),
+            ("waiting", {"A": {**self.event, "score": None}}, "Weekly score missing"),
+            ("archive", {"A": self.event}, "Archive entry missing"),
+        ]:
+            with self.subTest(key=key):
+                v = review("nfl", self.data, evt, set(), self.now)
+                self.assertEqual(v["audit"][0]["reason"], why)
+                self.assertFalse(v["results"])
+        v = review(
+            "nfl",
+            self.data,
+            {"A": self.event},
+            set(),
+            self.now,
+            {"A": "Score conflict"},
+        )
+        self.assertEqual(v["audit"][0]["reason"], "Score conflict")
+
+    def test_unlisted_before_start_is_pending(self):
+        v = review("nfl", self.data, {}, set(), utc("2026-12-13T15:00Z"))
+        self.assertEqual(v["audit"][0]["reason"], "No weekly listing yet")
+        self.assertEqual(v["audit"][0]["status"], "Pending")
+
     def test_corruption(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "edited.json"

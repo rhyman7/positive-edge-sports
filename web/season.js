@@ -385,6 +385,30 @@ function updateLab() {
           .join("")
       : "<p>Choose a valid date and score.</p>";
 }
+function auditTable(rows) {
+  if (!rows.length) return "<p>No games match this filter.</p>";
+  return table(
+    ["Scheduled start (ET)", "Teams", "Status", "Reason"],
+    rows.map((r) => [
+      stamp(r.time),
+      esc(r.away) + " vs " + esc(r.home),
+      esc(r.status),
+      esc(r.reason),
+    ]),
+  );
+}
+function auditFilter() {
+  const filter = $("auditFilter").value;
+  const q = $("auditQuery").value.trim().toLowerCase();
+  const rows = d.forward.audit.filter(
+    (r) =>
+      (!filter || r.status === filter) &&
+      [r.away, r.home, r.reason].some((x) => x.toLowerCase().includes(q)),
+  );
+  $("auditCount").textContent =
+    rows.length + " of " + d.forward.size + " games";
+  $("auditRows").innerHTML = auditTable(rows);
+}
 function forwardPanel(f) {
   if (!f)
     return "<article><h2>Forward test unavailable</h2><p>The required pregame snapshot is missing or outside this season.</p></article>";
@@ -407,6 +431,12 @@ function forwardPanel(f) {
     <p>${Object.entries(f.counts)
       .map(([k, v]) => esc(k) + " · " + v)
       .join(" &nbsp; / &nbsp; ")}</p>
+    <details id="forwardAudit"><summary>Review all ${f.size} games</summary>
+    <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
+    <label>Find a team code or reason<input id="auditQuery" type="search" maxlength="64"></label>
+    <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...[...new Set(f.audit.map((r) => r.status))].map((v) => [v, v])])}</select></label>
+    <p id="auditCount" role="status">${f.size} of ${f.size} games</p>
+    <div id="auditRows">${auditTable(f.audit)}</div></details>
     <p>Refresh the file to check new finals. Missing results, changes in kickoff or team identity and ties are excluded. Small samples cannot demonstrate a lasting advantage.</p></article>`;
 }
 function performanceView() {
@@ -649,10 +679,12 @@ document.addEventListener("click", (e) => {
   }
 });
 document.addEventListener("input", (e) => {
+  if (e.target.id === "auditQuery") return auditFilter();
   if (["note", "chance"].includes(e.target.id)) dirty = true;
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "auditFilter") return auditFilter();
   if (e.target.id === "importBook") {
     if (canMove()) importBook(e.target.files[0]);
     return;

@@ -32,3 +32,11 @@ The local Cloudflare Pages build contains only the historical archive, two-way c
 Added seven-day weekly-to-board reconciliation, separate single-source and withheld counts, unconfirmed starts and late score warnings to the private football views. Matchups flag elapsed starts without clearing unsaved work. The prospective panel and scoring rules were unchanged. No private reports were added to Git.
 
 33 unit and release tests passed. Verified both browser builds, the local Pages response simulation, notebook transfer and the kickoff transition at 360, 768 and 1280 CSS pixels. Next dependency is postseason schedule and final-result corroboration. Preserve the original cohort and keep unresolved outcomes ungraded.
+
+## Forward test review · December 13, 2026
+
+Added a searchable game list to the private Performance view. Each frozen matchup has one disposition, including explanations for missing weekly listings, absent scores, identity conflicts and reconstructed archives. Archive verification rejects Boolean scores. The frozen inputs, forecast selection and model remain unchanged.
+
+All 38 unit and release tests passed. Three browser suites passed at 360, 768 and 1280 CSS pixels. Automated accessibility checks found no violations on the sampled screens. Rebuilding the preceding revision with the same refreshed inputs reproduced both leagues' retrospective and prospective scoring summaries. No private data or reports were added to Git.
+
+Next, check that postseason games appear in the weekly feed and reconcile completed games against the archive as finals arrive. Keep unresolved games visible and ungraded.
