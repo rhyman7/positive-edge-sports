@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YBKapgatbl2W5ynfxR0NCZwtBAj/lk0+oqPSn1JnQJs='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Playoff research · Positive Edge Sports</title>
+<style>:root{color-scheme:dark;--bg:#0a101c;--panel:#121d2d;--edge:#2a394b;--text:#f4f7fa;--muted:#abbcce;--mint:#87f599;--blue:#89c8fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1180px,93%);margin:auto}
+header{background:#0d1624;border-bottom:1px solid var(--edge)}
+.top,.row,.intro,nav,.switch,#filters:not([hidden]),.metric,.versus{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top{min-height:78px}
+.logo{width:122px;line-height:0}
+.logo svg{width:100%}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid var(--edge);background:var(--panel);border-radius:8px;padding:9px 15px;min-height:44px}
+button,summary,select{cursor:pointer}
+button{font-weight:600}
+button:hover,summary:hover,a,button[aria-pressed=true],small{color:var(--mint)}
+button:hover,button[aria-pressed=true]{border-color:var(--mint)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+nav button,th button,p button{border:none;background:none;color:var(--muted);padding:6px 10px}
+nav button[aria-pressed=true]{box-shadow:inset 0 -2px;border-radius:0}
+.badge,small,.list span,footer{font-size:13px;letter-spacing:.02em}
+.badge{background:#253142;padding:6px 12px;border-radius:20px;color:#dae4ed}
+small{font-weight:650}
+.intro{margin:32px 0 20px}
+.intro small{letter-spacing:.15em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,3.2vw,40px);letter-spacing:-.045em}
+h2{font-size:19px;letter-spacing:-.025em}
+h3{margin-top:22px}
+p,footer,.list span{color:var(--muted)}
+p{margin-top:8px;line-height:1.65}
+.switch{gap:4px;background:var(--panel);border-radius:10px;padding:4px}
+.switch button{border:none;min-height:38px}
+.switch [aria-pressed=true]{color:#092817;background:var(--mint)}
+#filters:not([hidden]){justify-content:start;margin-bottom:20px}
+input{width:225px}
+::placeholder{color:var(--muted)}
+.grid{display:grid;grid-template-columns:32% minmax(0,1fr);gap:22px;align-items:start}
+article,aside{background:var(--panel);border:1px solid var(--edge);border-radius:16px;min-width:0}
+article{padding:24px 30px}
+article:focus{outline-offset:2px}
+aside{padding:12px}
+aside .row{padding:8px 9px 17px}
+.list,.scroll{overflow:auto}
+.list{max-height:740px}
+.list button{display:block;width:100%;text-align:left;border-color:transparent;background:none;padding:14px 10px;border-bottom-color:var(--edge);border-radius:0}
+.list span,.list strong{display:block}
+.list strong{margin-top:4px;font-size:16px}
+.list i{color:var(--muted);font:13px system-ui}
+.list button[aria-pressed=true]{background:#18322f;border:1px solid #498e6b;border-radius:9px}
+.versus{text-align:center;padding:25px 0 32px}
+.versus div{flex:1}
+.versus strong{font-size:clamp(21px,2.3vw,32px);letter-spacing:-.04em;color:var(--blue)}
+.versus div:last-child strong,.metric b:last-child{color:var(--mint)}
+.versus em{font:italic bold 15px system-ui;color:var(--muted)}
+.versus p,section p{font-size:14px}
+section,details{border-top:1px solid var(--edge);padding:20px 0}
+.metric{margin:14px 0 6px;color:#cbd6e3}
+.metric b{color:var(--blue);font-size:20px;min-width:48px}
+.metric b:last-child{text-align:right}
+.tracks{height:9px;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#27384c;border-radius:6px;overflow:hidden}
+.tracks i{background:var(--blue);justify-self:end}
+.tracks i+i{background:var(--mint);justify-self:start}
+.finding{margin-top:12px;border-left:3px solid var(--mint);padding:10px 14px;background:#19293a}
+details{padding:0}
+summary{padding:16px 0;font-weight:600}
+details[open]{padding-bottom:18px}
+details div+div{margin-top:16px}
+textarea{display:block;width:100%;min-height:110px;background:var(--bg);margin-bottom:10px}
+table{width:100%;border-collapse:collapse;margin-top:16px;text-align:right;white-space:nowrap}
+th,td{border-bottom:1px solid var(--edge);padding:12px}
+th:first-child{text-align:left}
+td:last-child{color:var(--mint)}
+footer{padding:30px 0}
+@media(max-width:900px){.badge{display:none}}
+@media(max-width:800px){
+.top{flex-wrap:wrap;padding:16px 0 6px}.logo{width:95px}.badge{display:block;order:1;font-size:12px}
+nav{order:2;width:100%;gap:0}nav button{font-size:14px;padding:6px}
+.grid{grid-template-columns:100%;gap:14px}.list{max-height:175px}
+aside{padding:8px}aside .row{padding:4px 10px 10px}
+article{padding:16px}.intro{margin:20px 0 14px;flex-wrap:wrap}
+#filters>*{min-width:0;flex:1;padding:8px}#filters select{flex:none;width:46%}
+.versus{gap:4px}.versus p{font-size:12px}.row small{max-width:65%}
+.metric{font-size:14px}.switch button{padding:6px 12px}
+th,td{padding:7px}th button{padding:4px}
+}
+@media(max-width:380px){nav button{font-size:12px}.badge{font-size:11px}}
+#feedback:not(:empty){padding:10px;color:#ffdc99}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="110 468.5 1056 299" role="img" aria-label="+EDGE"><defs><linearGradient id="mint" x1="0" y1="1" x2=".9" y2="0"><stop stop-color="#91f792"/><stop offset="1" stop-color="#81f393"/></linearGradient><linearGradient id="ivory" x2=".35" y2="1"><stop stop-color="#fffefd"/><stop offset="1" stop-color="#f8f7f5"/></linearGradient></defs><g id="wordmark">
+    <path id="green-plus" fill="url(#mint)" d="M292.5 470.5 267.4 595.4H373.5L310.5 649.8H257.2L234.5 765.5H178.5L199.7 649.8H112.1L121.6 598.7Q122.1 595.4 126 595.4H208.9L226.9 507.5Z"/>
+    <g id="lettering" fill="url(#ivory)" fill-rule="evenodd">
+      <path id="first-E" d="M388 483.5H540.2Q544 483.5 543.1 487.3L534.6 530.3Q534 533.6 530.5 533.6H432.7L428.2 556.7 363.5 609.1 383.4 487Q384.1 483.5 388 483.5Z M424.6 595.5H504.8Q509.4 595.5 508.6 599.3L500.4 642.5Q499.7 646 496.3 646H416.7L404.3 712.8H514.7Q518.7 712.8 517.9 716.8L509.1 762.3Q508.6 765.5 505 765.5H339.4Q335 765.5 335.8 761.4L352.3 651.2Z"/>
+      <path id="D" d="M585.7 483.5H696.1C729.6 483.5 749.1 509 743.3 546L711 713.6C705.4 744.2 685.5 765.5 656.6 765.5H525.4Q521.7 765.5 522.5 761.3L581.1 487.4Q581.9 483.5 585.7 483.5Z M629.1 533.3 592.7 712.7H629.5C643.5 712.7 651.1 707.7 654.6 692.4L682.6 552.3C685.3 539.7 681.8 533.3 669.7 533.3Z"/>
+      <path id="G" d="M844 483.5H921.7C951.2 483.5 967.5 506.3 960 542.7L953 578H897L900.4 559C904.1 540.2 899.3 533.4 888.2 533.4H864.5C851.6 533.4 846.1 539.6 842.5 555.1L811.8 692C808.6 706.8 811.7 713.3 824.7 713.3H850.3C863.6 713.3 871.1 708.3 874.3 695.7L881.2 656.6H856.5Q852.8 656.6 853.5 653.2L862.2 612Q863 608.2 866.3 608.2H945.7Q950 608.2 949.1 612.5L929.4 712.4C922.5 747.9 902.9 765.5 874 765.5H793.1C761.8 765.5 743.8 744.2 751.5 710.4L786.8 539.8C793 505.6 815.1 483.5 844 483.5Z"/>
+      <path id="last-E" d="M1018.1 483.5H1160.7Q1164.4 483.5 1163.5 487.3L1153.7 530.4Q1153 533.8 1149.4 533.8H1059.5L1046 595.5H1120.5Q1124.4 595.5 1123.6 599.5L1114.2 642.4Q1113.6 645.9 1110 645.9H1035.4L1021.8 712.7H1126L1115.2 762.3Q1114.5 765.5 1111.1 765.5H960.3Q956.5 765.5 957.3 761.5L1014 487Q1014.7 483.5 1018.1 483.5Z"/>
+    </g>
+  </g></svg></div>
+<nav aria-label="Workspace">
+<button data-page="Board">Matchups</button><button data-page="Teams">Team stats</button>
+<button data-page="Saved">Saved</button><button data-page="Health">Data health</button>
+</nav>
+<span class="badge">2024 season archive</span>
+</div></header>
+<main class="wrap">
+<div class="intro"><div><small>FOOTBALL &nbsp; / &nbsp; POSTSEASON</small><h1 id="heading">Matchup center</h1></div>
+<div id="leagues" class="switch"><button data-league="NFL">NFL</button><button data-league="CFB">College</button></div></div>
+<div id="filters"><input id="query" type="search" aria-label="Search teams" placeholder="Search teams"><select id="day" aria-label="Game date"></select></div>
+<div id="view"><noscript>Enable JavaScript to explore the playoff archive.</noscript></div>
+<footer>Positive Edge Sports &nbsp; · &nbsp; Historical research only &nbsp; · &nbsp; No live data or predictions</footer>
+</main>
+<script>const archive={"version":1,"season":2024,"verified":"2026-12-13","teams":{"KC":{"league":"NFL","id":"KC","name":"Kansas City"},"PHI":{"league":"NFL","id":"PHI","name":"Philadelphia"},"BUF":{"league":"NFL","id":"BUF","name":"Buffalo"},"WAS":{"league":"NFL","id":"WAS","name":"Washington"},"DET":{"league":"NFL","id":"DET","name":"Detroit"},"LAR":{"league":"NFL","id":"LAR","name":"LA Rams"},"LAC":{"league":"NFL","id":"LAC","name":"LA Chargers"},"HOU":{"league":"NFL","id":"HOU","name":"Houston"},"BAL":{"league":"NFL","id":"BAL","name":"Baltimore"},"PIT":{"league":"NFL","id":"PIT","name":"Pittsburgh"},"DEN":{"league":"NFL","id":"DEN","name":"Denver"},"GB":{"league":"NFL","id":"GB","name":"Green Bay"},"TB":{"league":"NFL","id":"TB","name":"Tampa Bay"},"MIN":{"league":"NFL","id":"MIN","name":"Minnesota"},"OSU":{"league":"CFB","id":"OSU","name":"Ohio State"},"ND":{"league":"CFB","id":"ND","name":"Notre Dame"},"PSU":{"league":"CFB","id":"PSU","name":"Penn State"},"TEX":{"league":"CFB","id":"TEX","name":"Texas"},"UGA":{"league":"CFB","id":"UGA","name":"Georgia"},"ORE":{"league":"CFB","id":"ORE","name":"Oregon"},"ASU":{"league":"CFB","id":"ASU","name":"Arizona State"},"BSU":{"league":"CFB","id":"BSU","name":"Boise State"},"SMU":{"league":"CFB","id":"SMU","name":"SMU"},"CLEM":{"league":"CFB","id":"CLEM","name":"Clemson"},"TENN":{"league":"CFB","id":"TENN","name":"Tennessee"},"IND":{"league":"CFB","id":"IND","name":"Indiana"}},"games":[{"id":"CFB01","date":"2024-12-20","round":1,"a":"IND","b":"ND","pa":17,"pb":27,"league":"CFB"},{"id":"CFB02","date":"2024-12-21","round":1,"a":"SMU","b":"PSU","pa":10,"pb":38,"league":"CFB"},{"id":"CFB03","date":"2024-12-21","round":1,"a":"CLEM","b":"TEX","pa":24,"pb":38,"league":"CFB"},{"id":"CFB04","date":"2024-12-21","round":1,"a":"TENN","b":"OSU","pa":17,"pb":42,"league":"CFB"},{"id":"CFB05","date":"2024-12-31","round":2,"a":"PSU","b":"BSU","pa":31,"pb":14,"league":"CFB"},{"id":"CFB06","date":"2025-01-01","round":2,"a":"TEX","b":"ASU","pa":39,"pb":31,"league":"CFB"},{"id":"CFB07","date":"2025-01-01","round":2,"a":"OSU","b":"ORE","pa":41,"pb":21,"league":"CFB"},{"id":"CFB08","date":"2025-01-02","round":2,"a":"ND","b":"UGA","pa":23,"pb":10,"league":"CFB"},{"id":"CFB09","date":"2025-01-09","round":3,"a":"ND","b":"PSU","pa":27,"pb":24,"league":"CFB"},{"id":"CFB10","date":"2025-01-10","round":3,"a":"OSU","b":"TEX","pa":28,"pb":14,"league":"CFB"},{"id":"NFL01","date":"2025-01-11","round":1,"a":"LAC","b":"HOU","pa":12,"pb":32,"league":"NFL"},{"id":"NFL02","date":"2025-01-11","round":1,"a":"PIT","b":"BAL","pa":14,"pb":28,"league":"NFL"},{"id":"NFL03","date":"2025-01-12","round":1,"a":"DEN","b":"BUF","pa":7,"pb":31,"league":"NFL"},{"id":"NFL04","date":"2025-01-12","round":1,"a":"GB","b":"PHI","pa":10,"pb":22,"league":"NFL"},{"id":"NFL05","date":"2025-01-12","round":1,"a":"WAS","b":"TB","pa":23,"pb":20,"league":"NFL"},{"id":"NFL06","date":"2025-01-13","round":1,"a":"MIN","b":"LAR","pa":9,"pb":27,"league":"NFL"},{"id":"NFL07","date":"2025-01-18","round":2,"a":"HOU","b":"KC","pa":14,"pb":23,"league":"NFL"},{"id":"NFL08","date":"2025-01-18","round":2,"a":"WAS","b":"DET","pa":45,"pb":31,"league":"NFL"},{"id":"NFL09","date":"2025-01-19","round":2,"a":"LAR","b":"PHI","pa":22,"pb":28,"league":"NFL"},{"id":"NFL10","date":"2025-01-19","round":2,"a":"BAL","b":"BUF","pa":25,"pb":27,"league":"NFL"},{"id":"CFB11","date":"2025-01-20","round":4,"a":"OSU","b":"ND","pa":34,"pb":23,"league":"CFB"},{"id":"NFL11","date":"2025-01-26","round":3,"a":"WAS","b":"PHI","pa":23,"pb":55,"league":"NFL"},{"id":"NFL12","date":"2025-01-26","round":3,"a":"BUF","b":"KC","pa":29,"pb":32,"league":"NFL"},{"id":"NFL13","date":"2025-02-09","round":4,"a":"KC","b":"PHI","pa":22,"pb":40,"league":"NFL"}]};
+const $ = id => document.getElementById(id);
+const {games, teams} = archive;
+const rounds = {
+  NFL: ['Wild card','Divisional','Conference championships','Super Bowl LIX'],
+  CFB: ['First round','Quarterfinals','Semifinals','National championship']
+};
+const labels = {Board:'Matchup center', Teams:'Team statistics', Saved:'Saved matchups', Health:'Data health'};
+const dateLabel = date => new Date(date+'T12:00Z').toLocaleDateString('en-US',
+  {timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
+const stage = g => rounds[g.league][g.round-1];
+const team = t => teams[t].name;
+const signed = n => (n>0?'+':'')+n.toFixed(1);
+const key = 'pes.playoffs.v1';
+let saved = {}, persistent = true, page = 'Board', league = 'NFL', selected = 'NFL13';
+let sortBy = 'margin', ascending = false;
+try {
+  const raw = JSON.parse(localStorage.getItem(key) || '{}');
+  for (const g of games) if (typeof raw[g.id] === 'string') saved[g.id] = raw[g.id].slice(0,1200);
+} catch { persistent = false; }
+
+function stats(t, before='9999') {
+  const log = games.filter(g => g.date < before && [g.a,g.b].includes(t)).map(g => {
+    const left = g.a === t;
+    return {date:g.date, opponent:left?g.b:g.a, scored:left?g.pa:g.pb, allowed:left?g.pb:g.pa};
+  });
+  const n = log.length;
+  const avg = f => n ? log.reduce((sum,g)=>sum+f(g),0)/n : null;
+  return {log,n,scored:avg(g=>g.scored),allowed:avg(g=>g.allowed),margin:avg(g=>g.scored-g.allowed)};
+}
+
+function comparison(a,b) {
+  if (!a.n || !b.n) return '<p class="notice">Insufficient history. Both teams need an earlier game in this playoff bracket for a comparison.</p>';
+  const metrics = [['scored','Points scored','Higher'],['allowed','Points allowed','Lower']];
+  const bars = metrics.map(([k,label])=>`
+    <div class="metric"><b>${a[k].toFixed(1)}</b><span>${label}</span><b>${b[k].toFixed(1)}</b></div>
+    <div class="tracks" aria-hidden="true"><i style="width:${100*a[k]/60}%"></i><i style="width:${100*b[k]/60}%"></i></div>`).join('');
+  return bars+`<div class="metric"><b>${signed(a.margin)}</b>Scoring margin<b>${signed(b.margin)}</b></div>
+    <p>Bars run from 0 to 60 points per game. Margin equals points scored minus points allowed.</p>`;
+}
+
+function detail(g) {
+  const a = stats(g.a,g.date), b = stats(g.b,g.date);
+  const insight = (k,lower,verb) => {
+    const diff = a[k]-b[k];
+    if (Math.abs(diff)<0.00001) return 'Both teams '+verb.replace(' more','').replace(' fewer','')+' at the same rate.';
+    return team((lower?diff<0:diff>0)?g.a:g.b)+' '+verb.split(' ')[0]+' '+Math.abs(diff).toFixed(1)+' '+verb.split(' ')[1]+' points per game.';
+  };
+  function log(t,s) {
+    return `<div><strong>${team(t)}</strong>${s.log.map(r=>`<p>${dateLabel(r.date)} · vs ${team(r.opponent)} <b>${r.scored}–${r.allowed}</b></p>`).join('')||'<p>No earlier games in this bracket.</p>'}</div>`;
+  }
+  return `<article id="match" tabindex="-1">
+    <div class="row"><small>${stage(g)} · ${dateLabel(g.date)}</small>
+    <button id="save" aria-pressed="${g.id in saved}">${g.id in saved?'★ Saved':'☆ Save'}</button></div>
+    <div id="feedback" role="status"></div>
+    <div class="versus">${[g.a,g.b].map((t,i)=>`<div><strong>${team(t)}</strong><p>${[a,b][i].n} prior playoff game${[a,b][i].n===1?"":"s"}</p></div>`).join('<em>vs</em>')}</div>
+    <section><h2>Before kickoff</h2>${comparison(a,b)}</section>
+    <section><h2>What stands out</h2>
+    ${a.n && b.n?`<div class="finding">${insight('scored',false,'scored more')} ${insight('allowed',true,'allowed fewer')}</div>`:''}
+    <p>Small sample. Only earlier games in the 2024 postseason count. Opponent strength, byes and overtime can distort averages. No adjustments or win probabilities.</p></section>
+    <details><summary>Earlier game logs</summary>${log(g.a,a)}${log(g.b,b)}</details>
+    <details><summary>Reveal final score</summary><h3>${team(g.a)} ${g.pa} &nbsp; · &nbsp; ${team(g.b)} ${g.pb}${g.id==='CFB06'?' (2OT)':''}</h3></details>
+    <details ${g.id in saved?'open':''}><summary>Research notes</summary>
+    <textarea id="note" maxlength="1200" aria-label="Research notes" placeholder="What would you investigate next?"></textarea>
+    <button id="write">Save note</button>
+    <p>Stored only in this browser. Removing a saved matchup deletes its note.</p></details>
+    <p>${source()} · Verified Dec 13, 2026 · <button data-page="Health">Data limits ↗</button></p>
+  </article>`;
+}
+
+function source() {
+  return league==='NFL' ? '<a href="https://static.www.nfl.com/league/apps/league-site/media-guides/2025/GB.pdf#page=308">NFL playoff records</a>' :
+    '<a href="https://collegefootballplayoff.com/sports/2019/5/22/history">CFP results</a>';
+}
+
+function standings(list) {
+  const cols = {name:'Team',n:'Games',scored:'Scored',allowed:'Allowed',margin:'Margin'};
+  const rows = Object.keys(teams).filter(t=>teams[t].league===league).map(t=>({name:team(t),...stats(t)}));
+  rows.sort((a,b)=>(ascending?1:-1)*(sortBy==='name'?a.name.localeCompare(b.name):a[sortBy]-b[sortBy]));
+  return `<article><h2>Full postseason · includes finals</h2>
+    <p>${list.length} games · ${source()} · Points per game, including overtime. Select a column to sort. Teams played different schedules. Small samples limit comparisons.</p>
+    <div class="scroll"><table><thead><tr>${Object.entries(cols).map(([k,v])=>`<th aria-sort="${sortBy===k?(ascending?'ascending':'descending'):'none'}"><button data-sort="${k}">${v} ${sortBy===k?(ascending?'↑':'↓'):''}</button></th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr><th>${r.name}</th><td>${r.n}</td><td>${r.scored.toFixed(1)}</td><td>${r.allowed.toFixed(1)}</td><td>${signed(r.margin)}</td></tr>`).join('')}</tbody></table></div></article>`;
+}
+
+function render(reset=false) {
+  $('heading').textContent = labels[page];
+  for(const b of document.querySelectorAll('nav button, .switch button'))
+    b.setAttribute('aria-pressed', String(b.dataset.page===page || b.dataset.league===league));
+  const list = games.filter(g=>g.league===league).reverse();
+  $('filters').hidden = ['Teams','Health'].includes(page);
+  if(reset) {
+    $('query').value='';
+    $('day').innerHTML='<option value="">All dates</option>'+[...new Set(list.map(g=>g.date))]
+      .map(d=>`<option value="${d}">${dateLabel(d)}</option>`).join('');
+  }
+  if(page==='Teams') return $('view').innerHTML=standings(list);
+  if(page==='Health') return $('view').innerHTML=`<article><small>HISTORICAL · V1</small>
+    <h2>${league} · ${list.length} of ${list.length===13?13:11} playoff results</h2>
+    <p>${source()} · Manually checked ${dateLabel(archive.verified)}. Dates use Eastern time. Fixed archive with no automatic refresh.</p>
+    <h3>Checks at build time</h3><p>Team identity, duplicate games, score ranges, round counts, chronology and winner progression. These checks cannot detect every transcription error.</p>
+    <h3>Unavailable</h3><p>Live schedules, injuries, weather, efficiency, prices and projections are outside this archive. No model performance has been certified.</p></article>`;
+  const q = $('query').value.trim().toLowerCase();
+  const shown = list.filter(g=>(page!=='Saved'||g.id in saved) && (!$('day').value||g.date===$('day').value)
+    && [g.a,g.b].some(t=>(team(t)+' '+t).toLowerCase().includes(q)));
+  if(!shown.length) return $('view').innerHTML=`<article><h2>No ${page==='Saved'?'saved ':''}${league} matchups here</h2>
+    <p>Try another league or date. Use Save on any matchup to keep it here.</p><button data-page="Board">Show all ${league} games</button></article>`;
+  const g = shown.find(r=>r.id===selected)||shown[0];
+  selected = g.id;
+  $('view').innerHTML=`<div class="grid"><aside><div class="row"><h2>${league} playoffs</h2><small>${shown.length} GAME${shown.length===1?"":"S"}</small></div>
+    <div class="list">${shown.map(r=>`<button data-game="${r.id}" aria-pressed="${r.id===selected}">
+    <span>${dateLabel(r.date)} · ${stage(r)}</span><strong>${team(r.a)} <i>vs</i> ${team(r.b)}</strong></button>`).join('')}</div></aside>
+    ${detail(g)}</div>`;
+  $('note').value=saved[selected]||'';
+  if(!persistent) $('feedback').textContent='Session only. Browser storage unavailable.';
+}
+
+function persist() {
+  try { localStorage.setItem(key,JSON.stringify(saved)); }
+  catch { persistent=false; }
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button) return;
+  const d=button.dataset;
+  if(d.page || d.league) {
+    page=d.page||page;
+    league=d.league||league;
+    render(true);
+    window.scrollTo(0,0);
+  } else if(d.game) {
+    const offset=document.querySelector(".list").scrollTop;
+    selected=d.game;
+    render();
+    document.querySelector(".list").scrollTop=offset;
+    $('match').focus({preventScroll:true});
+    if(innerWidth<=800) $('match').scrollIntoView();
+  } else if(d.sort) {
+    ascending=d.sort===sortBy?!ascending:['allowed','name'].includes(d.sort);
+    sortBy=d.sort;
+    render();
+    document.querySelector('[data-sort="'+sortBy+'"]').focus();
+  } else if(button.id==='save'||button.id==='write') {
+    if(button.id==='save' && selected in saved) {
+      if((saved[selected]||$('note').value) && !confirm('Remove this matchup and its note?')) return;
+      delete saved[selected];
+      persist();
+      render();
+    } else {
+      saved[selected]=$('note').value;
+      persist();
+      $('save').textContent='★ Saved';
+      $('save').setAttribute('aria-pressed','true');
+      $('feedback').textContent=persistent?'Saved in this browser.':'Session only. Browser storage unavailable.';
+    }
+  }
+});
+$('query').oninput=()=>render();
+$('day').onchange=()=>render();
+render(true);
+</script>
+</body></html>
