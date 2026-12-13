@@ -1,0 +1,3 @@
+# Development rules
+
+Work on feature branches in this repository only. Treat every other repository as read-only. No merge, deployment, paid services, domain or visibility changes without explicit authorization. All tracked files and logs must be public-safe. Never import private models, credentials, restricted data or provider dumps. Check field permissions before adding sources. Preserve versions, timestamps, missingness and adverse evidence. Keep forecasts separate from results. Rebuild the standalone page from web/ and the approved data files. Run the tests in docs/TESTING.md and update progress, decisions and documentation with each milestone.

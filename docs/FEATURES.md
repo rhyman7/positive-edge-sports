@@ -1,0 +1,79 @@
+# 23. Comprehensive Feature Backlog
+
+Maintain all 50 features identified in the market research as an initial product backlog.
+
+The original order is a starting point for prioritization, not an immutable development schedule.
+
+| Rank | Feature | Initial phase | Build scope |
+|---|---|---| --- |
+| 1 | Data freshness and source labels | MVP | Archive only |
+| 2 | Matchup overview | MVP | Historical |
+| 3 | Opponent-adjusted team ratings | MVP | Pending |
+| 4 | Player role and opportunity statistics | Expansion | Pending |
+| 5 | Model performance dashboard | MVP | Pending |
+| 6 | Injury and lineup status | MVP | Pending |
+| 7 | Game prediction probabilities | MVP after validation | Pending |
+| 8 | Daily game board | MVP | Archive dates |
+| 9 | Uncertainty and insufficient-evidence states | MVP | Prior sample checks |
+| 10 | Sample-size and contextual checks | MVP | Counts and caveats |
+| 11 | Market odds comparison | MVP subject to licensing | Pending |
+| 12 | Fair probability comparisons | Expansion | Pending |
+| 13 | Mobile-responsive layout | MVP | Chromium tested |
+| 14 | Forecast change log | Expansion | Pending |
+| 15 | Data quality status page | MVP | Archive only |
+| 16 | Paper tracking | MVP | Pending |
+| 17 | Distribution and percentile charts | Advanced | Pending |
+| 18 | Historical player prop charts | Expansion | Pending |
+| 19 | Implied probability education | MVP | Pending |
+| 20 | Limit and pause controls | MVP | Pending |
+| 21 | Historical query builder | Advanced | Pending |
+| 22 | Injury scenario comparisons | Advanced | Pending |
+| 23 | Historical odds timeline | Expansion | Pending |
+| 24 | Walk-forward backtesting | Advanced | Pending |
+| 25 | Player on/off splits | Advanced | Pending |
+| 26 | Statistical glossary | MVP | Inline scoring definitions |
+| 27 | Team game logs | MVP | Prior playoff games |
+| 28 | Search and league filters | MVP | Local |
+| 29 | Model comparison views | Advanced | Pending |
+| 30 | Weather and venue conditions | MVP | Pending |
+| 31 | Saved research and notes | Expansion | Device only |
+| 32 | Rest, travel, and scheduling | MVP | Pending |
+| 33 | Correlation risk explanations | Expansion | Pending |
+| 34 | Closing line review | Advanced | Pending |
+| 35 | Source-linked AI summaries | Expansion | Pending |
+| 36 | Authorized CSV exports | Advanced | Pending |
+| 37 | Natural-language statistical queries | Advanced | Pending |
+| 38 | Opponent scheme breakdown | Advanced | Pending |
+| 39 | Custom dashboard | Expansion | Pending |
+| 40 | Optional research update notifications | Expansion | Pending |
+| 41 | Custom model builder | Long-term | Pending |
+| 42 | Head-to-head historical context | Expansion | Pending |
+| 43 | Live forecasting | Long-term | Pending |
+| 44 | Futures research | Long-term | Pending |
+| 45 | DFS research workspace | Long-term | Pending |
+| 46 | Live scoring | Long-term | Pending |
+| 47 | Public market participation information | Expansion | Pending |
+| 48 | Social picks feed | Deprioritize | Pending |
+| 49 | AI-generated lock of the day | Do not implement | Excluded |
+| 50 | Automatic wager execution | Do not implement | Excluded |
+
+Evaluate features across:
+
+- User demand: 20%
+- Practical usefulness: 15%
+- Analytical value: 20%
+- Competitive differentiation: 10%
+- Revenue potential: 10%
+- Research retention potential: 10%
+- Development complexity: 8%
+- Data acquisition complexity: 7%
+
+Score each dimension from 1 to 10 and reverse-score complexity when calculating priority.
+
+Document the assumptions behind these ratings.
+
+Do not use hypothetical demand scores as substitutes for actual customer research.
+
+Reprioritize based on verified customer feedback, data availability, implementation dependencies, security requirements, and technical evidence.
+
+Scoring deferred until customer evidence and integration costs are available. Rights, responsible use and validation are hard gates.
