@@ -4,6 +4,7 @@ import csv
 import json
 import math
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from statistics import mean
 
@@ -84,7 +85,57 @@ def sensitivity(rows, days):
     return [len(groups), mean(delta), min(diffs), max(diffs)]
 
 
-def evaluate(league, root, docs, season, events, now, verified=None, checks=None):
+@dataclass(frozen=True)
+class ArchiveEntry:
+    label: str
+    kickoff: datetime | None = None
+    away: str | None = None
+    home: str | None = None
+
+
+def archive_entry(game, results):
+    """Keep only availability and matching keys, even without a weekly final."""
+    try:
+        kickoff = utc(game.get("kickoff"))
+    except (TypeError, ValueError, OverflowError):
+        kickoff = None
+    result = results.get(game["id"], {}) if isinstance(results, dict) else None
+    if not isinstance(results, dict):
+        label = "Results unavailable"
+    elif not isinstance(result, dict):
+        label = "Invalid score"
+    else:
+        scores = [result.get("away_score"), result.get("home_score")]
+        if scores == [None, None]:
+            label = "No score"
+        elif None in scores:
+            label = "Incomplete score"
+        elif all(
+            type(v) in (int, float) and 0 <= v <= 150 and int(v) == v for v in scores
+        ):
+            label = "Score recorded"
+        else:
+            label = "Invalid score"
+    return ArchiveEntry(label, kickoff, game.get("away"), game.get("home"))
+
+
+def archive_status(archive, gid, kickoff, codes):
+    """Compare against either the frozen or weekly matchup without grading it."""
+    if archive is None:
+        return "Not checked"
+    entry = archive.get(gid)
+    if entry is None:
+        return "No entry"
+    if entry.label in ("Ambiguous event identity", "Reconstructed archive"):
+        return entry.label
+    if not kickoff or entry.kickoff != kickoff or [entry.away, entry.home] != codes:
+        return "Different kickoff or teams"
+    return entry.label
+
+
+def evaluate(
+    league, root, docs, season, events, now, verified=None, checks=None, archive=None
+):
     if checks is None:
         checks = {}
     log = root / "data/forecast_log"
@@ -121,15 +172,15 @@ def evaluate(league, root, docs, season, events, now, verified=None, checks=None
     probabilities, errors, days = [], [], []
     used, seen = set(), set()
     reasons = Counter()
-    archive = sorted((docs / "archive").glob(f"{season}_w*.json"))
-    if not archive:
+    files = sorted((docs / "archive").glob(f"{season}_w*.json"))
+    if not files:
         raise ValueError("Missing weekly archives")
     counts = Counter(
         str(g["game_id"]) if league == "cfb" else gid
-        for file in archive
+        for file in files
         for gid, g in json.loads(file.read_bytes())["games"].items()
     )
-    for file in archive:
+    for file in files:
         w = json.loads(file.read_bytes())
         if w["season"] != season:
             raise ValueError("Wrong season")
@@ -138,14 +189,18 @@ def evaluate(league, root, docs, season, events, now, verified=None, checks=None
             if gid in seen or gid != g["id"]:
                 raise ValueError("Duplicate or inconsistent archive ID")
             seen.add(gid)
-            if counts[event_id] > 1:
-                checks[event_id] = "Ambiguous event identity"
-                reasons["Ambiguous event identity"] += 1
+            if counts[event_id] > 1 or g.get("backfilled"):
+                checks[event_id] = (
+                    "Ambiguous event identity"
+                    if counts[event_id] > 1
+                    else "Reconstructed archive"
+                )
+                if archive is not None:
+                    archive[event_id] = ArchiveEntry(checks[event_id])
+                reasons[checks[event_id]] += 1
                 continue
-            if g.get("backfilled"):
-                checks[event_id] = "Reconstructed archive"
-                reasons["Reconstructed archive"] += 1
-                continue
+            if archive is not None:
+                archive[event_id] = archive_entry(g, w.get("results"))
             event = events.get(event_id)
             if not event or event["score"] is None:
                 checks[event_id] = "No verified final"

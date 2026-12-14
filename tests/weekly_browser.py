@@ -86,6 +86,7 @@ def compare_panel(t):
         ["unverified", [0, 7], [0, 3], "unverified", [10, 3], "unverified"]
     )
     old["forward"]["audit"][-1]["reason"] = "<img src=x onerror=alert(1)>"
+    new["forward"]["audit"][-1]["archive"] = "Score recorded"
     old["forward"]["audit"].reverse()
     t.evaluate(
         """([current,built]) => {
@@ -127,6 +128,18 @@ def compare_panel(t):
     )
     upload(new, "0 of 6 games changed")
     assert not t.locator("#panelRows table").count()
+    prior = json.loads(json.dumps(new))
+    del prior["forward"]["audit"][-1]["archive"]
+    upload(prior, "0 of 6 games changed")
+    prior["forward"]["audit"][-1]["archive"] = "No score"
+    upload(prior, "1 of 6 games changed")
+    assert "Archive status changed" in t.inner_text("#panelRows")
+    assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in t.inner_text(
+        "#panelStatus"
+    )
+    prior["forward"]["audit"][-1]["archive"] = "<img src=x onerror=alert(1)>"
+    upload(prior, "1 of 6 games changed")
+    assert not t.locator("#panelRows img").count()
     for patch in [
         {"snapshotDigest": "b" * 64},
         {"cutoff": START},
@@ -142,6 +155,7 @@ def compare_panel(t):
         ("status", "Graded"),
         ("weeklyAt", CURRENT),
         ("overdue", True),
+        ("archive", {}),
     ]:
         corrupted = json.loads(json.dumps(old))
         corrupted["forward"]["audit"][0][field] = value

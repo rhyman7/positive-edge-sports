@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evaluation import evaluate, sensitivity, summarize
+from evaluation import archive_entry, archive_status, evaluate, sensitivity, summarize
 from preflight import utc
 from build import season_page
 from season import ratings
@@ -102,6 +102,7 @@ class Archive(unittest.TestCase):
 
     def run_eval(self, scores=(21, 17)):
         self.checks = {}
+        self.archive = {}
         self.verified = set()
         (self.log / "known_bad.csv").write_text(self.bad)
         with (self.log / "cfb_2026.csv").open("w", newline="") as f:
@@ -123,7 +124,54 @@ class Archive(unittest.TestCase):
             utc("2026-11-13T00:00Z"),
             self.verified,
             self.checks,
+            self.archive,
         )
+
+    def status(self):
+        return archive_status(self.archive, "123", utc(self.ko), ["V", "H"])
+
+    def test_archive_missing_or_malformed_results(self):
+        for results, label in [
+            (None, "Results unavailable"),
+            ([], "Results unavailable"),
+            ({}, "No score"),
+            ({"A": None}, "Invalid score"),
+            ({"A": {"home_score": 10**500, "away_score": 0}}, "Invalid score"),
+        ]:
+            self.assertEqual(archive_entry(self.game, results).label, label)
+
+    def test_archive_without_weekly_final(self):
+        self.outcome = {}
+        for score, label in [
+            ((0, 0), "Score recorded"),
+            ((None, None), "No score"),
+            ((1, None), "Incomplete score"),
+            ((True, 0), "Invalid score"),
+            ((0, -1), "Invalid score"),
+            ((1.5, 0), "Invalid score"),
+            ((0, 151), "Invalid score"),
+        ]:
+            with self.subTest(score=score):
+                self.assertEqual(self.run_eval(score)["n"], 0)
+                self.assertEqual(self.status(), label)
+                self.assertEqual(self.checks["123"], "No verified final")
+                self.assertFalse(self.verified)
+
+    def test_archive_matches_reference_independently(self):
+        self.outcome["123"]["score"] = None
+        original = self.game
+        for patch, label in [
+            (dict(kickoff="2026-11-12T13:00-05:00"), "Score recorded"),
+            (dict(kickoff="2026-11-12T18:01Z"), "Different kickoff or teams"),
+            (dict(kickoff=None), "Different kickoff or teams"),
+            (dict(kickoff="unknown"), "Different kickoff or teams"),
+            (dict(home="V", away="H"), "Different kickoff or teams"),
+            (dict(backfilled=True), "Reconstructed archive"),
+        ]:
+            self.game = {**original, **patch}
+            self.assertEqual(self.run_eval()["n"], 0)
+            self.assertEqual(self.status(), label)
+            self.assertFalse(self.verified)
 
     def test_missing_and_conflicting_grades(self):
         for score, reason in [(None, "Archive score missing"), (20, "Score conflict")]:
@@ -181,3 +229,4 @@ class Archive(unittest.TestCase):
         w = dict(season=2026, games={"B": {**self.game, "id": "B"}}, results={})
         (self.docs / "archive/2026_w02.json").write_text(json.dumps(w))
         self.assertEqual(self.run_eval()["omitted"], {"Ambiguous event identity": 2})
+        self.assertEqual(self.status(), "Ambiguous event identity")

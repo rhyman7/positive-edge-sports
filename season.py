@@ -10,7 +10,14 @@ from forward import load_review
 from pathlib import Path
 
 from build import ROOT
-from evaluation import evaluate, finite, missing_score_reason, overdue, stamp
+from evaluation import (
+    archive_status,
+    evaluate,
+    finite,
+    missing_score_reason,
+    overdue,
+    stamp,
+)
 from preflight import inspect, utc
 
 SIDES = ("away", "home")
@@ -104,7 +111,7 @@ def weekly_index(events, verified):
     return rows
 
 
-def result_gaps(events, verified, checks, now):
+def result_gaps(events, verified, checks, now, archive=None):
     """One row per unverified weekly final or overdue start, newest first."""
     rows = []
     for gid, event in events.items():
@@ -123,6 +130,7 @@ def result_gaps(events, verified, checks, now):
                 time=start.isoformat(),
                 away=event["codes"][0],
                 home=event["codes"][1],
+                archive=archive_status(archive, gid, start, event["codes"]),
                 updated=event["generated"].isoformat(),
                 reason=reason,
                 final=event["score"] is not None,
@@ -332,7 +340,10 @@ def integrate(base, league, now):
     history = {t: [] for t in teams}
     verified = set()
     checks = {}
-    evaluation = evaluate(league, root, docs, season, events, now, verified, checks)
+    archive = {}
+    evaluation = evaluate(
+        league, root, docs, season, events, now, verified, checks, archive
+    )
     outcomes = {}
     for gid, e in events.items():
         if e["score"] is None:
@@ -370,7 +381,7 @@ def integrate(base, league, now):
     )
     audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
-    audit["gaps"] = result_gaps(events, verified, checks, now)
+    audit["gaps"] = result_gaps(events, verified, checks, now, archive)
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
     return dict(
         history=history,
@@ -399,6 +410,7 @@ def integrate(base, league, now):
             now,
             season,
             checks,
+            archive,
         ),
     )
 

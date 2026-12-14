@@ -4,7 +4,14 @@ from collections import Counter
 from hashlib import sha256
 import json
 
-from evaluation import finite, missing_score_reason, overdue, stamp, summarize
+from evaluation import (
+    archive_status,
+    finite,
+    missing_score_reason,
+    overdue,
+    stamp,
+    summarize,
+)
 from preflight import utc
 
 REVISION = "3b362739ef50d66232cc650d01b57ead6c01eb13"
@@ -16,7 +23,7 @@ DIGEST = {
 EXPECTED = {"nfl": 30, "cfb": 37}
 
 
-def review(league, original, events, verified, now, checks=None):
+def review(league, original, events, verified, now, checks=None, archive=None):
     generated = stamp(original["meta"]["generated"])
     if generated > CUTOFF or original["meta"]["season"] != 2026:
         raise ValueError("Invalid forward sample clock or season")
@@ -76,6 +83,7 @@ def review(league, original, events, verified, now, checks=None):
                 time=start.isoformat(),
                 away=g["away"],
                 home=g["home"],
+                archive=archive_status(archive, gid, start, [g["away"], g["home"]]),
                 weeklyAt=event["generated"].isoformat() if event else None,
                 overdue=bool(
                     event
@@ -100,13 +108,13 @@ def review(league, original, events, verified, now, checks=None):
     )
 
 
-def load_review(path, league, events, verified, now, season, checks=None):
+def load_review(path, league, events, verified, now, season, checks=None, archive=None):
     if season != 2026 or not path.is_file() or now < CUTOFF:
         return None
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != DIGEST[league]:
         raise ValueError("Frozen snapshot has changed")
-    result = review(league, json.loads(raw), events, verified, now, checks)
+    result = review(league, json.loads(raw), events, verified, now, checks, archive)
     if result["size"] != EXPECTED[league]:
         raise ValueError("Incomplete forward sample")
     result["snapshotDigest"] = DIGEST[league]

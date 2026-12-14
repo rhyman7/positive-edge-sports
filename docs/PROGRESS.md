@@ -104,3 +104,13 @@ Performance now compares individual dispositions across compatible private revie
 All 55 unit and release tests passed, including tracked-file checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core found no violations on the two expanded comparison views. Both leagues accepted an earlier compatible file and rejected the same file without altering the current data. Rebuilding the parent on identical inputs reproduced every existing normalized field, including all 67 frozen records. Synthetic tests covered grade withdrawals and reversals because the refreshed reviews had no verified grades.
 
 The weekly source still predates kickoff for several elapsed NFL starts. Next, trace the update cadence and coverage of the existing weekly and archive sources read-only, and distinguish a delayed source from a missing archive grade without weakening verification. College postseason listings remain pending.
+
+## Independent archive availability · December 13, 2026
+
+Performance and Data health now distinguish delayed weekly reports from missing, unusable or populated archive entries. Both views filter by archive status. Frozen comparisons report changes in availability when both files include the check. The diagnostic exposes no archive score values.
+
+Read-only review found separate daily dashboard tasks and board workflows with additional kickoff refreshes. These schedules do not guarantee that any particular weekly file or archive record changed. The archive lacks a result timestamp. Some matching archive entries already contain scores while their weekly files predate kickoff. No forward grade was verified in this refresh.
+
+All 61 unit and release tests passed, including public-file checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Keyboard filtering, earlier-file comparison and same-file rejection passed in both leagues. Desktop axe-core reported no violations on the four expanded football views. Replaying the parent on identical inputs and clock reproduced every existing normalized field, including all 67 frozen records, exclusions and adverse evidence. The public build remains unchanged.
+
+Next, reconcile the first post-kickoff weekly refresh against the same frozen records and check any new grades or conflicts. College postseason listings are still pending. While those feeds lag, improve the private research notebook’s explanation of unresolved estimates using the same verification rules.

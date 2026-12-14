@@ -371,10 +371,24 @@ function startTable({ starts, hidden }) {
       ]),
     )}</details>`;
 }
+function archiveFilter(id, rows) {
+  const counts = new Map();
+  for (const { archive } of rows)
+    counts.set(archive, (counts.get(archive) || 0) + 1);
+  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...Array.from(counts, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>`;
+}
 function gapTable(rows) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
-    ["Week", "Teams", "Kickoff", "Weekly update", "Status", "Reason"],
+    [
+      "Week",
+      "Teams",
+      "Kickoff",
+      "Weekly update",
+      "Status",
+      "Reason",
+      "Archive",
+    ],
     rows.map((r) => [
       esc(r.week),
       esc(r.away || "?") + " vs " + esc(r.home || "?"),
@@ -382,15 +396,18 @@ function gapTable(rows) {
       stamp(r.updated),
       r.final ? "Unverified final" : "Overdue",
       esc(r.reason),
+      esc(r.archive),
     ]),
   );
 }
 function filterGaps() {
   const reason = $("gapReason").value;
+  const archive = $("gapArchive").value;
   const q = $("gapTeam").value.trim().toLowerCase();
   const rows = d.audit.gaps.filter(
     (r) =>
       (!reason || reason === r.reason) &&
+      (!archive || archive === r.archive) &&
       [r.away, r.home].some((code) =>
         String(code || "")
           .toLowerCase()
@@ -413,6 +430,8 @@ function resultSummary(a) {
     a.gaps.length
       ? `<details id="resultGaps"><summary>Review ${a.gaps.length} unverified finals and overdue games</summary>
     <p>Newest starts first, in Eastern time. Games absent from the weekly schedule are outside this list. Check Performance for frozen games without a weekly listing.</p>
+    <p>Archive status checks the weekly matchup independently. A recorded score can still disagree with the weekly file.</p>
+    ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     <label>Find a team code<input type="search" id="gapTeam" maxlength="40"></label>
     <p role="status" id="gapCount">${a.gaps.length} of ${a.gaps.length} games</p>
@@ -574,7 +593,14 @@ function updateLab() {
 function auditTable(rows) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
-    ["Scheduled start (ET)", "Teams", "Status", "Reason", "Weekly update (ET)"],
+    [
+      "Scheduled start (ET)",
+      "Teams",
+      "Status",
+      "Reason",
+      "Archive",
+      "Weekly update (ET)",
+    ],
     rows.map((r) => [
       stamp(r.time),
       esc(r.away) + " vs " + esc(r.home),
@@ -583,6 +609,7 @@ function auditTable(rows) {
           ? '<br><span class="warning">Score missing after 6+ hours</span>'
           : ""),
       esc(r.reason),
+      esc(r.archive),
       r.weeklyAt ? stamp(r.weeklyAt) : "No listing",
     ]),
   );
@@ -590,11 +617,13 @@ function auditTable(rows) {
 function auditFilter() {
   const filter = $("auditFilter").value;
   const reason = $("auditReason").value;
+  const archive = $("auditArchive").value;
   const q = $("auditQuery").value.trim().toLowerCase();
   const rows = d.forward.audit.filter(
     (r) =>
       (!filter || r.status === filter) &&
       (!reason || r.reason === reason) &&
+      (!archive || r.archive === archive) &&
       [r.away, r.home, r.reason].some((x) => x.toLowerCase().includes(q)),
   );
   $("auditCount").textContent =
@@ -608,6 +637,10 @@ function forwardPanel(f) {
   const reasons = new Map();
   for (const row of f.audit)
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
+  const unresolved = f.audit.filter((r) => r.status === "Unverified");
+  const recorded = unresolved.filter(
+    (r) => r.archive === "Score recorded",
+  ).length;
   const late = f.audit.filter((r) => r.overdue).length;
   return `<article><small>FORWARD TEST · FIXED DEC 13, 2026 SAMPLE</small>
     <h2>${f.graded} of ${f.size} games graded</h2>
@@ -627,11 +660,12 @@ function forwardPanel(f) {
     <p>${Object.entries(f.counts)
       .map(([k, v]) => esc(k) + " · " + v)
       .join(" &nbsp; / &nbsp; ")}</p>
+    ${unresolved.length ? `<p>${recorded} of ${unresolved.length} unverified games have a score in a matching archive entry. Verification still requires agreement with a post-kickoff weekly file.</p>` : ""}
     ${late ? `<p class="warning">${late} weekly ${late === 1 ? "listing" : "listings"} still lacked a score at least six hours after scheduled kickoff. A delay does not establish a final result.</p>` : ""}
     ${
       f.snapshotDigest
         ? `<details id="panelChanges"><summary>Compare frozen grades with an earlier review</summary>
-    <p>Choose an earlier private HTML review with this feature for the same ${league.toUpperCase()} sample. Changes include withdrawn grades, reversed winners and changes to exclusion reasons. Use Data health for score corrections that leave the winner unchanged.</p>
+    <p>Choose an earlier private HTML review with this feature for the same ${league.toUpperCase()} sample. Changes include withdrawn grades, reversed winners and changes to exclusion reasons. Archive status changes appear when both files include that check. Use Data health for score corrections that leave the winner unchanged.</p>
     <label>Earlier review (HTML)<input type="file" id="priorPanel" accept=".html,text/html"></label>
     <p>Files stay on this device. Earlier records are user supplied and cannot change these grades.</p>
     <p id="panelStatus" role="status"></p><div id="panelRows"></div></details>`
@@ -639,10 +673,12 @@ function forwardPanel(f) {
     }
     <details id="forwardAudit"><summary>Review all ${f.size} games</summary>
     <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
-    <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Reason counts cover the full sample.</p>
+    <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Filter counts cover the full sample.</p>
+    <p>Archive status checks the original teams and kickoff independently. A recorded score alone cannot confirm a final. The board update does not tell us when a score was added.</p>
     <label>Find a team code or reason<input id="auditQuery" type="search" maxlength="64"></label>
     <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...[...new Set(f.audit.map((r) => r.status))].map((v) => [v, v])])}</select></label>
     <label>Filter by reason<select id="auditReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
+    ${archiveFilter("auditArchive", f.audit)}
     <p id="auditCount" role="status">${f.size} of ${f.size} games</p>
     <div id="auditRows">${auditTable(f.audit)}</div></details>
     <p>Refresh the file to check new finals. Missing results, changes in kickoff or team identity and ties are excluded. Small samples cannot demonstrate a lasting advantage.</p></article>`;
@@ -930,8 +966,8 @@ document.addEventListener("change", (e) => {
   }
   if (["priorReview", "priorPanel"].includes(e.target.id))
     return compareReview(e.target);
-  if (e.target.id === "gapReason") return filterGaps();
-  if (["auditFilter", "auditReason"].includes(e.target.id))
+  if (["gapReason", "gapArchive"].includes(e.target.id)) return filterGaps();
+  if (["auditFilter", "auditReason", "auditArchive"].includes(e.target.id))
     return auditFilter();
   if (e.target.id === "importBook") {
     if (canMove()) importBook(e.target.files[0]);

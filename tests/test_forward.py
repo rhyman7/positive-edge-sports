@@ -5,6 +5,7 @@ from unittest.mock import patch
 from datetime import timedelta
 from tempfile import TemporaryDirectory
 from pathlib import Path
+from evaluation import archive_entry
 from forward import DIGEST, EXPECTED, review, load_review
 from preflight import utc
 
@@ -62,9 +63,39 @@ class ForwardTests(unittest.TestCase):
         self.assertEqual(v["audit"][0]["status"], "Graded")
         self.assertEqual(
             set(v["audit"][0]),
-            {"id", "time", "away", "home", "status", "reason", "weeklyAt", "overdue"},
+            {
+                "id",
+                "time",
+                "away",
+                "home",
+                "status",
+                "reason",
+                "weeklyAt",
+                "overdue",
+                "archive",
+            },
         )
         self.assertEqual(len(v["audit"]), v["graded"] + sum(v["counts"].values()))
+
+    def test_archive_cannot_stand_in_for_weekly_final(self):
+        archive = {
+            "A": archive_entry(self.game, {"A": dict(away_score=14, home_score=21)})
+        }
+        for events in [{}, {"A": {**self.event, "score": None}}]:
+            result = review("nfl", self.data, events, set(), self.now, archive=archive)
+            self.assertEqual(result["audit"][0]["archive"], "Score recorded")
+            self.assertEqual(result["counts"], {"Unverified": 1})
+            self.assertEqual(result["results"], [])
+        self.game["home"] = "X"
+        result = review("nfl", self.data, {}, set(), self.now, archive=archive)
+        self.assertEqual(result["audit"][0]["archive"], "Different kickoff or teams")
+
+    def test_no_archive_entry_without_weekly_listing(self):
+        result = review("nfl", self.data, {}, set(), self.now, archive={})
+        row = result["audit"][0]
+        self.assertEqual(row["archive"], "No entry")
+        self.assertEqual(row["reason"], "No weekly listing")
+        self.assertEqual(result["graded"], 0)
 
     def test_unresolved_reasons(self):
         for key, evt, why in [

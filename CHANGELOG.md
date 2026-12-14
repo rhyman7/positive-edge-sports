@@ -41,3 +41,7 @@ The private forward review now shows when each weekly file was generated, distin
 ## Frozen grade comparisons
 
 Performance now compares compatible private reviews by frozen event ID and shows new grades, withdrawals and winner reversals separately, even when the number of graded games stays the same.
+
+## Archive availability
+
+Private football reviews now distinguish a delayed weekly update from a missing archive entry or score. Filter both result reviews by archive status and compare changes across compatible frozen samples.

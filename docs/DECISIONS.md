@@ -43,3 +43,7 @@ Use the same missing-score explanations and six-hour threshold in Data health an
 ## Frozen grade comparisons
 
 Match by the original event ID within the same digest-checked cohort. Require identical kickoff and side order per event and reconcile the reported statuses against each file's weekly index. Never align games by array position or team name alone. Reject the entire comparison when the files disagree on cohort membership. Preserve both files and the current evaluation. The original digest identifies the frozen source but cannot authenticate an imported HTML file.
+
+## Independent archive checks
+
+Check archive availability even if the weekly file predates kickoff or has no listing. Match Performance against the original frozen event and Data health against the current weekly event. Keep ambiguous and reconstructed entries separate. A matching archive score alone cannot establish finality or supply a missing weekly score. Only compare archive labels when both snapshots contain them.

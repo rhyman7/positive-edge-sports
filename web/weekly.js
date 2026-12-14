@@ -144,6 +144,10 @@ function frozenMap(snapshot, sport, built, reference) {
       typeof r.reason !== "string" ||
       !r.reason ||
       r.reason.length > 120 ||
+      (r.archive !== undefined &&
+        (typeof r.archive !== "string" ||
+          !r.archive ||
+          r.archive.length > 80)) ||
       typeof r.overdue !== "boolean"
     )
       throw Error();
@@ -192,6 +196,8 @@ function frozenChange(a, b) {
     return "Winner reversed";
   if (a.row.status !== b.row.status) return "Status changed";
   if (a.row.reason !== b.row.reason) return "Reason changed";
+  if (a.row.archive && b.row.archive && a.row.archive !== b.row.archive)
+    return "Archive status changed";
   if (a.row.overdue !== b.row.overdue) return "Delay flag changed";
   return "";
 }
@@ -201,6 +207,7 @@ function disposition(row) {
     esc(row.status) +
     "<br>" +
     esc(row.reason) +
+    (row.archive ? "<br>Archive · " + esc(row.archive) : "") +
     (row.overdue ? "<br>Score overdue" : "")
   );
 }

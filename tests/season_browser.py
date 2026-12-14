@@ -13,9 +13,9 @@ def check_delayed_scores(t):
       const time = "2026-12-13T18:00:00Z";
       const audit = [
         {away:"V", home:"H", status:"Unverified", time, weeklyAt:"2026-12-13T17:00:00Z",
-          reason:"Weekly file predates kickoff", overdue:true},
+          reason:"Weekly file predates kickoff", archive:"Score recorded", overdue:true},
         {away:"C", home:"D", status:"Unverified", time, weeklyAt:null,
-          reason:"No weekly listing", overdue:false}
+          reason:"No weekly listing", archive:"No entry", overdue:false}
       ];
       d = {...d, forward:{generated:time, cutoff:time, size:2, graded:0,
         counts:{Unverified:2}, audit}};
@@ -23,9 +23,16 @@ def check_delayed_scores(t):
     }""")
     t.click("#forwardAudit summary")
     assert "1 weekly listing still lacked a score" in t.inner_text("#view")
+    assert "1 of 2 unverified games" in t.inner_text("#view")
+    t.select_option("#auditFilter", "Unverified")
+    t.select_option("#auditArchive", "Score recorded")
     t.select_option("#auditReason", "Weekly file predates kickoff")
+    assert t.inner_text("#auditCount") == "1 of 2 games"
+    assert "Score recorded" in t.inner_text("#auditRows")
     assert "Score missing after 6+ hours" in t.inner_text("#auditRows")
     t.select_option("#auditReason", "No weekly listing")
+    assert t.inner_text("#auditCount") == "0 of 2 games"
+    t.select_option("#auditArchive", "No entry")
     assert not t.locator("#auditRows .warning").count()
     assert "No listing" in t.inner_text("#auditRows")
     assert t.inner_text("#auditCount") == "1 of 2 games"
@@ -223,6 +230,11 @@ with sync_playwright() as p:
                         "d.audit.gaps.filter(r => r.reason === d.audit.gaps[0].reason).length"
                     )
                     assert rows.count() == expected
+                    t.select_option("#gapArchive", index=1)
+                    assert rows.count() == t.evaluate("""d.audit.gaps.filter(r =>
+                        r.reason === d.audit.gaps[0].reason &&
+                        r.archive === d.audit.gaps[0].archive).length""")
+                    t.select_option("#gapArchive", "")
                     t.fill("#gapTeam", "impossible team code")
                     assert rows.count() == 0
                     assert t.inner_text("#gapCount") == f"0 of {total} games"

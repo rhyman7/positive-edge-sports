@@ -3,6 +3,7 @@
 from datetime import timedelta
 import unittest
 
+from evaluation import ArchiveEntry
 from preflight import utc
 from season import matchups, result_gaps, schedule_audit, weekly_index, weekly_listings
 
@@ -113,6 +114,19 @@ class ResultGaps(unittest.TestCase):
         )
         self.assertTrue(all(g["final"] and "score" not in g for g in gaps))
         self.assertEqual(gaps[0]["time"], events["conflict"]["time"].isoformat())
+
+    def test_overdue_archive_does_not_supply_a_final(self):
+        events = {"old": self.weekly(-7, age=8), "conflict": self.weekly(-6)}
+        archive = dict.fromkeys(
+            events, ArchiveEntry("Score recorded", events["old"]["time"], "V", "H")
+        )
+        gaps = result_gaps(events, set(), {}, NOW, archive)
+        self.assertEqual(
+            [g["archive"] for g in gaps],
+            ["Different kickoff or teams", "Score recorded"],
+        )
+        self.assertEqual(gaps[-1]["reason"], "Weekly file predates kickoff")
+        self.assertFalse(any(g["final"] or "score" in g for g in gaps))
 
     def test_source_clock_and_lag(self):
         events = {

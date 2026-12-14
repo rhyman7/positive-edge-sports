@@ -51,3 +51,7 @@ The weekly update time controls the 24-hour warning. The board match count exclu
 Every timed weekly start in the window belongs to exactly one group. It either matches the board, appears as schedule only or is unavailable in Matchups. The build checks that these groups sum to the weekly count. Board-only games and undated weekly entries remain outside that denominator.
 
 Each start has a reason and a hidden flag. Withheld starts failed timing, side order or team validation. An absent start can appear as schedule only, or remain unavailable because its board ID occurs on an elapsed or untimed entry, a weekly team key is missing, or a code cannot map uniquely to a distinct rated team. The missing-start filter selects unavailable weekly games and retains their original clock labels.
+
+## Archive availability in private football reviews
+
+The archive field in forward.audit and audit.gaps contains a label only. No entry means no archive game with that event ID. Repeated college identities and reconstructed entries take precedence over score checks. The remaining rows require matching kickoff instants and ordered team codes. Results unavailable means a missing or malformed results collection. No score means neither side has a score in that collection. One missing value is incomplete. Score recorded requires two whole numbers from 0 through 150, including zero. It says nothing about agreement with the weekly file. The primary reason and verification fields still control exclusions and grades.
