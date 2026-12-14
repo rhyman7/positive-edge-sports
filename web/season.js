@@ -228,6 +228,7 @@ function details(g) {
           ) +
           "<p>Five players with the most minutes per team. Share uses minutes in the supplied player logs. Minutes average each player’s season and last five appearances, excluding zero-minute games. This cannot confirm availability.</p></details>"
     }
+    ${adjacentStarts(g.id, g.away, g.home)}
     <details><summary>Recent results</summary>${pairing.map((t) => logs(t, 5)).join("")}</details>
     <details id="entry" ${saved ? "open" : ""}><summary>Research notes and paper forecast</summary>
     ${changed ? `<p id="originalEstimate" class="warning">The saved estimate belongs to a different or unconfirmed schedule. ${original.start ? esc(original.away) + " vs " + esc(original.home) + " · " + stamp(original.start) + ". " : ""}Leave the field blank to keep the original estimate when editing notes. Enter a probability to replace it for this matchup.</p>` : ""}
@@ -352,10 +353,11 @@ function updateTimes() {
     setTiming(label, age);
     label.classList.toggle("warning", !row.weeklyAt || delayed);
   }
+  const reviewNow = Math.max(Date.now() * 1000, reviewTime(data.built));
   for (const label of document.querySelectorAll("[data-later-start]")) {
     setTiming(
       label,
-      Date.now() * 1000 >= Number(label.dataset.laterStart)
+      reviewNow >= Number(label.dataset.laterStart)
         ? " · Start passed · result unknown"
         : "",
     );
@@ -623,6 +625,7 @@ function compareListing(button) {
     <span class="warning" data-later-start="${kickoff}"></span>
     <p>Weekly file updated ${stamp(d.audit.inventory.weeks[index].updated)} · <span data-file-age="${index}"></span></p>
     <p>Verified history as of ${stamp(data.built)}. Coverage can be incomplete. Past results do not predict this matchup.</p>
+    ${adjacentStarts(id, first, second)}
     ${meetingHistory(first, second, cutoff)}
     <label>Games per team<select id="historySample">${options([
       ["5", "Last 5"],
@@ -743,6 +746,44 @@ function matchupList() {
   );
 }
 
+function adjacentStarts(id, away, home) {
+  if (!football || !d.adjacent) return "";
+  const context = d.adjacent.byGame[id];
+  if (!context?.[away] || !context[home])
+    return '<p class="warning">No matching weekly start with two confirmed teams. Nearby games unavailable.</p>';
+  const { weeks, gaps, unlisted } = d.audit.inventory;
+  const indexes = new Map(weeks.map((w, i) => [w.week, i]));
+  const events = new Map(d.weeklyV1.map((row) => [row[0], row]));
+  function listing([key, opponent]) {
+    const [, week, , , start, result] = events.get(key);
+    const i = indexes.get(week);
+    const status =
+      result === null
+        ? `<span class="warning" data-later-start="${reviewTime(start)}"></span>`
+        : result === "unverified"
+          ? '<span class="warning"> · Unverified final</span>'
+          : " · Verified final";
+    return `<p>vs ${name(opponent)} · Week ${week} · ${stamp(start)}${status}
+       <span class="fileInfo">Event ${esc(key)}<br>Updated ${stamp(weeks[i].updated)} · <span data-file-age="${i}"></span></span></p>`;
+  }
+  function group(label, rows) {
+    if (!rows.length) return `<p>No ${label.toLowerCase()} start listed.</p>`;
+    return `<strong>${label} start</strong>${rows.length > 1 ? '<span class="warning"> · Multiple listings at this time</span>' : ""}${rows.map(listing).join("")}`;
+  }
+  function team(t) {
+    const { before, after, overlap, undated } = context[t];
+    return `<section><h3>${name(t)}</h3>
+      ${overlap ? `<p class="warning">Same kickoff as the selected game · ${overlap} other ${overlap === 1 ? "listing" : "listings"}</p>` : ""}
+      ${undated ? `<p class="warning">Kickoff pending · ${undated} excluded from the timeline</p>` : ""}
+      ${group("Earlier", before)}${group("Later", after)}</section>`;
+  }
+  return `<details id="adjacentStarts"><summary>Nearby weekly starts</summary>
+    <p>Closest listed kickoffs in Eastern time. Listings can be incomplete and cannot confirm games played or days of rest.</p>
+    ${gaps.length || unlisted.length ? '<p class="warning">Check weekly file gaps in Data health.</p>' : ""}
+    ${d.adjacent.unmapped ? `<p class="warning">Unmapped games excluded · ${d.adjacent.unmapped} league-wide</p>` : ""}
+    <div class="nearbyTeams">${team(away)}${team(home)}</div></details>`;
+}
+
 function weeklyDetails(g) {
   return `<article id="match" tabindex="-1">
     <small>${stamp(g.time)}</small>
@@ -750,6 +791,7 @@ function weeklyDetails(g) {
     <p class="warning" data-timing="${esc(g.id)}"></p>
     <p>Weekly schedule updated ${stamp(g.weeklyAt)}. This game is missing from the board. Confirm the kickoff before using it.</p>
     <p>No game forecast, weather, injury report or paper estimate is available here. You can compare the teams’ past results in the Research lab.</p>
+    ${adjacentStarts(g.id, g.away, g.home)}
     <button id="weeklyLab">Compare team histories</button>
     <button data-page="Health">Check coverage</button>
   </article>`;

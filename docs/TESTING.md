@@ -134,3 +134,9 @@ For a private replay, compute the cutoff independently from the build time plus 
 Run the season and context browser suites. Open the comparison from a filtered later game with Enter. Check losses, ties, missing histories, older meetings outside the recent sample, disputed results, stale files and elapsed starts. Close with Escape and the Close button. Verify focus, filters, notes and underlying data survive. Missing or duplicate identities and changed kickoffs must prevent comparison.
 
 In Research lab, reverse the teams and verify that score columns follow the selected order. Check the inclusive Eastern date and minimum score boundaries, a single team and an empty sample. In a private review, match each eligible later game to its team logs and compare meeting scores in order without exporting them.
+
+## Nearby weekly starts
+
+Run the coverage unit tests and the context and season browser suites. Test reversed input order, equal starts, a one-microsecond difference, ambiguous identities, pending times, week zero, unverified finals, missing earlier or later games and board-only games. Expand by keyboard. Check for inert markup, file ages crossing 24 hours, elapsed starts, intact draft notes and preserved later-listing filters.
+
+For private replay, independently search all mapped weekly rows for each team's nearest strictly earlier and later timestamps. Compare IDs and opponents, including ties, across matched, schedule-only and later games. Check narrow screens, fresh and stale labels and the unavailable state. Compare all previous normalized fields to the parent with identical inputs and clock after removing only the new adjacent field.

@@ -29,6 +29,10 @@ The notebook supports portable JSON backup, import and personal scoring. Export 
 
 Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.
 
+## Check the games around a football matchup
+
+Open **Nearby weekly starts** in Matchups or inside a later game's **Compare histories** dialog. Each team has its own earlier and later listings with opponent, Eastern kickoff, event ID and weekly update time. A missing listing does not establish a bye. Check conflicting or incomplete listings in Data health before using the schedule.
+
 ## Find football games beyond seven days
 
 In a private review, choose **Browse beyond 7 days** in Matchups to carry your team search into Data health. You can also open **Weekly games beyond seven days** directly or select a week's **Beyond 7 days** count. Filter by week, Eastern date, team name, code or event ID. These controls appear only when the weekly index lists later starts. The snapshot can omit games. Confirm times before using them.

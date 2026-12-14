@@ -218,3 +218,11 @@ Later weekly games with two distinct mapped teams now open a read-only compariso
 All 85 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested comparison dialogs or football Research lab views at those widths. Checked meeting scores and full-season log counts for every eligible later NFL game. Later college listings were absent, so that dialog used synthetic coverage. Same-clock replay matched all normalized football fields, including the original 67 prospective records and exclusions.
 
 Post-kickoff NFL weekly confirmation and college postseason listings remain outstanding. Reconcile new reports against the archive when available. Next, show each team's adjacent weekly starts for schedule context, flagging missing or uncertain listings before drawing any conclusions about time between games.
+
+## Nearby football kickoffs · December 14, 2026
+
+Matchups, schedule-only games and later comparisons now show the closest earlier and later indexed kickoffs for both teams. The view preserves simultaneous listings, flags pending times and missing mappings, and updates file ages and elapsed-start labels. It makes no assumptions about days of rest. Board-only games without a weekly match show an explanation.
+
+All 87 unit and release checks and six Chromium suites passed. Independent lookup matched the adjacent event IDs and opponents for every eligible NFL game. The college review had no eligible future weekly starts and showed the unavailable state. Axe-core found no violations in the tested NFL views at 360, 768 and 1280 pixels. Same-clock replay matched every previous normalized football field, including all 67 original prospective records, exclusions and adverse evidence. No model or grade changes.
+
+The refreshed NFL source still lacks weekly confirmation after the outstanding kickoffs. College postseason listings remain absent. Reconcile the next weekly reports against the archive. Meanwhile, add a team filter to the seven-day coverage audit so a researcher can locate withheld and board-only games without changing the coverage denominator.

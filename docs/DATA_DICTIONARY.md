@@ -103,3 +103,9 @@ Membership stays fixed to the build clock. The device clock updates file age and
 ## Verified football meetings
 
 A meeting is a row in the first team's football history with the second team as opponent. Points appear in selected team order regardless of venue. Include games on or before the Eastern cutoff with combined points at least the selected minimum. The schedule comparison uses the build date and zero minimum. Research lab uses its date and score controls. The per-team sample limit applies after filtering and only to the individual logs. Excluded finals and overdue games remain separate from both samples.
+
+## Adjacent weekly listings
+
+In a private football snapshot, adjacent.unmapped counts weekly events without two distinct, uniquely mapped, supported teams. adjacent.byGame covers mapped, timed, unscored events strictly after the build clock. Each team has before and after lists of event ID and opponent pairs for the closest distinct kickoff on each side. Equal-time candidates appear together in event ID order. An empty list means no qualifying start is indexed in that direction.
+
+For each team, overlap counts other listings at the selected kickoff and undated counts mapped games without a time. Neither enters the chronological lists. The view reads kickoff and result status from weeklyV1 and update times from the weekly inventory. The new index contains no scores.

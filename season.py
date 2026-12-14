@@ -220,6 +220,40 @@ def resolve_pair(codes, names, teams, board_game=None):
     return pair, None
 
 
+def adjacent_starts(events, names, teams, now):
+    """Find the nearest timed listings for each team in an upcoming game."""
+    schedule = defaultdict(lambda: defaultdict(list))
+    undated = Counter()
+    unmapped = 0
+    for gid, event in events.items():
+        pair, reason = resolve_pair(event["codes"], names, teams)
+        if not event["resolved"] or reason:
+            unmapped += 1
+            continue
+        if not event["time"]:
+            undated.update(pair)
+            continue
+        for i, team in enumerate(pair):
+            schedule[team][event["time"]].append([gid, pair[1 - i]])
+
+    by_game = defaultdict(dict)
+    for team, starts in schedule.items():
+        # Keep all games at a shared kickoff. Picking one by ID would conceal
+        # a conflict. Week numbers also need not follow kickoff order.
+        groups = [sorted(starts[t]) for t in sorted(starts)]
+        for i, group in enumerate(groups):
+            for gid, _ in group:
+                if events[gid]["time"] <= now or events[gid]["score"] is not None:
+                    continue
+                by_game[gid][team] = dict(
+                    before=groups[i - 1] if i else [],
+                    after=groups[i + 1] if i + 1 < len(groups) else [],
+                    overlap=len(group) - 1,
+                    undated=undated[team],
+                )
+    return dict(unmapped=unmapped, byGame=dict(by_game))
+
+
 def football_history(events, names, teams, verified):
     """Return verified logs and exact team identities for gap reconciliation."""
     history = {t: [] for t in teams}
@@ -506,6 +540,7 @@ def integrate(base, league, now):
         undatedBoard=undated,
         audit=audit,
         weeklyV1=weekly_index(events, verified),
+        adjacent=adjacent_starts(events, names, teams, now),
         weeklyListings=listings,
         evaluation=evaluation,
         outcomes=outcomes,

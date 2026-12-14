@@ -56,6 +56,12 @@ def compare_histories(t):
     assert t.evaluate("document.activeElement.id === 'closeHistory'")
     assert "Week 0" in modal.inner_text()
     assert "Event 103" in modal.inner_text()
+    nearby = modal.locator("#adjacentStarts")
+    nearby.locator("summary").press("Enter")
+    assert "Event 101" in nearby.inner_text()
+    assert "Event 105" in nearby.inner_text()
+    assert "Kickoff pending" in nearby.inner_text()
+    nearby.locator("summary").press("Enter")
     assert "Within 24 hours" in modal.inner_text()
     assert not modal.locator("textarea, input, [data-game], [data-weekly-game]").count()
     assert modal.locator("#meetings tbody tr").count() == 2
@@ -115,6 +121,9 @@ def check_later(t):
         ["104",2,"<img src=x>",null,last,null],
         ["101",0,"A","B",end,null],
         ["103",0,"A","B",first,null]],
+        adjacent:{unmapped:1,byGame:{"103":{
+          Alpha:{before:[["101","Beta"]],after:[["105","Other"]],overlap:0,undated:1},
+          Beta:{before:[["101","Alpha"]],after:[],overlap:0,undated:1}}}},
         notebookChecks:{
           "101":{pair:["Alpha","Beta"]},"102":{pair:["Alpha","Beta"]},
           "103":{pair:["Alpha","Beta"],time:first},"104":{pair:null,reason:"Missing weekly team key"},

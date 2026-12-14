@@ -9,6 +9,7 @@ import unittest
 from evaluation import ArchiveEntry
 from preflight import inspect, utc
 from season import (
+    adjacent_starts,
     football_history,
     notebook_checks,
     matchups,
@@ -40,6 +41,62 @@ def game(key, hours, matched=True):
         away="Away",
         home="Home",
     )
+
+
+class AdjacentStarts(unittest.TestCase):
+    def test_order_by_kickoff_with_conflicts_and_pending_games(self):
+        names = {c: {c + " Team"} for c in "ABCDE"}
+        teams = [c + " Team" for c in names]
+        games = {}
+
+        def add(key, codes, hours, resolved=True):
+            games[key] = dict(event(hours), codes=list(codes), resolved=resolved)
+
+        add("later", "CA", 10)
+        add("early", "EA", -10)
+        games["early"]["score"] = [93, 88]
+        add("near", "AD", -1)
+        add("target", "AB", 1)
+        add("overlap", "BC", 1)
+        add("tie", "AE", 10)
+        add("pending", "BA", None)
+        add("unresolved", "AD", 2, False)
+        add("duplicate", "AA", 2)
+        add("ambiguous", "XA", 2)
+        names["X"] = {"C Team", "D Team"}
+        original = repr(games)
+        context = adjacent_starts(games, names, teams, NOW)
+        self.assertEqual(context["unmapped"], 3)
+        self.assertEqual(set(context["byGame"]), {"target", "later", "tie", "overlap"})
+        pair = context["byGame"]["target"]
+        a, b = pair["A Team"], pair["B Team"]
+        self.assertEqual(a["before"], [["near", "D Team"]])
+        self.assertEqual(a["after"], [["later", "C Team"], ["tie", "E Team"]])
+        self.assertEqual((a["overlap"], a["undated"]), (0, 1))
+        self.assertEqual((b["overlap"], b["undated"]), (1, 1))
+        self.assertEqual(b["before"] + b["after"], [])
+        self.assertEqual(
+            context["byGame"]["later"]["A Team"]["before"], [["target", "B Team"]]
+        )
+        self.assertEqual(repr(games), original)
+        self.assertEqual(
+            adjacent_starts(dict(reversed(games.items())), names, teams, NOW), context
+        )
+
+    def test_keep_microsecond_precision_and_never_include_scores(self):
+        names = {c: {c} for c in "ABC"}
+        games = {
+            "first": dict(event(-1, [93, 88]), resolved=True),
+            "next": dict(event(1), resolved=True),
+            "last": dict(event(1), resolved=True, codes=["C", "B"]),
+        }
+        games["last"]["time"] += timedelta(microseconds=1)
+        context = adjacent_starts(games, names, names, NOW)
+        pair = context["byGame"]["next"]
+        self.assertEqual(pair["A"]["before"], [["first", "B"]])
+        self.assertEqual(pair["B"]["after"], [["last", "C"]])
+        self.assertNotIn("93", json.dumps(context))
+        self.assertEqual(pair["B"]["overlap"], 0)
 
 
 class FootballHistory(unittest.TestCase):

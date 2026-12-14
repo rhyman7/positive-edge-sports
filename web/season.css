@@ -376,3 +376,23 @@ progress {
 #listingHistory .scroll {
   max-height: 45vh;
 }
+.nearbyTeams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.nearbyTeams section {
+  border-top: 1px solid var(--edge);
+}
+.nearbyTeams .fileInfo {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.nearbyTeams h3 {
+  margin-top: 16px;
+}
+.nearbyTeams p {
+  margin-bottom: 12px;
+}

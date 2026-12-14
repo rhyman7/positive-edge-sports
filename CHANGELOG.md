@@ -97,3 +97,7 @@ Private reviews can now search weekly games beyond the seven-day coverage window
 ## Verified football meetings
 
 Private reviews now let you compare both teams from a later weekly game without losing the schedule search. Research lab also lists verified meetings for two football teams under the selected date and score filters.
+
+## Nearby football starts
+
+Private football reviews show the closest listed kickoff on either side of a game for each team. The view flags missing mappings, pending kickoffs and simultaneous listings and shows the age of each weekly file.

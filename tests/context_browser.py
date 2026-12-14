@@ -60,6 +60,66 @@ def open_review(browser, url, width, errors):
     return page
 
 
+def schedule_context(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+        const when = h => new Date(Date.parse(data.built)+h*3600000).toISOString().replace(".000Z","+00:00");
+        const weeks = [0, 2].map(week=>({week,updated:when(week?-24:-25),missing:1}));
+        const item = {before:[["EARLY","Rivals"]],after:[["LATE","Other"],["TIE","<img src=x>"]],
+                      overlap:0,undated:1};
+        const other = {before:[],after:[],overlap:1,undated:0};
+        d.audit = {starts:[],expected:0,onlyBoard:1,overdue:0,
+                   inventory:{weeks,gaps:[1],unlisted:[]}};
+        d.weeklyV1 = [["TIE",2,"X","V",when(48),null],["EARLY",0,"V","R",when(-48),"unverified"],
+                      ["LATE",2,"V","O",when(48),null],["FIRST",2,"V","H",d.games[0].time,null]];
+        d.adjacent = {unmapped:2,byGame:{FIRST:{Visitors:item,Hosts:other}}};
+        d.games[1].matched=false;
+        window.originalSchedule=JSON.stringify(d);
+        configure();
+    }""")
+    panel = page.locator("#adjacentStarts")
+    panel.locator("summary").focus()
+    page.keyboard.press("Enter")
+    text = panel.inner_text()
+    for label in [
+        "Visitors",
+        "Hosts",
+        "Week 0",
+        "Rivals",
+        "Unverified final",
+        "Other",
+        "<img src=x>",
+        "Multiple listings",
+        "No earlier start listed",
+        "No later start listed",
+        "Same kickoff",
+        "Kickoff pending",
+        "Unmapped games",
+        "Check weekly file gaps",
+        "Within 24 hours",
+        "Over 24 hours",
+    ]:
+        assert label in text, label
+    assert not panel.locator("img").count()
+    assert panel.locator("[data-file-age]").count() == 3
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.click("#entry summary")
+    page.fill("#note", "draft")
+    page.clock.fast_forward(49 * HOUR)
+    assert "Within 24 hours" not in panel.inner_text()
+    assert panel.inner_text().count("Start passed") == 2
+    assert page.input_value("#note") == "draft"
+    assert page.evaluate("JSON.stringify(d)===window.originalSchedule")
+    page.fill("#note", "")
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.click("[data-game=SOON]")
+    assert not panel.count()
+    assert "No matching weekly start" in page.inner_text("#match")
+    page.close()
+    assert not errors, errors
+
+
 def exercise(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -496,6 +556,7 @@ if __name__ == "__main__":
             executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
         )
         for width in [360, 768, 1280]:
+            schedule_context(browser, path.as_uri(), width)
             exercise(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)
