@@ -985,7 +985,7 @@ document.addEventListener("change", (e) => {
     return auditFilter();
   if (e.target.id === "bookFilter") return filterNotebook();
   if (e.target.id === "importBook") {
-    if (canMove()) importBook(e.target.files[0]);
+    importBook(e.target);
     return;
   }
   if (e.target.closest("fieldset")) updateLab();

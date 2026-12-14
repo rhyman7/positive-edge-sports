@@ -98,10 +98,10 @@ function notebook() {
     }
     <p>Results follow team order. Estimates are self-reported. Ties, changed schedules and unverified entries stay outside scoring. A missing result can also mean the final is outside this snapshot’s coverage.</p>
     <details><summary>Move notes to another snapshot</summary>
-    <p>Export all leagues before switching files, then import the backup in the newer notebook. Existing entries are kept. The backup includes personal notes, team names and estimates. Keep it private. Saved lab filters stay on this device.</p>
+    <p>Export all leagues before switching files, then import the backup in the newer notebook. Existing entries are kept. You can review differences after import. Matching entries can have different edit times. The backup includes personal notes, team names and estimates. Keep it private. Saved lab filters stay on this device.</p>
     <button id="exportBook">Export notebook</button>
     <label>Import notebook<input id="importBook" type="file" accept=".json,application/json"></label>
-    </details><p role="status" id="bookStatus"></p></article>${board()}`;
+    </details><p role="status" id="bookStatus" tabindex="-1"></p><div id="importReview"></div></article>${board()}`;
 }
 
 function exportBook() {
@@ -160,26 +160,105 @@ function readBook(raw) {
   return batch;
 }
 
-async function importBook(file) {
+// Compare research content, ignoring the last edit clock and formatting.
+function bookDifferences(saved, incoming) {
+  const changes = [];
+  function compare(label, a, b) {
+    if (a !== b) changes.push([label, a, b]);
+  }
+  const instant = (s) =>
+    s && Number.isFinite(Date.parse(s)) ? new Date(s).toISOString() : null;
+  const chance = (r) =>
+    r.chance === "" ? "No estimate" : Number(r.chance) + "%";
+  const estimateTime = (r) => (r.chance === "" ? null : instant(r.forecastAt));
+  compare("First team", saved.away, incoming.away);
+  compare("Second team", saved.home, incoming.home);
+  compare("Scheduled start", instant(saved.start), instant(incoming.start));
+  compare("Second team wins", chance(saved), chance(incoming));
+  compare("Estimate time", estimateTime(saved), estimateTime(incoming));
+  compare("Note", saved.note, incoming.note);
+  return changes;
+}
+
+function showConflicts(conflicts) {
+  // Keep rejected backup values in this review only, outside notebook storage.
+  const choices = conflicts.map(([key], i) => {
+    const { away, home } = notes[key];
+    return [i, away && home ? key + " · " + away + " vs " + home : key];
+  });
+  $("importReview").innerHTML = `<details id="bookConflicts">
+    <summary>Review conflicting entries (${conflicts.length})</summary>
+    <p>Matchups use your saved team order. Only changed fields are shown. Times use UTC.
+    Keep the original backup to revisit its contents after leaving this view.</p>
+    <label>League, season and event<select id="conflictEntry">${options(choices)}</select></label>
+    <p id="conflictSummary" role="status"></p><div id="conflictRows"></div></details>`;
+  const select = $("conflictEntry");
+  const value = (v) =>
+    v == null
+      ? "<em>Missing</em>"
+      : v === ""
+        ? "<em>Empty</em>"
+        : `<div class="plain">${esc(v)}</div>`;
+  function show() {
+    const [key, fields] = conflicts[select.selectedIndex];
+    $("conflictSummary").textContent =
+      "Changed fields include " +
+      fields
+        .map(([label]) => label)
+        .join(", ")
+        .toLowerCase() +
+      ".";
+    $("conflictRows").innerHTML = table(
+      ["Field", "Saved at import", "Backup"],
+      fields.map(([label, a, b]) => [label, value(a), value(b)]),
+      "Backup differences for " + key,
+    );
+  }
+  select.addEventListener("change", show);
+  show();
+}
+
+async function importBook(input) {
+  const file = input.files[0];
   if (!file) return;
-  let message;
+  input.disabled = true;
+  $("importReview").replaceChildren();
+  $("bookStatus").textContent = "Checking backup…";
+  let batch;
   try {
     if (file.size > 10 * 1024 * 1024) throw Error();
-    const batch = readBook(await file.text());
-    if (page !== "Saved" || !canMove()) return;
-    let added = 0;
-    for (const [key, r] of batch) {
-      if (!Object.hasOwn(notes, key)) {
-        notes[key] = r;
-        added++;
-      }
-    }
-    persist();
-    render();
-    message = `Added ${added} entries across all leagues. Kept ${batch.size - added} existing entries.`;
+    batch = readBook(await file.text());
   } catch {
-    message =
-      "Could not read this backup. Use a valid notebook JSON file of 10 MB or less.";
+    if (input.isConnected)
+      $("bookStatus").textContent =
+        "Could not read this backup. Use a valid notebook JSON file of 10 MB or less.";
+    return;
+  } finally {
+    input.value = "";
+    input.disabled = false;
   }
-  if ($("bookStatus")) $("bookStatus").textContent = message;
+  if (!input.isConnected || page !== "Saved") return;
+  if (!canMove()) {
+    $("bookStatus").textContent =
+      "Import stopped. Check your estimate, then choose the backup again.";
+    return;
+  }
+  const additions = [],
+    conflicts = [];
+  for (const [key, entry] of batch) {
+    if (!Object.hasOwn(notes, key)) additions.push([key, entry]);
+    else {
+      const changes = bookDifferences(notes[key], entry);
+      if (changes.length) conflicts.push([key, changes]);
+    }
+  }
+  for (const [key, entry] of additions) notes[key] = entry;
+  if (additions.length) persist();
+  render();
+  const kept = batch.size - additions.length;
+  $("bookStatus").textContent =
+    `Across all leagues · Added ${additions.length} · Kept ${kept} existing · Matching ${kept - conflicts.length} · Conflicts ${conflicts.length}.` +
+    (local ? "" : " Session only. Export before closing.");
+  if (conflicts.length) showConflicts(conflicts);
+  $("bookStatus").focus();
 }

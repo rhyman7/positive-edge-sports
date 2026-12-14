@@ -49,3 +49,7 @@ Private football reviews now distinguish a delayed weekly update from a missing 
 ## Notebook result review
 
 Added result filters for saved research across four leagues and explanations for delayed or missing football grades. The notebook shows the original saved start and retains the full personal scoring sample when filtered. Editing a note after a schedule change now preserves the original estimate until a replacement probability is entered.
+
+## Notebook backup comparison
+
+Private notebook imports now distinguish matching entries from conflicts. Compare the changed fields side by side without replacing your existing notes or estimates.

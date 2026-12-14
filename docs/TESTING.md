@@ -72,3 +72,9 @@ Use unit discovery for absent weekly listings, overdue games, scoreless ties, pa
 Run the coverage tests and the context and research browser suites. Use synthetic estimates to check a moved start, reversed sides, no listing, a delayed weekly file with an archive score, a conflict, a tie and a cutoff exclusion. Filter by each result, then restore all rows. Verify that the keyboard focus, draft, saved notes and mean including the adverse grade survive filtering. For both football leagues check that outcomes and notebookChecks partition the weekly event IDs. Compare all previously existing fields against a parent build with identical inputs and clock.
 
 Change both the kickoff and side order for a saved zero-percent estimate. Verify that the editor warns and starts blank. Check a manual note save and a navigation autosave against local storage. Reject an invalid percentage, then explicitly enter zero and confirm the new matchup and timestamp replace the prior ones.
+
+## Backup conflict review
+
+Run the context and research browser suites. Mix a new key, two conflicts and an equivalent entry across leagues. Check that additions plus retained entries equal the batch size, and matches plus conflicts equal the retained count. Test zero versus no estimate, equivalent time offsets, a missing estimate timestamp, a changed note and a reversed matchup. Switch conflicts by keyboard. Verify that local storage and the adverse personal grade retain the existing values. Reject a batch with a repeated key and ignore an import completed after leaving the notebook.
+
+With storage writes blocked, import synthetic records with long names and escaped markup. Check the session warning, horizontal fit and accessibility of the expanded review. Download the notebook and compare its entries to the expected retained and added values.

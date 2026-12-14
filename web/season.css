@@ -301,11 +301,13 @@ progress {
   max-height: 55vh;
   overflow: auto;
 }
+#bookConflicts label,
 #forwardAudit label,
 #resultGaps label {
   min-width: 0;
   margin-bottom: 10px;
 }
+#bookConflicts select,
 #forwardAudit select,
 #resultGaps select {
   min-width: 0;

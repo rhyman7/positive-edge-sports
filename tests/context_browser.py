@@ -1,12 +1,13 @@
-"""Exercise football context expiry in a synthetic standalone review."""
+"""Exercise football context, schedules and notes in a synthetic review."""
 
 from datetime import datetime, timedelta, timezone
+import json
 import os
 from pathlib import Path
 import sys
 import tempfile
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build import season_page
@@ -297,6 +298,115 @@ def notebook_schedule_change(browser, url, width):
     assert not errors, errors
 
 
+def notebook_conflicts(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    saved = dict(
+        note="Original",
+        chance="0",
+        away="Visitors",
+        home="Hosts",
+        start="2026-10-01T09:00:00Z",
+        forecastAt="2026-10-01T08:00:00Z",
+        edited="2026-10-01T08:01:00Z",
+    )
+    loss, other, same, added = (
+        "nfl/2026/LOSS",
+        "cfb/2026/OTHER",
+        "cfb/2026/SAME",
+        "nba/2026-27/NEW",
+    )
+    original = {loss: saved, other: saved, same: saved}
+    page.evaluate(
+        """entries => {
+        notes = entries;
+        d.outcomes = {LOSS:[notes["nfl/2026/LOSS"].start,"Visitors","Hosts",0,7]};
+        persist();
+    }""",
+        original,
+    )
+    page.click("nav [data-page=Saved]")
+
+    def upload(entries, status):
+        page.get_by_text("Move notes to another snapshot", exact=True).click()
+        payload = json.dumps(dict(format="pes-notes-1", entries=entries)).encode()
+        page.set_input_files(
+            "#importBook",
+            dict(name="test.json", mimeType="application/json", buffer=payload),
+        )
+        expect(page.locator("#bookStatus")).to_contain_text(status)
+
+    changed = dict(
+        saved,
+        note="<img src=x onerror=alert(1)>",
+        chance="100",
+        forecastAt="2026-10-01T09:00:00Z",
+    )
+    equivalent = dict(
+        saved, edited=BASE.isoformat(), chance="0.00", start="2026-10-01T05:00:00-04:00"
+    )
+    moved = dict(
+        saved, start=BASE.isoformat(), away="Hosts", home="Visitors", chance=""
+    )
+    upload(
+        [[loss, changed], [same, equivalent], [added, saved], [other, moved]], "Added 1"
+    )
+    assert page.evaluate("document.activeElement.id === 'bookStatus'")
+    assert "Matching 1" in page.inner_text("#bookStatus")
+    assert "Conflicts 2" in page.inner_text("#bookStatus")
+    assert "Mean Brier score 1.0000" in page.inner_text(".record")
+    assert page.evaluate("JSON.parse(localStorage.getItem(storage))") == {
+        **original,
+        added: saved,
+    }
+    page.click("#bookConflicts summary")
+    assert "0%" in page.inner_text("#conflictRows") and "100%" in page.inner_text(
+        "#conflictRows"
+    )
+    assert changed["note"] in page.inner_text("#conflictRows")
+    assert not page.locator("img").count()
+    assert "Estimate time" in page.inner_text("#conflictRows")
+    assert "Visitors vs Hosts" in page.inner_text("#conflictEntry")
+    assert page.locator("#conflictRows tbody tr").count() == 3
+    page.focus("#conflictEntry")
+    page.keyboard.press("ArrowDown")
+    assert page.evaluate("document.activeElement.id === 'conflictEntry'")
+    assert "No estimate" in page.inner_text("#conflictRows")
+    assert "Scheduled start" in page.inner_text("#conflictRows")
+    assert "First team" in page.inner_text("#conflictRows")
+    assert "Second team" in page.inner_text("#conflictRows")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("notes") == {**original, added: saved}
+    # A different estimate time matters even when probability and note match.
+    undated = dict(saved)
+    del undated["forecastAt"]
+    upload([[loss, undated]], "Conflicts 1")
+    page.click("#bookConflicts summary")
+    assert page.locator("#conflictRows tbody tr").count() == 1
+    assert "Missing" in page.inner_text("#conflictRows")
+    upload([["nfl/2026/BAD", saved], [loss, changed], [loss, saved]], "Could not")
+    assert not page.locator("#bookConflicts").count()
+    assert page.input_value("#importBook") == ""
+    # A read completed after leaving and returning must not affect the new view.
+    page.evaluate("""() => {
+        File.prototype.text = () => new Promise(resolve => { window.finish = resolve; });
+    }""")
+    page.set_input_files(
+        "#importBook", dict(name="late.json", mimeType="application/json", buffer=b"{}")
+    )
+    expect(page.locator("#importBook")).to_be_disabled()
+    page.click("nav [data-page=Board]")
+    page.click("nav [data-page=Saved]")
+    page.evaluate(
+        "data => window.finish(JSON.stringify(data))",
+        dict(format="pes-notes-1", entries=[["nfl/2026/LATE", saved]]),
+    )
+    assert not page.inner_text("#bookStatus")
+    assert page.evaluate("notes") == {**original, added: saved}
+    page.close()
+    assert not errors, errors
+
+
 with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
     path = Path(folder) / "synthetic.html"
     path.write_text(review(), encoding="utf8")
@@ -308,5 +418,6 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
         weekly_only(browser, path.as_uri(), width)
         notebook_results(browser, path.as_uri(), width)
         notebook_schedule_change(browser, path.as_uri(), width)
+        notebook_conflicts(browser, path.as_uri(), width)
         print(width, "passed")
     browser.close()

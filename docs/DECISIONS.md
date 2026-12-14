@@ -53,3 +53,9 @@ Check archive availability even if the weekly file predates kickoff or has no li
 Keep the existing outcome lookup as the only source of personal scores. Consult weekly diagnostics only after an eligible estimate lacks an outcome. Match the saved start and team order against the weekly event, using resolved names instead of abbreviations. Keep missing or ambiguous identity explicit. Freeze delay explanations at build time. Filter the displayed rows without recomputing the overall mean or writing to notebook storage.
 
 For an existing personal estimate, compare the scheduled instant and ordered teams before prefilling the editor. A different or missing identity leaves the probability field blank. A note-only save keeps the prior estimate and timestamp. Entering a new probability in this blank field replaces the prior estimate, even if the number is the same. A saved zero is a valid probability.
+
+## Notebook import conflicts
+
+Keep the existing league, season and event ID as the key. Add new keys only after validating the whole file. Never select a winner based on an editable device timestamp. Compare ordered teams, scheduled start, numeric probability, estimate time and exact note text. Equivalent instants and percentage formatting match. Ignore the last edit time and ignore estimate time when neither record has an estimate. A blank probability differs from zero.
+
+Display one conflict at a time in the current view. Keep the original backup for later review. The comparison does not write incoming differences into the notebook, evaluation or future exports. Discard the comparison on a new import or view rebuild and ignore a file read that finishes after its input was removed.
