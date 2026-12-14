@@ -39,6 +39,80 @@ def check_delayed_scores(t):
     t.evaluate("() => { d = window.previousLeague; render(); }")
 
 
+def check_later(t):
+    """An exact boundary, Eastern midnight, week zero and unmapped teams."""
+    t.evaluate("""() => {
+      window.savedLeague=d;
+      window.savedNow=Date.now;
+      window.savedBuilt=data.built;
+      data.built="2026-12-13T04:59:00+00:00";
+      Date.now=()=>Date.parse(data.built);
+      const end="2026-12-20T04:59:00+00:00";
+      const first="2026-12-20T04:59:00.000001+00:00";
+      const last="2026-12-20T05:00:00+00:00";
+      const weeks=[0,2].map((week,i)=>({week,updated:i?"2026-12-11T04:59:00+00:00":"2026-12-12T04:59:00+00:00",
+        lastStart:i?last:first,games:i?2:3,verified:0,unverified:0,missing:i?2:3,overdue:0,undated:i?0:1}));
+      d=data.leagues[league]={...d,games:[],weeklyListings:[],weeklyV1:[
+        ["105",2,"A","B",last,null],
+        ["102",0,"A","B",null,null],
+        ["104",2,"<img src=x>",null,last,null],
+        ["101",0,"A","B",end,null],
+        ["103",0,"A","B",first,null]],
+        notebookChecks:{
+          "101":{pair:["Alpha","Beta"]},"102":{pair:["Alpha","Beta"]},
+          "103":{pair:["Alpha","Beta"]},"104":{pair:null,reason:"Missing weekly team key"},
+          "105":{pair:["Alpha","Beta"]}},
+        audit:{...d.audit,starts:[],expected:0,undated:1,end,inventory:{weeks,unlisted:[],gaps:[],nextStart:end,lastStart:last}}};
+      window.savedData=JSON.stringify(d);
+      page="Board"; configure();
+    }""")
+    t.fill("#search", "aLpHa")
+    assert not t.locator("[data-game],[data-weekly-game]").count()
+    t.focus("#browseLater")
+    t.keyboard.press("Enter")
+    assert t.evaluate("document.activeElement.id==='laterQuery'")
+    assert t.input_value("#laterQuery") == "aLpHa"
+    assert t.inner_text("#laterCount") == "2 of 3 games"
+    rows = t.locator("#laterRows tbody tr")
+    assert "103" in rows.first.inner_text()
+    assert "Within 24 hours" in rows.first.inner_text()
+    assert "Over 24 hours" in rows.last.inner_text()
+    t.select_option("#laterDate", "2026-12-19")
+    assert rows.count() == 1 and "103" in rows.first.inner_text()
+    t.select_option("#laterDate", "2026-12-20")
+    assert rows.count() == 1 and "105" in rows.first.inner_text()
+    t.fill("#laterQuery", "104")
+    assert "Missing weekly team key" in rows.first.inner_text()
+    assert not t.locator("#laterRows img").count()
+    t.select_option("#laterWeek", "0")
+    assert t.inner_text("#laterCount") == "0 of 3 games"
+    t.click("#weekInventory summary")
+    t.focus('[data-later-week="0"]')
+    t.keyboard.press("Enter")
+    assert t.evaluate("document.activeElement.id==='laterWeek'")
+    assert t.input_value("#laterDate") == t.input_value("#laterQuery") == ""
+    assert rows.count() == 1 and "103" in rows.first.inner_text()
+    t.select_option("#laterWeek", "")
+    assert rows.count() == 3
+    assert t.locator("#laterRows tbody td:nth-child(3)").all_inner_texts() == [
+        "103",
+        "104",
+        "105",
+    ]
+    t.evaluate("""()=>{Date.now=()=>Date.parse(d.audit.end); updateTimes()}""")
+    assert "Start passed" not in rows.first.inner_text()
+    t.evaluate("""()=>{Date.now=()=>Date.parse(d.audit.end)+1; updateTimes()}""")
+    assert "Start passed" in rows.first.inner_text()
+    assert "Start passed" not in rows.last.inner_text()
+    assert "Over 24 hours" in rows.first.inner_text()
+    assert t.evaluate("window.savedData===JSON.stringify(d)")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("""() => {
+      Date.now=window.savedNow; data.built=window.savedBuilt;
+      d=data.leagues[league]=window.savedLeague; configure();
+    }""")
+
+
 def check_pending(t):
     """Unknown times are reviewable without creating a timed start."""
     t.evaluate("""() => {
@@ -49,7 +123,7 @@ def check_pending(t):
       const weeks=[0,3].map((week,i)=>({week,updated:at(i?-25:-24),lastStart:i?at(1):null,
         games:2,verified:0,unverified:0,missing:2,overdue:0,undated:i?1:2}));
       d={...d,weeklyV1:[
-        ["104",3,"X","Y",at(1),null],
+        ["104",3,"X","Y",at(1).replace("Z","000+00:00"),null],
         ["103",3,"A","B",null,null],
         ["101",0,"A","B",null,null],
         ["102",0,"<img src=x>",null,null,null]],
@@ -113,7 +187,7 @@ def check_freshness(t):
       const inventory = {unlisted:["01","19"],gaps:[2],nextStart:at(1),lastStart:at(2),
         weeks:[{week:1,updated:at(-24),lastStart:at(2),games:2,verified:0,
         unverified:0,missing:2,overdue:0,undated:0}]};
-      d = {...d, generated: at(-24), audit: {...d.audit, inventory, starts, undated:0, expected: 3,
+      d = {...d, weeklyV1:[], generated: at(-24), audit: {...d.audit, inventory, starts, undated:0, expected: 3,
         matched: 1, absent: 1, withheld: 1, onlyBoard: 1, hidden: 1}};
       render();
     }""")
@@ -298,6 +372,7 @@ with sync_playwright() as p:
                 if lg == "nfl":
                     check_freshness(t)
                     check_pending(t)
+                    check_later(t)
                 total = t.evaluate(
                     "d.evaluation.finals - d.audit.verified + d.audit.overdue"
                 )

@@ -109,3 +109,7 @@ Check the indexed labels against the complete Data health gap list, including du
 Use the same kickoff check during preflight and season compilation. A placeholder timestamp can otherwise make an explicitly untimed game appear scheduled or overdue. Keep these games available for inspection through the existing weekly index, team mapping checks and file inventory. Only the weekly source can supply their missing time. A timed board row cannot fill it in.
 
 Separate changes to a known time from adding or removing a time. The comparison also verifies supplied counts of unknown times against game rows, both by week and across the season. It does not infer a postponement or cancellation.
+
+## Searching later football starts
+
+Use the private weekly index and existing identity checks to browse later games without expanding the coverage window or creating forecast records. Retain a listing when team mapping fails and show the reason in place of inferred names. The Matchups shortcut carries over the search text and clears the date because the later schedule has its own dates. A week shortcut resets the other filters to show the full count.

@@ -202,3 +202,11 @@ Data health now lists untimed weekly games by week, event ID, team mapping and f
 All 85 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. The accessibility check caught a button label mismatch. After correction, axe-core reported no violations on the expanded synthetic view and private comparisons in both leagues at all three widths. The refreshed feeds contained no untimed weekly games, so pending cases were exercised synthetically. Same-clock replay matched all normalized football fields, including the original 67 prospective records, exclusions and grades.
 
 Post-kickoff NFL weekly confirmation and college postseason listings are still outstanding. Reconcile new weekly updates against the archive when available. Meanwhile, make later indexed weekly starts searchable beyond the seven-day window, keeping them separate from short-term board coverage and forecasts.
+
+## Later weekly football starts · December 14, 2026
+
+Matchups now carries a team search into a separate Data health view for games beyond seven days. The weekly file table links to each affected week. The later view shows Eastern kickoff times, file age and team mapping failures. Elapsed starts retain an unknown result. This view adds no games to the board, seven-day counts or forecast sample.
+
+All 85 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard navigation and filters passed. Axe-core found no violations in the expanded synthetic views for both leagues or the private NFL table at those widths. Independent replay matched the NFL event IDs, ordering, week and Eastern date counts. No later college starts appeared in the index and the shortcut stayed hidden. Same-clock replay matched every normalized football field, including all 67 prospective records and exclusions.
+
+The weekly sources still lack post-kickoff confirmation for the elapsed NFL cohort games and college postseason listings. Reconcile new reports against the archive when available. Next, let researchers compare the histories of two uniquely mapped teams from a later listing without losing their schedule filters or implying a forecast.

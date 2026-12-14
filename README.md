@@ -29,6 +29,10 @@ The notebook supports portable JSON backup, import and personal scoring. Export 
 
 Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.
 
+## Find football games beyond seven days
+
+In a private review, choose **Browse beyond 7 days** in Matchups to carry your team search into Data health. You can also open **Weekly games beyond seven days** directly or select a week's **Beyond 7 days** count. Filter by week, Eastern date, team name, code or event ID. These controls appear only when the weekly index lists later starts. The snapshot can omit games. Confirm times before using them.
+
 ## Review unknown kickoff times
 
 In a private NFL or college football review, open Data health. When a weekly file contains a game without a confirmed kickoff, open **Weekly games without a kickoff time** or choose **Time unknown** in the weekly file table. Search by team name, code or event ID. The timestamp is the weekly file update. These games have no assigned date in the timed schedule.

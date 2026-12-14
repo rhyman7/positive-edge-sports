@@ -122,3 +122,9 @@ Independently compare the intersection of eligible weekly IDs for both leagues o
 Use the coverage tests to exercise explicit pending flags, NFL TBD and TBA markers, future and elapsed placeholders, a conflicting timed board row, invalid flags, missing unflagged starts and attempts to report finals without a kickoff. Verify that no timed matchup, seven-day start or overdue row is created.
 
 The season browser suite checks both direct expansion and keyboard navigation from week zero, team name and event ID filters, unresolved teams, inert markup and the file age boundary. Verify the empty search state and changing weeks after a search. In the weekly browser suite check a newly supplied kickoff, a removed kickoff and a rescheduled time. Reject mismatched week or season totals while retaining older reviews that omit the totals.
+
+## Later football schedule
+
+Run the season browser suite at all three widths. Check the exact seven-day endpoint, one microsecond later, week zero, untimed games, simultaneous starts in reversed input order, unmapped teams and starts either side of Eastern midnight. Carry a search from an empty Matchups view by keyboard. Combine date, week and ID filters and verify the week shortcut clears conflicting filters. Advance the clock and check that elapsed labels and file ages update without changing membership or underlying data.
+
+For a private replay, compute the cutoff independently from the build time plus 168 hours. Check every displayed event ID, order, week and Eastern date count. Verify that a league without later starts has neither a shortcut nor an empty panel. Compare all normalized football fields against the parent using the same inputs and clock.

@@ -352,6 +352,14 @@ function updateTimes() {
     setTiming(label, age);
     label.classList.toggle("warning", !row.weeklyAt || delayed);
   }
+  for (const label of document.querySelectorAll("[data-later-start]")) {
+    setTiming(
+      label,
+      Date.now() * 1000 >= Number(label.dataset.laterStart)
+        ? " · Start passed · result unknown"
+        : "",
+    );
+  }
   for (const label of document.querySelectorAll("[data-start-index]")) {
     setTiming(
       label,
@@ -460,54 +468,127 @@ function resultSummary(a) {
   }
   `;
 }
-function pendingPanel(a) {
-  if (!a.undated) return "";
-  const weeks = a.inventory.weeks.filter((r) => r.undated);
-  return `<details id="pendingStarts"><summary>Weekly games without a kickoff time · ${a.undated}</summary>
-    <p>These listings span the season. They stay outside the seven-day window and overdue counts until a weekly file supplies a kickoff. Times below show when the file was updated, in ET.</p>
-    <label>Week<select id="pendingWeek">${options([["", "All weeks"], ...weeks.map((r) => [r.week, "Week " + r.week + " (" + r.undated + ")"])])}</select></label>
-    <label>Find a team or event ID<input type="search" id="pendingQuery" maxlength="60"></label>
-    <p role="status" id="pendingCount"></p><div id="pendingRows"></div></details>`;
+// Keep membership fixed at build time, even when an offline review ages.
+function listingRows(kind) {
+  if (!d.audit.inventory || !d.weeklyV1) return [];
+  const later = kind === "later";
+  const end = later ? reviewTime(d.audit.end) : null;
+  const rows = [];
+  for (const [id, week, away, home, start, result] of d.weeklyV1) {
+    if (result !== null) continue;
+    if (later ? start === null : start !== null) continue;
+    const kickoff = later ? reviewTime(start) : null;
+    if (later && kickoff <= end) continue;
+    rows.push({
+      id,
+      week,
+      away,
+      home,
+      start,
+      kickoff,
+      check: d.notebookChecks[id],
+    });
+  }
+  return rows.sort((a, b) => {
+    const order = later ? a.kickoff - b.kickoff : a.week - b.week;
+    return order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  });
 }
 
-function filterPending() {
-  const week = $("pendingWeek").value;
-  const query = $("pendingQuery").value.trim().toLowerCase();
+function listingPanel(kind, rows, counts) {
+  if (!rows.length) return "";
+  const later = kind === "later";
+  const title = later
+    ? "Weekly games beyond seven days"
+    : "Weekly games without a kickoff time";
+  const dates = later ? [...new Set(rows.map((r) => day(r.start)))] : [];
+  const choices = [...counts]
+    .sort(([a], [b]) => a - b)
+    .map(([week, n]) => [week, "Week " + week + " (" + n + ")"]);
+  return `<details id="${kind}Starts"><summary>${title} · ${rows.length}</summary>
+    <p>${later ? "These weekly starts fell after the seven-day window when the review was built. Check for schedule changes before using them. This list does not establish board coverage or provide forecasts." : "These listings span the season. They stay outside the seven-day window and overdue counts until a weekly file supplies a kickoff."} File updates are shown in ET.</p>
+    <label>Week<select id="${kind}Week">${options([["", "All weeks"], ...choices])}</select></label>
+    ${later ? `<label>Kickoff date (ET)<select id="laterDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>` : ""}
+    <label>Find a team or event ID<input type="search" id="${kind}Query" maxlength="60"></label>
+    <p role="status" id="${kind}Count"></p><div id="${kind}Rows"></div></details>`;
+}
+
+function filterListings(kind) {
+  const later = kind === "later";
+  const week = $(kind + "Week").value;
+  const date = later ? $("laterDate").value : "";
+  const query = $(kind + "Query")
+    .value.trim()
+    .toLowerCase();
   const weeks = d.audit.inventory.weeks;
   const indexes = new Map(weeks.map((file, i) => [file.week, i]));
+  const listings = listingRows(kind);
   const rows = [];
-  for (const [id, number, away, home, start] of d.weeklyV1) {
-    if (start !== null || (week && String(number) !== week)) continue;
-    const check = d.notebookChecks[id];
+  for (const {
+    id,
+    week: number,
+    away,
+    home,
+    start,
+    kickoff,
+    check,
+  } of listings) {
+    if ((week && String(number) !== week) || (date && day(start) !== date))
+      continue;
     if (
       ![id, away, home, ...(check.pair || [])].some((value) =>
-        (value || "").toLowerCase().includes(query),
+        String(value || "")
+          .toLowerCase()
+          .includes(query),
       )
     )
       continue;
     const i = indexes.get(number);
     rows.push([
       number,
+      ...(later
+        ? [
+            stamp(start) +
+              `<span class="warning" data-later-start="${kickoff}"></span>`,
+          ]
+        : []),
       esc(id),
       esc(away || "?") + " vs " + esc(home || "?"),
       check.pair ? check.pair.map(name).join(" vs ") : esc(check.reason),
       stamp(weeks[i].updated) + `<br><span data-file-age="${i}"></span>`,
     ]);
   }
-  rows.sort((a, b) => a[0] - b[0]);
-  $("pendingCount").textContent =
-    rows.length + " of " + d.audit.undated + " games";
-  $("pendingRows").innerHTML = rows.length
+  $(kind + "Count").textContent =
+    rows.length + " of " + listings.length + " games";
+  $(kind + "Rows").innerHTML = rows.length
     ? table(
-        ["Week", "Event ID", "Team codes", "Team mapping", "Weekly update"],
+        [
+          "Week",
+          ...(later ? ["Kickoff (ET)"] : []),
+          "Event ID",
+          "Team codes",
+          "Team mapping",
+          "Weekly update",
+        ],
         rows,
-        "Weekly games without a kickoff time",
+        later
+          ? "Weekly games beyond seven days"
+          : "Weekly games without a kickoff time",
       )
     : "<p>No games match these filters.</p>";
   updateTimes();
 }
 
-function weekInventory(inventory) {
+function openListings(kind, week, query = "") {
+  $(kind + "Starts").open = true;
+  $(kind + "Week").value = week;
+  $(kind + "Query").value = query;
+  if (kind === "later") $("laterDate").value = "";
+  filterListings(kind);
+  $(kind + (week ? "Week" : "Query")).focus();
+}
+
+function weekInventory(inventory, laterCounts) {
   if (!inventory) return "";
   const { weeks, gaps, unlisted, lastStart, nextStart } = inventory;
   return `<h3>Weekly schedule files</h3>
@@ -535,6 +616,9 @@ function weekInventory(inventory) {
           (r.lastStart ? stamp(r.lastStart) : "Unknown") +
             (r.undated
               ? `<br><button data-pending-week="${r.week}" aria-label="Time unknown · ${r.undated} · Review week ${r.week}">Time unknown · ${r.undated}</button>`
+              : "") +
+            (laterCounts.has(r.week)
+              ? `<br><button data-later-week="${r.week}" aria-label="Beyond 7 days · ${laterCounts.get(r.week)} · Review week ${r.week}">Beyond 7 days · ${laterCounts.get(r.week)}</button>`
               : ""),
           esc(r.games),
           esc(r.verified),
@@ -556,6 +640,13 @@ function scheduleSummary() {
   const a = d.audit;
   if (!a) return "";
   const gaps = a.absent + a.withheld;
+  const later = listingRows("later");
+  const laterCounts = new Map();
+  for (const { week } of later)
+    laterCounts.set(week, (laterCounts.get(week) || 0) + 1);
+  const pendingCounts = new Map(
+    a.inventory?.weeks.filter((r) => r.undated).map((r) => [r.week, r.undated]),
+  );
   return `<section><h3>Seven-day coverage at build time</h3>
   <p>From ${stamp(data.built)} through ${stamp(a.end)}. Only games with scheduled starts in that window count.</p>
   <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games matched to the board` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
@@ -563,8 +654,9 @@ function scheduleSummary() {
   ${d.weeklyListings?.length ? "<p>Matchups also lists weekly games with two identified teams and no board entry. These schedule-only listings stay outside the board match count.</p>" : ""}
   ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
   ${startTable(a)}
-  ${weekInventory(a.inventory)}
-  ${pendingPanel(a)}
+  ${weekInventory(a.inventory, laterCounts)}
+  ${listingPanel("later", later, laterCounts)}
+  ${listingPanel("pending", listingRows("pending"), pendingCounts)}
   ${weeklyPanel()}
   ${resultSummary(a)}
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
@@ -905,7 +997,12 @@ function render() {
           : "") +
         " · Late score reports this season " +
         d.audit.overdue +
-        ' · <button data-page="Health">Check coverage</button>'
+        ' · <button data-page="Health">Check coverage</button>' +
+        (page === "Board" &&
+        d.audit.inventory?.lastStart &&
+        reviewTime(d.audit.inventory.lastStart) > reviewTime(d.audit.end)
+          ? ' · <button id="browseLater">Browse beyond 7 days</button>'
+          : "")
       : "");
   $("view").innerHTML = {
     Board: board,
@@ -983,14 +1080,9 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
-  if (x.pendingWeek !== undefined) {
-    $("pendingStarts").open = true;
-    $("pendingQuery").value = "";
-    $("pendingWeek").value = x.pendingWeek;
-    filterPending();
-    $("pendingWeek").focus();
-    return;
-  }
+  if (x.pendingWeek !== undefined)
+    return openListings("pending", x.pendingWeek);
+  if (x.laterWeek !== undefined) return openListings("later", x.laterWeek);
   if (x.reviewWeek !== undefined) {
     $("resultGaps").open = true;
     $("gapReason").value = $("gapArchive").value = $("gapTeam").value = "";
@@ -1062,6 +1154,13 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (!canMove()) return;
+  if (b.id === "browseLater") {
+    const search = $("search").value;
+    page = "Health";
+    configure();
+    openListings("later", "", search);
+    return;
+  }
   if (b.id === "weeklyLab") {
     const game = d.weeklyListings.find((g) => g.id === selected);
     query = { first: game.away, second: game.home };
@@ -1094,21 +1193,25 @@ document.addEventListener(
   "toggle",
   (e) => {
     if (!e.target.open || !e.target.isConnected) return;
-    if (e.target.id === "pendingStarts") filterPending();
+    if (e.target.id === "pendingStarts") filterListings("pending");
+    if (e.target.id === "laterStarts") filterListings("later");
     if (e.target.id === "resultGaps") filterGaps();
     if (e.target.id === "gameContext") updateTimes();
   },
   true,
 );
 document.addEventListener("input", (e) => {
-  if (e.target.id === "pendingQuery") return filterPending();
+  if (e.target.id === "pendingQuery") return filterListings("pending");
+  if (e.target.id === "laterQuery") return filterListings("later");
   if (e.target.id === "gapTeam") return filterGaps();
   if (e.target.id === "auditQuery") return auditFilter();
   if (["note", "chance"].includes(e.target.id)) dirty = true;
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "pendingWeek") return filterPending();
+  if (e.target.id === "pendingWeek") return filterListings("pending");
+  if (["laterWeek", "laterDate"].includes(e.target.id))
+    return filterListings("later");
   if (e.target.id === "onlyMissing") {
     // Keep original row indexes so age and kickoff labels stay linked.
     document.querySelectorAll("#scheduleStarts tbody tr").forEach((row, i) => {

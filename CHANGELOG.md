@@ -89,3 +89,7 @@ Data health now compares archive availability for unresolved football games acro
 ## Football kickoff times
 
 Data health now lists weekly games awaiting kickoff times, with week and team filters and a direct event ID search. Comparisons distinguish a newly supplied kickoff, a removed time and a reschedule.
+
+## Later football schedule
+
+Private reviews can now search weekly games beyond the seven-day coverage window. Carry a team search from Matchups or open a week in Data health, then filter by Eastern date, code, name or event ID.
