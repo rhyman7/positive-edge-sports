@@ -116,3 +116,9 @@ Run the coverage unit and context browser suites with simultaneous kickoffs, an 
 Run the weekly browser suite at all three widths. Test simultaneous kickoffs and reversed input order with no weekly changes. Check gains, losses and other status changes, an unchanged unverified final and a verified tie. Exercise keyboard filtering, independent weekly totals, a legacy file without the index and changes to week, kickoff or team. Reject inconsistent clocks, delay flags, unsupported labels, missing event checks and truncated, duplicated or conflicting gap rows. Ensure the comparison clears without executing markup or mutating the current data.
 
 Independently compare the intersection of eligible weekly IDs for both leagues on the same listings. Check every displayed ID, both archive labels and the total against the private indexes. Keep both files outside the repository.
+
+## Pending football kickoffs
+
+Use the coverage tests to exercise explicit pending flags, NFL TBD and TBA markers, future and elapsed placeholders, a conflicting timed board row, invalid flags, missing unflagged starts and attempts to report finals without a kickoff. Verify that no timed matchup, seven-day start or overdue row is created.
+
+The season browser suite checks both direct expansion and keyboard navigation from week zero, team name and event ID filters, unresolved teams, inert markup and the file age boundary. Verify the empty search state and changing weeks after a search. In the weekly browser suite check a newly supplied kickoff, a removed kickoff and a rescheduled time. Reject mismatched week or season totals while retaining older reviews that omit the totals.

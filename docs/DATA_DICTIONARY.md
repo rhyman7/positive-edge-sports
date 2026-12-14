@@ -87,3 +87,9 @@ The private audit.gaps rows carry a pair of rated team names in weekly order, or
 The denominator includes games that are overdue or have an unverified final in both private reviews. The event ID, week, kickoff and ordered team codes must match. Both codes must be present and distinct. A change between the two unresolved states is eligible. Missing listings, new delays without a prior unresolved state and verified results remain outside this comparison.
 
 The private notebookChecks index supplies the archive label by weekly event ID. Now recorded means the label became Score recorded. No longer recorded means it moved away from Score recorded, including when a matchup conflict prevents confirmation. Other status change covers remaining unequal labels. An unchanged label cannot reveal a score correction. The weekly timestamp column refers to the weekly file, not the time of an archive edit.
+
+## Weekly games without a kickoff time
+
+A true timeTbd flag takes precedence over start. The flag must be boolean and is required for college football. In the NFL adapter an explicit gametime string of TBD or TBA also withholds the kickoff, ignoring case and surrounding whitespace. Without a pending indicator, start must parse with a UTC offset. The compiler rejects a reported final without a timed kickoff.
+
+A null weeklyV1 kickoff contributes to undated and missing, once per event ID. It contributes neither to seven-day coverage nor overdue games. The review shows weekly file time and age, team codes and either the mapped pair or the mapping failure. Board rows without times remain a separate count. Filtering this view does not change the season totals.

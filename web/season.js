@@ -460,6 +460,53 @@ function resultSummary(a) {
   }
   `;
 }
+function pendingPanel(a) {
+  if (!a.undated) return "";
+  const weeks = a.inventory.weeks.filter((r) => r.undated);
+  return `<details id="pendingStarts"><summary>Weekly games without a kickoff time · ${a.undated}</summary>
+    <p>These listings span the season. They stay outside the seven-day window and overdue counts until a weekly file supplies a kickoff. Times below show when the file was updated, in ET.</p>
+    <label>Week<select id="pendingWeek">${options([["", "All weeks"], ...weeks.map((r) => [r.week, "Week " + r.week + " (" + r.undated + ")"])])}</select></label>
+    <label>Find a team or event ID<input type="search" id="pendingQuery" maxlength="60"></label>
+    <p role="status" id="pendingCount"></p><div id="pendingRows"></div></details>`;
+}
+
+function filterPending() {
+  const week = $("pendingWeek").value;
+  const query = $("pendingQuery").value.trim().toLowerCase();
+  const weeks = d.audit.inventory.weeks;
+  const indexes = new Map(weeks.map((file, i) => [file.week, i]));
+  const rows = [];
+  for (const [id, number, away, home, start] of d.weeklyV1) {
+    if (start !== null || (week && String(number) !== week)) continue;
+    const check = d.notebookChecks[id];
+    if (
+      ![id, away, home, ...(check.pair || [])].some((value) =>
+        (value || "").toLowerCase().includes(query),
+      )
+    )
+      continue;
+    const i = indexes.get(number);
+    rows.push([
+      number,
+      esc(id),
+      esc(away || "?") + " vs " + esc(home || "?"),
+      check.pair ? check.pair.map(name).join(" vs ") : esc(check.reason),
+      stamp(weeks[i].updated) + `<br><span data-file-age="${i}"></span>`,
+    ]);
+  }
+  rows.sort((a, b) => a[0] - b[0]);
+  $("pendingCount").textContent =
+    rows.length + " of " + d.audit.undated + " games";
+  $("pendingRows").innerHTML = rows.length
+    ? table(
+        ["Week", "Event ID", "Team codes", "Team mapping", "Weekly update"],
+        rows,
+        "Weekly games without a kickoff time",
+      )
+    : "<p>No games match these filters.</p>";
+  updateTimes();
+}
+
 function weekInventory(inventory) {
   if (!inventory) return "";
   const { weeks, gaps, unlisted, lastStart, nextStart } = inventory;
@@ -486,7 +533,9 @@ function weekInventory(inventory) {
           esc(r.week),
           stamp(r.updated) + `<br><span data-file-age="${i}"></span>`,
           (r.lastStart ? stamp(r.lastStart) : "Unknown") +
-            (r.undated ? "<br>Time unknown · " + esc(r.undated) : ""),
+            (r.undated
+              ? `<br><button data-pending-week="${r.week}" aria-label="Time unknown · ${r.undated} · Review week ${r.week}">Time unknown · ${r.undated}</button>`
+              : ""),
           esc(r.games),
           esc(r.verified),
           esc(r.unverified),
@@ -515,6 +564,7 @@ function scheduleSummary() {
   ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
   ${startTable(a)}
   ${weekInventory(a.inventory)}
+  ${pendingPanel(a)}
   ${weeklyPanel()}
   ${resultSummary(a)}
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
@@ -933,6 +983,14 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
+  if (x.pendingWeek !== undefined) {
+    $("pendingStarts").open = true;
+    $("pendingQuery").value = "";
+    $("pendingWeek").value = x.pendingWeek;
+    filterPending();
+    $("pendingWeek").focus();
+    return;
+  }
   if (x.reviewWeek !== undefined) {
     $("resultGaps").open = true;
     $("gapReason").value = $("gapArchive").value = $("gapTeam").value = "";
@@ -1036,18 +1094,21 @@ document.addEventListener(
   "toggle",
   (e) => {
     if (!e.target.open || !e.target.isConnected) return;
+    if (e.target.id === "pendingStarts") filterPending();
     if (e.target.id === "resultGaps") filterGaps();
     if (e.target.id === "gameContext") updateTimes();
   },
   true,
 );
 document.addEventListener("input", (e) => {
+  if (e.target.id === "pendingQuery") return filterPending();
   if (e.target.id === "gapTeam") return filterGaps();
   if (e.target.id === "auditQuery") return auditFilter();
   if (["note", "chance"].includes(e.target.id)) dirty = true;
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "pendingWeek") return filterPending();
   if (e.target.id === "onlyMissing") {
     // Keep original row indexes so age and kickoff labels stay linked.
     document.querySelectorAll("#scheduleStarts tbody tr").forEach((row, i) => {

@@ -29,6 +29,10 @@ The notebook supports portable JSON backup, import and personal scoring. Export 
 
 Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.
 
+## Review unknown kickoff times
+
+In a private NFL or college football review, open Data health. When a weekly file contains a game without a confirmed kickoff, open **Weekly games without a kickoff time** or choose **Time unknown** in the weekly file table. Search by team name, code or event ID. The timestamp is the weekly file update. These games have no assigned date in the timed schedule.
+
 ## Compare private football reviews
 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.

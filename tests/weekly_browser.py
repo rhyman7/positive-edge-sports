@@ -35,6 +35,7 @@ def compare(
     truncate=False,
     index=None,
     overdue=None,
+    undated=None,
     checks=None,
     gaps=None,
 ):
@@ -43,6 +44,8 @@ def compare(
         old["audit"]["inventory"] = index
     if overdue is not None:
         old["audit"]["overdue"] = overdue
+    if undated is not None:
+        old["audit"]["undated"] = undated
     if checks is not None:
         old["notebookChecks"] = checks
         old["audit"]["gaps"] = gap_rows(rows, checks) if gaps is None else gaps
@@ -69,6 +72,7 @@ def inventory(rows, updated=EARLIER):
                 games=len(results),
                 verified=sum(isinstance(x, list) for x in results),
                 missing=results.count(None),
+                undated=sum(r[4] is None for r in rows if r[1] == number),
                 unverified=results.count("unverified"),
             )
         )
@@ -134,6 +138,38 @@ def compare_weeks(t):
         assert not t.locator(
             "#weekChanges table, #changeWeek, #changeRows table"
         ).count()
+    assert t.evaluate("window.baseline === JSON.stringify(d)")
+
+
+def compare_kickoffs(t):
+    old = [fixture(1, start=None), fixture(2), fixture(3), fixture(4, start=None)]
+    new = [
+        fixture(1),
+        fixture(2, start=None),
+        fixture(3, start=EARLIER),
+        fixture(4, start=None),
+    ]
+    current = snapshot(new)
+    current["audit"].update(inventory=inventory(new), undated=2)
+    t.evaluate(
+        """current=>{
+        d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+        window.baseline=JSON.stringify(d);
+    }""",
+        current,
+    )
+    compare(t, old, "3 changed events", index=inventory(old), undated=2)
+    assert t.locator("#changeRows tbody td:first-of-type").all_inner_texts() == [
+        "Kickoff time added",
+        "Kickoff time removed",
+        "Kickoff changed",
+    ]
+    compare(t, old, "Cannot compare", undated=1)
+    bad = inventory(old)
+    bad["weeks"][0]["undated"] = 0
+    compare(t, old, "Cannot compare", index=bad)
+    assert not t.locator("#changeRows table").count()
+    compare(t, old, "3 changed events")
     assert t.evaluate("window.baseline === JSON.stringify(d)")
 
 
@@ -496,7 +532,7 @@ with sync_playwright() as p:
             "Verification lost",
             "Score withdrawn",
             "Newly verified",
-            "Kickoff changed",
+            "Kickoff time added",
             "Team order or identity changed",
             "Week changed",
             "Unverified score added",
@@ -523,6 +559,7 @@ with sync_playwright() as p:
         compare(t, old, "Cannot compare", truncate=True)
         assert t.evaluate("window.baseline === JSON.stringify(d)")
         compare_weeks(t)
+        compare_kickoffs(t)
         compare_delays(t)
         compare_archive(t)
         compare_panel(t)

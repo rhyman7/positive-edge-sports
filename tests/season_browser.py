@@ -39,6 +39,62 @@ def check_delayed_scores(t):
     t.evaluate("() => { d = window.previousLeague; render(); }")
 
 
+def check_pending(t):
+    """Unknown times are reviewable without creating a timed start."""
+    t.evaluate("""() => {
+      window.savedLeague=d;
+      window.savedNow=Date.now;
+      Date.now=()=>Date.parse(data.built);
+      const at=h=>new Date(Date.now()+h*3600000).toISOString();
+      const weeks=[0,3].map((week,i)=>({week,updated:at(i?-25:-24),lastStart:i?at(1):null,
+        games:2,verified:0,unverified:0,missing:2,overdue:0,undated:i?1:2}));
+      d={...d,weeklyV1:[
+        ["104",3,"X","Y",at(1),null],
+        ["103",3,"A","B",null,null],
+        ["101",0,"A","B",null,null],
+        ["102",0,"<img src=x>",null,null,null]],
+        notebookChecks:{
+          "101":{pair:["Alpha","Beta"]}, "102":{pair:null,reason:"Missing weekly team key"},
+          "103":{pair:["Alpha","Beta"]}},
+        audit:{...d.audit,undated:3,inventory:{weeks,unlisted:[],gaps:[],nextStart:at(1),lastStart:at(1)}}};
+      window.savedData=JSON.stringify(d);
+      render();
+    }""")
+    t.click("#weekInventory summary")
+    assert t.locator("[data-pending-week]").count() == 2
+    t.click("#pendingStarts summary")
+    t.wait_for_selector("#pendingRows tbody tr")
+    assert t.locator("#pendingRows tbody tr").count() == 3
+    t.click("#pendingStarts summary")
+    t.get_by_role("button", name="Time unknown · 2 · Review week 0").focus()
+    t.keyboard.press("Enter")
+    assert t.evaluate("document.activeElement.id==='pendingWeek'")
+    assert t.input_value("#pendingWeek") == "0"
+    rows = t.locator("#pendingRows tbody tr")
+    assert rows.count() == 2 and t.inner_text("#pendingCount") == "2 of 3 games"
+    assert "Missing weekly team key" in t.inner_text("#pendingRows")
+    assert not t.locator("#pendingRows img").count()
+    t.fill("#pendingQuery", "  alPhA  ")
+    assert rows.count() == 1 and "101" in rows.first.inner_text()
+    assert "Within 24 hours" in rows.first.inner_text()
+    t.evaluate("() => { Date.now=()=>Date.parse(data.built)+1; updateTimes(); }")
+    assert "Over 24 hours" in rows.first.inner_text()
+    t.select_option("#pendingWeek", "")
+    assert rows.count() == 2
+    t.fill("#pendingQuery", "102")
+    assert rows.count() == 1
+    t.fill("#pendingQuery", "104")
+    assert rows.count() == 0 and t.inner_text("#pendingCount") == "0 of 3 games"
+    t.click('[data-pending-week="3"]')
+    assert t.input_value("#pendingQuery") == ""
+    assert rows.count() == 1 and "103" in rows.first.inner_text()
+    t.select_option("#pendingWeek", "")
+    assert rows.count() == 3
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("window.savedData===JSON.stringify(d)")
+    t.evaluate("() => { Date.now=window.savedNow; d=window.savedLeague; render(); }")
+
+
 def check_freshness(t):
     """Simulate independent board and weekly clocks without altering saved data."""
     t.evaluate("""() => {
@@ -57,7 +113,7 @@ def check_freshness(t):
       const inventory = {unlisted:["01","19"],gaps:[2],nextStart:at(1),lastStart:at(2),
         weeks:[{week:1,updated:at(-24),lastStart:at(2),games:2,verified:0,
         unverified:0,missing:2,overdue:0,undated:0}]};
-      d = {...d, generated: at(-24), audit: {...d.audit, inventory, starts, expected: 3,
+      d = {...d, generated: at(-24), audit: {...d.audit, inventory, starts, undated:0, expected: 3,
         matched: 1, absent: 1, withheld: 1, onlyBoard: 1, hidden: 1}};
       render();
     }""")
@@ -241,6 +297,7 @@ with sync_playwright() as p:
                     )
                 if lg == "nfl":
                     check_freshness(t)
+                    check_pending(t)
                 total = t.evaluate(
                     "d.evaluation.finals - d.audit.verified + d.audit.overdue"
                 )

@@ -20,7 +20,7 @@ from evaluation import (
     overdue,
     stamp,
 )
-from preflight import inspect, utc
+from preflight import inspect, utc, weekly_kickoff
 
 SIDES = ("away", "home")
 
@@ -81,7 +81,7 @@ def schedules(folder, league, manifest, now):
                 scores = [g[s + "Score"] for s in SIDES]
                 if scores == [None, None]:
                     scores = None
-            ko = None if g.get("timeTbd") else utc(g["start"])
+            ko = weekly_kickoff(g, college)
             if scores is not None:
                 check(
                     ko

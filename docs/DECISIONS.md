@@ -103,3 +103,9 @@ Associate weekly gaps with resolved team pairs by event ID during the private bu
 A weekly file can stay unchanged while the archive gains or loses a matching score. Compare availability labels for the same unresolved games independently of weekly event counts. Reuse the private event index without reading saved notebook entries or adding score fields. A change in archive status never authorizes a grade.
 
 Check the indexed labels against the complete Data health gap list, including duplicate counts, and reconcile update times with the weekly inventory when present. Missing legacy indexes disable only the archive comparison. Inconsistent evidence in a supplied index invalidates the comparison and clears old rows. These checks cannot establish the authenticity of a user-supplied file.
+
+## Handling unconfirmed kickoff times
+
+Use the same kickoff check during preflight and season compilation. A placeholder timestamp can otherwise make an explicitly untimed game appear scheduled or overdue. Keep these games available for inspection through the existing weekly index, team mapping checks and file inventory. Only the weekly source can supply their missing time. A timed board row cannot fill it in.
+
+Separate changes to a known time from adding or removing a time. The comparison also verifies supplied counts of unknown times against game rows, both by week and across the season. It does not infer a postponement or cancellation.

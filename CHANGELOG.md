@@ -85,3 +85,7 @@ Expand a football team’s exclusion summary in Recent results or Research lab t
 ## Archive status changes
 
 Data health now compares archive availability for unresolved football games across two private reviews. Filter newly recorded scores, lost confirmation and other archive changes separately from weekly schedule and result updates.
+
+## Football kickoff times
+
+Data health now lists weekly games awaiting kickoff times, with week and team filters and a direct event ID search. Comparisons distinguish a newly supplied kickoff, a removed time and a reschedule.

@@ -29,7 +29,8 @@ function weeklyMap(snapshot, sport, built) {
   const games = new Map();
   let finals = 0,
     verified = 0,
-    delays = 0;
+    delays = 0,
+    undated = 0;
   const pattern =
     sport === "cfb" ? /^\d{1,40}$/ : /^\d{4}_\d{2}_[A-Z]+_[A-Z]+$/;
   for (const row of rows) {
@@ -55,6 +56,7 @@ function weeklyMap(snapshot, sport, built) {
     )
       throw Error();
     const kickoff = start === null ? null : reviewTime(start);
+    if (kickoff === null) undated++;
     if (result !== null) {
       if (kickoff === null || kickoff >= built) throw Error();
       finals++;
@@ -77,6 +79,8 @@ function weeklyMap(snapshot, sport, built) {
   }
   if (
     snapshot.audit.weeklyCount !== games.size ||
+    (snapshot.audit.undated !== undefined &&
+      snapshot.audit.undated !== undated) ||
     snapshot.evaluation.finals !== finals ||
     (snapshot.audit.overdue !== undefined &&
       snapshot.audit.overdue !== delays) ||
@@ -98,7 +102,11 @@ function weeklyDiff(before, after) {
       const sameTeams = a.away === b.away && a.home === b.home;
       if (!sameTeams) reasons.push("Team order or identity changed");
       if (a.week !== b.week) reasons.push("Week changed");
-      if (a.start !== b.start) reasons.push("Kickoff changed");
+      if (a.start !== b.start) {
+        if (a.start === null) reasons.push("Kickoff time added");
+        else if (b.start === null) reasons.push("Kickoff time removed");
+        else reasons.push("Kickoff changed");
+      }
       if (a.result !== null && b.result === null)
         reasons.push("Score withdrawn");
       else if (Array.isArray(a.result) && b.result === "unverified")
@@ -131,12 +139,14 @@ function weekCounts(snapshot, games, built) {
         verified: 0,
         missing: 0,
         overdue: 0,
+        undated: 0,
         unverified: 0,
         lastFinal: -Infinity,
       });
     const row = weeks.get(week);
     row.games++;
     if (overdue) row.overdue++;
+    if (start === null) row.undated++;
     if (result === null) row.missing++;
     else {
       if (Array.isArray(result)) row.verified++;
@@ -153,6 +163,7 @@ function weekCounts(snapshot, games, built) {
     if (
       !row ||
       row.updated !== undefined ||
+      (file.undated !== undefined && file.undated !== row.undated) ||
       (file.overdue !== undefined && file.overdue !== row.overdue) ||
       ["games", "verified", "missing", "unverified"].some(
         (k) => file[k] !== row[k],

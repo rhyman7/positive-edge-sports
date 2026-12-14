@@ -194,3 +194,11 @@ The private weekly comparison now reports archive label changes separately for g
 All 83 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard filtering passed and axe-core found no violations in the expanded synthetic and private comparisons at each width. Two private input sets had identical weekly indexes with changed NFL archive labels. An independent replay verified the matched counts, changed event IDs and both labels for each league. Same-clock replay against the parent preserved every normalized football field, including all 67 prospective records and exclusions.
 
 The refreshed NFL weekly file still predates the elapsed cohort starts and college postseason listings remain absent. Reconcile new weekly reports against the archive when available. Meanwhile, make weekly listings with unknown kickoff times individually reviewable in Data health without guessing a date or adding them to the timed schedule.
+
+## Weekly games awaiting kickoff times · December 14, 2026
+
+Data health now lists untimed weekly games by week, event ID, team mapping and file age. Selecting Time unknown opens the corresponding week. Preflight and the season builder agree on pending kickoff markers. Comparisons check week and season counts and separate added, removed and changed times.
+
+All 85 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. The accessibility check caught a button label mismatch. After correction, axe-core reported no violations on the expanded synthetic view and private comparisons in both leagues at all three widths. The refreshed feeds contained no untimed weekly games, so pending cases were exercised synthetically. Same-clock replay matched all normalized football fields, including the original 67 prospective records, exclusions and grades.
+
+Post-kickoff NFL weekly confirmation and college postseason listings are still outstanding. Reconcile new weekly updates against the archive when available. Meanwhile, make later indexed weekly starts searchable beyond the seven-day window, keeping them separate from short-term board coverage and forecasts.

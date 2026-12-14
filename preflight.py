@@ -13,6 +13,19 @@ def utc(value):
     return dt.astimezone(timezone.utc)
 
 
+def weekly_kickoff(game, college):
+    """An explicit pending time takes precedence over a placeholder start."""
+    pending = game["timeTbd"] if college else game.get("timeTbd", False)
+    if type(pending) is not bool:
+        raise ValueError("Invalid kickoff flag")
+    clock = game.get("gametime")
+    if pending or (
+        not college and isinstance(clock, str) and clock.strip().upper() in {"TBD", "TBA"}
+    ):
+        return None
+    return utc(game["start"])
+
+
 def inspect(league, manifest, week, now):
     if league not in ("NFL","CFB") or manifest["season"] != week["season"]:
         raise ValueError("League or season mismatch")
@@ -31,7 +44,7 @@ def inspect(league, manifest, week, now):
             raise ValueError("Invalid event key")
         seen.add(gid)
         if college:
-            if not gid.isdigit() or game["week"] != number or type(game["timeTbd"]) != bool:
+            if not gid.isdigit() or game["week"] != number:
                 raise ValueError("Invalid college game")
             keys = [game[x]["key"] for x in ("away","home")]
             sides = [game[x]["name"] for x in ("away","home")]
@@ -46,10 +59,8 @@ def inspect(league, manifest, week, now):
             sides = [game["away"],game["home"]]
         if any(not isinstance(s,str) or not s.strip() for s in sides) or sides[0]==sides[1]:
             raise ValueError("Invalid pairing")
-        if college and game["timeTbd"]:
+        if weekly_kickoff(game, college) is None:
             pending += 1
-        else:
-            utc(game["start"])
     if not seen or len(seen) != entry["games"] or (college and set(entry["ids"]) != seen):
         raise ValueError("Incomplete schedule")
     return {"unresolved_pairings":unresolved, "events":len(seen), "unconfirmed":pending,

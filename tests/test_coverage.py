@@ -2,17 +2,19 @@
 
 from datetime import timedelta
 from pathlib import Path
+import json
 import tempfile
 import unittest
 
 from evaluation import ArchiveEntry
-from preflight import utc
+from preflight import inspect, utc
 from season import (
     football_history,
     notebook_checks,
     matchups,
     result_gaps,
     schedule_audit,
+    schedules,
     week_inventory,
     weekly_index,
     weekly_listings,
@@ -101,6 +103,88 @@ class FootballHistory(unittest.TestCase):
             )
             self.assertEqual(history, {"Visitors": [], "Hosts": []})
             self.assertEqual(pairs, {})
+
+
+class PendingKickoffs(unittest.TestCase):
+    def test_pending_weekly_game_stays_out_of_timed_views(self):
+        start = (NOW + timedelta(hours=1)).isoformat()
+        for league, fields in [
+            ("cfb", {"timeTbd": True, "start": start}),
+            ("nfl", {"timeTbd": True}),
+            ("nfl", {"gametime": " tbd ", "start": start}),
+            ("nfl", {"gametime": "TBA", "start": event(-12)["time"].isoformat()}),
+        ]:
+            with self.subTest(
+                league=league, fields=fields
+            ), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                (folder / "weeks").mkdir()
+                gid = "101" if league == "cfb" else "2026_01_A_B"
+                manifest = dict(season=2026, weeks=[dict(week=1, games=1, ids=[gid])])
+                week = dict(season=2026, week=1, generatedAt=NOW.isoformat())
+                game = dict(id=gid, **fields)
+                if league == "cfb":
+                    game.update(
+                        week=1,
+                        completed=False,
+                        away=dict(key="Alpha", name="Alpha", abbr="A"),
+                        home=dict(key="Beta", name="Beta", abbr="B"),
+                    )
+                    week["weekGames"] = [game]
+                else:
+                    game.update(
+                        away="Alpha", home="Beta", awayScore=None, homeScore=None
+                    )
+                    week["schedule"] = dict(week=1, games=[game])
+                self.assertEqual(
+                    inspect(league.upper(), manifest, week, NOW)["unconfirmed"], 1
+                )
+                path = folder / "weeks/1.json"
+                path.write_text(json.dumps(week))
+                events, names, _ = schedules(folder, league, manifest, NOW)
+                self.assertEqual(
+                    weekly_index(events, set()), [[gid, 1, "A", "B", None, None]]
+                )
+                self.assertFalse(result_gaps(events, set(), {}, NOW))
+                board = {
+                    "slate": {
+                        "games": [
+                            dict(id=gid, game_id=gid, kickoff=start, away="A", home="B")
+                        ]
+                    }
+                }
+                games, listings, audit, _, _ = matchups(
+                    league, board, events, names, {"Alpha", "Beta"}, NOW
+                )
+                self.assertFalse(games or listings or audit["starts"])
+                self.assertEqual(
+                    (audit["undated"], audit["expected"], audit["overdue"]), (1, 0, 0)
+                )
+                if league == "nfl":
+                    game.update(awayScore=0, homeScore=7)
+                else:
+                    game["completed"] = True
+                    game["away"]["score"], game["home"]["score"] = 0, 7
+                path.write_text(json.dumps(week))
+                with self.assertRaises(ValueError):
+                    schedules(folder, league, manifest, NOW)
+
+    def test_malformed_or_missing_time_is_not_a_pending_flag(self):
+        manifest = dict(season=2026, weeks=[dict(week=1, games=1)])
+        for fields in [
+            {"start": None},
+            {"timeTbd": "false", "start": NOW.isoformat()},
+            {"timeTbd": 1},
+        ]:
+            game = dict(id="2026_01_A_B", away="Alpha", home="Beta", **fields)
+            week = dict(
+                season=2026,
+                week=1,
+                generatedAt=NOW.isoformat(),
+                schedule=dict(week=1, games=[game]),
+            )
+            with self.assertRaises((ValueError, TypeError, KeyError)):
+                inspect("NFL", manifest, week, NOW)
 
 
 class WeekInventory(unittest.TestCase):
