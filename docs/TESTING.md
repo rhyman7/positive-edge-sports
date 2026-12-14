@@ -110,3 +110,9 @@ Replay the same inputs at the same build time. Check that each retained team log
 ## Team result gaps
 
 Run the coverage unit and context browser suites with simultaneous kickoffs, an unresolved copy, similar names and both weekly result states. In Research lab expand each team with Enter. Check that a missing score appears separately from excluded finals and a date change removes only later starts. Confirm that the same gap reasons appear in Recent results. In Data health combine a mixed-case name search with a reason, search an unresolved code and confirm that markup renders as inert text. Check the scrollable tables at all three widths.
+
+## Archive status changes between private reviews
+
+Run the weekly browser suite at all three widths. Test simultaneous kickoffs and reversed input order with no weekly changes. Check gains, losses and other status changes, an unchanged unverified final and a verified tie. Exercise keyboard filtering, independent weekly totals, a legacy file without the index and changes to week, kickoff or team. Reject inconsistent clocks, delay flags, unsupported labels, missing event checks and truncated, duplicated or conflicting gap rows. Ensure the comparison clears without executing markup or mutating the current data.
+
+Independently compare the intersection of eligible weekly IDs for both leagues on the same listings. Check every displayed ID, both archive labels and the total against the private indexes. Keep both files outside the repository.

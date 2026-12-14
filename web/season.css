@@ -326,6 +326,7 @@ progress {
 #weekChanges .scroll,
 #panelRows .scroll,
 #delayRows .scroll,
+#evidenceRows .scroll,
 #changeRows .scroll {
   max-height: 55vh;
   overflow: auto;

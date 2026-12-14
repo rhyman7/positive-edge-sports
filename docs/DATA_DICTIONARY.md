@@ -81,3 +81,9 @@ The delay table includes an ID if either build was at least six hours past its t
 Each history row contains kickoff, opponent, points for and points against. Only an archive-confirmed weekly final with two resolved weekly keys and unique, distinct rated teams supplies rows. A verified tie contributes a zero margin.
 
 The private audit.gaps rows carry a pair of rated team names in weekly order, or null when either team cannot be resolved uniquely. This replaces unverifiedStarts. Mapped gaps appear once per team, with unverified finals and overdue starts counted separately. Unmapped games stay in the league list. Adding team counts double counts mapped games and misses unmapped games. Recent results counts exclusions across the snapshot. Research lab counts through the inclusive Eastern date before score and sample filters. The date restricts game starts and does not reconstruct information available on that date.
+
+## Archive comparison for unresolved games
+
+The denominator includes games that are overdue or have an unverified final in both private reviews. The event ID, week, kickoff and ordered team codes must match. Both codes must be present and distinct. A change between the two unresolved states is eligible. Missing listings, new delays without a prior unresolved state and verified results remain outside this comparison.
+
+The private notebookChecks index supplies the archive label by weekly event ID. Now recorded means the label became Score recorded. No longer recorded means it moved away from Score recorded, including when a matchup conflict prevents confirmation. Other status change covers remaining unequal labels. An unchanged label cannot reveal a score correction. The weekly timestamp column refers to the weekly file, not the time of an archive edit.

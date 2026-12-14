@@ -81,3 +81,7 @@ Recent results and the Research lab now use archive-confirmed weekly football fi
 ## Team result gaps
 
 Expand a football team’s exclusion summary in Recent results or Research lab to review individual unverified finals and overdue games. Data health now searches both codes and mapped team names.
+
+## Archive status changes
+
+Data health now compares archive availability for unresolved football games across two private reviews. Filter newly recorded scores, lost confirmation and other archive changes separately from weekly schedule and result updates.

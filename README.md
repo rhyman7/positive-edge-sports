@@ -37,6 +37,8 @@ The summary flags whole weeks added or missing and counts previously verified re
 
 When either file has overdue games, open **Overdue at build time**. Choose **Crossed six hours** to see which unchanged matchups passed the delay threshold without a score. The last column shows whether the weekly report time also changed.
 
+Open **Review archive changes** when it appears to inspect unresolved games whose archive status changed. Filter for a score now recorded, a score no longer recorded or another change in status. An archive score alone cannot confirm a weekly final. Earlier reviews without per-game archive checks still support schedule comparisons.
+
 ## Review changes to frozen grades
 
 In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.

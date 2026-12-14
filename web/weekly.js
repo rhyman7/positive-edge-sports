@@ -1,7 +1,7 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Only ${league.toUpperCase()} weekly listings are compared. Board-only games are outside this check. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified.</p>
+    <p>Select an earlier private review with this feature for the same season. Only ${league.toUpperCase()} weekly listings are compared. Board-only games are outside this check. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
     <div id="scheduleComparison"></div></details>`;
@@ -216,18 +216,21 @@ function coverageDiff(earlier, current, changes, clocks) {
   return { summary, rows, filterWeeks };
 }
 
+function sameListing(a, b) {
+  return (
+    a.week === b.week &&
+    a.start === b.start &&
+    a.away === b.away &&
+    a.home === b.home
+  );
+}
+
 // A clock crossing can occur without any source changes. Keep this review
 // separate from the listing and score changes counted by weeklyDiff.
 function delayReason(a, b) {
   if (!a) return "New listing";
   if (!b) return "Listing missing";
-  if (
-    a.week !== b.week ||
-    a.start !== b.start ||
-    a.away !== b.away ||
-    a.home !== b.home
-  )
-    return "Schedule changed";
+  if (!sameListing(a, b)) return "Schedule changed";
   if (a.result !== null) return "Score withdrawn";
   if (Array.isArray(b.result)) return "Verified result";
   if (b.result === "unverified") return "Unverified score";
@@ -246,11 +249,171 @@ function reportChange(a, b, oldWeeks, newWeeks) {
     : "Older weekly timestamp";
 }
 
+// The private review already stores per-event archive labels for notebook
+// reconciliation. Use only those labels, never saved notes or score values.
+const archiveLabels = new Set([
+  "No entry",
+  "Results unavailable",
+  "No score",
+  "Incomplete score",
+  "Invalid score",
+  "Score recorded",
+  "Different kickoff or teams",
+  "Ambiguous event identity",
+  "Reconstructed archive",
+]);
+
+function archiveLabel(checks, id, game, weeks, built) {
+  if (!checks || Array.isArray(checks) || !Object.hasOwn(checks, id))
+    throw Error();
+  const row = checks[id];
+  const updated = reviewTime(row.updated);
+  const weekly = weeks.get(game.week).updated;
+  if (
+    row.time !== game.start ||
+    row.overdue !== game.overdue ||
+    !archiveLabels.has(row.archive) ||
+    updated > built ||
+    (weekly !== undefined && updated !== weekly) ||
+    (game.result === "unverified" && updated <= reviewTime(game.start))
+  )
+    throw Error();
+  return row.archive;
+}
+
+// Gap rows have no event IDs. Check the full collection, including repeated
+// matchups, but use the ID-keyed index for the actual comparison.
+function scheduleSnapshot(snapshot, built) {
+  const games = weeklyMap(snapshot, league, built);
+  const weeks = weekCounts(snapshot, games, built);
+  const checks = snapshot.notebookChecks;
+  if (checks === undefined) return { games, weeks };
+  const gaps = snapshot.audit.gaps;
+  if (!Array.isArray(gaps) || gaps.length > games.size) throw Error();
+  const remaining = new Map();
+  const key = (week, away, home, time, final, archive, updated) =>
+    JSON.stringify([week, away, home, time, final, archive, updated]);
+  const labels = new Map();
+  for (const [id, game] of games) {
+    if (!game.overdue && game.result !== "unverified") continue;
+    const label = archiveLabel(checks, id, game, weeks, built);
+    labels.set(id, label);
+    const k = key(
+      game.week,
+      game.away,
+      game.home,
+      game.start,
+      !game.overdue,
+      label,
+      checks[id].updated,
+    );
+    remaining.set(k, (remaining.get(k) || 0) + 1);
+  }
+  if (gaps.length !== labels.size) throw Error();
+  for (const r of gaps) {
+    const k = key(
+      r.week,
+      r.away,
+      r.home,
+      r.time,
+      r.final,
+      r.archive,
+      r.updated,
+    );
+    if (!remaining.get(k)) throw Error();
+    remaining.set(k, remaining.get(k) - 1);
+  }
+  return { games, weeks, labels };
+}
+
+function archiveDiff(earlier, current) {
+  const rows = [];
+  if (!earlier.labels || !current.labels)
+    return {
+      rows,
+      summary: "Archive comparison unavailable for this pair of reviews.",
+    };
+  let matched = 0;
+  for (const [id, newLabel] of current.labels) {
+    const oldLabel = earlier.labels.get(id);
+    if (!oldLabel) continue;
+    const a = earlier.games.get(id),
+      b = current.games.get(id);
+    if (
+      !sameListing(a, b) ||
+      !b.away?.trim() ||
+      !b.home?.trim() ||
+      b.away === b.home
+    )
+      continue;
+    matched++;
+    if (oldLabel === newLabel) continue;
+    const reason =
+      newLabel === "Score recorded"
+        ? "Now recorded"
+        : oldLabel === "Score recorded"
+          ? "No longer recorded"
+          : "Other status change";
+    rows.push([
+      esc(id),
+      reason,
+      weeklyCell(a) + "<br>Archive · " + esc(oldLabel),
+      weeklyCell(b) + "<br>Archive · " + esc(newLabel),
+      reportChange(a, b, earlier.weeks, current.weeks),
+    ]);
+  }
+  return {
+    rows,
+    summary: matched
+      ? `Archive status changes · ${rows.length} of ${matched} matched unresolved games.`
+      : "No matching unresolved games for archive comparison.",
+  };
+}
+
+function showReviewRows(
+  output,
+  prefix,
+  summary,
+  explanation,
+  filterLabel,
+  column,
+  rows,
+) {
+  const counts = new Map();
+  for (const [, reason] of rows)
+    counts.set(reason, (counts.get(reason) || 0) + 1);
+  const filters = Array.from(counts, ([reason, n]) => [
+    reason,
+    reason + " · " + n,
+  ]);
+  output.insertAdjacentHTML(
+    "beforeend",
+    `<details id="${prefix}Changes"><summary>${esc(summary)}</summary>
+    <p>${esc(explanation)}</p>
+    <label>${esc(filterLabel)}<select id="${prefix}Filter">${options([["", "All reasons"], ...filters])}</select></label>
+    <p role="status" id="${prefix}Count"></p><div id="${prefix}Rows"></div></details>`,
+  );
+  const filter = $(prefix + "Filter");
+  function show() {
+    const visible = rows.filter(
+      ([, reason]) => !filter.value || filter.value === reason,
+    );
+    $(prefix + "Count").textContent =
+      visible.length + " of " + rows.length + " games";
+    $(prefix + "Rows").innerHTML = table(
+      ["Event ID", column, "Earlier", "Current", "Weekly report time"],
+      visible,
+    );
+  }
+  filter.addEventListener("change", show);
+  show();
+}
+
 function showDelays(output, before, after, oldWeeks, newWeeks) {
-  const rows = [],
-    counts = new Map();
+  const rows = [];
   let earlier = 0,
-    current = 0;
+    current = 0,
+    crossed = 0;
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id),
       b = after.get(id);
@@ -258,7 +421,7 @@ function showDelays(output, before, after, oldWeeks, newWeeks) {
     if (a?.overdue) earlier++;
     if (b?.overdue) current++;
     const reason = delayReason(a, b);
-    counts.set(reason, (counts.get(reason) || 0) + 1);
+    if (reason === "Crossed six hours") crossed++;
     rows.push([
       esc(id),
       reason,
@@ -268,50 +431,43 @@ function showDelays(output, before, after, oldWeeks, newWeeks) {
     ]);
   }
   if (!rows.length) return;
-  const filters = Array.from(counts, ([reason, n]) => [
-    reason,
-    reason + " · " + n,
-  ]);
-  output.insertAdjacentHTML(
-    "beforeend",
-    `<details id="delayChanges"><summary>Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${counts.get("Crossed six hours") || 0}</summary>
-    <p>Each review flags games still missing a score six hours after kickoff. Crossing that threshold alone leaves the changed event count unchanged. A delay or newer weekly timestamp cannot confirm a final result. Schedule changes take priority when matching a game.</p>
-    <label>Filter overdue games by reason<select id="delayFilter">${options([["", "All reasons"], ...filters])}</select></label>
-    <p role="status" id="delayCount"></p><div id="delayRows"></div></details>`,
+  showReviewRows(
+    output,
+    "delay",
+    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed}`,
+    "Each review flags games still missing a score six hours after kickoff. Crossing that threshold alone leaves the changed event count unchanged. A delay or newer weekly timestamp cannot confirm a final result. Schedule changes take priority when matching a game.",
+    "Filter overdue games by reason",
+    "Delay review",
+    rows,
   );
-  const filter = $("delayFilter");
-  function show() {
-    const visible = rows.filter(
-      ([, reason]) => !filter.value || filter.value === reason,
-    );
-    $("delayCount").textContent =
-      visible.length + " of " + rows.length + " games";
-    $("delayRows").innerHTML = table(
-      ["Event ID", "Delay review", "Earlier", "Current", "Weekly report time"],
-      visible,
-    );
-  }
-  filter.addEventListener("change", show);
-  show();
 }
 
 function compareSchedule(earlier, earlierTime, status, output) {
-  const built = reviewTime(earlierTime);
-  const now = reviewTime(data.built);
-  const before = weeklyMap(earlier, league, built);
-  const after = weeklyMap(d, league, now);
+  const prior = scheduleSnapshot(earlier, reviewTime(earlierTime));
+  const current = scheduleSnapshot(d, reviewTime(data.built));
+  const { games: before, weeks: oldWeeks } = prior;
+  const { games: after, weeks: newWeeks } = current;
   const changes = weeklyDiff(before, after);
-  const oldWeeks = weekCounts(earlier, before, built),
-    newWeeks = weekCounts(d, after, now);
+  const evidence = archiveDiff(prior, current);
   const coverage = coverageDiff(
     oldWeeks,
     newWeeks,
     changes,
     Boolean(earlier.audit.inventory && d.audit.inventory),
   );
-  status.textContent = `Compared with ${stamp(earlierTime)} · ${before.size} earlier listings, ${after.size} now. ${changes.length} changed events. ${coverage.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · ${before.size} earlier listings, ${after.size} now. ${changes.length} changed events. ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   if (coverage.rows.length)
     output.innerHTML = `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Older file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`;
+  if (evidence.rows.length)
+    showReviewRows(
+      output,
+      "evidence",
+      `Review archive changes · ${evidence.rows.length}`,
+      "Both files must show an overdue game or an unverified final with the same event ID, week, teams and kickoff. A recorded archive score alone cannot confirm a result. These labels do not show score corrections or change grades.",
+      "Filter archive changes by reason",
+      "Archive change",
+      evidence.rows,
+    );
   showDelays(output, before, after, oldWeeks, newWeeks);
   if (!changes.length) return;
   output.insertAdjacentHTML(

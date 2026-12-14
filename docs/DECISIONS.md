@@ -97,3 +97,9 @@ This rule governs descriptive history. It leaves notebook outcomes, prospective 
 ## Linking result gaps to team histories
 
 Associate weekly gaps with resolved team pairs by event ID during the private build. Kickoff times can coincide, and partial code matches can select unrelated games. Use exact team membership for the history view and reserve substring search for Data health. Keep unresolved rows in the league review. Use the same gap table in both views so researchers can inspect the reason and archive status without losing their filters. Only confirmed results contribute to history statistics.
+
+## Separate archive and weekly changes
+
+A weekly file can stay unchanged while the archive gains or loses a matching score. Compare availability labels for the same unresolved games independently of weekly event counts. Reuse the private event index without reading saved notebook entries or adding score fields. A change in archive status never authorizes a grade.
+
+Check the indexed labels against the complete Data health gap list, including duplicate counts, and reconcile update times with the weekly inventory when present. Missing legacy indexes disable only the archive comparison. Inconsistent evidence in a supplied index invalidates the comparison and clears old rows. These checks cannot establish the authenticity of a user-supplied file.

@@ -35,12 +35,17 @@ def compare(
     truncate=False,
     index=None,
     overdue=None,
+    checks=None,
+    gaps=None,
 ):
     old = {**snapshot(rows), "season": season}
     if index is not None:
         old["audit"]["inventory"] = index
     if overdue is not None:
         old["audit"]["overdue"] = overdue
+    if checks is not None:
+        old["notebookChecks"] = checks
+        old["audit"]["gaps"] = gap_rows(rows, checks) if gaps is None else gaps
     if truncate:
         old["weeklyV1"] = rows[:-1]
     payload = json.dumps(dict(built=built, leagues=dict(cfb=old)))
@@ -200,6 +205,112 @@ def compare_delays(t):
     bad["weeks"][0]["overdue"] = 99
     compare(t, old, "Cannot compare", index=bad)
     assert not t.locator("#delayChanges").count()
+    assert t.evaluate("window.baseline===JSON.stringify(d)")
+
+
+def gap_rows(games, checks):
+    return [
+        dict(
+            week=week,
+            away=away,
+            home=home,
+            time=start,
+            final=result == "unverified",
+            updated=checks[key]["updated"],
+            archive=checks[key]["archive"],
+        )
+        for key, week, away, home, start, result in games
+        if key in checks
+    ]
+
+
+def compare_archive(t):
+    # Simultaneous starts must stay distinct even if rows change order.
+    games = [
+        fixture(1),
+        fixture(2, "unverified"),
+        fixture(3),
+        fixture(4, "unverified"),
+        fixture(5, [0, 0]),
+    ]
+
+    def checks(labels):
+        return {
+            str(i): dict(
+                time=START, updated=EARLIER, overdue=i in (1, 3), archive=label
+            )
+            for i, label in enumerate(labels, 1)
+        }
+
+    old = checks(["No score", "Score recorded", "No entry", "Incomplete score"])
+    new = checks(
+        ["Score recorded", "No entry", "Reconstructed archive", "Incomplete score"]
+    )
+    current = snapshot(games)
+    current["audit"]["inventory"] = inventory(games)
+    current["notebookChecks"] = new
+    current["audit"]["gaps"] = gap_rows(games, new)
+    t.evaluate(
+        """current=>{
+        d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+        window.baseline=JSON.stringify(d);
+    }""",
+        current,
+    )
+    compare(t, games[::-1], "0 changed events", index=inventory(games), checks=old)
+    assert "Archive status changes · 3 of 4" in t.inner_text("#changeStatus")
+    assert not t.locator("#changeRows table").count()
+    t.focus("#evidenceChanges summary")
+    t.keyboard.press("Enter")
+    rows = t.locator("#evidenceRows tbody tr")
+    assert rows.count() == 3
+    assert "Reconstructed archive" in t.inner_text("#evidenceRows")
+    assert "Same weekly timestamp" in t.inner_text("#evidenceRows")
+    t.focus("#evidenceFilter")
+    t.keyboard.press("ArrowDown")
+    assert t.evaluate("document.activeElement.id === 'evidenceFilter'")
+    assert t.inner_text("#evidenceCount") == "1 of 3 games"
+    for reason, key in [
+        ("Now recorded", "1"),
+        ("No longer recorded", "2"),
+        ("Other status change", "3"),
+    ]:
+        t.select_option("#evidenceFilter", reason)
+        assert t.locator("#evidenceRows tbody th").all_inner_texts() == [key]
+    assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    compare(t, games, "Archive status changes · 0 of 4", checks=new)
+    assert not t.locator("#evidenceChanges").count()
+    compare(t, games, "Archive comparison unavailable")
+    # A different week, kickoff or team cannot supply earlier archive evidence.
+    moved = [
+        fixture(1, week=2),
+        fixture(2, "unverified", away="X"),
+        fixture(3, start="2026-01-01T17:00:00+00:00"),
+        *games[3:],
+    ]
+    rescheduled = {**old, "3": {**old["3"], "time": moved[2][4]}}
+    compare(t, moved, "Archive status changes · 0 of 1", checks=rescheduled)
+    assert t.locator("#changeRows tbody tr").count() == 3
+    for patch in [
+        {"archive": "<img src=x onerror=alert(1)>"},
+        {"archive": "not a status"},
+        {"time": EARLIER},
+        {"overdue": False},
+        {"updated": START},
+        {"updated": CURRENT},
+    ]:
+        bad = {**old, "1": {**old["1"], **patch}}
+        compare(t, games, "Cannot compare", index=inventory(games), checks=bad)
+        assert not t.locator("#scheduleComparison *").count()
+    gaps = gap_rows(games, old)
+    for inconsistent in [
+        gaps[:-1],
+        [gaps[0], *gaps[0:3]],
+        [{**gaps[0], "archive": "Score recorded"}, *gaps[1:]],
+    ]:
+        compare(t, games, "Cannot compare", checks=old, gaps=inconsistent)
+        assert not t.locator("#scheduleComparison *").count()
+    compare(t, games, "Cannot compare", checks={})
     assert t.evaluate("window.baseline===JSON.stringify(d)")
 
 
@@ -413,6 +524,7 @@ with sync_playwright() as p:
         assert t.evaluate("window.baseline === JSON.stringify(d)")
         compare_weeks(t)
         compare_delays(t)
+        compare_archive(t)
         compare_panel(t)
         assert not errors, errors
         t.close()

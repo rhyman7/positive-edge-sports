@@ -186,3 +186,11 @@ Recent results and Research lab now show the Data health rows behind each teamâ€
 All 83 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard expansion worked and axe-core found no violations on the expanded Research lab and Data health reviews for both football leagues at each width. Replaying the same inputs and build time matched every prior team exclusion by kickoff and multiplicity. Apart from replacing the exclusion lists with team pairs on gap rows, all normalized football fields matched, including all 67 prospective records and exclusions.
 
 The refreshed weekly files still lack post-kickoff NFL confirmation for the elapsed cohort games and college postseason listings. Reconcile new reports against the archive when available. Next, distinguish changes in archive evidence for unresolved weekly games across private reviews, even when weekly listings and scores stay unchanged.
+
+## Archive status changes for unresolved football games Â· December 14, 2026
+
+The private weekly comparison now reports archive label changes separately for games unresolved in both files. It requires matching event IDs, weeks, kickoff times and ordered teams. An independent check reconciles labels with Data health gap rows. Older reviews without per-event archive checks retain weekly comparison support. No archive score enters grading through this view.
+
+All 83 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard filtering passed and axe-core found no violations in the expanded synthetic and private comparisons at each width. Two private input sets had identical weekly indexes with changed NFL archive labels. An independent replay verified the matched counts, changed event IDs and both labels for each league. Same-clock replay against the parent preserved every normalized football field, including all 67 prospective records and exclusions.
+
+The refreshed NFL weekly file still predates the elapsed cohort starts and college postseason listings remain absent. Reconcile new weekly reports against the archive when available. Meanwhile, make weekly listings with unknown kickoff times individually reviewable in Data health without guessing a date or adding them to the timed schedule.
