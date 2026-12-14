@@ -58,3 +58,7 @@ Use the coverage suite for kickoff and team mismatches, missing keys, ambiguous 
 ## Frozen report timing
 
 Run the forward and coverage tests through unit discovery. Check source generation one second before kickoff, at kickoff and one second later. Check the six-hour warning at 21,599 and 21,600 seconds and verify that an ungraded row cannot dilute an adverse score. The season browser suite exercises team search, exact reason and status together, restores the full count and distinguishes a delayed score from a missing listing. Verify that keyboard filtering leaves the original scoring summary unchanged.
+
+## Frozen grade comparisons
+
+Run `python tests/weekly_browser.py /path/to/private-review.html` for synthetic grade changes, including a withdrawal offset by a new grade, a winner reversal, a tie, reordered rows and an unchanged winner. Check that malformed IDs, wrong cohorts, altered counts and unsupported dispositions fail without retaining earlier rows. In both leagues, compare two current builds in Performance, then select the current file itself and confirm rejection. The normalized league data must remain unchanged after each selection.

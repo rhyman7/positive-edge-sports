@@ -30,3 +30,9 @@ The private Performance view lists each frozen matchup once with its original ki
 Performance shows the weekly file's generation time separately from the scheduled kickoff and the original forecast time. After kickoff, an unscored matching listing distinguishes a file generated before, exactly at or after kickoff. A missing listing has no weekly timestamp. The evaluator also enforces the schedule adapter's existing requirement that a score must come from a weekly file generated strictly after kickoff and no later than the build.
 
 At build time, flag a missing weekly score once six hours have elapsed since scheduled kickoff. This flag applies only to a matching weekly listing. Changed schedules, absent listings, invalid future timestamps and scores awaiting archive agreement remain separate. A flag cannot establish game completion. It never changes eligibility, replaces an outcome or adds an error to the scoring sample. Status and reason filters intersect with the text search and leave the full panel intact.
+
+### Comparing dispositions
+
+The private review carries the checked snapshot digest and original event IDs. Compare only earlier builds with the same league, season, digest, cutoff, forecast generation time and complete membership. Check each disposition against that build's weekly fixtures and verified outcomes, then reconcile graded and excluded counts. Each changed event appears once. Entering or leaving the binary sample takes priority, followed by a change in the verified winner, status, reason or delay flag. A switch to a tie withdraws a binary grade. A changed score with the same winner leaves the binary grade intact.
+
+The earlier review is user-supplied evidence for inspection only. Structural checks cannot certify its provenance. No imported probability, score or metric is used to recompute the current evaluation. The comparison runs in memory and disappears when leaving the view.

@@ -96,3 +96,11 @@ Performance now shows the weekly update alongside the original kickoff and disti
 All 54 unit and release tests passed, including public-file checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core reported no violations in the expanded NFL and college forward reviews. Keyboard filtering and snapshot comparison passed. Same-clock replay against the parent reproduced both leagues’ prior normalized fields apart from timing diagnostics, including all 67 prospective records, exclusions and scoring summaries.
 
 The refreshed panel still needs post-kickoff weekly updates, corroborated scores and college postseason listings. Next, track changes in individual frozen game dispositions between compatible private reviews, including withdrawn grades. Preserve the original forecast and retain adverse evidence.
+
+## Frozen grade comparison · December 13, 2026
+
+Performance now compares individual dispositions across compatible private reviews. New grades, withdrawals and winner reversals are counted separately. The comparison checks the frozen source identity, full event membership, timing, weekly outcomes and status counts. It requires two builds containing the new identifiers and cannot authenticate user-edited files.
+
+All 55 unit and release tests passed, including tracked-file checks. Five Chromium suites passed at 360, 768 and 1280 pixels. Desktop axe-core found no violations on the two expanded comparison views. Both leagues accepted an earlier compatible file and rejected the same file without altering the current data. Rebuilding the parent on identical inputs reproduced every existing normalized field, including all 67 frozen records. Synthetic tests covered grade withdrawals and reversals because the refreshed reviews had no verified grades.
+
+The weekly source still predates kickoff for several elapsed NFL starts. Next, trace the update cadence and coverage of the existing weekly and archive sources read-only, and distinguish a delayed source from a missing archive grade without weakening verification. College postseason listings remain pending.

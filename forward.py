@@ -72,6 +72,7 @@ def review(league, original, events, verified, now, checks=None):
             counts[status] += 1
         audit.append(
             dict(
+                id=gid,
                 time=start.isoformat(),
                 away=g["away"],
                 home=g["home"],
@@ -108,4 +109,5 @@ def load_review(path, league, events, verified, now, season, checks=None):
     result = review(league, json.loads(raw), events, verified, now, checks)
     if result["size"] != EXPECTED[league]:
         raise ValueError("Incomplete forward sample")
+    result["snapshotDigest"] = DIGEST[league]
     return result

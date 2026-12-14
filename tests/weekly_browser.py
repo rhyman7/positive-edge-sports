@@ -40,6 +40,115 @@ def compare(t, rows, expected, built=EARLIER, season=2026, truncate=False):
     expect(t.locator("#changeStatus")).to_contain_text(expected)
 
 
+def frozen_snapshot(results):
+    rows = [fixture(i, result, away=f"V{i}") for i, result in enumerate(results)]
+    data = snapshot(rows)
+    audit = []
+    counts = {}
+    for key, _, away, home, time, score in rows:
+        if isinstance(score, list):
+            status = "Graded" if score[0] != score[1] else "Tie"
+            reason = (
+                "Scores agree" if status == "Graded" else "Excluded from binary scoring"
+            )
+        else:
+            status, reason = "Unverified", "Archive score missing"
+        if status != "Graded":
+            counts[status] = counts.get(status, 0) + 1
+        audit.append(
+            dict(
+                id=key,
+                time=time,
+                away=away,
+                home=home,
+                status=status,
+                reason=reason,
+                overdue=False,
+                weeklyAt=EARLIER,
+            )
+        )
+    data["forward"] = dict(
+        generated="2026-01-01T10:00:00+00:00",
+        cutoff="2026-01-01T12:00:00+00:00",
+        snapshotDigest="a" * 64,
+        size=len(audit),
+        audit=audit,
+        counts=counts,
+        graded=len(audit) - sum(counts.values()),
+        results=[],
+    )
+    return data
+
+
+def compare_panel(t):
+    old = frozen_snapshot([[7, 0], "unverified", [3, 0], [0, 0], [7, 3], "unverified"])
+    new = frozen_snapshot(
+        ["unverified", [0, 7], [0, 3], "unverified", [10, 3], "unverified"]
+    )
+    old["forward"]["audit"][-1]["reason"] = "<img src=x onerror=alert(1)>"
+    old["forward"]["audit"].reverse()
+    t.evaluate(
+        """([current,built]) => {
+      d = {...current, games: [], generated: built, audit: {...current.audit, starts: [], expected: 0}};
+      data.built = built;
+      window.baseline = JSON.stringify(d);
+      document.querySelector("#view").innerHTML = forwardPanel(d.forward);
+    }""",
+        [new, CURRENT],
+    )
+    t.click("#panelChanges summary")
+
+    def upload(snapshot, expected):
+        payload = json.dumps(dict(built=EARLIER, leagues=dict(cfb=snapshot)))
+        html = f"<script>const data={payload};\nwindow.executed=true;</script>"
+        t.set_input_files(
+            "#priorPanel",
+            dict(name="old.html", mimeType="text/html", buffer=html.encode()),
+        )
+        expect(t.locator("#priorPanel")).to_have_value("")
+        expect(t.locator("#panelStatus")).to_contain_text(expected)
+
+    upload(old, "5 of 6 games changed")
+    assert t.locator("#panelRows tbody tr").count() == 5
+    assert "New grades 1 · Withdrawn 1 · Reversed winners 1" in t.inner_text(
+        "#panelStatus"
+    )
+    for text in [
+        "Grade withdrawn",
+        "New grade",
+        "Winner reversed",
+        "Status changed",
+        "Reason changed",
+    ]:
+        assert text in t.inner_text("#panelRows")
+    assert not t.locator("#panelRows img").count()
+    assert t.evaluate(
+        "!window.executed && document.documentElement.scrollWidth <= innerWidth"
+    )
+    upload(new, "0 of 6 games changed")
+    assert not t.locator("#panelRows table").count()
+    for patch in [
+        {"snapshotDigest": "b" * 64},
+        {"cutoff": START},
+        {"graded": 0},
+        {"counts": {}},
+        {"audit": old["forward"]["audit"][:-1]},
+    ]:
+        upload({**old, "forward": {**old["forward"], **patch}}, "Cannot compare")
+    for field, value in [
+        ("id", "1"),
+        ("away", "X"),
+        ("time", CURRENT),
+        ("status", "Graded"),
+        ("weeklyAt", CURRENT),
+        ("overdue", True),
+    ]:
+        corrupted = json.loads(json.dumps(old))
+        corrupted["forward"]["audit"][0][field] = value
+        upload(corrupted, "Cannot compare")
+    assert t.evaluate("window.baseline === JSON.stringify(d)")
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(
         executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
@@ -120,6 +229,7 @@ with sync_playwright() as p:
         compare(t, old, "Cannot compare", season=2025)
         compare(t, old, "Cannot compare", truncate=True)
         assert t.evaluate("window.baseline === JSON.stringify(d)")
+        compare_panel(t)
         assert not errors, errors
         t.close()
         print(width, "passed")

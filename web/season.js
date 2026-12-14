@@ -628,6 +628,15 @@ function forwardPanel(f) {
       .map(([k, v]) => esc(k) + " · " + v)
       .join(" &nbsp; / &nbsp; ")}</p>
     ${late ? `<p class="warning">${late} weekly ${late === 1 ? "listing" : "listings"} still lacked a score at least six hours after scheduled kickoff. A delay does not establish a final result.</p>` : ""}
+    ${
+      f.snapshotDigest
+        ? `<details id="panelChanges"><summary>Compare frozen grades with an earlier review</summary>
+    <p>Choose an earlier private HTML review with this feature for the same ${league.toUpperCase()} sample. Changes include withdrawn grades, reversed winners and changes to exclusion reasons. Use Data health for score corrections that leave the winner unchanged.</p>
+    <label>Earlier review (HTML)<input type="file" id="priorPanel" accept=".html,text/html"></label>
+    <p>Files stay on this device. Earlier records are user supplied and cannot change these grades.</p>
+    <p id="panelStatus" role="status"></p><div id="panelRows"></div></details>`
+        : ""
+    }
     <details id="forwardAudit"><summary>Review all ${f.size} games</summary>
     <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
     <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Reason counts cover the full sample.</p>
@@ -919,7 +928,8 @@ document.addEventListener("change", (e) => {
     });
     return;
   }
-  if (e.target.id === "priorReview") return compareWeekly(e.target);
+  if (["priorReview", "priorPanel"].includes(e.target.id))
+    return compareReview(e.target);
   if (e.target.id === "gapReason") return filterGaps();
   if (["auditFilter", "auditReason"].includes(e.target.id))
     return auditFilter();

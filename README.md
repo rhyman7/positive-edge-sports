@@ -34,3 +34,7 @@ Performance now separates the retrospective evaluation from a fixed prospective 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.
 
 The table flags added or missing weekly listings, changes in teams, week or kickoff, and changes in result verification. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
+
+## Review changes to frozen grades
+
+In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.

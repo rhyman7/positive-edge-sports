@@ -37,3 +37,7 @@ The private Data health view now explains each seven-day football start and can 
 ## Weekly report timing
 
 The private forward review now shows when each weekly file was generated, distinguishes missing scores by update time and flags matching listings still without a score six hours after kickoff. Filter by reason, status or team code.
+
+## Frozen grade comparisons
+
+Performance now compares compatible private reviews by frozen event ID and shows new grades, withdrawals and winner reversals separately, even when the number of graded games stays the same.

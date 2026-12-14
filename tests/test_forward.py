@@ -1,8 +1,11 @@
+import json
 import unittest
+from hashlib import sha256
+from unittest.mock import patch
 from datetime import timedelta
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from forward import review, load_review
+from forward import DIGEST, EXPECTED, review, load_review
 from preflight import utc
 
 
@@ -59,7 +62,7 @@ class ForwardTests(unittest.TestCase):
         self.assertEqual(v["audit"][0]["status"], "Graded")
         self.assertEqual(
             set(v["audit"][0]),
-            {"time", "away", "home", "status", "reason", "weeklyAt", "overdue"},
+            {"id", "time", "away", "home", "status", "reason", "weeklyAt", "overdue"},
         )
         self.assertEqual(len(v["audit"]), v["graded"] + sum(v["counts"].values()))
 
@@ -91,6 +94,21 @@ class ForwardTests(unittest.TestCase):
         v = review("nfl", self.data, {}, set(), utc("2026-12-13T15:00Z"))
         self.assertEqual(v["audit"][0]["reason"], "No weekly listing yet")
         self.assertEqual(v["audit"][0]["status"], "Pending")
+
+    def test_comparison_identity_bound_to_checked_source(self):
+        raw = json.dumps(self.data).encode()
+        digest = sha256(raw).hexdigest()
+        with TemporaryDirectory() as tmp, patch.dict(DIGEST, nfl=digest), patch.dict(
+            EXPECTED, nfl=1
+        ):
+            path = Path(tmp) / "fixture.json"
+            path.write_bytes(raw)
+            result = load_review(path, "nfl", {"A": self.event}, {"A"}, self.now, 2026)
+            self.assertEqual(result["snapshotDigest"], digest)
+            self.assertEqual(result["audit"][0]["id"], "A")
+            path.write_bytes(raw + b" ")
+            with self.assertRaises(ValueError):
+                load_review(path, "nfl", {"A": self.event}, {"A"}, self.now, 2026)
 
     def test_corruption(self):
         with TemporaryDirectory() as tmp:

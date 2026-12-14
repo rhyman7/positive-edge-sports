@@ -118,10 +118,124 @@ function weeklyCell(game) {
   return `Week ${game.week} · ${esc(game.away || "?")} vs ${esc(game.home || "?")}<br>${game.start ? stamp(game.start) : "Time pending"}<br>${result}`;
 }
 
-async function compareWeekly(input) {
+// Compare only the same frozen cohort. The selected file is untrusted and read-only.
+function frozenMap(snapshot, sport, built, reference) {
+  const f = snapshot.forward;
+  if (
+    !f ||
+    !/^[0-9a-f]{64}$/.test(reference.snapshotDigest) ||
+    f.snapshotDigest !== reference.snapshotDigest ||
+    f.cutoff !== reference.cutoff ||
+    f.generated !== reference.generated ||
+    reviewTime(f.cutoff) > built ||
+    !Array.isArray(f.audit) ||
+    f.size !== reference.size ||
+    f.audit.length !== f.size
+  )
+    throw Error();
+  const weekly = weeklyMap(snapshot, sport, built);
+  const byId = new Map(),
+    counts = new Map();
+  for (const r of f.audit) {
+    if (
+      typeof r.id !== "string" ||
+      !r.id ||
+      byId.has(r.id) ||
+      typeof r.reason !== "string" ||
+      !r.reason ||
+      r.reason.length > 120 ||
+      typeof r.overdue !== "boolean"
+    )
+      throw Error();
+    const event = weekly.get(r.id);
+    const kickoff = reviewTime(r.time);
+    if (
+      kickoff <= reviewTime(f.cutoff) ||
+      (event ? reviewTime(r.weeklyAt) > built : r.weeklyAt !== null)
+    )
+      throw Error();
+    const changed =
+      event &&
+      (event.start !== r.time ||
+        event.away !== r.away ||
+        event.home !== r.home);
+    const score = event?.result;
+    let status = "Unverified";
+    if (changed) status = "Schedule changed";
+    else if (kickoff >= built) status = "Pending";
+    else if (Array.isArray(score)) {
+      if (reviewTime(r.weeklyAt) <= kickoff) throw Error();
+      status = score[0] === score[1] ? "Tie" : "Graded";
+    }
+    const overdue =
+      status === "Unverified" &&
+      score === null &&
+      built - kickoff >= 6 * 3600000;
+    if (status !== r.status || overdue !== r.overdue) throw Error();
+    counts.set(status, (counts.get(status) || 0) + 1);
+    byId.set(r.id, { row: r, score });
+  }
+  if ((counts.get("Graded") || 0) !== f.graded) throw Error();
+  counts.delete("Graded");
+  if (Object.keys(f.counts).length !== counts.size) throw Error();
+  for (const [key, n] of counts) if (f.counts[key] !== n) throw Error();
+  return byId;
+}
+
+function frozenChange(a, b) {
+  const oldGrade = a.row.status === "Graded",
+    newGrade = b.row.status === "Graded";
+  if (oldGrade && !newGrade) return "Grade withdrawn";
+  if (!oldGrade && newGrade) return "New grade";
+  const awayWon = (game) => game.score[0] > game.score[1];
+  if (oldGrade && newGrade && awayWon(a) !== awayWon(b))
+    return "Winner reversed";
+  if (a.row.status !== b.row.status) return "Status changed";
+  if (a.row.reason !== b.row.reason) return "Reason changed";
+  if (a.row.overdue !== b.row.overdue) return "Delay flag changed";
+  return "";
+}
+
+function disposition(row) {
+  return (
+    esc(row.status) +
+    "<br>" +
+    esc(row.reason) +
+    (row.overdue ? "<br>Score overdue" : "")
+  );
+}
+
+function compareFrozen(earlier, built, status, output) {
+  const before = frozenMap(earlier, league, built, d.forward);
+  const after = frozenMap(d, league, reviewTime(data.built), d.forward);
+  const changes = [];
+  for (const [id, b] of after) {
+    const a = before.get(id);
+    if (!a || ["time", "away", "home"].some((k) => a.row[k] !== b.row[k]))
+      throw Error();
+    const change = frozenChange(a, b);
+    if (!change) continue;
+    changes.push([
+      esc(b.row.away) + " vs " + esc(b.row.home) + "<br>" + stamp(b.row.time),
+      change,
+      disposition(a.row),
+      disposition(b.row),
+    ]);
+  }
+  const count = (kind) => changes.filter((row) => row[1] === kind).length;
+  status.textContent = `Compared with ${stamp(built)} · ${changes.length} of ${after.size} games changed. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
+  if (changes.length)
+    output.innerHTML = table(
+      ["Frozen matchup", "Change", "Earlier status", "Current status"],
+      changes,
+    );
+}
+
+async function compareReview(input) {
+  const frozen = input.id === "priorPanel";
   const file = input.files[0];
-  const status = $("changeStatus"),
-    output = $("changeRows");
+  const status = $(frozen ? "panelStatus" : "changeStatus"),
+    output = $(frozen ? "panelRows" : "changeRows");
   output.replaceChildren();
   if (!file) {
     status.textContent = "Choose an earlier review.";
@@ -139,6 +253,7 @@ async function compareWeekly(input) {
     const earlier = prior.leagues[league];
     if (built >= reviewTime(data.built) || earlier.season !== d.season)
       throw Error();
+    if (frozen) return compareFrozen(earlier, built, status, output);
     const before = weeklyMap(earlier, league, built);
     const after = weeklyMap(d, league, Date.parse(data.built));
     const changes = weeklyDiff(before, after);
@@ -154,8 +269,9 @@ async function compareWeekly(input) {
         ]),
       );
   } catch {
-    status.textContent =
-      "Cannot compare. Choose an earlier, compatible private HTML review for the same season (up to 8 MiB).";
+    status.textContent = frozen
+      ? "Cannot compare. Choose an earlier review with this feature and the same frozen games (up to 8 MiB)."
+      : "Cannot compare. Choose an earlier, compatible private HTML review for the same season (up to 8 MiB).";
   } finally {
     input.disabled = false;
     input.value = "";

@@ -39,3 +39,7 @@ Keep the comparison with the timed board separate from visibility in Matchups. R
 ## Result timing in the prospective review
 
 Use the same missing-score explanations and six-hour threshold in Data health and Performance. Keep both tied to build time so reopening an old file cannot imply that a refresh occurred. A file generated exactly at kickoff provides no post-kickoff evidence. Distinguish report generation from the time a provider observed a result, which is unknown.
+
+## Frozen grade comparisons
+
+Match by the original event ID within the same digest-checked cohort. Require identical kickoff and side order per event and reconcile the reported statuses against each file's weekly index. Never align games by array position or team name alone. Reject the entire comparison when the files disagree on cohort membership. Preserve both files and the current evaluation. The original digest identifies the frozen source but cannot authenticate an imported HTML file.
