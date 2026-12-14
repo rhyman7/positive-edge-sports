@@ -38,8 +38,9 @@ def compare(
     undated=None,
     checks=None,
     gaps=None,
+    sources=None,
 ):
-    old = {**snapshot(rows), "season": season}
+    old = {**snapshot(rows), "season": season, **(sources or {})}
     if index is not None:
         old["audit"]["inventory"] = index
     if overdue is not None:
@@ -51,7 +52,7 @@ def compare(
         old["audit"]["gaps"] = gap_rows(rows, checks) if gaps is None else gaps
     if truncate:
         old["weeklyV1"] = rows[:-1]
-    payload = json.dumps(dict(built=built, leagues=dict(cfb=old)))
+    payload = json.dumps(dict(built=built, leagues={t.evaluate("league"): old}))
     html = f"<script>const data={payload};\nwindow.executed=true;</script>"
     t.set_input_files(
         "#priorReview",
@@ -77,6 +78,111 @@ def inventory(rows, updated=EARLIER):
             )
         )
     return {"weeks": weeks}
+
+
+def compare_sources(t, sport):
+    """A newer HTML build can contain an older board with identical games."""
+    rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
+    tick = "2026-01-02T17:59:59.999999+00:00"
+    current = dict(snapshot(rows), generated=tick, ratedAt=CURRENT, reportTime=None)
+    current["audit"]["inventory"] = inventory(rows, CURRENT)
+    t.evaluate(
+        """([current, built])=>{
+          data.built=built;
+          d={...current,games:[],audit:{...current.audit,starts:[],expected:0}};
+          window.beforeSources=JSON.stringify([d,notes]);
+        }""",
+        [current, CURRENT],
+    )
+    old = dict(generated=EARLIER, ratedAt=START)
+    if sport == "nfl":
+        old["reportTime"] = START
+    compare(t, rows, "0 changed events", index=inventory(rows), sources=old)
+    status = t.inner_text("#changeStatus")
+    assert "Board update moved backward" in status
+    assert "Older weekly updates · none" in status
+    clocks = t.locator("#sourceChanges")
+    assert clocks.evaluate("el=>el.open")
+    board = clocks.locator("tbody tr").first
+    assert (
+        "Older update" in board.inner_text() and "Over 24 hours" in board.inner_text()
+    )
+    assert "17:59:59.999999Z" in board.inner_text()
+    assert "Newer update" in clocks.locator("tbody tr").nth(1).inner_text()
+    assert "Over 24 hours" not in clocks.locator("tbody tr").nth(1).inner_text()
+    assert ("Report missing" in clocks.inner_text()) == (sport == "nfl")
+    assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert t.evaluate("window.beforeSources===JSON.stringify([d,notes])")
+    t.focus("#sourceChanges summary")
+    t.keyboard.press("Enter")
+    assert not clocks.evaluate("el=>el.open")
+    t.keyboard.press("Enter")
+    assert clocks.evaluate("el=>el.open")
+
+    # A newer board can still be stale. The label is fixed to the build,
+    # independent of the device clock and unrelated to score changes.
+    compare(t, rows, "0 changed events", sources=dict(generated=START))
+    assert "Newer update" in board.inner_text()
+    assert "Board was over 24 hours old" in t.inner_text("#changeStatus")
+    assert "moved backward" not in t.inner_text("#changeStatus")
+    assert "Report missing" not in clocks.inner_text()
+
+    # An unchanged board reaches exactly 24 hours while the weekly clock retreats.
+    t.evaluate(
+        """updated=>{
+      d.generated=updated;
+      d.audit.inventory.weeks[0].updated="2026-01-01T18:00:00+00:00";
+      if(league==="nfl") d.reportTime=updated;
+    }""",
+        EARLIER,
+    )
+    compare(t, rows, "0 changed events", index=inventory(rows), sources=old)
+    status = t.inner_text("#changeStatus")
+    assert "Older weekly updates · 1" in status
+    assert "Board update moved backward" not in status
+    assert t.locator("#weekChanges tbody tr").count() == 1
+    assert (
+        "Same update" in board.text_content()
+        and "Over 24 hours" not in board.text_content()
+    )
+    if sport == "nfl":
+        assert "Newer update" in clocks.locator("tbody tr").last.text_content()
+
+    # Check file timing at the changed event, including a correction that
+    # does not advance the weekly update. Never substitute the board clock.
+    moved = [fixture(rows[0][0], start="2026-01-01T17:00:00+00:00")]
+    for index, expected in [
+        (inventory(moved), "Older weekly timestamp"),
+        (inventory(moved, START), "Same weekly timestamp"),
+        (None, "Update times unavailable"),
+    ]:
+        compare(
+            t, moved, "1 changed event.", index=index, sources=dict(generated=START)
+        )
+        assert "Kickoff changed" in t.inner_text("#changeRows")
+        assert expected in t.inner_text("#changeRows")
+    # Ratings can roll back while the board advances. A legacy review can
+    # lack source times entirely, which cannot establish an update order.
+    t.evaluate("at=>{d.ratedAt=at}", START)
+    compare(t, rows, "0 changed events", sources=dict(generated=START, ratedAt=EARLIER))
+    assert "Ratings update moved backward" in t.inner_text("#changeStatus")
+    assert "Newer update" in board.inner_text()
+    compare(t, rows, "0 changed events")
+    assert "Cannot compare" in board.text_content()
+    assert "Board time unavailable" in t.inner_text("#changeStatus")
+    assert "moved backward" not in t.inner_text("#changeStatus")
+    for bad in [
+        dict(generated=None),
+        dict(generated="2026-01-02T18:00:00.000001+00:00"),
+        dict(generated="2026-02-30T00:00:00+00:00"),
+        dict(ratedAt=CURRENT),
+        dict(generated="<img src=x onerror=alert(1)>"),
+    ] + ([dict(reportTime=CURRENT)] if sport == "nfl" else []):
+        compare(t, rows, "Cannot compare", sources=bad)
+        assert not t.locator("#scheduleComparison *").count()
+    t.evaluate("at=>{d.generated=at}", "2026-01-03T18:00:00.000001+00:00")
+    compare(t, rows, "Cannot compare", sources=old)
+    assert not t.locator("#scheduleComparison *").count()
 
 
 def compare_weeks(t):
@@ -115,6 +221,7 @@ def compare_weeks(t):
         assert t.inner_text("#changedCount") == f"{len(ids)} of 4 changed events"
     t.select_option("#changeWeek", "")
     assert t.locator("#changeRows tbody tr").count() == 4
+    assert "No shared week" in t.inner_text("#changeRows")
     assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
     # Reordered rows and forward-moving clocks must not create changes.
     compare(t, new[::-1], "0 changed events", index=inventory(new, START))
@@ -657,9 +764,11 @@ with sync_playwright() as p:
             lambda r: errors.append(r.url) if r.url.startswith("http") else None,
         )
         t.goto(Path(sys.argv[1]).resolve().as_uri())
-        t.click("[data-league=cfb]")
-        t.click("nav [data-page=Health]")
-        t.click("#weeklyChanges summary")
+        for sport in ["nfl", "cfb"]:
+            t.click(f"[data-league={sport}]")
+            t.click("nav [data-page=Health]")
+            t.click("#weeklyChanges summary")
+            compare_sources(t, sport)
         old = [
             fixture(1, [0, 0]),
             fixture(2, [7, 3]),

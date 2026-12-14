@@ -1,7 +1,7 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Only ${league.toUpperCase()} weekly listings are compared. Board-only games are outside this check. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
+    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. Board-only games are outside that count. Source update times are compared separately. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
     <div id="scheduleComparison"></div></details>`;
@@ -475,9 +475,70 @@ function showDelays(output, before, after, oldWeeks, newWeeks) {
   );
 }
 
+// Compare source clocks at the two build instants. Reopening an old review
+// later must not change this historical comparison.
+function sourceTime(snapshot, key, built) {
+  const value = snapshot[key];
+  if (value === undefined) return { cell: "Time unavailable" };
+  if (key === "reportTime" && value === null)
+    return { cell: "No report", absent: true };
+  const time = reviewTime(value);
+  if (time > built) throw Error();
+  let cell = esc(value.replace("+00:00", "Z")).replace("T", "<br>");
+  // Ratings have no daily freshness requirement.
+  if (key === "ratedAt") return { time, cell };
+  const old = built - time > 24 * 3600 * 1_000_000;
+  cell += old
+    ? '<br><span class="warning">Over 24 hours</span>'
+    : "<br>Within 24 hours";
+  return { time, cell, old };
+}
+
+function compareSourceTimes(earlier, priorBuild, currentBuild) {
+  const sources = [
+    ["generated", "Board"],
+    ["ratedAt", "Ratings"],
+  ];
+  if (league === "nfl") sources.push(["reportTime", "Injury report"]);
+  const warnings = [];
+  const rows = sources.map(([key, label]) => {
+    const a = sourceTime(earlier, key, priorBuild);
+    const b = sourceTime(d, key, currentBuild);
+    let change = "Cannot compare";
+    if (a.time !== undefined && b.time !== undefined) {
+      if (b.time < a.time) {
+        change = '<span class="warning">Older update</span>';
+        warnings.push(label + " update moved backward.");
+      } else change = b.time === a.time ? "Same update" : "Newer update";
+    } else if (a.time !== undefined && b.absent) {
+      change = '<span class="warning">Report missing</span>';
+      warnings.push("The current injury report is missing.");
+    } else if (a.absent && b.time !== undefined) change = "Report added";
+    else if (a.absent && b.absent) change = "No report in either file";
+    if (key === "generated" && (a.time === undefined || b.time === undefined))
+      warnings.push("Board time unavailable for comparison.");
+    if (b.old)
+      warnings.push(
+        label + " was over 24 hours old when this review was built.",
+      );
+    return [label, change, a.cell, b.cell];
+  });
+  return {
+    summary: warnings.join(" "),
+    html: `<details id="sourceChanges" ${warnings.length ? "open" : ""}>
+      <summary>Source update times</summary>
+      <p>Times are UTC. Each age is measured when its review was built. An update can move forward and still be old. Source times alone cannot confirm a game or a result.</p>
+      ${table(["Source", "Update", "Earlier review", "Current review"], rows, "Football source update times")}
+    </details>`,
+  };
+}
+
 function compareSchedule(earlier, earlierTime, status, output) {
-  const prior = scheduleSnapshot(earlier, reviewTime(earlierTime));
-  const current = scheduleSnapshot(d, reviewTime(data.built));
+  const priorBuild = reviewTime(earlierTime);
+  const currentBuild = reviewTime(data.built);
+  const sources = compareSourceTimes(earlier, priorBuild, currentBuild);
+  const prior = scheduleSnapshot(earlier, priorBuild);
+  const current = scheduleSnapshot(d, currentBuild);
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
   const changes = weeklyDiff(before, after);
@@ -488,9 +549,16 @@ function compareSchedule(earlier, earlierTime, status, output) {
     changes,
     Boolean(earlier.audit.inventory && d.audit.inventory),
   );
-  status.textContent = `Compared with ${stamp(earlierTime)} · ${before.size} earlier listings, ${after.size} now. ${changes.length} changed events. ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  const changeCount =
+    changes.length +
+    (changes.length === 1 ? " changed event" : " changed events");
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${sources.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  output.innerHTML = sources.html;
   if (coverage.rows.length)
-    output.innerHTML = `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Older file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`;
+    output.insertAdjacentHTML(
+      "beforeend",
+      `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Older file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`,
+    );
   if (evidence.rows.length)
     showReviewRows(
       output,
@@ -516,13 +584,13 @@ function compareSchedule(earlier, earlierTime, status, output) {
         a?.week === Number(select.value) ||
         b?.week === Number(select.value),
     );
-    $("changedCount").textContent =
-      rows.length + " of " + changes.length + " changed events";
+    $("changedCount").textContent = rows.length + " of " + changeCount;
     $("changeRows").innerHTML = table(
-      ["Event ID", "Change", "Earlier", "Current"],
+      ["Event ID", "Change", "Weekly report", "Earlier", "Current"],
       rows.map(([id, why, a, b]) => [
         esc(id),
         why,
+        reportChange(a, b, oldWeeks, newWeeks),
         weeklyCell(a),
         weeklyCell(b),
       ]),

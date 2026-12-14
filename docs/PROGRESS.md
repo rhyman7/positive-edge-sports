@@ -272,3 +272,11 @@ The refreshed NFL archive still lacks one outstanding score. Same-clock private 
 All 92 unit and release checks passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels. Parent and current reviews built from the same inputs showed zero weekly and frozen changes. Axe-core found no violations in the tested filtered audit and schedule dialogs at those widths.
 
 Reconcile the outstanding score when both sources can confirm it. Next, check for a board timestamp moving backward between private reviews, independent of weekly timestamps and the age of the HTML build.
+
+## Independent football source updates · December 14, 2026
+
+Data health compares the board, ratings and NFL injury report timestamps across private reviews. It flags updates that moved backward separately from board and injury report ages at build time. Each changed weekly event shows whether the same week's report time advanced, stayed the same or moved backward when both timestamps are available. No source clock changes a grade or adds a game to the change count.
+
+The parent missed a synthetic board rollback with zero changed events. The updated comparison caught it in both leagues. All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested expanded comparisons. Two builds from the same inputs showed matching source times and zero weekly or frozen changes.
+
+Same-clock replay preserved all fields for both leagues and all 67 original games. The refreshed archive still lacks one NFL score. Recheck it when new evidence arrives. Next, compare board coverage for unchanged weekly matchups in the overlap of two seven-day windows, separating lost coverage from games that simply left the window.

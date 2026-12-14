@@ -149,3 +149,7 @@ When any imported gap has an ID, require all gap IDs to match their weekly evide
 Use the existing weekly index to explain the exclusion. Keep the original event and its archive check intact. Show exact UTC alongside Eastern clock time so a repeated local hour or a sub-minute difference remains visible. Keep an unknown time distinct from an absent game.
 
 When comparing reviews, show the weekly identity for each changed schedule. Repeated moves can leave the exclusion reason unchanged. Report them once per game and preserve grade withdrawals, new grades and reversals as the primary labels when applicable. Only the current review can open the interactive schedule comparison.
+
+## Compare football sources independently
+
+A later review can contain an earlier board while the weekly files advance. Show both source updates even if no listing changed. Keep each age anchored to that review’s build so replaying the comparison later reproduces the same finding. Retain device-clock warnings for the current schedule. An explicit absence of an NFL injury report differs from an older file without the field. Neither establishes that any player is available.

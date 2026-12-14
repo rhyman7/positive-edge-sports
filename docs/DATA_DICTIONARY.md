@@ -135,3 +135,9 @@ Each private audit.gaps row now includes id, the string event ID from weeklyV1 w
 The frozen audit keeps its original away, home and time. The schedule view reads the corresponding weeklyV1 row by exact event ID. It checks the weekly file time against the inventory. A null weekly kickoff appears as pending. A missing row has no schedule to compare. The view reads no score values.
 
 Weekly schedule revised means both snapshots classify the same frozen event as Schedule changed and the weekly team codes, order, week number or kickoff changed between them. A change in week number alone cannot disqualify a game that matches the frozen teams and kickoff. A file timestamp change alone does not count as a revision.
+
+## Source update times between private reviews
+
+Each football league supplies generated for the schedule board and ratedAt for team ratings. NFL reportTime is the injury file timestamp or null when the report is absent. An omitted field in an older review leaves the update order unknown. Each supplied time must be valid UTC and no later than its own file’s built time.
+
+Compare the same source across files at microsecond precision. Board and injury report ages over 24 hours at the respective build are flagged separately. Ratings have no daily age threshold here. Source times alone do not affect event change counts, weekly coverage or grading.

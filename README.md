@@ -53,7 +53,9 @@ In a private NFL or college football review, open Data health. When a weekly fil
 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.
 
-The summary flags whole weeks added or missing and counts previously verified results now missing or unverified. When both reviews include weekly file timestamps, it also flags updates that moved backward. Filter changed games by either their earlier or current week. A game that moved weeks counts once overall. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
+Open **Source update times** to see whether the board, team ratings or NFL injury report moved backward. The panel opens automatically for warnings, even when zero games changed. Board and injury report ages use each review’s build time. A newer board may still have been over 24 hours old. The live age labels elsewhere in the file continue to advance as you read.
+
+The summary flags whole weeks added or missing and counts previously verified results now missing or unverified. When both reviews include weekly file timestamps, it also flags updates that moved backward. The Weekly report column shows how the file time changed for each event that stayed in the same week. Filter changed games by either their earlier or current week. A game that moved weeks counts once overall. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
 
 When either file has overdue games, open **Overdue at build time**. Choose **Crossed six hours** to see which unchanged matchups passed the delay threshold without a score. The last column shows whether the weekly report time also changed.
 

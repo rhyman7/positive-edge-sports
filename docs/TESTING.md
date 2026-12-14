@@ -174,3 +174,9 @@ Compare earlier files with all gap IDs present and all absent. Reject a mixed co
 Run the forward, season and weekly suites. Test a reversed pairing, a replacement team, pending kickoff, week zero, a one-microsecond move and an absent listing. Search by changed team and reason. Open the comparison by keyboard, check file age and focus on return, and verify that duplicate IDs and inconsistent file times prevent linking.
 
 Compare two successive moves with identical exclusion reasons. Check that a repeated file produces no changes, a withdrawal remains counted, and an outcome attributed to a different matchup invalidates the import. Test markup in team codes as inert text. Compare private builds at one clock to verify unchanged cohort data and grades.
+
+## Football source update comparisons
+
+Run the weekly Chromium suite with both NFL and college fixtures. Check an older board alongside newer weekly files, the reverse combination, ratings moving backward, an absent injury report and an advancing board that remains stale. Test exactly 24 hours and one microsecond over. Check the weekly report column for changed kickoffs without a newer file and moves between weeks. Missing legacy fields must not imply an update. Reject malformed times or times after the corresponding build and clear the previous view.
+
+Compare two private files with the same inputs in each league. Match the displayed source times against the normalized timestamps. Check keyboard expansion, mobile scrolling and rejection of the current file. Confirm unchanged event counts, research notes and grades.

@@ -121,3 +121,7 @@ Private football reviews link unverified games to the matching weekly report fro
 ## Frozen schedule changes
 
 Private football reviews show the original and weekly matchups together. The comparison now detects another schedule change even when the game stays excluded in both reviews.
+
+## Football source timestamps
+
+Data health now flags older board, ratings and NFL injury report updates when comparing private reviews. The comparison also identifies a missing NFL injury report and distinguishes stale sources from timestamps that moved backward.

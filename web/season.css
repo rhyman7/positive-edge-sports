@@ -329,6 +329,13 @@ progress {
   width: 100%;
   min-width: 0;
 }
+#sourceChanges td {
+  color: var(--text);
+  text-align: left;
+}
+#sourceChanges th {
+  text-align: left;
+}
 #weekChanges .scroll,
 #panelRows .scroll,
 #delayRows .scroll,
