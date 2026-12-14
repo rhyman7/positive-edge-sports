@@ -178,3 +178,11 @@ Recent results and Research lab previously included weekly football scores witho
 All 82 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. At each width, every football team's recent row and exclusion counts matched the private build and axe-core found no violations on the four leagues' Research lab screens. Replaying the parent at the same clock and inputs confirmed that every retained log row matched a verified outcome from that team's perspective. All fields outside history and the new exclusion list matched, including the 67 prospective records, exclusions, notebook outcomes and evaluation. No model changes.
 
 The next source dependency remains post-kickoff weekly NFL confirmation and college postseason listings. When updates arrive, reconcile them against the archive. Meanwhile, connect team exclusion counts to the corresponding Data health rows so researchers can inspect why a game was left out without searching the season list.
+
+## Reviewing football result gaps by team · December 14, 2026
+
+Recent results and Research lab now show the Data health rows behind each team’s exclusion count. Overdue starts are separate from unverified finals. Both follow the Eastern date cutoff before score and sample filters. The build matches events by ID and assigns only unambiguous team pairs. Data health keeps unmapped games and supports searches by code or mapped name.
+
+All 83 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard expansion worked and axe-core found no violations on the expanded Research lab and Data health reviews for both football leagues at each width. Replaying the same inputs and build time matched every prior team exclusion by kickoff and multiplicity. Apart from replacing the exclusion lists with team pairs on gap rows, all normalized football fields matched, including all 67 prospective records and exclusions.
+
+The refreshed weekly files still lack post-kickoff NFL confirmation for the elapsed cohort games and college postseason listings. Reconcile new reports against the archive when available. Next, distinguish changes in archive evidence for unresolved weekly games across private reviews, even when weekly listings and scores stay unchanged.

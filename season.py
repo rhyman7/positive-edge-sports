@@ -167,7 +167,7 @@ def weekly_index(events, verified):
     return rows
 
 
-def result_gaps(events, verified, checks, now, archive=None):
+def result_gaps(events, verified, checks, now, archive=None, *, pairs=None):
     """One row per unverified weekly final or overdue start, newest first."""
     rows = []
     for gid, event in events.items():
@@ -183,6 +183,7 @@ def result_gaps(events, verified, checks, now, archive=None):
         rows.append(
             dict(
                 week=event["week"],
+                pair=pairs.get(gid) if pairs is not None else None,
                 time=start.isoformat(),
                 away=event["codes"][0],
                 home=event["codes"][1],
@@ -220,23 +221,25 @@ def resolve_pair(codes, names, teams, board_game=None):
 
 
 def football_history(events, names, teams, verified):
-    """Keep unconfirmed scores out of both team logs and sample statistics."""
+    """Return verified logs and exact team identities for gap reconciliation."""
     history = {t: [] for t in teams}
-    excluded = {t: [] for t in teams}
+    pairs = {}
     for gid, event in events.items():
-        score = event["score"]
-        if score is None or not event["resolved"]:
+        if not event["resolved"]:
             continue
         pair, reason = resolve_pair(event["codes"], names, teams)
         if reason:
             continue
+        if gid not in verified:
+            # Kickoff alone cannot distinguish simultaneous or unresolved games.
+            pairs[gid] = pair
+            continue
+        score = event["score"]
+        check(score is not None)
         start = event["time"].isoformat()
         for i, team in enumerate(pair):
-            if gid in verified:
-                history[team].append([start, pair[1 - i], score[i], score[1 - i]])
-            else:
-                excluded[team].append(start)
-    return history, excluded
+            history[team].append([start, pair[1 - i], score[i], score[1 - i]])
+    return history, pairs
 
 
 def notebook_checks(events, names, teams, outcomes, verified, checks, archive, now):
@@ -451,7 +454,7 @@ def integrate(base, league, now):
     evaluation = evaluate(
         league, root, docs, season, events, now, verified, checks, archive
     )
-    history, excluded = football_history(events, names, teams, verified)
+    history, pairs = football_history(events, names, teams, verified)
     outcomes = {}
     for gid, e in events.items():
         if gid not in verified or e["score"] is None:
@@ -485,11 +488,10 @@ def integrate(base, league, now):
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
     audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
-    audit["gaps"] = result_gaps(events, verified, checks, now, archive)
+    audit["gaps"] = result_gaps(events, verified, checks, now, archive, pairs=pairs)
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
     return dict(
         history=history,
-        unverifiedStarts=excluded,
         injuries=statuses,
         reportTime=report_time.isoformat() if report_time else None,
         season=season,

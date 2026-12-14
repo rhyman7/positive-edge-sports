@@ -155,10 +155,16 @@ def weekly_only(browser, url, width):
         Visitors: [["2026-09-01", "Hosts", 7, 3]],
         Hosts: [["2026-09-01", "Visitors", 3, 7]]
       };
-      d.unverifiedStarts = {
-        Visitors: ["2026-09-03T02:00:00+00:00", "2026-09-03T05:00:00+00:00"],
-        Hosts: []
-      };
+      const gap = {time:"2026-09-03T02:00:00+00:00", week:1, away:"V", home:"H",
+        updated:data.built, archive:"No entry", final:true, pair:["Visitors","Hosts"],
+        reason:"Archive entry missing"};
+      d.audit = {starts:[], expected:0, onlyBoard:0, overdue:1, gaps:[
+        {...gap, time:"2026-09-03T05:00:00+00:00", reason:"Score conflict", archive:"Score recorded"},
+        {...gap, pair:null, reason:"Unresolved teams"},
+        {...gap, pair:["Visitors B","Alternate"], reason:"Other game"},
+        {...gap, final:false, updated:"2026-09-02T00:00:00+00:00", reason:"Weekly file predates kickoff"},
+        gap
+      ]};
       d.weeklyListings = [{
         id: "MISSING", codes: ["XYZ", "ZZZ"], away: "Visitors", home: "Hosts",
         time: "2026-10-04T12:00:00Z", weeklyAt: data.built, scheduleOnly: true
@@ -187,13 +193,36 @@ def weekly_only(browser, url, width):
     for team in ["Visitors", "Hosts"]:
         assert page.get_by_role("region", name=team + " game history").count() == 1
     assert "Unverified finals excluded · 2" in page.inner_text("#log")
+    for team in ["Visitors", "Hosts"]:
+        summary = page.get_by_text(
+            team + " · Unverified finals excluded · 2", exact=False
+        )
+        summary.focus()
+        page.keyboard.press("Enter")
+        region = page.get_by_role("region", name=team + " result gaps")
+        assert region.locator("tbody tr").count() == 3
+        for label in [
+            "Score conflict",
+            "Score recorded",
+            "Weekly file predates kickoff",
+            "Archive entry missing",
+        ]:
+            assert label in region.inner_text()
+        assert "Other game" not in region.inner_text()
+        assert "Unresolved teams" not in region.inner_text()
+        assert "Overdue · 1" in summary.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.fill("#cut", "2026-09-02")
     assert "Unverified finals excluded · 1" in page.inner_text("#log")
     page.fill("#minimum", "50")
     page.locator("#minimum").blur()
     assert "No eligible results" in page.inner_text("#log")
     assert "Unverified finals excluded · 1" in page.inner_text("#log")
+    page.locator("#log .teamGaps summary").first.click()
+    assert "Score conflict" not in page.inner_text("#log")
+    assert "Archive entry missing" in page.inner_text("#log")
     page.fill("#cut", "2026-09-01")
+    assert not page.locator("#log .teamGaps").count()
     assert "Unverified finals excluded" not in page.inner_text("#log")
     page.click("nav [data-page=Saved]")
     assert not page.locator("[data-weekly-game]").count()
@@ -204,8 +233,28 @@ def weekly_only(browser, url, width):
     page.get_by_text("Recent results", exact=True).click()
     assert "Unverified finals excluded · 2" in page.inner_text("#match")
     assert "archive" in page.inner_text("#match")
+    page.locator("#match .teamGaps summary").first.click()
+    assert "Score conflict" in page.inner_text("#match")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.evaluate("() => { d.games = []; configure(); }")
     assert page.locator("#weeklyLab").count() == 1
+    page.evaluate("""() => {
+      d.audit.gaps[1].away = "UNK";
+      d.audit.gaps[2].pair[1] = "<img src=x onerror=alert(1)>";
+      document.querySelector("#view").innerHTML = resultSummary(d.audit);
+    }""")
+    page.click("#resultGaps summary")
+    page.fill("#gapTeam", "  HoSTS  ")
+    assert page.locator("#gapRows tbody tr").count() == 3
+    assert "Visitors vs Hosts" in page.inner_text("#gapRows")
+    page.select_option("#gapReason", "Score conflict")
+    assert page.locator("#gapRows tbody tr").count() == 1
+    page.select_option("#gapReason", "")
+    page.fill("#gapTeam", "UNK")
+    assert "Unresolved teams" in page.inner_text("#gapRows")
+    page.fill("#gapTeam", "Visitors B")
+    assert "Other game" in page.inner_text("#gapRows")
+    assert not page.locator("#gapRows img").count()
     page.close()
     assert not errors, errors
 

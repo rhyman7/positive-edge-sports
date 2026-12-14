@@ -51,13 +51,38 @@ class FootballHistory(unittest.TestCase):
         }
         for game in games.values():
             game["resolved"] = True
-        history, excluded = football_history(
+        history, pairs = football_history(
             games, names, ["Visitors", "Hosts"], {"tie", "loss"}
         )
         self.assertEqual([row[2:] for row in history["Visitors"]], [[0, 0], [0, 7]])
         self.assertEqual([row[2:] for row in history["Hosts"]], [[0, 0], [7, 0]])
-        for team in history:
-            self.assertEqual(excluded[team], [games["conflict"]["time"].isoformat()])
+        self.assertEqual(
+            pairs, {"conflict": ["Visitors", "Hosts"], "missing": ["Visitors", "Hosts"]}
+        )
+
+    def test_gap_links_follow_id_even_at_identical_kickoffs(self):
+        names = {c: {c + " Team"} for c in "ABCD"}
+        games = {
+            key: dict(event(-6, score), week=1, codes=list(codes), resolved=resolved)
+            for key, codes, score, resolved in [
+                ("first", "AB", [7, 0], True),
+                ("other", "CD", [0, 0], True),
+                ("unmapped", "AB", [3, 7], False),
+                ("late", "BA", None, True),
+            ]
+        }
+        _, pairs = football_history(games, names, [c + " Team" for c in names], set())
+        gaps = result_gaps(games, set(), {"first": "Score conflict"}, NOW, pairs=pairs)
+        self.assertEqual(len(gaps), 4)
+        self.assertEqual(
+            [g["pair"] for g in gaps],
+            [["A Team", "B Team"], ["C Team", "D Team"], None, ["B Team", "A Team"]],
+        )
+        self.assertEqual(
+            [g["reason"] for g in gaps if g["pair"] and "A Team" in g["pair"]],
+            ["Score conflict", "Post-kickoff file missing score"],
+        )
+        self.assertFalse(any("score" in g for g in gaps))
 
     def test_unresolved_games_never_assigned_to_a_team(self):
         teams = ["Visitors", "Hosts"]
@@ -68,14 +93,14 @@ class FootballHistory(unittest.TestCase):
             (True, {"Other"}),
         ]:
             row = dict(event(-24, [7, 3]), resolved=resolved)
-            history, excluded = football_history(
+            history, pairs = football_history(
                 {"one": row, "two": row},
                 {"A": {"Visitors"}, "B": hosts},
                 teams,
                 {"one"},
             )
             self.assertEqual(history, {"Visitors": [], "Hosts": []})
-            self.assertEqual(history, excluded)
+            self.assertEqual(pairs, {})
 
 
 class WeekInventory(unittest.TestCase):

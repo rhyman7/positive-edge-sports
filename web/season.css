@@ -298,6 +298,7 @@ progress {
 #bookRows .scroll,
 #scheduleStarts .scroll,
 #auditRows .scroll,
+.teamGaps .scroll,
 #gapRows .scroll {
   max-height: 55vh;
   overflow: auto;

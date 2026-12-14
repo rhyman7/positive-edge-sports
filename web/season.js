@@ -390,7 +390,7 @@ function archiveFilter(id, rows) {
     counts.set(archive, (counts.get(archive) || 0) + 1);
   return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...Array.from(counts, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>`;
 }
-function gapTable(rows) {
+function gapTable(rows, label) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
     [
@@ -404,13 +404,17 @@ function gapTable(rows) {
     ],
     rows.map((r) => [
       esc(r.week),
-      esc(r.away || "?") + " vs " + esc(r.home || "?"),
+      esc(r.away || "?") +
+        " vs " +
+        esc(r.home || "?") +
+        (r.pair ? "<br>" + r.pair.map(name).join(" vs ") : ""),
       stamp(r.time),
       stamp(r.updated),
       r.final ? "Unverified final" : "Overdue",
       esc(r.reason),
       esc(r.archive),
     ]),
+    label,
   );
 }
 function filterGaps() {
@@ -423,7 +427,7 @@ function filterGaps() {
       (!week || String(r.week) === week) &&
       (!reason || reason === r.reason) &&
       (!archive || archive === r.archive) &&
-      [r.away, r.home].some((code) =>
+      [r.away, r.home, ...(r.pair || [])].some((code) =>
         String(code || "")
           .toLowerCase()
           .includes(q),
@@ -449,7 +453,7 @@ function resultSummary(a) {
     <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
     ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
-    <label>Find a team code<input type="search" id="gapTeam" maxlength="40"></label>
+    <label>Find a team code or mapped name<input type="search" id="gapTeam" maxlength="60"></label>
     <p role="status" id="gapCount">${a.gaps.length} of ${a.gaps.length} games</p>
     <div id="gapRows"></div></details>`
       : ""
@@ -589,13 +593,20 @@ function rankings() {
     )}
     <p>${method()}</p></article>`;
 }
+function teamGaps(t, cutoff) {
+  const rows = (d.audit?.gaps || []).filter(
+    (r) => r.pair?.includes(t) && day(r.time) <= cutoff,
+  );
+  if (!rows.length) return "";
+  const finals = rows.filter((r) => r.final).length;
+  const scope =
+    cutoff === "9999" ? "Across this season" : "Through " + dateText(cutoff);
+  return `<details class="teamGaps"><summary>${name(t)} · Unverified finals excluded · ${finals} · Overdue · ${rows.length - finals}</summary>
+    <p>${scope}, before score and sample filters. Only games with both teams identified appear here. Overdue games still lacked a weekly score at least six hours after kickoff. An archive score alone cannot confirm a final. Times are Eastern.</p>
+    ${gapTable(rows, t + " result gaps")}</details>`;
+}
 function logs(t, n, cutoff = "9999", min = 0) {
-  const excluded = football
-    ? (d.unverifiedStarts?.[t] || []).filter((start) => day(start) <= cutoff)
-        .length
-    : 0;
-  const heading = `<h3>${name(t)}</h3>${football ? "<p>Only weekly finals confirmed by the archive count.</p>" : ""}
-    ${excluded ? `<p class="warning">Unverified finals excluded · ${excluded}. ${cutoff === "9999" ? "Counted across the season before taking the last five games." : "Counted through the selected date before score and sample filters."} Review these games in Data health.</p>` : ""}`;
+  const heading = `<h3>${name(t)}</h3>${football ? "<p>Only weekly finals confirmed by the archive count.</p>" + teamGaps(t, cutoff) : ""}`;
   const rows = d.history[t]
     .filter((r) => day(r[0]) <= cutoff && r[2] + r[3] >= min)
     .sort((a, b) => b[0].localeCompare(a[0]))

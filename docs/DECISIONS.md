@@ -93,3 +93,7 @@ Compute each delay from that review's build time and scheduled kickoff, independ
 Apply the existing archive verification set before constructing team game logs for Recent results and the Research lab. A conflict can otherwise affect both opponents' averages, ranges and sensitivity to removing a game. Keep verified losses and ties. Require both identities in the weekly event and distinct, unambiguous mappings into the rated pool. Leave unconfirmed scores in the reconciliation workflow. A team exclusion count uses only kickoff times so a score filter cannot reveal an unconfirmed value.
 
 This rule governs descriptive history. It leaves notebook outcomes, prospective grading, model evaluation, ratings and basketball log eligibility unchanged.
+
+## Linking result gaps to team histories
+
+Associate weekly gaps with resolved team pairs by event ID during the private build. Kickoff times can coincide, and partial code matches can select unrelated games. Use exact team membership for the history view and reserve substring search for Data health. Keep unresolved rows in the league review. Use the same gap table in both views so researchers can inspect the reason and archive status without losing their filters. Only confirmed results contribute to history statistics.

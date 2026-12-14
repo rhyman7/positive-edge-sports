@@ -105,4 +105,8 @@ In the weekly browser suite, check an exact six-hour delay and one microsecond s
 
 Run the coverage unit tests and context browser suite. Include a verified scoreless tie, a shutout loss, a conflicting final, a missing score and ambiguous, unsupported or unresolved teams. Check both opponents' perspectives. In Research lab, place two excluded starts on opposite sides of Eastern midnight. Raising the minimum score to remove all visible results must leave the exclusion count intact. Recent results should count all mapped exclusions before taking five games.
 
-Replay the same inputs at the same build time. Check that each retained team log row matches a verified outcome in the correct orientation. Compare every other field with the parent after omitting history and unverifiedStarts. Confirm that basketball logs have no football archive language.
+Replay the same inputs at the same build time. Check that each retained team log row matches a verified outcome in the correct orientation. For the transition from unverifiedStarts, compare each team’s prior kickoff list against the mapped unverified finals, including duplicate times. Remove only unverifiedStarts from the parent and pair from each new gap row before comparing all other fields. Confirm that basketball logs have no football archive language.
+
+## Team result gaps
+
+Run the coverage unit and context browser suites with simultaneous kickoffs, an unresolved copy, similar names and both weekly result states. In Research lab expand each team with Enter. Check that a missing score appears separately from excluded finals and a date change removes only later starts. Confirm that the same gap reasons appear in Recent results. In Data health combine a mixed-case name search with a reason, search an unresolved code and confirm that markup renders as inert text. Check the scrollable tables at all three widths.

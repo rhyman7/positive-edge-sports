@@ -77,3 +77,7 @@ Private schedule comparisons now separate games crossing six hours without a sco
 ## Verified football team logs
 
 Recent results and the Research lab now use archive-confirmed weekly football finals. Each team shows how many mapped finals lacked confirmation, even when no game qualifies for the selected sample.
+
+## Team result gaps
+
+Expand a football team’s exclusion summary in Recent results or Research lab to review individual unverified finals and overdue games. Data health now searches both codes and mapped team names.
