@@ -75,6 +75,25 @@ class ForwardTests(unittest.TestCase):
         self.event["score"] = [21, 21]
         self.assertEqual(self.score()["counts"], {"Tie": 1})
 
+    def test_changed_weekly_matchup_cannot_inherit_a_grade(self):
+        for patch in [
+            dict(time=utc(self.start) + timedelta(microseconds=1)),
+            dict(time=None, score=None),
+            dict(codes=["V", "X"]),
+            dict(codes=["H", "V"], time=utc(self.start) + timedelta(days=1)),
+        ]:
+            with self.subTest(patch=patch):
+                event = {**self.event, **patch}
+                result = review("nfl", self.data, {"A": event}, {"A"}, self.now)
+                row = result["audit"][0]
+                self.assertEqual(row["status"], "Schedule changed")
+                self.assertEqual([row["away"], row["home"]], ["V", "H"])
+                self.assertEqual(row["time"], utc(self.start).isoformat())
+                self.assertIsNone(row["outcome"])
+                self.assertFalse(row["overdue"])
+                self.assertEqual(result["graded"], 0)
+                self.assertEqual(result["results"], [])
+
     def test_pending_and_missing(self):
         v = review("nfl", self.data, {}, set(), utc("2026-12-13T15:00Z"))
         self.assertEqual(v["counts"], {"Pending": 1})

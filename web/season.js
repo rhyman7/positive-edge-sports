@@ -1170,6 +1170,57 @@ function updateLab() {
     meetings +
     teams.map((t) => logs(t, Number(limit), cut, Number(minimum))).join("");
 }
+function changedListing(row) {
+  if (row.status !== "Schedule changed" || !row.id || !row.weeklyAt) return;
+  const listings = d.weeklyV1?.filter(([id]) => id === row.id);
+  if (
+    listings?.length !== 1 ||
+    d.forward.audit.filter((r) => r.id === row.id).length !== 1
+  )
+    return;
+  const [, week, away, home, start] = listings[0];
+  const event = { week, away, home, start };
+  const changes = scheduleDifferences(row, event);
+  const index = d.audit.inventory?.weeks.findIndex(
+    (w) => w.week === week && w.updated === row.weeklyAt,
+  );
+  if (index >= 0 && changes.length) return { event, changes, index };
+}
+
+function scheduleButton(row) {
+  if (!changedListing(row)) return "";
+  return `<br><button data-schedule-event="${esc(row.id)}" aria-haspopup="dialog" aria-label="Compare schedules for event ${esc(row.id)}">Compare schedules</button>`;
+}
+
+function reviewSchedule(button) {
+  const row = d.forward.audit.find(
+    (r) => r.id === button.dataset.scheduleEvent,
+  );
+  const listing = row && changedListing(row);
+  if (!listing) return;
+  const { event, changes, index } = listing;
+  const dialog = document.createElement("dialog");
+  dialog.id = "scheduleReview";
+  dialog.setAttribute("aria-labelledby", "scheduleTitle");
+  dialog.innerHTML = `
+    <div class="row"><h2 id="scheduleTitle">Schedule changed</h2>
+    <button autofocus>Close</button></div>
+    <small>Event ${esc(row.id)} · Away team first</small>
+    <p class="warning">${changes.join(" · ")}</p>
+    <div class="schedulePair">
+      <section><h3>Frozen matchup</h3>
+        <strong>${schedulePair(row.away, row.home)}</strong>
+        <p>${exactKickoff(row.time)}</p></section>
+      <section><h3>Weekly report · Week ${event.week}</h3>
+        <strong>${schedulePair(event.away, event.home)}</strong>
+        <p>${exactKickoff(event.start)}</p></section>
+    </div>
+    <p>Weekly file updated ${stamp(row.weeklyAt)} · <span data-file-age="${index}"></span></p>
+    <p>The original matchup stays in the frozen sample without a grade. A result for a different kickoff or team order cannot confirm this forecast.</p>`;
+  document.body.append(dialog);
+  showReview(dialog, button);
+}
+
 function auditTable(rows) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
@@ -1185,17 +1236,27 @@ function auditTable(rows) {
       esc(r.away) +
         " vs " +
         esc(r.home) +
-        (r.id ? "<br>Event " + esc(r.id) + gapButton(r.id) : ""),
+        (r.id
+          ? "<br>Event " + esc(r.id) + gapButton(r.id) + scheduleButton(r)
+          : ""),
       esc(r.status) +
         (r.outcome && r.status === "Graded" ? "<br>" + esc(r.outcome) : "") +
         (r.overdue
           ? '<br><span class="warning">Score missing after 6+ hours</span>'
           : ""),
       stamp(r.time),
-      esc(r.reason),
+      changedListing(r)?.changes.join("<br>") ?? esc(r.reason),
       esc(r.archive),
       r.weeklyAt ? stamp(r.weeklyAt) : "No listing",
     ]),
+  );
+}
+function scheduleMatches(row, query) {
+  const listing = changedListing(row);
+  if (!listing) return false;
+  const { event, changes } = listing;
+  return [event.away, event.home, ...changes].some((x) =>
+    x?.toLowerCase().includes(query),
   );
 }
 function auditFilter() {
@@ -1210,9 +1271,11 @@ function auditFilter() {
       (!reason || r.reason === reason) &&
       (!archive || r.archive === archive) &&
       (!outcome || (r.outcome || "Unconfirmed") === outcome) &&
-      [r.away, r.home, r.id, r.reason].some((x) =>
-        x?.toLowerCase().includes(q),
-      ),
+      (!q ||
+        [r.away, r.home, r.id, r.reason].some((x) =>
+          x?.toLowerCase().includes(q),
+        ) ||
+        scheduleMatches(r, q)),
   );
   $("auditCount").textContent =
     rows.length + " of " + d.forward.size + " games";
@@ -1271,6 +1334,7 @@ function forwardPanel(f) {
     <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Filter counts cover the full sample.</p>
     <p>Archive status checks the original teams and kickoff independently. A recorded score alone cannot confirm a final. The board update does not tell us when a score was added.</p>
     <p>Teams appear away first. Only verified outcomes are shown. Ties stay outside binary scoring. Filters leave the scores above unchanged.</p>
+    ${f.counts["Schedule changed"] ? "<p>Choose <strong>Compare schedules</strong> to check the frozen matchup against the weekly report. Search either set of team codes or a change such as kickoff pending.</p>" : ""}
     <label>Find a team code, event ID or reason<input id="auditQuery" type="search" maxlength="64"></label>
     <label>Verified outcome<select id="auditOutcome">${options([["", "All outcomes"], ...Array.from(outcomes, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>
     <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...[...new Set(f.audit.map((r) => r.status))].map((v) => [v, v])])}</select></label>
@@ -1472,6 +1536,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
+  if (x.scheduleEvent !== undefined) return reviewSchedule(b);
   if (x.gapEvent !== undefined) return reviewGap(b);
   if (x.historyEvent !== undefined) return compareListing(b);
   if (x.pendingWeek !== undefined)

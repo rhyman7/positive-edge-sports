@@ -545,6 +545,34 @@ function weeklyCell(game) {
   return `Week ${game.week} · ${esc(game.away || "?")} vs ${esc(game.home || "?")}<br>${game.start ? stamp(game.start) : "Time pending"}<br>${result}`;
 }
 
+// Compare the frozen identity with the weekly listing, never its result.
+function scheduleDifferences(row, event) {
+  const changes = [];
+  if (event.away !== row.away || event.home !== row.home) {
+    if (event.away === row.home && event.home === row.away)
+      changes.push("Team order reversed");
+    else {
+      if (event.away !== row.away) changes.push("Away team differs");
+      if (event.home !== row.home) changes.push("Home team differs");
+    }
+  }
+  if (event.start !== row.time)
+    changes.push(event.start ? "Kickoff changed" : "Kickoff pending");
+  return changes;
+}
+
+// Eastern timestamps alone can look identical during the fall clock change
+// or when kickoffs differ by less than a minute.
+function exactKickoff(start) {
+  if (!start) return "Time pending";
+  const utc = start.replace("T", " ").replace("+00:00", " UTC");
+  return stamp(start) + "<br><small>" + esc(utc) + "</small>";
+}
+
+function schedulePair(away, home) {
+  return esc(away || "Unknown") + " vs " + esc(home || "Unknown");
+}
+
 // Compare only the same frozen cohort. The selected file is untrusted and read-only.
 function frozenMap(snapshot, sport, built, reference) {
   const f = snapshot.forward;
@@ -593,11 +621,7 @@ function frozenMap(snapshot, sport, built, reference) {
       )
         throw Error();
     } else if (r.weeklyAt !== null) throw Error();
-    const changed =
-      event &&
-      (event.start !== r.time ||
-        event.away !== r.away ||
-        event.home !== r.home);
+    const changed = event && scheduleDifferences(r, event).length > 0;
     const score = event?.result;
     if (
       event &&
@@ -635,7 +659,7 @@ function frozenMap(snapshot, sport, built, reference) {
     const overdue = status === "Unverified" && event?.overdue === true;
     if (status !== r.status || overdue !== r.overdue) throw Error();
     counts.set(status, (counts.get(status) || 0) + 1);
-    byId.set(r.id, { row: r, score });
+    byId.set(r.id, { row: r, event });
   }
   if ((counts.get("Graded") || 0) !== f.graded) throw Error();
   counts.delete("Graded");
@@ -649,12 +673,14 @@ function frozenChange(a, b) {
     newGrade = b.row.status === "Graded";
   if (oldGrade && !newGrade) return "Grade withdrawn";
   if (!oldGrade && newGrade) return "New grade";
-  const awayWon = (game) => game.score[0] > game.score[1];
+  const awayWon = ({ event }) => event.result[0] > event.result[1];
   if (oldGrade && newGrade && awayWon(a) !== awayWon(b))
     return "Winner reversed";
   if (a.row.status !== b.row.status) return "Status changed";
   if (!a.row.weeklyAt && b.row.weeklyAt) return "Weekly listing added";
   if (a.row.weeklyAt && !b.row.weeklyAt) return "Weekly listing removed";
+  if (a.row.status === "Schedule changed" && !sameListing(a.event, b.event))
+    return "Weekly schedule revised";
   if (a.row.reason !== b.row.reason) return "Reason changed";
   if (a.row.archive && b.row.archive && a.row.archive !== b.row.archive)
     return "Archive status changed";
@@ -662,11 +688,14 @@ function frozenChange(a, b) {
   return "";
 }
 
-function disposition(row) {
+function disposition({ row, event }) {
   return (
     esc(row.status) +
     "<br>" +
     esc(row.reason) +
+    (row.status === "Schedule changed"
+      ? `<br>Week ${event.week} · ${schedulePair(event.away, event.home)}<br>${exactKickoff(event.start)}`
+      : "") +
     (row.weeklyAt
       ? "<br>Weekly update · " + stamp(row.weeklyAt)
       : "<br>No weekly listing") +
@@ -690,17 +719,16 @@ function compareFrozen(earlier, earlierTime, status, output) {
     const change = frozenChange(a, b);
     if (!change) continue;
     changes.push([
-      esc(b.row.away) +
-        " vs " +
-        esc(b.row.home) +
+      schedulePair(b.row.away, b.row.home) +
         "<br>" +
-        stamp(b.row.time) +
+        exactKickoff(b.row.time) +
         "<br>Event " +
         esc(id) +
-        gapButton(id),
+        gapButton(id) +
+        scheduleButton(b.row),
       change,
-      disposition(a.row),
-      disposition(b.row),
+      disposition(a),
+      disposition(b),
     ]);
   }
   const count = (kind) => changes.filter((row) => row[1] === kind).length;

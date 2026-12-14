@@ -262,3 +262,13 @@ The refreshed archive still lacks the outstanding NFL score. Same-clock replay m
 All 91 unit and release tests passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. At all three widths, comparisons with a parent build on the same inputs showed no weekly or frozen changes. Axe-core found no violations in the tested expanded NFL audit, filtered gap list and dialog.
 
 Recheck the outstanding score and any corrections when new source evidence arrives. Next, show the original and current weekly teams and kickoff side by side for changed frozen schedules. Keep missing listings distinct and never transfer a grade across a changed matchup.
+
+## Changed frozen matchups · December 14, 2026
+
+Performance now compares the original teams and kickoff with the current weekly listing and identifies changes in team order, opponents or time. Searches include replacement codes and the specific change. The earlier-review comparison catches a second move even if both files exclude the same game for the same reason. A withdrawal keeps its own label and count. Missing listings cannot open a comparison.
+
+The refreshed NFL archive still lacks one outstanding score. Same-clock private replay matched all prior football fields and checked the 67 frozen identities against the weekly index. No frozen game had a schedule change in this refresh. Synthetic cases exercised the changes without altering any model, grade or exclusion.
+
+All 92 unit and release checks passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels. Parent and current reviews built from the same inputs showed zero weekly and frozen changes. Axe-core found no violations in the tested filtered audit and schedule dialogs at those widths.
+
+Reconcile the outstanding score when both sources can confirm it. Next, check for a board timestamp moving backward between private reviews, independent of weekly timestamps and the age of the HTML build.

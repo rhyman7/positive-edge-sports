@@ -575,6 +575,52 @@ def compare_panel(t):
     evidence["forward"]["counts"] = {"Schedule changed": 1, "Unverified": 2}
     upload(evidence, "1 of 6 games changed")
 
+    # A second move can leave the exclusion, reason and archive label unchanged.
+    revised = json.loads(json.dumps(evidence))
+    revised["weeklyV1"][-1][2:5] = ["H", "V5", "2026-01-01T19:00:00.000001+00:00"]
+    revised["notebookChecks"]["5"]["time"] = revised["weeklyV1"][-1][4]
+    t.evaluate(
+        """current=>{
+      d={...d,...current,audit:{...d.audit,...current.audit}};
+    }""",
+        revised,
+    )
+    upload(evidence, "1 of 6 games changed")
+    assert "Weekly schedule revised" in t.inner_text("#panelRows")
+    earlier, current = t.locator("#panelRows tbody td").all_inner_texts()[-2:]
+    assert "V5 vs H" in earlier and "H vs V5" in current
+    assert "19:00:00.000001" in current
+    assert "New grades 0" in t.inner_text("#panelStatus")
+    t.locator("#panelRows [data-schedule-event]").press("Enter")
+    assert "H vs V5" in t.inner_text("#scheduleReview")
+    t.keyboard.press("Escape")
+    t.wait_for_selector("#scheduleReview", state="detached")
+    # Keep withdrawals ahead of schedule edits when both happen together.
+    graded = frozen_snapshot(
+        ["unverified", [0, 7], [0, 3], "unverified", [10, 3], [42, 13]]
+    )
+    upload(graded, "1 of 6 games changed")
+    assert "New grades 0 · Withdrawn 1 · Reversed winners 0" in t.inner_text(
+        "#panelStatus"
+    )
+    assert "Grade withdrawn" in t.inner_text("#panelRows")
+    assert "H vs V5" in t.inner_text("#panelRows")
+    upload(revised, "0 of 6 games changed")
+    moved_again = json.loads(json.dumps(revised))
+    moved_again["weeklyV1"][-1][2] = "<img src=x onerror=alert(1)>"
+    moved_again["weeklyV1"][-1][-1] = [42, 13]
+    moved_again["audit"]["verified"] += 1
+    moved_again["audit"]["inventory"] = inventory(moved_again["weeklyV1"])
+    upload(moved_again, "1 of 6 games changed")
+    assert (
+        "<img" in t.inner_text("#panelRows") and not t.locator("#panelRows img").count()
+    )
+    assert "42" not in t.inner_text("#panelRows")
+    moved_again["forward"]["audit"][-1]["outcome"] = "Away win"
+    upload(moved_again, "Cannot compare")
+    assert not t.locator("#panelRows table").count()
+    t.evaluate("d=JSON.parse(window.baseline)")
+
     # A previously missing listing can reappear without earning a grade.
     missing = json.loads(json.dumps(new))
     missing["weeklyV1"].pop()

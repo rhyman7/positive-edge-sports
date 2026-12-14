@@ -117,3 +117,7 @@ The private Performance review now identifies verified home wins, away wins and 
 ## Weekly evidence for unverified games
 
 Private football reviews link unverified games to the matching weekly report from Performance, frozen grade comparisons and Data health. Earlier reviews without gap IDs still support comparisons.
+
+## Frozen schedule changes
+
+Private football reviews show the original and weekly matchups together. The comparison now detects another schedule change even when the game stays excluded in both reviews.

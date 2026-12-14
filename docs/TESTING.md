@@ -168,3 +168,9 @@ For private verification, match the frozen roster to weekly files and unique, or
 Run the coverage, season and weekly suites. Use simultaneous games with matching teams and overlapping ID prefixes. Check overdue scores, missing archive scores, conflicting scores and a withdrawn grade. Confirm that moved games, absent listings, duplicate IDs and inconsistent clocks cannot open a gap. Verify that Escape and Close preserve filters, focus, grades and notes.
 
 Compare earlier files with all gap IDs present and all absent. Reject a mixed collection, swapped evidence, duplicate IDs and non-string IDs. Check both weekly and frozen comparisons and verify that rejected files clear the prior output. For a private replay, confirm every gap against the weekly index and compare both league objects at one build time after removing only the added IDs.
+
+## Changed frozen schedules
+
+Run the forward, season and weekly suites. Test a reversed pairing, a replacement team, pending kickoff, week zero, a one-microsecond move and an absent listing. Search by changed team and reason. Open the comparison by keyboard, check file age and focus on return, and verify that duplicate IDs and inconsistent file times prevent linking.
+
+Compare two successive moves with identical exclusion reasons. Check that a repeated file produces no changes, a withdrawal remains counted, and an outcome attributed to a different matchup invalidates the import. Test markup in team codes as inert text. Compare private builds at one clock to verify unchanged cohort data and grades.

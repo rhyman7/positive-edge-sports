@@ -63,11 +63,13 @@ Open **Review archive changes** when it appears to inspect unresolved games whos
 
 Open the full sample under Performance to find an event ID or filter by verified outcome. Each matchup lists the away team first. **Unconfirmed** groups pending, unverified and changed schedules. Ties are confirmed but excluded from binary scores. The three paired summaries always use the complete graded subset, regardless of filters.
 
+For **Schedule changed**, choose **Compare schedules** to check the original team order and kickoff against the current weekly file. Search by either team's original or replacement code, or by a change such as “kickoff pending.” Exact UTC times distinguish kickoffs that look the same in Eastern time. Missing listings stay separate. A different matchup cannot supply a grade.
+
 Choose **Review gap** on an unverified game to see which report needs checking. The dialog shows the weekly file time, its age and the archive status. Close it with Escape to keep your filters. You can also search by event ID in Data health under unverified finals and overdue games. Changed schedules and missing listings stay separate.
 
 In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.
 
-The summary counts weekly listings added or removed by event ID. A new listing can still have a different kickoff or team order. Check the two status columns for the weekly report times and reasons. A pending game stays outside scoring until the weekly and archive sources confirm an eligible result.
+The summary counts weekly listings added or removed by event ID. A new listing can still have a different kickoff or team order. Check the two status columns for the weekly report times and reasons. **Weekly schedule revised** identifies a game that still differs from the frozen matchup and moved again or changed teams between reviews. A pending game stays outside scoring until the weekly and archive sources confirm an eligible result.
 
 ## Football team histories
 

@@ -129,3 +129,9 @@ The private forward.audit outcome is Home win or Away win for a graded game, Tie
 ## Weekly result gap identity
 
 Each private audit.gaps row now includes id, the string event ID from weeklyV1 within the same league and season. A final row corresponds to an unverified weekly score. An overdue row corresponds to a null result at least six hours after scheduled kickoff at build time. Neither carries score values. The displayed age uses the weekly file timestamp and continues to update while the dialog is open.
+
+## Frozen and weekly schedules
+
+The frozen audit keeps its original away, home and time. The schedule view reads the corresponding weeklyV1 row by exact event ID. It checks the weekly file time against the inventory. A null weekly kickoff appears as pending. A missing row has no schedule to compare. The view reads no score values.
+
+Weekly schedule revised means both snapshots classify the same frozen event as Schedule changed and the weekly team codes, order, week number or kickoff changed between them. A change in week number alone cannot disqualify a game that matches the frozen teams and kickoff. A file timestamp change alone does not count as a revision.

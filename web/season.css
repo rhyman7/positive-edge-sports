@@ -347,6 +347,7 @@ progress {
   height: 20px;
 }
 
+#scheduleReview,
 #weeklyGap,
 #listingHistory {
   width: min(1100px, 94vw);
@@ -358,6 +359,18 @@ progress {
 #weeklyGap {
   width: min(500px, 94vw);
 }
+#scheduleReview {
+  width: min(700px, 94vw);
+}
+.schedulePair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr));
+  gap: 12px;
+}
+.schedulePair section {
+  border-top: 1px solid var(--edge);
+}
+#scheduleReview > .row,
 #weeklyGap > .row,
 #listingHistory > .row {
   position: sticky;
@@ -418,6 +431,7 @@ progress {
 .startFilters select {
   width: 100%;
 }
+#panelRows th[scope="row"],
 #auditRows tr > :nth-child(-n + 2),
 #scheduleStarts tr > :nth-child(-n + 2) {
   white-space: normal;

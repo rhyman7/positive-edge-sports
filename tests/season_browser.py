@@ -58,6 +58,84 @@ def check_verified_outcomes(t):
     t.evaluate("() => { d = window.previousLeague; render(); }")
 
 
+def check_schedule_review(t):
+    """Reconcile by exact event ID without adopting the new matchup's result."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const time="2026-12-13T18:00:00+00:00", updated="2026-12-14T01:00:00+00:00";
+      const audit=["1","10","11","12"].map((id,i)=>({
+        id,time,away:"A",home:"B",weeklyAt:i===3?null:updated,archive:"No entry",
+        status:i===3?"Unverified":"Schedule changed",overdue:false,outcome:null,
+        reason:i===3?"No weekly listing":"Team order or kickoff differs"
+      }));
+      const weeklyV1=[
+        ["10",0,"A","REPLACEMENT",null,null],
+        ["1",0,"B","A","2026-12-13T18:00:00.000001+00:00",[42,13]],
+        ["11",0,"<img src=x onerror=alert(1)>",null,time,null]
+      ];
+      d={...d,weeklyV1,forward:{generated:time,cutoff:time,size:4,graded:0,audit,
+          counts:{"Schedule changed":3,Unverified:1}},
+        audit:{...d.audit,inventory:{unlisted:[],gaps:[],weeks:[{week:0,updated,missing:2}]}}};
+      window.beforeSchedule=JSON.stringify([d,notes]);
+      render();
+    }""")
+    t.click("#forwardAudit summary")
+    assert t.locator("#auditRows [data-schedule-event]").count() == 3
+    assert not t.locator("#auditRows [data-gap-event]").count()
+    t.select_option("#auditFilter", "Schedule changed")
+    t.select_option("#auditOutcome", "Unconfirmed")
+    t.fill("#auditQuery", "REVERSED")
+    assert t.inner_text("#auditCount") == "1 of 4 games"
+    assert "Team order reversed" in t.inner_text("#auditRows")
+    button = t.get_by_role("button", name="Compare schedules for event 1", exact=True)
+    button.press("Enter")
+    modal = t.get_by_role("dialog", name="Schedule changed")
+    assert "Team order reversed · Kickoff changed" in modal.inner_text()
+    assert "A vs B" in modal.locator("section").first.inner_text()
+    weekly = modal.locator("section").last.inner_text()
+    assert "Week 0" in weekly and "B vs A" in weekly and "18:00:00.000001 UTC" in weekly
+    assert "42" not in weekly and "win" not in weekly
+    assert modal.locator("[data-file-age]").inner_text()
+    assert modal.evaluate("e=>e.scrollWidth<=e.clientWidth")
+    t.keyboard.press("Escape")
+    modal.wait_for(state="detached")
+    assert button.evaluate("b=>b===document.activeElement")
+    assert t.input_value("#auditQuery") == "REVERSED"
+    t.fill("#auditQuery", "replacement")
+    trigger = t.locator('#auditRows [data-schedule-event="10"]')
+    trigger.click()
+    assert "Home team differs · Kickoff pending" in modal.inner_text()
+    assert "Time pending" in modal.locator("section").last.inner_text()
+    modal.get_by_role("button", name="Close").click()
+    modal.wait_for(state="detached")
+    assert trigger.evaluate("b=>b===document.activeElement")
+    t.fill("#auditQuery", "away team differs")
+    t.locator('#auditRows [data-schedule-event="11"]').click()
+    assert "<img" in modal.inner_text() and "Unknown" in modal.inner_text()
+    assert not modal.locator("img").count()
+    t.keyboard.press("Escape")
+    modal.wait_for(state="detached")
+    t.select_option("#auditFilter", "Unverified")
+    t.fill("#auditQuery", "")
+    assert "No listing" in t.inner_text("#auditRows")
+    assert not t.locator("#auditRows button").count()
+    assert t.evaluate("""() => {
+      const original=d;
+      const row=d.forward.audit[0], source=d.weeklyV1[1];
+      const rejects=changes=>{
+        d={...original,...changes};
+        return !changedListing(row);
+      };
+      const ok=rejects({weeklyV1:[]}) && rejects({weeklyV1:[source,source]}) &&
+        rejects({forward:{audit:[row,row]}}) &&
+        rejects({weeklyV1:[[row.id,0,row.away,row.home,row.time,null]]}) &&
+        rejects({audit:{inventory:{weeks:[{week:0,updated:row.time}]}}});
+      d=original;
+      return ok && window.beforeSchedule===JSON.stringify([d,notes]);
+    }""")
+    t.evaluate("() => { d=window.previousLeague; render(); }")
+
+
 def check_gap_review(t):
     """Only exact, unresolved frozen events get a weekly evidence dialog."""
     t.evaluate("""() => {
@@ -612,6 +690,7 @@ with sync_playwright() as p:
                 if lg == "nfl":
                     check_verified_outcomes(t)
                     check_delayed_scores(t)
+                    check_schedule_review(t)
                     check_gap_review(t)
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:

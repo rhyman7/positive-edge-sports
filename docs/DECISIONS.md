@@ -143,3 +143,9 @@ The private prospective audit derives the winning side or tie only inside the ex
 A weekly gap can explain a frozen exclusion only when one unverified event, one gap and one weekly listing agree on ID, ordered codes and kickoff. Check the week, update time, reason, archive status and result state before offering the action. Use the current review for the dialog even when a comparison starts from an earlier file.
 
 When any imported gap has an ID, require all gap IDs to match their weekly evidence exactly once. Older files without gap IDs retain the previous comparison by row values and multiplicity. Never construct links from that fallback.
+
+## Repeated changes to a frozen schedule
+
+Use the existing weekly index to explain the exclusion. Keep the original event and its archive check intact. Show exact UTC alongside Eastern clock time so a repeated local hour or a sub-minute difference remains visible. Keep an unknown time distinct from an absent game.
+
+When comparing reviews, show the weekly identity for each changed schedule. Repeated moves can leave the exclusion reason unchanged. Report them once per game and preserve grade withdrawals, new grades and reversals as the primary labels when applicable. Only the current review can open the interactive schedule comparison.
