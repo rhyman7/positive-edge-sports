@@ -321,6 +321,7 @@ progress {
   min-width: 0;
   width: 100%;
 }
+#changeReason,
 #changeType,
 #changeWeek {
   margin: 6px 0 12px;
@@ -328,12 +329,26 @@ progress {
 #weeklyChanges {
   margin: 18px 0;
 }
+#changeReason,
 #changeType,
 #changeWeek,
 #priorPanel,
 #priorReview {
   width: 100%;
   min-width: 0;
+}
+#changeRows details {
+  border: 0;
+  padding: 0;
+}
+#changeRows summary {
+  padding: 12px 0;
+}
+#changeRows details p {
+  max-width: 16rem;
+  white-space: normal;
+  text-align: left;
+  color: var(--text);
 }
 #sourceChanges td {
   color: var(--text);

@@ -781,6 +781,53 @@ function listingChange([, label, before, after]) {
   return before && after ? "Other weekly changes" : label;
 }
 
+// A gap explains a current weekly final only after gapLabels validated
+// its identity and archive status. Never use text from the imported review.
+function changedFinals(changes, current) {
+  const expected = new Map([
+    ["No entry", "Archive entry missing"],
+    ["No score", "Archive score missing"],
+    ["Incomplete score", "Archive score missing"],
+    ["Invalid score", "Score conflict"],
+    ["Score recorded", "Score conflict"],
+    ["Different kickoff or teams", "Kickoff or identity conflict"],
+    ["Ambiguous event identity", "Ambiguous event identity"],
+    ["Reconstructed archive", "Reconstructed archive"],
+  ]);
+  const reasons = new Map();
+  for (const [id, , , game] of changes)
+    if (game?.result === "unverified")
+      reasons.set(id, { reason: "Reason unavailable" });
+  if (!reasons.size) return reasons;
+  for (const gap of d.audit.gaps || []) {
+    if (!gap.final || !reasons.has(gap.id)) continue;
+    const label = expected.get(current.labels?.get(gap.id));
+    if (label && gap.reason === label) reasons.set(gap.id, gap);
+  }
+  return reasons;
+}
+
+function verificationDetails(gap) {
+  if (!gap) return "";
+  if (!gap.final) return "<br>Reason unavailable";
+  return `<details><summary>${esc(gap.reason)}</summary>
+    <p>Archive · ${esc(gap.archive)}</p><p>${gapFollowUp(gap)}</p></details>`;
+}
+
+function reasonFilter(reasons) {
+  if (!reasons.size) return "";
+  const counts = new Map();
+  for (const { reason: label } of reasons.values())
+    counts.set(label, (counts.get(label) || 0) + 1);
+  return `<label>Filter by current verification reason<select id="changeReason">${options(
+    [
+      ["", "All changed events"],
+      ["unverified", "All unverified finals · " + reasons.size],
+      ...Array.from(counts, ([label, n]) => [label, label + " · " + n]),
+    ],
+  )}</select></label>`;
+}
+
 function compareSchedule(earlier, earlierTime, status, output) {
   const priorBuild = reviewTime(earlierTime);
   const currentBuild = reviewTime(data.built);
@@ -790,6 +837,10 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
   const changes = weeklyDiff(prior, current);
+  const reasons = changedFinals(changes, current);
+  const unverified = reasons.size
+    ? `Changed events currently unverified · ${reasons.size}. `
+    : "";
   const kinds = new Map();
   if (changes.some(([, , , , link]) => link)) {
     for (const change of changes) {
@@ -811,7 +862,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${unverified}${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
@@ -850,13 +901,22 @@ function compareSchedule(earlier, earlierTime, status, output) {
     <label>Filter by listing change<select id="changeType">${options([["", "All changes"], ...Array.from(kinds, ([label, n]) => [label, label + " · " + n])])}</select></label>`
         : ""
     }
+    ${reasonFilter(reasons)}
     <p id="changedCount" role="status"></p><div id="changeRows"></div>`,
   );
   const select = $("changeWeek");
   const type = $("changeType");
+  const reason = $("changeReason");
   function show() {
     const rows = changes.filter((change) => {
-      const [, , a, b] = change;
+      const [id, , a, b] = change;
+      if (
+        reason?.value &&
+        (reason.value === "unverified"
+          ? !reasons.has(id)
+          : reasons.get(id)?.reason !== reason.value)
+      )
+        return false;
       return (
         (!type?.value || type.value === listingChange(change)) &&
         (!select.value ||
@@ -872,12 +932,15 @@ function compareSchedule(earlier, earlierTime, status, output) {
         why + (link?.details ? "<br>" + link.details : ""),
         reportChange(a, b, oldWeeks, newWeeks),
         !a && link ? link.cell : weeklyCell(a, Boolean(link)),
-        !b && link ? link.cell : weeklyCell(b, Boolean(link)),
+        !b && link
+          ? link.cell
+          : weeklyCell(b, Boolean(link)) + verificationDetails(reasons.get(id)),
       ]),
     );
   }
   select.addEventListener("change", show);
   type?.addEventListener("change", show);
+  reason?.addEventListener("change", show);
   show();
 }
 

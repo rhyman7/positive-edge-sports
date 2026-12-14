@@ -133,3 +133,7 @@ Private football reviews now identify lost and gained board matches for unchange
 ## College schedule confirmation
 
 Data health now separates newly listed weekly games that match earlier board-only cards from other additions. The comparison flags mismatched teams, changed kickoff times and pending identities. Week and listing filters work together.
+
+## Unverified weekly changes
+
+Private football comparisons now explain why a changed weekly final remains unverified. Filter changed games by reason, then open a reason to see the archive status and follow-up check.

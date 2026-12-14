@@ -192,3 +192,9 @@ Change a week, team or kickoff without changing the event ID. Exclude that event
 Run the weekly browser suite. Compare simultaneous college games, one at the seven-day endpoint and one beyond it. Include an exact weekly match, the reverse transition, a new ID, reversed teams, a one-microsecond move, a placeholder and an untimed listing. Intersect week and change filters and check the count, inert markup and unchanged research state.
 
 Reject conflicting card and audit codes, duplicate IDs across windows, invalid timestamps and board-only cards already present in the weekly index. Check that legacy reviews without coverage IDs still compare weekly changes. For private verification, hold the board fixed and replay a prior college index. Independently join added IDs to original cards and verify the order and kickoff. Check other weekly updates separately and confirm unchanged frozen grades.
+
+## Unverified weekly changes
+
+In the weekly browser suite, compare simultaneous events with similar IDs and shuffled gaps. Include a lost verification, an added score, new listings, a recovered result and an unchanged unverified game. Check the counts for all unverified changes and each reason. Combine filters to get an empty result. Use Enter on a reason and verify the current archive status and next check. Confirm that filters leave research and grades intact.
+
+Check that imported explanations, unexpected markup and unconfirmed score values stay out of the table. Remove gap IDs to exercise the fallback. An invalid or unchanged comparison must clear the filter. For private replay, hold the board fixed and verify ambiguous IDs independently against archive membership.

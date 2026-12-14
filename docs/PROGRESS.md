@@ -300,3 +300,13 @@ Replaying a prior college index against the same board reproduced the split betw
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested filtered college comparisons. Same-clock replay preserved all normalized football fields. All 67 original events remain in the sample with 13 graded and 54 pending. No changes to models, exclusions or adverse results.
 
 Watch for additional finals and corrections. Next, show the current verification reason for newly unverified weekly results in the change table. Keep ambiguous archive entries excluded and withhold unverified score values.
+
+## Verification reasons for changed weekly finals · December 14, 2026
+
+Data health now counts changed games that currently have an unverified final. Combine reason, week and listing filters, then open a reason for the archive status and next check. Only a matching current gap can supply the explanation. Older gaps without IDs fall back to Reason unavailable. Score values stay hidden.
+
+Replaying the earlier college index against the same board isolated one changed final with ambiguous identity. An independent archive check confirmed repeated membership for that ID. It remains excluded. Same-clock comparison against the previous build preserved all normalized football data, including adverse results and exclusions. The original 67 games remain at 13 graded and 54 pending.
+
+All 92 unit and release checks passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard expansion worked at each width and axe-core found no violations in the tested filtered college comparison with the reason open.
+
+A unique original archive match and agreeing final are still required for verification. Watch for new finals and corrections. Next, distinguish recovered verification from first-time verified results in weekly comparisons and retain the separate frozen grade audit.

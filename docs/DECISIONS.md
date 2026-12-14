@@ -161,3 +161,7 @@ A drop in the total number of board matches can result from time passing. Inters
 ## Distinguish weekly confirmation from a new listing
 
 Use the entire timed college board for weekly additions and removals, including later games. Keep these transitions separate from the seven-day overlap, which requires weekly membership in both reviews. Validate card IDs across the full slate and reconcile in-window cards with the audit. Use ordered team codes and exact kickoff for identity. Never infer agreement from display names. A schedule confirmation supplies no result or forecast grade. Keep the ordinary weekly comparison available for older audits without event IDs.
+
+## Explain unverified changes from the current review
+
+Use the current result gap for an exact event ID after validating the weekly listing and archive status. Simultaneous kickoffs can share team codes. Earlier comments and notebook mapping failures cannot explain the current result. Show a reason only when it agrees with the known archive status. Keep the score hidden and use a neutral fallback for missing or inconsistent explanations. Show the next check inline so researchers can keep their filters without assuming the game belongs to the frozen sample.

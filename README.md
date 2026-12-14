@@ -57,6 +57,8 @@ Open **Source update times** to see whether the board, team ratings or NFL injur
 
 The summary flags whole weeks added or missing and counts previously verified results now missing or unverified. When both reviews include weekly file timestamps, it also flags updates that moved backward. The Weekly report column shows how the file time changed for each event that stayed in the same week. Filter changed games by either their earlier or current week. A game that moved weeks counts once overall. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
 
+When a changed game has an unverified final, choose **Filter by current verification reason**. Combine it with the week and listing filters. Open the reason in the **Current** column to see the archive status and what to check next. **Reason unavailable** means the review cannot safely match the explanation. Unconfirmed scores stay hidden.
+
 For college games, **Weekly confirmation** means a newly listed weekly event matches an earlier board-only card by ID, ordered team codes and exact kickoff. **Now board only** marks the reverse. Use **Filter by listing change** with the week selector to separate these from new listings, conflicts, unresolved matchups and other weekly changes. A schedule match alone cannot verify a score.
 
 Check **Review board coverage changes** when a game disappears from the board or returns. The summary compares unchanged weekly matchups inside both seven-day windows. A lost match can still have a schedule-only card. Filter by change to see the earlier and current reasons, weekly report timing and exact kickoff. Older files without event IDs in the coverage audit still support weekly comparisons.

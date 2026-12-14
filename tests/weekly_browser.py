@@ -651,6 +651,94 @@ def gap_rows(games, checks):
     ]
 
 
+def compare_verification_reasons(t):
+    # Same teams and kickoff, shuffled gaps, and a reason from an older file.
+    old = [
+        fixture(1, [13, 20]),
+        fixture(10),
+        fixture(11, "unverified"),
+        fixture(12, "unverified"),
+    ]
+    games = [
+        fixture(1, "unverified"),
+        fixture(10, "unverified"),
+        fixture(11, [7, 14]),
+        fixture(12, "unverified"),
+        fixture(13, "unverified", week=2),
+        fixture(14, "unverified", week=2),
+    ]
+    reasons = {
+        "1": ("Score recorded", "Score conflict"),
+        "10": ("Ambiguous event identity", "Ambiguous event identity"),
+        "12": ("No entry", "Archive entry missing"),
+        "13": ("Score recorded", "Score conflict"),
+        "14": ("No score", "<img src=x> 99-88"),
+    }
+    checks = {
+        key: dict(time=START, updated=EARLIER, overdue=False, archive=label)
+        for key, (label, _) in reasons.items()
+    }
+    gaps = [
+        dict(row, id=key, reason=reasons[key][1])
+        for key, row in zip(checks, gap_rows(games, checks))
+    ]
+    current = snapshot(games)
+    current["audit"].update(inventory=inventory(games), gaps=gaps[::-1])
+    current["notebookChecks"] = checks
+    t.evaluate(
+        """current=>{
+        d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+        window.baseline=JSON.stringify([d,notes]);
+    }""",
+        current,
+    )
+    prior = {
+        key: dict(time=START, updated=EARLIER, overdue=key == "10", archive="No entry")
+        for key in ("10", "11", "12")
+    }
+    imported = [
+        dict(row, id=key, reason="Archive entry missing")
+        for key, row in zip(prior, gap_rows(old, prior))
+    ]
+    compare(t, old, "5 changed events", checks=prior, gaps=imported)
+    assert "Changed events currently unverified · 4" in t.inner_text("#changeStatus")
+    assert "Archive entry missing" not in t.inner_text("#changeRows")
+    assert "99-88" not in t.inner_text("#changeRows")
+    assert not t.locator("#changeRows img").count()
+    ids = t.locator("#changeRows tbody th")
+    t.select_option("#changeReason", "unverified")
+    assert sorted(ids.all_inner_texts()) == ["1", "10", "13", "14"]
+    t.select_option("#changeReason", "Score conflict")
+    assert sorted(ids.all_inner_texts()) == ["1", "13"]
+    assert "Verification lost" in t.inner_text("#changeRows")
+    assert "Score conflict · 2" in t.inner_text("#changeReason")
+    t.select_option("#changeWeek", "2")
+    assert ids.all_inner_texts() == ["13"]
+    t.focus("#changeRows summary")
+    t.keyboard.press("Enter")
+    assert "Archive · Score recorded" in t.inner_text("#changeRows")
+    assert "recorded scores disagree" in t.inner_text("#changeRows")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.select_option("#changeReason", "Ambiguous event identity")
+    assert t.inner_text("#changedCount") == "0 of 5 changed events"
+    t.select_option("#changeWeek", "")
+    assert ids.all_inner_texts() == ["10"]
+    assert "Ambiguous event identity" in t.inner_text("#changeRows")
+    t.select_option("#changeReason", "Reason unavailable")
+    assert ids.all_inner_texts() == ["14"]
+    assert not t.locator("#changeRows summary").count()
+    assert t.evaluate(
+        "window.baseline===JSON.stringify([d,notes]) && document.documentElement.scrollWidth<=innerWidth"
+    )
+    compare(t, old, "Cannot compare", built=CURRENT)
+    assert not t.locator("#changeReason").count()
+    t.evaluate("d.audit.gaps.forEach(row=>delete row.id)")
+    compare(t, old, "5 changed events")
+    assert "Reason unavailable · 4" in t.inner_text("#changeReason")
+    compare(t, games, "0 changed events")
+    assert not t.locator("#changeReason").count()
+
+
 def compare_archive(t):
     # Simultaneous starts must stay distinct even if rows change order.
     games = [
@@ -1129,6 +1217,7 @@ with sync_playwright() as p:
         compare_kickoffs(t)
         compare_delays(t)
         compare_archive(t)
+        compare_verification_reasons(t)
         compare_panel(t)
         assert not errors, errors
         t.close()

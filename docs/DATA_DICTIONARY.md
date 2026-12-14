@@ -153,3 +153,9 @@ A loss means a Shown game became Absent or Withheld. A gain is the reverse. A vi
 A board-only card is a timed college game with matched false, weeklyAt null and no event ID in that file’s weeklyV1 index. Compare its ordered codes and UTC kickoff with the other file’s weekly event for the same ID. Weekly confirmation means the weekly event appeared and all three fields match. Now board only means the weekly listing disappeared while the same matchup remains visible on the board.
 
 A missing start, absent team code, placeholder or repeated team leaves identity unresolved. A different team, reversed order or unequal kickoff on a fully specified pair is a board conflict. Each transition counts once in the week containing the weekly listing. New listing means the earlier weekly index lacks the ID and there is no comparable earlier board-only card. It does not establish when a game was first scheduled.
+
+## Changed events currently unverified
+
+Count changed weekly IDs whose current weeklyV1 result is unverified, including new listings, changed schedules and lost verification. Exclude unchanged events, missing listings, overdue starts without a score and newly verified games. This subset adds nothing to the total number of changes.
+
+The reason comes from the current final gap with the same ID, week, ordered teams, kickoff, report time and archive status. No entry means Archive entry missing. No score and Incomplete score mean Archive score missing. A recorded or invalid score requires a Score conflict reason. Different kickoff or teams requires Kickoff or identity conflict. Ambiguous event identity and Reconstructed archive retain their own labels. A missing ID or unsupported pairing yields Reason unavailable.
