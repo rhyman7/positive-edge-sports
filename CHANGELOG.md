@@ -73,3 +73,7 @@ Data health now flags added and missing football weeks, older weekly file timest
 ## Overdue football scores
 
 Private schedule comparisons now separate games crossing six hours without a score from weekly listing and result changes. Filter the delay table to review new delays, outstanding games and changes in confirmation.
+
+## Verified football team logs
+
+Recent results and the Research lab now use archive-confirmed weekly football finals. Each team shows how many mapped finals lacked confirmation, even when no game qualifies for the selected sample.

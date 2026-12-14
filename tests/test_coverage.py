@@ -8,6 +8,7 @@ import unittest
 from evaluation import ArchiveEntry
 from preflight import utc
 from season import (
+    football_history,
     notebook_checks,
     matchups,
     result_gaps,
@@ -37,6 +38,44 @@ def game(key, hours, matched=True):
         away="Away",
         home="Home",
     )
+
+
+class FootballHistory(unittest.TestCase):
+    def test_no_unconfirmed_score_in_team_logs(self):
+        names = {"A": {"Visitors"}, "B": {"Hosts"}}
+        games = {
+            "tie": event(-72, [0, 0]),
+            "loss": event(-48, [0, 7]),
+            "conflict": event(-24, [93, 88]),
+            "missing": event(-12),
+        }
+        for game in games.values():
+            game["resolved"] = True
+        history, excluded = football_history(
+            games, names, ["Visitors", "Hosts"], {"tie", "loss"}
+        )
+        self.assertEqual([row[2:] for row in history["Visitors"]], [[0, 0], [0, 7]])
+        self.assertEqual([row[2:] for row in history["Hosts"]], [[0, 0], [7, 0]])
+        for team in history:
+            self.assertEqual(excluded[team], [games["conflict"]["time"].isoformat()])
+
+    def test_unresolved_games_never_assigned_to_a_team(self):
+        teams = ["Visitors", "Hosts"]
+        for resolved, hosts in [
+            (False, {"Hosts"}),
+            (True, {"Hosts", "Other"}),
+            (True, {"Visitors"}),
+            (True, {"Other"}),
+        ]:
+            row = dict(event(-24, [7, 3]), resolved=resolved)
+            history, excluded = football_history(
+                {"one": row, "two": row},
+                {"A": {"Visitors"}, "B": hosts},
+                teams,
+                {"one"},
+            )
+            self.assertEqual(history, {"Visitors": [], "Hosts": []})
+            self.assertEqual(history, excluded)
 
 
 class WeekInventory(unittest.TestCase):

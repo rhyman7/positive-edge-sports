@@ -219,6 +219,26 @@ def resolve_pair(codes, names, teams, board_game=None):
     return pair, None
 
 
+def football_history(events, names, teams, verified):
+    """Keep unconfirmed scores out of both team logs and sample statistics."""
+    history = {t: [] for t in teams}
+    excluded = {t: [] for t in teams}
+    for gid, event in events.items():
+        score = event["score"]
+        if score is None or not event["resolved"]:
+            continue
+        pair, reason = resolve_pair(event["codes"], names, teams)
+        if reason:
+            continue
+        start = event["time"].isoformat()
+        for i, team in enumerate(pair):
+            if gid in verified:
+                history[team].append([start, pair[1 - i], score[i], score[1 - i]])
+            else:
+                excluded[team].append(start)
+    return history, excluded
+
+
 def notebook_checks(events, names, teams, outcomes, verified, checks, archive, now):
     """Explain missing notebook outcomes without making scores available."""
     rows = {}
@@ -425,28 +445,23 @@ def integrate(base, league, now):
     board = read(docs / "data.json")
     generated = stamp(board["meta"]["generated"])
     check(board["meta"]["season"] == season and generated <= now)
-    history = {t: [] for t in teams}
     verified = set()
     checks = {}
     archive = {}
     evaluation = evaluate(
         league, root, docs, season, events, now, verified, checks, archive
     )
+    history, excluded = football_history(events, names, teams, verified)
     outcomes = {}
     for gid, e in events.items():
-        if e["score"] is None:
+        if gid not in verified or e["score"] is None:
             continue
         pair = [
             next(iter(names[c])) if len(names[c]) == 1 else None for c in e["codes"]
         ]
         if not all(t in teams for t in pair):
             continue
-        if gid in verified:
-            outcomes[gid] = [e["time"].isoformat(), *pair, *e["score"]]
-        for i, t in enumerate(pair):
-            history[t].append(
-                [e["time"].isoformat(), pair[1 - i], e["score"][i], e["score"][1 - i]]
-            )
+        outcomes[gid] = [e["time"].isoformat(), *pair, *e["score"]]
     statuses = {}
     report_time = None
     injury_file = folder / "injuries.json"
@@ -474,6 +489,7 @@ def integrate(base, league, now):
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
     return dict(
         history=history,
+        unverifiedStarts=excluded,
         injuries=statuses,
         reportTime=report_time.isoformat() if report_time else None,
         season=season,

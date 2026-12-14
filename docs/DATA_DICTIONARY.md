@@ -75,3 +75,9 @@ The private comparison derives each week from its validated weeklyV1 event IDs. 
 When both reviews include the weekly inventory, an earlier file generation time in the newer snapshot triggers a separate warning for that week. Display both times in UTC. A clock change alone never creates an event change. Generation time does not establish when a final was observed.
 
 The delay table includes an ID if either build was at least six hours past its timed kickoff with no weekly score. An unverified score is separate from a missing score. Crossed six hours requires the same teams, order, week and kickoff, missing scores in both reviews and a delay flag only in the newer review. Compare weekly timestamps only for the same week with both inventories present. Delay flags alone leave the changed event count unchanged.
+
+## Football team history
+
+Each history row contains kickoff, opponent, points for and points against. Only an archive-confirmed weekly final with two resolved weekly keys and unique, distinct rated teams supplies rows. A verified tie contributes a zero margin.
+
+The private unverifiedStarts field holds kickoff times by team for mapped weekly finals lacking archive agreement. Each final contributes once per side. These counts exclude missing scores and unresolved identities, so adding the team totals cannot reproduce the full Data health gap count. Recent results counts exclusions across the snapshot. Research lab counts through the inclusive Eastern date before score and sample filters. The date restricts game starts and does not reconstruct information available on that date.

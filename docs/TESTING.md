@@ -100,3 +100,9 @@ Run the weekly browser suite at all three widths. Include a missing first and la
 ## Score delays between builds
 
 In the weekly browser suite, check an exact six-hour delay and one microsecond short, a pending kickoff time, unchanged and newer weekly timestamps, a reschedule, a verified tie, an unverified score, a withdrawal and listings entering or leaving the comparison. Filter by keyboard and confirm that events crossing six hours alone leave the source change count unchanged. Test a file without weekly timestamps and reject inconsistent season or week delay totals. Check that failed imports leave no stale comparison and the frozen panel retains the earlier review date.
+
+## Verified football game logs
+
+Run the coverage unit tests and context browser suite. Include a verified scoreless tie, a shutout loss, a conflicting final, a missing score and ambiguous, unsupported or unresolved teams. Check both opponents' perspectives. In Research lab, place two excluded starts on opposite sides of Eastern midnight. Raising the minimum score to remove all visible results must leave the exclusion count intact. Recent results should count all mapped exclusions before taking five games.
+
+Replay the same inputs at the same build time. Check that each retained team log row matches a verified outcome in the correct orientation. Compare every other field with the parent after omitting history and unverifiedStarts. Confirm that basketball logs have no football archive language.

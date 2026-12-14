@@ -590,16 +590,18 @@ function rankings() {
     <p>${method()}</p></article>`;
 }
 function logs(t, n, cutoff = "9999", min = 0) {
+  const excluded = football
+    ? (d.unverifiedStarts?.[t] || []).filter((start) => day(start) <= cutoff)
+        .length
+    : 0;
+  const heading = `<h3>${name(t)}</h3>${football ? "<p>Only weekly finals confirmed by the archive count.</p>" : ""}
+    ${excluded ? `<p class="warning">Unverified finals excluded · ${excluded}. ${cutoff === "9999" ? "Counted across the season before taking the last five games." : "Counted through the selected date before score and sample filters."} Review these games in Data health.</p>` : ""}`;
   const rows = d.history[t]
     .filter((r) => day(r[0]) <= cutoff && r[2] + r[3] >= min)
     .sort((a, b) => b[0].localeCompare(a[0]))
     .slice(0, n);
   if (!rows.length)
-    return (
-      "<h3>" +
-      name(t) +
-      "</h3><p>No eligible results. Coverage may be incomplete.</p>"
-    );
+    return heading + "<p>No eligible results. Coverage may be incomplete.</p>";
   const avg = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length;
   const margins = rows.map((r) => r[2] - r[3]);
   const total = margins.reduce((sum, x) => sum + x, 0);
@@ -615,7 +617,7 @@ function logs(t, n, cutoff = "9999", min = 0) {
         val(Math.max(...omitted), 1) +
         " points."
       : "One result cannot establish a trend.";
-  return `<h3>${name(t)}</h3><p>${rows.length} games · ${val(avg(2), 1)} scored · ${val(avg(3), 1)} allowed · Margin ${val(avg(2) - avg(3), 1)} · Range ${Math.min(...margins)} to ${Math.max(...margins)}</p><p>${stability}</p>
+  return `${heading}<p>${rows.length} ${rows.length === 1 ? "game" : "games"} · ${val(avg(2), 1)} scored · ${val(avg(3), 1)} allowed · Margin ${val(avg(2) - avg(3), 1)} · Range ${Math.min(...margins)} to ${Math.max(...margins)}</p><p>${stability}</p>
     ${table(
       ["Date", "Opponent", "For", "Against", "Margin"],
       rows.map((r) => [dateText(r[0]), name(r[1]), r[2], r[3], r[2] - r[3]]),

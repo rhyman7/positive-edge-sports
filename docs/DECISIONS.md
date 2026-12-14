@@ -87,3 +87,9 @@ Use the optional inventory only for checking report times. Reconcile each week's
 ## Score delays between builds
 
 Compute each delay from that review's build time and scheduled kickoff, independently of the device clock. Retain microseconds so that the browser agrees with the Python cutoff. Check supplied week and season delay counts against the event rows. Show each affected ID once, with separate earlier and current states, including when the source comparison is empty. A changed matchup or kickoff takes priority over attributing a transition to a score.
+
+## Football team history eligibility
+
+Apply the existing archive verification set before constructing team game logs for Recent results and the Research lab. A conflict can otherwise affect both opponents' averages, ranges and sensitivity to removing a game. Keep verified losses and ties. Require both identities in the weekly event and distinct, unambiguous mappings into the rated pool. Leave unconfirmed scores in the reconciliation workflow. A team exclusion count uses only kickoff times so a score filter cannot reveal an unconfirmed value.
+
+This rule governs descriptive history. It leaves notebook outcomes, prospective grading, model evaluation, ratings and basketball log eligibility unchanged.

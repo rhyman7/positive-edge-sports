@@ -155,6 +155,10 @@ def weekly_only(browser, url, width):
         Visitors: [["2026-09-01", "Hosts", 7, 3]],
         Hosts: [["2026-09-01", "Visitors", 3, 7]]
       };
+      d.unverifiedStarts = {
+        Visitors: ["2026-09-03T02:00:00+00:00", "2026-09-03T05:00:00+00:00"],
+        Hosts: []
+      };
       d.weeklyListings = [{
         id: "MISSING", codes: ["XYZ", "ZZZ"], away: "Visitors", home: "Hosts",
         time: "2026-10-04T12:00:00Z", weeklyAt: data.built, scheduleOnly: true
@@ -182,12 +186,24 @@ def weekly_only(browser, url, width):
     assert page.input_value("#second") == "Hosts"
     for team in ["Visitors", "Hosts"]:
         assert page.get_by_role("region", name=team + " game history").count() == 1
+    assert "Unverified finals excluded · 2" in page.inner_text("#log")
+    page.fill("#cut", "2026-09-02")
+    assert "Unverified finals excluded · 1" in page.inner_text("#log")
+    page.fill("#minimum", "50")
+    page.locator("#minimum").blur()
+    assert "No eligible results" in page.inner_text("#log")
+    assert "Unverified finals excluded · 1" in page.inner_text("#log")
+    page.fill("#cut", "2026-09-01")
+    assert "Unverified finals excluded" not in page.inner_text("#log")
     page.click("nav [data-page=Saved]")
     assert not page.locator("[data-weekly-game]").count()
     assert page.evaluate("Object.keys(notes).length === 0")
     page.click("nav [data-page=Board]")
     page.click("[data-game=FIRST]")
     assert page.locator("#chance").count() == 1
+    page.get_by_text("Recent results", exact=True).click()
+    assert "Unverified finals excluded · 2" in page.inner_text("#match")
+    assert "archive" in page.inner_text("#match")
     page.evaluate("() => { d.games = []; configure(); }")
     assert page.locator("#weeklyLab").count() == 1
     page.close()

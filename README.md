@@ -40,3 +40,7 @@ When either file has overdue games, open **Overdue at build time**. Choose **Cro
 ## Review changes to frozen grades
 
 In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.
+
+## Football team histories
+
+Recent results and the Research lab use weekly finals confirmed by the archive for two uniquely identified teams. The exclusion count covers mapped unverified finals through the chosen date before score and sample filters. Use Data health to investigate missing and conflicting results.

@@ -170,3 +170,11 @@ Data health now compares overdue games using each file's build time. The keyboar
 All 80 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core reported no violations in the expanded synthetic comparison at those widths or in both leagues' private schedule and frozen comparisons at 360 and 1280. Both private builds had the same weekly listings and results. Synthetic cases covered the delay boundary and result transitions. Same-clock replay preserved all normalized football fields, including the 67 prospective records and exclusions.
 
 Post-kickoff NFL weekly confirmation and college postseason listings remain outstanding. Reconcile them when available. Meanwhile, check the Research lab and matchup history summaries for weekly scores that lack archive confirmation.
+
+## Verified football team histories · December 14, 2026
+
+Recent results and Research lab previously included weekly football scores without archive agreement. Both now use confirmed finals with distinct, resolved team identities. Team exclusion counts use kickoff times only. The selected Eastern date limits the count before score and sample filters. Data health retains the reconciliation evidence.
+
+All 82 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. At each width, every football team's recent row and exclusion counts matched the private build and axe-core found no violations on the four leagues' Research lab screens. Replaying the parent at the same clock and inputs confirmed that every retained log row matched a verified outcome from that team's perspective. All fields outside history and the new exclusion list matched, including the 67 prospective records, exclusions, notebook outcomes and evaluation. No model changes.
+
+The next source dependency remains post-kickoff weekly NFL confirmation and college postseason listings. When updates arrive, reconcile them against the archive. Meanwhile, connect team exclusion counts to the corresponding Data health rows so researchers can inspect why a game was left out without searching the season list.
