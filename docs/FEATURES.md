@@ -33,7 +33,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 25 | Player on/off splits | Advanced | Pending |
 | 26 | Statistical glossary | MVP | Inline scoring definitions |
 | 27 | Team game logs | MVP | Supported opponents only |
-| 28 | Search and league filters | MVP | Local |
+| 28 | Search and league filters | MVP | Local search and seven-day football coverage filters |
 | 29 | Model comparison views | Advanced | Paired football benchmarks |
 | 30 | Weather and venue conditions | MVP | Limited wind and neutral-site flag |
 | 31 | Saved research and notes | Expansion | Portable notebook and local filters |

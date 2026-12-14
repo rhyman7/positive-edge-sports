@@ -363,6 +363,7 @@ def schedule_audit(events, games, board_ids, now, blocked):
             reason = blocked.get(gid, "Schedule only")
         starts.append(
             dict(
+                id=gid,
                 time=kickoff.isoformat(),
                 away=event["codes"][0],
                 home=event["codes"][1],
@@ -376,6 +377,8 @@ def schedule_audit(events, games, board_ids, now, blocked):
         if not game["matched"] and now < utc(game["time"]) <= end:
             starts.append(
                 dict(
+                    id=game["id"],
+                    codes=game.get("codes", []),
                     time=game["time"],
                     away=game["away"],
                     home=game["home"],
@@ -450,6 +453,7 @@ def matchups(league, board, events, names, teams, now):
         games.append(
             dict(
                 wind=mph,
+                codes=codes,
                 id=gid,
                 time=ko.isoformat(),
                 away=pair[0],

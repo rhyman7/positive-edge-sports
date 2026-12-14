@@ -226,3 +226,11 @@ Matchups, schedule-only games and later comparisons now show the closest earlier
 All 87 unit and release checks and six Chromium suites passed. Independent lookup matched the adjacent event IDs and opponents for every eligible NFL game. The college review had no eligible future weekly starts and showed the unavailable state. Axe-core found no violations in the tested NFL views at 360, 768 and 1280 pixels. Same-clock replay matched every previous normalized football field, including all 67 original prospective records, exclusions and adverse evidence. No model or grade changes.
 
 The refreshed NFL source still lacks weekly confirmation after the outstanding kickoffs. College postseason listings remain absent. Reconcile the next weekly reports against the archive. Meanwhile, add a team filter to the seven-day coverage audit so a researcher can locate withheld and board-only games without changing the coverage denominator.
+
+## Searchable seven-day coverage · December 14, 2026
+
+Matchups now carries a football search and Eastern date to the seven-day audit. Search by team name, code or event ID and combine board status with the missing-from-Matchups filter. Weekly names require a matching event ID and kickoff. Clearing filters restores the table and keyboard focus. Filtering leaves coverage counts and freshness labels intact.
+
+All 87 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Independent name, code, ID and status searches matched the expected rows for both football leagues. Axe-core found no violations in the tested audit views. The first two columns fit at 360 pixels. Same-clock replay matched all prior normalized fields, including the original 67 prospective records and exclusions. No model or grade changes.
+
+NFL weekly reports still lack post-kickoff confirmation for the outstanding games. The newer college index still lacks future postseason starts. Reconcile the next source updates against the archive. Meanwhile, link eligible audit rows back to the exact Matchups card while keeping unavailable games read-only and preserving audit filters on return.

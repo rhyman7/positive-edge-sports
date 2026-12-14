@@ -638,6 +638,11 @@ class MatchupReasons(unittest.TestCase):
             "cfb", board, events, self.names, self.teams, NOW
         )
         self.assertEqual([g["id"] for g in games], ["45"])
+        starts = {r["id"]: r for r in audit["starts"]}
+        self.assertEqual(set(starts), {"42", "43", "44", "45"})
+        self.assertEqual(starts["42"]["away"], "A")
+        self.assertEqual(starts["45"]["codes"], ["A", "B"])
+        self.assertEqual(games[0]["codes"], ["A", "B"])
         self.assertEqual([g["id"] for g in listings], ["44"])
         self.assertEqual(
             (audit["hidden"], audit["expected"], audit["onlyBoard"]), (2, 3, 1)

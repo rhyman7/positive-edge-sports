@@ -140,3 +140,9 @@ In Research lab, reverse the teams and verify that score columns follow the sele
 Run the coverage unit tests and the context and season browser suites. Test reversed input order, equal starts, a one-microsecond difference, ambiguous identities, pending times, week zero, unverified finals, missing earlier or later games and board-only games. Expand by keyboard. Check for inert markup, file ages crossing 24 hours, elapsed starts, intact draft notes and preserved later-listing filters.
 
 For private replay, independently search all mapped weekly rows for each team's nearest strictly earlier and later timestamps. Compare IDs and opponents, including ties, across matched, schedule-only and later games. Check narrow screens, fresh and stale labels and the unavailable state. Compare all previous normalized fields to the parent with identical inputs and clock after removing only the new adjacent field.
+
+## Seven-day coverage filters
+
+Use the coverage unit tests and season browser suite. Start from an empty Matchups search and open the audit by keyboard. Check simultaneous kickoffs with different IDs, names containing markup, a mapping with a different kickoff, board-only abbreviations, an Eastern midnight boundary and a date outside the window. Combine missing-only and board status filters, then clear all filters and verify focus. Ensure the first two columns fit at 360 pixels, the weekly denominator stays fixed and age labels remain attached to the correct games.
+
+In a private build, compare the visible event IDs with independent name, code, ID and status lookups across both football leagues. Replay the parent at the same clock, stripping only the added audit IDs and new code fields before comparing the normalized data.

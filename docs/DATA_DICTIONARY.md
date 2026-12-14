@@ -109,3 +109,9 @@ A meeting is a row in the first team's football history with the second team as 
 In a private football snapshot, adjacent.unmapped counts weekly events without two distinct, uniquely mapped, supported teams. adjacent.byGame covers mapped, timed, unscored events strictly after the build clock. Each team has before and after lists of event ID and opponent pairs for the closest distinct kickoff on each side. Equal-time candidates appear together in event ID order. An empty list means no qualifying start is indexed in that direction.
 
 For each team, overlap counts other listings at the selected kickoff and undated counts mapped games without a time. Neither enters the chronological lists. The view reads kickoff and result status from weeklyV1 and update times from the weekly inventory. The new index contains no scores.
+
+## Seven-day search fields
+
+Each football audit.starts row includes its event ID. For a weekly start, away and home hold weekly codes. The interface uses notebookChecks for the same ID and kickoff to show a mapped pair when available. For a board-only row, away and home hold team names and codes holds the board abbreviations in that order. The football games list also carries codes for team searches.
+
+Case-insensitive substring search covers each name, code and ID separately. Eastern kickoff date, board status and missing-from-Matchups filters intersect. A selected date without starts in the window returns zero rows. Filter counts describe starts in the table and never change schedule coverage or grade counts.

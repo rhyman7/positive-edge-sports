@@ -121,3 +121,7 @@ Open a read-only dialog in the later schedule so the search, keyboard focus and 
 ## Nearby weekly starts
 
 Choose each team's closest strictly earlier and later kickoffs from the season index, including weekly games absent from the board. The build groups equal UTC timestamps before selecting neighbors so simultaneous games remain visible and rescheduled games follow kickoff order. A board game without a matching weekly identity gets no inferred neighbors. A scheduled kickoff cannot establish that a team played, had a bye or rested for a particular number of days. This context remains independent of grades, forecasts and sample selection.
+
+## Seven-day audit search
+
+Preserve weekly team codes when the board disagrees. Look up names using the weekly event ID and matching kickoff, including for hidden starts. A shared kickoff cannot identify an event. Board-only games use their own validated names and codes. Keep row positions stable while filtering so the clock can update every file age and elapsed label. The displayed count includes board-only rows. The weekly coverage denominator still excludes them.

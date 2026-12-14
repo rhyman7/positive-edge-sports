@@ -250,6 +250,72 @@ def check_pending(t):
     t.evaluate("() => { Date.now=window.savedNow; d=window.savedLeague; render(); }")
 
 
+def check_start_filters(t):
+    """Only exact weekly identities may supply names for a withheld start."""
+    t.evaluate("""() => {
+      window.beforeAudit=d;
+      const times=["2026-12-15T04:59:00+00:00","2026-12-15T05:00:00+00:00"];
+      const statuses=["Shown","Absent","Withheld","Board only"];
+      const starts=statuses.map((status,i)=>({
+        id:["K1","K2","K3","K4"][i], time:times[i%2], status,
+        away:["A","X","A","Beta"][i], home:["B","Y","Z","Gamma"][i],
+        codes:i===3?["BET","GAM"]:undefined,
+        weeklyAt:i===3?null:data.built, hidden:i===2,
+        reason:["Teams and kickoff agree","Schedule only","Teams or order differ","No weekly listing"][i]
+      }));
+      d=data.leagues[league]={...d,games:[],weeklyListings:[],weeklyV1:[],
+        audit:{...d.audit,starts,expected:3,onlyBoard:1,matched:1,absent:1,withheld:1,hidden:1},
+        notebookChecks:{
+          K1:{time:times[0],pair:["Alpha","Beta"]},
+          K2:{time:times[0],pair:["Wrong","Team"]},
+          K3:{time:times[0],pair:["Alpha","<img src=x>"]},
+          K4:{time:times[1],pair:["Wrong","Team"]}}};
+      window.beforeSearch=JSON.stringify([d,notes,query]);
+      page="Board";configure();
+    }""")
+    t.fill("#search", "aLpHa")
+    t.locator("#browseStarts").press("Enter")
+    assert t.evaluate("document.activeElement.id==='startQuery'")
+    assert t.input_value("#startQuery") == "aLpHa"
+    rows = t.locator("#scheduleStarts tbody tr:visible")
+    assert rows.count() == 2
+    assert "K1" in rows.first.inner_text() and "K3" in rows.last.inner_text()
+    assert rows.first.locator("td").first.evaluate(
+        "cell=>cell.getBoundingClientRect().right<=innerWidth"
+    )
+    assert not t.locator("#scheduleStarts img").count()
+    assert "1 of 3 weekly games" in t.inner_text("#status")
+    t.check("#onlyMissing")
+    assert rows.count() == 1 and "Withheld" in rows.inner_text()
+    t.select_option("#startStatus", "Shown")
+    assert rows.count() == 0 and "0 of 4" in t.inner_text("#startCount")
+    t.uncheck("#onlyMissing")
+    assert rows.count() == 1 and "K1" in rows.inner_text()
+    t.locator("#clearStarts").press("Enter")
+    assert rows.count() == 4 and t.evaluate("document.activeElement.id==='startQuery'")
+    t.fill("#startQuery", "wrong")
+    assert rows.count() == 0
+    t.fill("#startQuery", " gAm ")
+    assert rows.count() == 1 and "No weekly listing" in rows.inner_text()
+    t.fill("#startQuery", "k2")
+    assert rows.count() == 1 and "Schedule only" in rows.inner_text()
+    t.fill("#startQuery", "")
+    t.select_option("#startDate", "2026-12-14")
+    assert rows.count() == 2
+    t.select_option("#startDate", "2026-12-15")
+    t.select_option("#startStatus", "Board only")
+    assert rows.count() == 1 and "K4" in rows.inner_text()
+    assert t.inner_text("#startCount").startswith("1 of 4")
+    t.evaluate('showStarts("", "2026-12-25")')
+    assert t.input_value("#startDate") == "2026-12-25"
+    assert rows.count() == 0
+    t.click("#clearStarts")
+    assert rows.count() == 4
+    assert t.evaluate("window.beforeSearch===JSON.stringify([d,notes,query])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("() => { d=data.leagues[league]=window.beforeAudit; configure(); }")
+
+
 def check_freshness(t):
     """Simulate independent board and weekly clocks without altering saved data."""
     t.evaluate("""() => {
@@ -451,6 +517,7 @@ with sync_playwright() as p:
                         "#view"
                     )
                 if lg == "nfl":
+                    check_start_filters(t)
                     check_freshness(t)
                     check_pending(t)
                     check_later(t)

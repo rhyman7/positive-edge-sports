@@ -101,3 +101,7 @@ Private reviews now let you compare both teams from a later weekly game without 
 ## Nearby football starts
 
 Private football reviews show the closest listed kickoff on either side of a game for each team. The view flags missing mappings, pending kickoffs and simultaneous listings and shows the age of each weekly file.
+
+## Searchable seven-day coverage
+
+Football Matchups can carry a team, code, event ID and date into Data health. The seven-day table now shows each event ID and lets researchers narrow results by board status and availability in Matchups.

@@ -127,6 +127,10 @@ function configure() {
   $("sort").innerHTML = options(
     metrics.flatMap((m, i) => (i === 1 ? [] : [[i, m]])),
   );
+  const hint =
+    football && page === "Board" ? "Team, code or event ID" : "Find a team";
+  $("search").placeholder = hint;
+  $("search").setAttribute("aria-label", hint);
   $("search").value = "";
   render();
 }
@@ -371,27 +375,99 @@ function updateTimes() {
     );
   }
 }
+function startTeams(row) {
+  if (!row.weeklyAt)
+    return { names: [row.away, row.home], codes: row.codes || [] };
+  // Withheld board rows can disagree on identity. Only use the weekly mapping.
+  const check = d.notebookChecks?.[row.id];
+  return {
+    names: check?.time === row.time && check.pair ? check.pair : [],
+    codes: [row.away, row.home],
+  };
+}
+
+function filterStarts() {
+  const q = $("startQuery").value.trim().toLowerCase();
+  const date = $("startDate").value;
+  const status = $("startStatus").value;
+  const missing = $("onlyMissing")?.checked;
+  let count = 0;
+  const starts = d.audit.starts;
+  // Keep the original indexes so age and kickoff labels stay linked.
+  document.querySelectorAll("#scheduleStarts tbody tr").forEach((tr, i) => {
+    const row = starts[i];
+    const { names, codes } = startTeams(row);
+    tr.hidden = Boolean(
+      (missing && !row.hidden) ||
+      (status && status !== row.status) ||
+      (date && day(row.time) !== date) ||
+      (q &&
+        ![row.id, ...names, ...codes].some((v) =>
+          String(v ?? "")
+            .toLowerCase()
+            .includes(q),
+        )),
+    );
+    if (!tr.hidden) count++;
+  });
+  $("startCount").textContent =
+    count +
+    " of " +
+    starts.length +
+    " starts shown" +
+    (count ? "" : ". Clear filters to see all starts.");
+}
+
+function showStarts(search = "", date = "") {
+  $("scheduleStarts").open = true;
+  $("startQuery").value = search;
+  const dates = $("startDate");
+  // The board can include dates beyond the seven-day audit.
+  if (date && !Array.from(dates.options).some((o) => o.value === date))
+    dates.add(new Option(dateText(date) + " · No starts in window", date));
+  dates.value = date;
+  $("startStatus").value = "";
+  if ($("onlyMissing")) $("onlyMissing").checked = false;
+  filterStarts();
+  $("startQuery").focus();
+}
+
 function startTable({ starts, hidden }) {
   if (!starts.length) return "";
+  const dates = [...new Set(starts.map((r) => day(r.time)))];
+  const statuses = [...new Set(starts.map((r) => r.status))];
   return `<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. A recent file cannot guarantee a correct kickoff.</p>
+    <div class="startFilters">
+    <label>Team name, code or event ID<input type="search" id="startQuery"></label>
+    <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
+    <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}</select></label>
+    <button id="clearStarts">Clear filters</button></div>
     ${hidden ? `<label class="missingStarts"><input id="onlyMissing" type="checkbox"> Show only starts missing from Matchups (${hidden})</label>` : ""}
+    <p id="startCount" role="status">${starts.length} of ${starts.length} starts shown</p>
     ${table(
       [
-        "Teams",
-        "Kickoff",
+        "Teams and event ID",
         "Board status and reason",
+        "Kickoff",
         "Weekly update",
         "Weekly file age",
       ],
-      starts.map((row, i) => [
-        esc(row.away || "?") + " vs " + esc(row.home || "?"),
-        stamp(row.time) +
-          `<span class="warning" data-start-index="${i}"></span>`,
-        `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}`,
-        row.weeklyAt ? stamp(row.weeklyAt) : "—",
-        `<span data-weekly-age="${i}"></span>`,
-      ]),
+      starts.map((row, i) => {
+        const { names, codes } = startTeams(row);
+        const labels = [names, codes]
+          .filter((pair) => pair.length)
+          .map((pair) => pair.map((t) => esc(t || "?")).join(" vs "));
+        if (row.id) labels.push("Event " + esc(row.id));
+        return [
+          labels.join("<br>"),
+          `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}`,
+          stamp(row.time) +
+            `<span class="warning" data-start-index="${i}"></span>`,
+          row.weeklyAt ? stamp(row.weeklyAt) : "—",
+          `<span data-weekly-age="${i}"></span>`,
+        ];
+      }),
     )}</details>`;
 }
 function archiveFilter(id, rows) {
@@ -816,8 +892,8 @@ function board() {
     (g) =>
       (!date || day(g.time) === date) &&
       (page !== "Saved" || Object.hasOwn(notes, key(g))) &&
-      [g.away, g.home, ...(g.codes || [])].some((t) =>
-        t.toLowerCase().includes(q),
+      [g.away, g.home, ...(g.codes || []), ...(football ? [g.id] : [])].some(
+        (t) => String(t).toLowerCase().includes(q),
       ),
   );
   if (!shown.length)
@@ -1138,7 +1214,9 @@ function render() {
           : "") +
         " · Late score reports this season " +
         d.audit.overdue +
-        ' · <button data-page="Health">Check coverage</button>' +
+        (page === "Board" && d.audit.starts.length
+          ? ' · <button id="browseStarts">Check 7-day coverage</button>'
+          : ' · <button data-page="Health">Check coverage</button>') +
         (page === "Board" &&
         d.audit.inventory?.lastStart &&
         reviewTime(d.audit.inventory.lastStart) > reviewTime(d.audit.end)
@@ -1296,11 +1374,14 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (!canMove()) return;
-  if (b.id === "browseLater") {
-    const search = $("search").value;
+  if (b.id === "clearStarts") return showStarts();
+  if (b.id === "browseStarts" || b.id === "browseLater") {
+    const search = $("search").value,
+      date = $("date").value;
     page = "Health";
     configure();
-    openListings("later", "", search);
+    if (b.id === "browseStarts") showStarts(search, date);
+    else openListings("later", "", search);
     return;
   }
   if (b.id === "weeklyLab") {
@@ -1343,6 +1424,7 @@ document.addEventListener(
   true,
 );
 document.addEventListener("input", (e) => {
+  if (e.target.id === "startQuery") return filterStarts();
   if (e.target.id === "pendingQuery") return filterListings("pending");
   if (e.target.id === "laterQuery") return filterListings("later");
   if (e.target.id === "gapTeam") return filterGaps();
@@ -1354,13 +1436,8 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "pendingWeek") return filterListings("pending");
   if (["laterWeek", "laterDate"].includes(e.target.id))
     return filterListings("later");
-  if (e.target.id === "onlyMissing") {
-    // Keep original row indexes so age and kickoff labels stay linked.
-    document.querySelectorAll("#scheduleStarts tbody tr").forEach((row, i) => {
-      row.hidden = e.target.checked && !d.audit.starts[i].hidden;
-    });
-    return;
-  }
+  if (["onlyMissing", "startStatus", "startDate"].includes(e.target.id))
+    return filterStarts();
   if (["priorReview", "priorPanel"].includes(e.target.id))
     return compareReview(e.target);
   if (["gapWeek", "gapReason", "gapArchive"].includes(e.target.id))
