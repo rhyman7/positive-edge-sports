@@ -234,3 +234,11 @@ Matchups now carries a football search and Eastern date to the seven-day audit. 
 All 87 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Independent name, code, ID and status searches matched the expected rows for both football leagues. Axe-core found no violations in the tested audit views. The first two columns fit at 360 pixels. Same-clock replay matched all prior normalized fields, including the original 67 prospective records and exclusions. No model or grade changes.
 
 NFL weekly reports still lack post-kickoff confirmation for the outstanding games. The newer college index still lacks future postseason starts. Reconcile the next source updates against the archive. Meanwhile, link eligible audit rows back to the exact Matchups card while keeping unavailable games read-only and preserving audit filters on return.
+
+## College postseason coverage restored · December 14, 2026
+
+The refreshed college index included a week that failed validation because both participants in some games were still TBD. The private build now retains explicit unscored placeholders for coverage, labels pending opponents and excludes them from Matchups and team histories. Frozen comparisons distinguish added or removed weekly listings from changes in grades and check report times and archive evidence.
+
+All 90 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Comparing the parent on the earlier college index with the refreshed file confirmed that all 37 original college games now have weekly matches by ID, ordered teams and kickoff. They remain pending. No new grades resulted. Both leagues passed same-file rejection and unchanged-data checks. Axe-core found no violations in the tested comparisons and pending-opponent view. The original 67-game cohort, exclusions, adverse evidence and models are unchanged.
+
+NFL weekly reports still predate the outstanding kickoffs. Reconcile new weekly finals with the archive when available. Next, link eligible seven-day audit rows to their exact Matchups cards and restore the audit filters and keyboard focus on return. Keep pending opponents and other hidden rows read-only.

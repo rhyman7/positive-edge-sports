@@ -105,3 +105,7 @@ Private football reviews show the closest listed kickoff on either side of a gam
 ## Searchable seven-day coverage
 
 Football Matchups can carry a team, code, event ID and date into Data health. The seven-day table now shows each event ID and lets researchers narrow results by board status and availability in Matchups.
+
+## College postseason schedule and frozen coverage
+
+Private reviews can now load a college postseason week with one or both opponents still pending. The frozen comparison separates new and removed weekly listings from grade changes and rejects inconsistent weekly timestamps and archive evidence.

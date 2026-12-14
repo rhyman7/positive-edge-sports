@@ -125,3 +125,9 @@ Choose each team's closest strictly earlier and later kickoffs from the season i
 ## Seven-day audit search
 
 Preserve weekly team codes when the board disagrees. Look up names using the weekly event ID and matching kickoff, including for hidden starts. A shared kickoff cannot identify an event. Board-only games use their own validated names and codes. Keep row positions stable while filtering so the clock can update every file age and elapsed label. The displayed count includes board-only rows. The weekly coverage denominator still excludes them.
+
+## College opponents pending and frozen schedule comparisons
+
+A postseason bracket can reserve both sides of a game before the participants are known. Accept duplicate display names only for two explicit, unscored college placeholders. Keep the event in coverage and leave the pairing unresolved. A matching board ID cannot fill in a missing weekly identity.
+
+Compare weekly listing presence by frozen event ID separately from grading. Validate the weekly report clock against the week inventory when available and require a consistent clock within each week even in older reviews. A moved game may have different archive evidence at its original kickoff. Check its weekly report independently without treating the newer matchup as evidence for the frozen one.

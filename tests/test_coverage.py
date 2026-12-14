@@ -43,6 +43,82 @@ def game(key, hours, matched=True):
     )
 
 
+class PendingOpponents(unittest.TestCase):
+    def setUp(self):
+        self.pending = dict(key=None, name="TBD", abbr="TBD", score=None)
+        self.team = dict(key="Alpha", name="Alpha", abbr="A", score=None)
+        self.game = dict(
+            id="101",
+            week=20,
+            start=event(2)["time"].isoformat(),
+            timeTbd=False,
+            away=self.pending.copy(),
+            home=self.pending.copy(),
+            completed=False,
+        )
+        self.manifest = dict(season=2026, weeks=[dict(week=20, games=1, ids=["101"])])
+
+    def load(self, **patch):
+        week = dict(
+            season=2026,
+            week=20,
+            generatedAt=NOW.isoformat(),
+            weekGames=[{**self.game, **patch}],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "weeks").mkdir()
+            (folder / "weeks/20.json").write_text(json.dumps(week))
+            return schedules(folder, "cfb", self.manifest, NOW)
+
+    def test_pending_teams_stay_in_coverage_without_becoming_matchups(self):
+        for away in (self.pending, self.team):
+            self.game["away"] = away
+            events, names, count = self.load()
+            self.assertEqual(count, 1)
+            self.assertNotIn("TBD", names)
+            self.assertFalse(events["101"]["resolved"])
+            self.assertIsNone(events["101"]["score"])
+            teams = {"Alpha", "Beta"}
+            history, pairs = football_history(events, names, teams, set())
+            self.assertFalse(any(history.values()) or pairs)
+            self.assertFalse(adjacent_starts(events, names, teams, NOW)["byGame"])
+            checks = notebook_checks(events, names, teams, {}, set(), {}, {}, NOW)
+            self.assertEqual(checks["101"]["reason"], "Opponent pending")
+            self.assertIsNone(checks["101"]["pair"])
+            board = dict(game_id=101, kickoff=self.game["start"], away="A", home="B")
+            for rows in ([], [board]):
+                games, listings, audit, _, _ = matchups(
+                    "cfb", {"slate": {"games": rows}}, events, names, teams, NOW
+                )
+                self.assertFalse(games or listings)
+                self.assertEqual((audit["expected"], audit["hidden"]), (1, 1))
+                self.assertEqual(audit["starts"][0]["reason"], "Opponent pending")
+
+    def test_start_and_opponent_can_both_be_pending(self):
+        self.game.update(timeTbd=True, start=None)
+        events, _, _ = self.load()
+        self.assertIsNone(events["101"]["time"])
+        self.assertEqual(
+            weekly_index(events, set()), [["101", 20, "TBD", "TBD", None, None]]
+        )
+
+    def test_invalid_placeholders_and_duplicate_real_names_rejected(self):
+        for patch in [
+            dict(completed=True),
+            dict(completed=None),
+            dict(away={**self.pending, "score": 0}),
+            dict(home={**self.team, "score": 7}),
+            dict(away={**self.pending, "key": "Alpha"}),
+            dict(home={**self.pending, "abbr": "A"}),
+            dict(home={**self.pending, "name": "Beta"}),
+            dict(away=self.team, home={**self.team, "key": None}),
+            dict(away=self.team, home={**self.team, "key": "Beta"}),
+        ]:
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                self.load(**patch)
+
+
 class AdjacentStarts(unittest.TestCase):
     def test_order_by_kickoff_with_conflicts_and_pending_games(self):
         names = {c: {c + " Team"} for c in "ABCDE"}

@@ -1097,7 +1097,7 @@ function forwardPanel(f) {
     ${
       f.snapshotDigest
         ? `<details id="panelChanges"><summary>Compare frozen grades with an earlier review</summary>
-    <p>Choose an earlier private HTML review with this feature for the same ${league.toUpperCase()} sample. Changes include withdrawn grades, reversed winners and changes to exclusion reasons. Archive status changes appear when both files include that check. Use Data health for score corrections that leave the winner unchanged.</p>
+    <p>Choose an earlier private HTML review with this feature for the same ${league.toUpperCase()} sample. Weekly listings are counted by event ID. A new listing may still have different teams or a changed kickoff. Grade changes, reversed winners and exclusion reasons are reviewed separately. Archive status changes appear when both files include that check. Use Data health for score corrections that leave the winner unchanged.</p>
     <label>Earlier review (HTML)<input type="file" id="priorPanel" accept=".html,text/html"></label>
     <p>Files stay on this device. Earlier records are user supplied and cannot change these grades.</p>
     <p id="panelStatus" role="status"></p><div id="panelRows"></div></details>`

@@ -115,3 +115,9 @@ For each team, overlap counts other listings at the selected kickoff and undated
 Each football audit.starts row includes its event ID. For a weekly start, away and home hold weekly codes. The interface uses notebookChecks for the same ID and kickoff to show a mapped pair when available. For a board-only row, away and home hold team names and codes holds the board abbreviations in that order. The football games list also carries codes for team searches.
 
 Case-insensitive substring search covers each name, code and ID separately. Eastern kickoff date, board status and missing-from-Matchups filters intersect. A selected date without starts in the window returns zero rows. Filter counts describe starts in the table and never change schedule coverage or grade counts.
+
+## Pending opponents and frozen weekly presence
+
+A pending college opponent has name and abbreviation TBD and a null team key. The completed flag must be false and neither side may supply a score. A one-sided or two-sided placeholder counts as one unresolved event. Kickoff availability is independent. A timed listing remains in its schedule window, while an unknown kickoff remains in the untimed inventory.
+
+In a frozen comparison, a transition between a null weeklyAt and a timestamp adds or removes a weekly listing. This count overlaps any status changes for that event. The event appears once in the change table. An updated timestamp alone does not change a disposition. A verified score requires a weekly report strictly after kickoff and a recorded archive score when the archive label is available.

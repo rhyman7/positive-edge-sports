@@ -276,6 +276,10 @@ def football_history(events, names, teams, verified):
     return history, pairs
 
 
+def unresolved_reason(event):
+    return "Opponent pending" if "TBD" in event["codes"] else "Missing weekly team key"
+
+
 def notebook_checks(events, names, teams, outcomes, verified, checks, archive, now):
     """Explain missing notebook outcomes without making scores available."""
     rows = {}
@@ -285,7 +289,7 @@ def notebook_checks(events, names, teams, outcomes, verified, checks, archive, n
         start = event["time"]
         pair, reason = resolve_pair(event["codes"], names, teams)
         if not event["resolved"]:
-            pair, reason = None, "Missing weekly team key"
+            pair, reason = None, unresolved_reason(event)
         if not reason:
             if not start:
                 reason = "Kickoff unknown"
@@ -315,7 +319,7 @@ def weekly_listings(events, board_ids, names, teams, now):
         if gid in board_ids or not in_window(event, now):
             continue
         if not event["resolved"]:
-            blocked[gid] = "Missing weekly team key"
+            blocked[gid] = unresolved_reason(event)
             continue
         pair, reason = resolve_pair(event["codes"], names, teams)
         if reason:
@@ -434,6 +438,8 @@ def matchups(league, board, events, names, teams, now):
         blocked.pop(gid, None)
         if not event and league == "nfl":
             reason = "No weekly NFL listing"
+        elif event and not event["resolved"]:
+            reason = unresolved_reason(event)
         elif event and event["time"] != ko:
             reason = "Kickoffs differ"
         elif event and event["codes"] != codes:

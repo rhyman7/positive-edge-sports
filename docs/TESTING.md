@@ -146,3 +146,11 @@ For private replay, independently search all mapped weekly rows for each team's 
 Use the coverage unit tests and season browser suite. Start from an empty Matchups search and open the audit by keyboard. Check simultaneous kickoffs with different IDs, names containing markup, a mapping with a different kickoff, board-only abbreviations, an Eastern midnight boundary and a date outside the window. Combine missing-only and board status filters, then clear all filters and verify focus. Ensure the first two columns fit at 360 pixels, the weekly denominator stays fixed and age labels remain attached to the correct games.
 
 In a private build, compare the visible event IDs with independent name, code, ID and status lookups across both football leagues. Replay the parent at the same clock, stripping only the added audit IDs and new code fields before comparing the normalized data.
+
+## College postseason placeholders and frozen weekly evidence
+
+Use the coverage tests for one and two pending opponents, an unknown kickoff, conflicting board teams, duplicate real names, inconsistent placeholder fields and attempted scores. Confirm the full indexed week survives and placeholders have no matchup, history or grade.
+
+Run the weekly browser suite. Reject a scored college placeholder, contradictory archive labels, a report time differing by one microsecond and conflicting timestamps within a legacy week. Accept consistent older reviews without inventory and distinguish a moved matchup's archive evidence. Add and remove an ungraded weekly listing and verify that neither operation changes the grade totals.
+
+For private replay, compare the parent with the earlier college index against the current review. Check each frozen ID, ordered team codes and kickoff. Confirm that new pending listings change coverage without creating a grade. Verify that selecting the current file clears both comparison views and that neither import changes stored research.

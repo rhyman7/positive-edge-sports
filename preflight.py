@@ -26,6 +26,24 @@ def weekly_kickoff(game, college):
     return utc(game["start"])
 
 
+def pending_opponents(game):
+    """Accept only explicit, unscored college opponent placeholders."""
+    teams = [game["away"], game["home"]]
+    pending = 0
+    for team in teams:
+        if "TBD" not in (team["name"], team.get("abbr"), team["key"]):
+            continue
+        if team["name"] != "TBD" or team.get("abbr") != "TBD" or team["key"] is not None:
+            raise ValueError("Inconsistent pending opponent")
+        pending += 1
+    if pending and (
+        game.get("completed") is not False
+        or any(team.get("score") is not None for team in teams)
+    ):
+        raise ValueError("Pending opponent cannot have a result")
+    return pending
+
+
 def inspect(league, manifest, week, now):
     if league not in ("NFL","CFB") or manifest["season"] != week["season"]:
         raise ValueError("League or season mismatch")
@@ -43,9 +61,11 @@ def inspect(league, manifest, week, now):
         if not isinstance(gid,str) or gid in seen:
             raise ValueError("Invalid event key")
         seen.add(gid)
+        placeholders = 0
         if college:
             if not gid.isdigit() or game["week"] != number:
                 raise ValueError("Invalid college game")
+            placeholders = pending_opponents(game)
             keys = [game[x]["key"] for x in ("away","home")]
             sides = [game[x]["name"] for x in ("away","home")]
             if any(k is None or k == "" for k in keys):
@@ -57,7 +77,9 @@ def inspect(league, manifest, week, now):
                     not re.fullmatch(f'{week["season"]}_{number:02d}_[A-Z]+_[A-Z]+',gid)):
                 raise ValueError("Invalid NFL game")
             sides = [game["away"],game["home"]]
-        if any(not isinstance(s,str) or not s.strip() for s in sides) or sides[0]==sides[1]:
+        if any(not isinstance(s, str) or not s.strip() for s in sides) or (
+            sides[0] == sides[1] and placeholders != 2
+        ):
             raise ValueError("Invalid pairing")
         if weekly_kickoff(game, college) is None:
             pending += 1

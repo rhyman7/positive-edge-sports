@@ -22,8 +22,8 @@ def snapshot(rows):
     )
 
 
-def fixture(key, result=None, away="V", start=START, week=1):
-    return [str(key), week, away, "H", start, result]
+def fixture(key, result=None, away="V", start=START, week=1, home="H"):
+    return [str(key), week, away, home, start, result]
 
 
 def compare(
@@ -449,7 +449,7 @@ def compare_panel(t):
         "#panelStatus"
     )
     prior["forward"]["audit"][-1]["archive"] = "<img src=x onerror=alert(1)>"
-    upload(prior, "1 of 6 games changed")
+    upload(prior, "Cannot compare")
     assert not t.locator("#panelRows img").count()
     for patch in [
         {"snapshotDigest": "b" * 64},
@@ -471,7 +471,70 @@ def compare_panel(t):
         corrupted = json.loads(json.dumps(old))
         corrupted["forward"]["audit"][0][field] = value
         upload(corrupted, "Cannot compare")
+    # The frozen row and the weekly inventory must agree down to the microsecond.
+    indexed = json.loads(json.dumps(new))
+    indexed["audit"]["inventory"] = inventory(indexed["weeklyV1"])
+    upload(indexed, "0 of 6 games changed")
+    earlier_tick = "2026-01-02T17:59:59.999999+00:00"
+    for i in [0, 1]:
+        bad = json.loads(json.dumps(indexed))
+        bad["forward"]["audit"][i]["weeklyAt"] = earlier_tick
+        upload(bad, "Cannot compare")
+    for r in bad["forward"]["audit"]:
+        r["weeklyAt"] = earlier_tick
+    upload(bad, "Cannot compare")
+    bad["audit"]["inventory"]["weeks"][0]["updated"] = earlier_tick
+    upload(bad, "0 of 6 games changed")
+    bad["forward"]["audit"][1]["archive"] = "No score"
+    upload(bad, "Cannot compare")
+    assert not t.locator("#panelRows table").count()
+
+    # An older review can lack the inventory, but two rows for the same
+    # weekly file cannot have different timestamps.
+    legacy = json.loads(json.dumps(new))
+    legacy["forward"]["audit"][0]["weeklyAt"] = earlier_tick
+    upload(legacy, "Cannot compare")
+
+    evidence = json.loads(json.dumps(indexed))
+    evidence["notebookChecks"] = {
+        key: dict(time=START, updated=EARLIER, overdue=False, archive="Score recorded")
+        for key, _, _, _, _, result in evidence["weeklyV1"]
+        if result == "unverified"
+    }
+    upload(evidence, "0 of 6 games changed")
+    evidence["notebookChecks"]["5"]["archive"] = "No score"
+    upload(evidence, "Cannot compare")
+    # For a reschedule the archive may match only the original kickoff.
+    moved = "2026-01-01T19:00:00+00:00"
+    evidence["notebookChecks"]["5"]["time"] = moved
+    evidence["weeklyV1"][-1][4] = moved
+    evidence["forward"]["audit"][-1].update(
+        status="Schedule changed", reason="Team order or kickoff differs"
+    )
+    evidence["forward"]["counts"] = {"Schedule changed": 1, "Unverified": 2}
+    upload(evidence, "1 of 6 games changed")
+
+    # A previously missing listing can reappear without earning a grade.
+    missing = json.loads(json.dumps(new))
+    missing["weeklyV1"].pop()
+    missing["audit"]["weeklyCount"] -= 1
+    missing["evaluation"]["finals"] -= 1
+    missing["forward"]["audit"][-1].update(weeklyAt=None, reason="No weekly listing")
+    upload(missing, "1 of 6 games changed")
+    assert "Weekly listings added 1 · Removed 0" in t.inner_text("#panelStatus")
+    assert "New grades 0" in t.inner_text("#panelStatus")
+    assert "Weekly listing added" in t.inner_text("#panelRows")
+    assert "No weekly listing" in t.inner_text("#panelRows")
+    assert "Jan 2" in t.inner_text("#panelRows")
     assert t.evaluate("window.baseline === JSON.stringify(d)")
+
+    # Reverse the transition. Losing a weekly listing is distinct from
+    # withdrawing a grade that was never awarded.
+    t.evaluate("prior => { d=prior; }", missing)
+    upload(new, "Weekly listings added 0 · Removed 1")
+    assert "Weekly listing removed" in t.inner_text("#panelRows")
+    assert "Withdrawn 0" in t.inner_text("#panelStatus")
+    t.evaluate("d=JSON.parse(window.baseline)")
 
 
 with sync_playwright() as p:
@@ -550,6 +613,8 @@ with sync_playwright() as p:
             [],
             old + old,
             [fixture(1, [True, 0])],
+            [fixture(1, [0, 7], away="TBD")],
+            [fixture(1, "unverified", home="TBD")],
             [fixture(1, [0, 7], start=CURRENT)],
             [fixture(1, start="invalid")],
         ]:

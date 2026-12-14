@@ -58,7 +58,12 @@ function weeklyMap(snapshot, sport, built) {
     const kickoff = start === null ? null : reviewTime(start);
     if (kickoff === null) undated++;
     if (result !== null) {
-      if (kickoff === null || kickoff >= built) throw Error();
+      if (
+        kickoff === null ||
+        kickoff >= built ||
+        (sport === "cfb" && (away === "TBD" || home === "TBD"))
+      )
+        throw Error();
       finals++;
       if (result !== "unverified") {
         if (
@@ -539,6 +544,7 @@ function frozenMap(snapshot, sport, built, reference) {
   )
     throw Error();
   const weekly = weeklyMap(snapshot, sport, built);
+  const weeks = weekCounts(snapshot, weekly, built);
   const byId = new Map(),
     counts = new Map();
   for (const r of f.audit) {
@@ -549,31 +555,53 @@ function frozenMap(snapshot, sport, built, reference) {
       typeof r.reason !== "string" ||
       !r.reason ||
       r.reason.length > 120 ||
-      (r.archive !== undefined &&
-        (typeof r.archive !== "string" ||
-          !r.archive ||
-          r.archive.length > 80)) ||
+      (r.archive !== undefined && !archiveLabels.has(r.archive)) ||
       typeof r.overdue !== "boolean"
     )
       throw Error();
     const event = weekly.get(r.id);
     const kickoff = reviewTime(r.time);
-    if (
-      kickoff <= reviewTime(f.cutoff) ||
-      (event ? reviewTime(r.weeklyAt) > built : r.weeklyAt !== null)
-    )
-      throw Error();
+    if (kickoff <= reviewTime(f.cutoff)) throw Error();
+    if (event) {
+      const updated = reviewTime(r.weeklyAt);
+      const week = weeks.get(event.week);
+      // Older reviews lack an inventory. Even then, one week has one clock.
+      week.updated ??= updated;
+      if (
+        updated !== week.updated ||
+        updated > built ||
+        updated <= week.lastFinal
+      )
+        throw Error();
+    } else if (r.weeklyAt !== null) throw Error();
     const changed =
       event &&
       (event.start !== r.time ||
         event.away !== r.away ||
         event.home !== r.home);
     const score = event?.result;
+    if (
+      event &&
+      !Array.isArray(score) &&
+      snapshot.notebookChecks !== undefined
+    ) {
+      const label = archiveLabel(
+        snapshot.notebookChecks,
+        r.id,
+        event,
+        weeks,
+        built,
+      );
+      // A moved game can have different archive evidence for the original kickoff.
+      if (!changed && r.archive !== undefined && label !== r.archive)
+        throw Error();
+    }
     let status = "Unverified";
     if (changed) status = "Schedule changed";
     else if (kickoff >= built) status = "Pending";
     else if (Array.isArray(score)) {
-      if (reviewTime(r.weeklyAt) <= kickoff) throw Error();
+      if (r.archive !== undefined && r.archive !== "Score recorded")
+        throw Error();
       status = score[0] === score[1] ? "Tie" : "Graded";
     }
     const overdue = status === "Unverified" && event?.overdue === true;
@@ -597,6 +625,8 @@ function frozenChange(a, b) {
   if (oldGrade && newGrade && awayWon(a) !== awayWon(b))
     return "Winner reversed";
   if (a.row.status !== b.row.status) return "Status changed";
+  if (!a.row.weeklyAt && b.row.weeklyAt) return "Weekly listing added";
+  if (a.row.weeklyAt && !b.row.weeklyAt) return "Weekly listing removed";
   if (a.row.reason !== b.row.reason) return "Reason changed";
   if (a.row.archive && b.row.archive && a.row.archive !== b.row.archive)
     return "Archive status changed";
@@ -609,6 +639,9 @@ function disposition(row) {
     esc(row.status) +
     "<br>" +
     esc(row.reason) +
+    (row.weeklyAt
+      ? "<br>Weekly update · " + stamp(row.weeklyAt)
+      : "<br>No weekly listing") +
     (row.archive ? "<br>Archive · " + esc(row.archive) : "") +
     (row.overdue ? "<br>Score overdue" : "")
   );
@@ -618,10 +651,14 @@ function compareFrozen(earlier, earlierTime, status, output) {
   const before = frozenMap(earlier, league, reviewTime(earlierTime), d.forward);
   const after = frozenMap(d, league, reviewTime(data.built), d.forward);
   const changes = [];
+  let added = 0,
+    removed = 0;
   for (const [id, b] of after) {
     const a = before.get(id);
     if (!a || ["time", "away", "home"].some((k) => a.row[k] !== b.row[k]))
       throw Error();
+    if (!a.row.weeklyAt && b.row.weeklyAt) added++;
+    if (a.row.weeklyAt && !b.row.weeklyAt) removed++;
     const change = frozenChange(a, b);
     if (!change) continue;
     changes.push([
@@ -632,7 +669,7 @@ function compareFrozen(earlier, earlierTime, status, output) {
     ]);
   }
   const count = (kind) => changes.filter((row) => row[1] === kind).length;
-  status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed. Weekly listings added ${added} · Removed ${removed}. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
   if (changes.length)
     output.innerHTML = table(
       ["Frozen matchup", "Change", "Earlier status", "Current status"],
