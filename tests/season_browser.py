@@ -54,10 +54,19 @@ def check_freshness(t):
         hidden: i === 2,
         reason: ["Teams and kickoff agree","Schedule only","Kickoffs differ","No weekly listing"][i]
       }));
-      d = {...d, generated: at(-24), audit: {...d.audit, starts, expected: 3,
+      const inventory = {unlisted:["01","19"],gaps:[2],nextStart:at(1),lastStart:at(2),
+        weeks:[{week:1,updated:at(-24),lastStart:at(2),games:2,verified:0,
+        unverified:0,missing:2,overdue:0,undated:0}]};
+      d = {...d, generated: at(-24), audit: {...d.audit, inventory, starts, expected: 3,
         matched: 1, absent: 1, withheld: 1, onlyBoard: 1, hidden: 1}};
       render();
     }""")
+    assert "Check weekly file gaps" in t.inner_text("#status")
+    assert "01.json, 19.json" in t.inner_text("#view")
+    assert "Week numbers with no index entry or file · 2" in t.inner_text("#view")
+    t.click("#weekInventory summary")
+    assert t.inner_text("[data-file-age]") == "Within 24 hours"
+    assert not t.locator("[data-review-week]").count()
     t.click("#scheduleStarts summary")
     assert not t.locator("#scheduleStarts img").count()
     assert "1 of 3" in t.inner_text("#weeklyAge")
@@ -81,6 +90,8 @@ def check_freshness(t):
       document.dispatchEvent(new Event("visibilitychange"));
     }""")
     assert "2 of 3" in t.inner_text("#weeklyAge")
+    assert t.inner_text("[data-file-age]") == "Over 24 hours"
+    assert t.evaluate("document.getElementById('weekInventory').open")
     assert "Board over 24 hours old" in t.inner_text("#scheduleAge")
     assert t.inner_text('[data-weekly-age="1"]') == "Over 24 hours"
     assert "Weekly file over 24 hours old" in t.evaluate(
@@ -206,6 +217,20 @@ with sync_playwright() as p:
             if lg in ["nfl", "cfb"]:
                 assert "Seven-day coverage" in t.inner_text("#view")
                 assert "six hours" in t.inner_text("#view")
+                assert t.evaluate("""() => {
+                    const a = d.audit, weeks = a.inventory.weeks;
+                    const sum = key => weeks.reduce((n,r)=>n+r[key],0);
+                    return sum("games") === a.weeklyCount && sum("verified") === a.verified &&
+                      sum("overdue") === a.overdue && sum("undated") === a.undated &&
+                      sum("verified") + sum("unverified") === d.evaluation.finals &&
+                      weeks.every(r=>r.games===r.verified+r.unverified+r.missing &&
+                        r.unverified+r.overdue===a.gaps.filter(g=>g.week===r.week).length);
+                }""")
+                assert t.locator("#weekInventory tbody tr").count() == t.evaluate(
+                    "d.audit.inventory.weeks.length"
+                )
+                if not t.evaluate("d.audit.inventory.nextStart"):
+                    assert "No later timed start listed" in t.inner_text("#weekRange")
                 assert t.locator("#scheduleStarts tbody tr").count() == t.evaluate(
                     "d.audit.expected + d.audit.onlyBoard"
                 )
@@ -240,6 +265,27 @@ with sync_playwright() as p:
                     assert t.inner_text("#gapCount") == f"0 of {total} games"
                     t.fill("#gapTeam", "")
                     assert rows.count() == expected
+                    t.fill("#gapTeam", "no match")
+                    t.click("#resultGaps summary")
+                    t.click("#weekInventory summary")
+                    button = t.locator("[data-review-week]").last
+                    week = button.get_attribute("data-review-week")
+                    button.press("Enter")
+                    assert t.evaluate("document.activeElement.id === 'gapWeek'")
+                    assert t.input_value("#gapWeek") == week
+                    assert rows.count() == t.evaluate(
+                        "w=>d.audit.gaps.filter(r=>String(r.week)===w).length", week
+                    )
+                    assert set(rows.locator("th").all_inner_texts()) == {week}
+                    t.select_option("#gapReason", index=1)
+                    assert rows.count() == t.evaluate(
+                        """w=>d.audit.gaps.filter(r=>
+                        String(r.week)===w && r.reason===d.audit.gaps[0].reason).length""",
+                        week,
+                    )
+                    t.select_option("#gapReason", "")
+                    t.select_option("#gapWeek", "")
+                    assert rows.count() == total
             fits()
         t.click("#pause")
         assert t.locator("dialog").is_visible()

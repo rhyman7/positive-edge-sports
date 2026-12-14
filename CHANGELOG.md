@@ -61,3 +61,7 @@ Large private exports now offer numbered downloads. Download each part and keep 
 ## Private refresh reliability
 
 Temporary Git read failures now get up to two retries. Refresh rejects empty or ambiguous week lists and writes the final report name only after the complete file is synced. Existing reports remain untouched.
+
+## Weekly file coverage
+
+Private football reviews now show the next and latest indexed starts, weekly file ages and unresolved results by week. Data health flags files outside the index and gaps between week numbers. Select a week's Review button to inspect its unverified finals and overdue games.

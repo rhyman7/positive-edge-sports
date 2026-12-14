@@ -71,3 +71,9 @@ Validate every selected part and key before adding anything. Match parts by a ra
 Retry only selected transient Git fetch and file-read errors. Keep each blob read tied to the selected commit. Never substitute a previous week, change the frozen source or fall back to partial data. Suppress raw Git diagnostics and identify the repository and operation on failure. Reject empty week lists and duplicate or invalid week numbers before reading weekly files.
 
 Render the private report in memory and finish cleaning up downloaded inputs before writing the requested output. Flush and sync a temporary file in the destination folder and install its final name without replacing any existing file. The final name remains unavailable during writing. A competing writer keeps its file. Normal exceptions and keyboard interrupts clean up staging. This does not guarantee recovery from a machine crash.
+
+## Weekly file coverage
+
+Use only validated games from the season index for schedule and result counts. Compare the index with one- and two-digit JSON filenames in the weekly directory. Flag unlisted files by name without reading their contents into the review. Reject a missing indexed file even when an alternate spelling exists. Report skipped numbers only between the smallest and largest indexed weeks. No assumption about league season length, bye weeks or postseason completeness is required.
+
+Show the next and latest listed starts at build time even when the seven-day window has no timed starts. Keep the weekly update clock independent of the board. A file can age after the build while its counts remain fixed.

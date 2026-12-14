@@ -1,6 +1,8 @@
 """Synthetic reconciliation cases for the seven-day schedule and result lag."""
 
 from datetime import timedelta
+from pathlib import Path
+import tempfile
 import unittest
 
 from evaluation import ArchiveEntry
@@ -10,6 +12,7 @@ from season import (
     matchups,
     result_gaps,
     schedule_audit,
+    week_inventory,
     weekly_index,
     weekly_listings,
 )
@@ -34,6 +37,73 @@ def game(key, hours, matched=True):
         away="Away",
         home="Home",
     )
+
+
+class WeekInventory(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.files = Path(tmp.name) / "weeks"
+        self.files.mkdir()
+        self.manifest = {"weeks": [{"week": n, "games": 1} for n in (4, 1)]}
+        self.events = {
+            "a": dict(event(-8, [0, 0]), week=1),
+            "b": dict(event(169), week=4),
+        }
+        for number in (1, 4):
+            (self.files / f"{number}.json").touch()
+
+    def report(self):
+        return week_inventory(self.files.parent, self.manifest, self.events, {"a"}, NOW)
+
+    def test_unlisted_files_never_supply_games(self):
+        for name in [
+            "01.json",
+            "2.json",
+            "5.json",
+            "99.json",
+            "100.json",
+            "extra.json",
+            "1.json.bak",
+        ]:
+            (self.files / name).write_text("invalid")
+        (self.files / "8.json").mkdir()
+        result = self.report()
+        self.assertEqual(result["unlisted"], ["01", "2", "5", "99"])
+        self.assertEqual(result["gaps"], [3])
+        self.assertEqual([r["week"] for r in result["weeks"]], [1, 4])
+        self.assertEqual(result["nextStart"], event(169)["time"].isoformat())
+        self.assertEqual(result["lastStart"], result["nextStart"])
+        self.assertEqual(sum(r["games"] for r in result["weeks"]), 2)
+
+    def test_absent_number_is_not_an_empty_week(self):
+        self.events["b"]["time"] = None
+        result = self.report()
+        self.assertEqual(result["unlisted"], [])
+        self.assertEqual(result["gaps"], [2, 3])
+        self.assertIsNone(result["nextStart"])
+        self.assertEqual(result["lastStart"], event(-8)["time"].isoformat())
+        self.assertEqual(result["weeks"][1]["undated"], 1)
+        self.assertIsNone(result["weeks"][1]["lastStart"])
+
+    def test_weekly_counts_and_age(self):
+        self.manifest["weeks"][1]["games"] = 4
+        for key, hours, score in [("u", -7, [1, 0]), ("v", -6, None), ("w", -5, None)]:
+            self.events[key] = dict(event(hours, score), week=1)
+        row = self.report()["weeks"][0]
+        self.assertEqual(row["games"], 4)
+        self.assertEqual(row["verified"], 1)
+        self.assertEqual(row["unverified"], 1)
+        self.assertEqual(row["missing"], 2)
+        self.assertEqual(row["overdue"], 1)
+        self.assertEqual(row["updated"], NOW.isoformat())
+        self.assertNotIn("score", row)
+
+    def test_missing_indexed_file_rejected(self):
+        (self.files / "1.json").unlink()
+        (self.files / "01.json").touch()
+        with self.assertRaises(ValueError):
+            self.report()
 
 
 class CoverageTests(unittest.TestCase):

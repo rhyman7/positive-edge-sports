@@ -294,6 +294,7 @@ progress {
 .list .warning[data-timing] {
   color: #ffd18a;
 }
+#weekInventory .scroll,
 #bookRows .scroll,
 #scheduleStarts .scroll,
 #auditRows .scroll,

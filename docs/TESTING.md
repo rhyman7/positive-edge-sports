@@ -88,3 +88,7 @@ Run `python tests/notebook_browser.py` with the Chromium setup above. The synthe
 Run `python -m unittest discover -s tests -p test_refresh.py` for offline synthetic failures. Check bounded retries on the same revision, immediate permanent errors, redacted diagnostics, a missing weekly blob within a batch, empty or duplicated week lists, input cleanup, rendering failure, a disk sync error, interruption and a competing writer. On POSIX, also check directory aliases, dangling destination links and owner-only report permissions.
 
 For a private replay, compare the entire HTML against the parent using the same source files, source revisions and build clock. Verify that choosing an occupied filename aborts before collection. Test native Windows behavior separately.
+
+## Weekly file coverage
+
+Run coverage unit tests and the season browser suite. Synthetic fixtures include an unreadable extra file, a padded duplicate name, a number gap, a missing required file, an untimed week and a next start beyond seven days. Verify the exact 24-hour file age boundary and one millisecond later. Check that week totals reconcile to the season and each review button count equals that week's unresolved result rows. Activate with Enter, check focus and combine the week with another filter before restoring all rows. Compare normalized football fields with the parent at the same build time, excluding only audit.inventory.

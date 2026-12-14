@@ -335,6 +335,12 @@ function updateTimes() {
       : "",
   );
   summary.classList.toggle("warning", old > 0);
+  for (const label of document.querySelectorAll("[data-file-age]")) {
+    const row = d.audit.inventory.weeks[label.dataset.fileAge];
+    const oldFile = stale(row.updated);
+    setTiming(label, oldFile ? "Over 24 hours" : "Within 24 hours");
+    label.classList.toggle("warning", oldFile && row.missing > 0);
+  }
   for (const label of document.querySelectorAll("[data-weekly-age]")) {
     const row = starts[label.dataset.weeklyAge];
     const delayed = row.weeklyAt && stale(row.weeklyAt);
@@ -408,11 +414,13 @@ function gapTable(rows) {
   );
 }
 function filterGaps() {
+  const week = $("gapWeek").value;
   const reason = $("gapReason").value;
   const archive = $("gapArchive").value;
   const q = $("gapTeam").value.trim().toLowerCase();
   const rows = d.audit.gaps.filter(
     (r) =>
+      (!week || String(r.week) === week) &&
       (!reason || reason === r.reason) &&
       (!archive || archive === r.archive) &&
       [r.away, r.home].some((code) =>
@@ -438,6 +446,7 @@ function resultSummary(a) {
       ? `<details id="resultGaps"><summary>Review ${a.gaps.length} unverified finals and overdue games</summary>
     <p>Newest starts first, in Eastern time. Games absent from the weekly schedule are outside this list. Check Performance for frozen games without a weekly listing.</p>
     <p>Archive status checks the weekly matchup independently. A recorded score can still disagree with the weekly file.</p>
+    <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
     ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     <label>Find a team code<input type="search" id="gapTeam" maxlength="40"></label>
@@ -447,6 +456,49 @@ function resultSummary(a) {
   }
   `;
 }
+function weekInventory(inventory) {
+  if (!inventory) return "";
+  const { weeks, gaps, unlisted, lastStart, nextStart } = inventory;
+  return `<h3>Weekly schedule files</h3>
+    <p id="weekRange">At build time · ${nextStart ? "Next listed start " + stamp(nextStart) : "No later timed start listed"} · ${lastStart ? "Latest listed start " + stamp(lastStart) : "No confirmed start times"}. The index can omit games or entire weeks.</p>
+    ${unlisted.length ? `<p class="warning">Files outside the season index · ${unlisted.map((n) => esc(n) + ".json").join(", ")}. Their contents are excluded from schedules and grading.</p>` : ""}
+    ${gaps.length ? `<p class="warning">Week numbers with no index entry or file · ${gaps.map(esc).join(", ")}. A numbering gap alone cannot establish whether games were scheduled.</p>` : ""}
+    <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files</summary>
+    <p>Each game counts once under verified, unverified final or no score. Overdue games are part of the no-score count. File age updates on this device. An old file may cover a completed week.</p>
+    ${table(
+      [
+        "Week",
+        "File updated",
+        "Latest start",
+        "Games",
+        "Verified",
+        "Unverified finals",
+        "No score",
+        "Review",
+      ],
+      weeks.map((r, i) => {
+        const count = r.unverified + r.overdue;
+        return [
+          esc(r.week),
+          stamp(r.updated) + `<br><span data-file-age="${i}"></span>`,
+          (r.lastStart ? stamp(r.lastStart) : "Unknown") +
+            (r.undated ? "<br>Time unknown · " + esc(r.undated) : ""),
+          esc(r.games),
+          esc(r.verified),
+          esc(r.unverified),
+          esc(r.missing) +
+            (r.overdue
+              ? `<br><span class="warning">Overdue · ${esc(r.overdue)}</span>`
+              : ""),
+          count
+            ? `<button data-review-week="${esc(r.week)}" aria-label="Review ${esc(count)} results for week ${esc(r.week)}">Review ${esc(count)}</button>`
+            : "—",
+        ];
+      }),
+      "Weekly file coverage and results",
+    )}</details>`;
+}
+
 function scheduleSummary() {
   const a = d.audit;
   if (!a) return "";
@@ -454,10 +506,11 @@ function scheduleSummary() {
   return `<section><h3>Seven-day coverage at build time</h3>
   <p>From ${stamp(data.built)} through ${stamp(a.end)}. Only games with scheduled starts in that window count.</p>
   <div class="finding">${a.expected ? `${a.matched} of ${a.expected} weekly games matched to the board` : "No weekly games available for comparison"} · ${a.onlyBoard} board-only games</div>
-  <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : a.expected ? "All weekly starts in this window match the board." : "Weekly coverage cannot be established."} Board-only games have a single schedule source. The files may omit games entirely.</p>
+  <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : a.expected ? "All indexed weekly starts in this window match the board." : "Weekly coverage cannot be established."} Board-only games have a single schedule source. The files may omit games entirely.</p>
   ${d.weeklyListings?.length ? "<p>Matchups also lists weekly games with two identified teams and no board entry. These schedule-only listings stay outside the board match count.</p>" : ""}
   ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
   ${startTable(a)}
+  ${weekInventory(a.inventory)}
   ${weeklyPanel()}
   ${resultSummary(a)}
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
@@ -784,6 +837,9 @@ function render() {
         " · Board-only games " +
         d.audit.onlyBoard +
         '<span id="weeklyAge"></span>' +
+        (d.audit.inventory?.unlisted.length || d.audit.inventory?.gaps.length
+          ? '<strong class="warning"> · Check weekly file gaps</strong>'
+          : "") +
         " · Late score reports this season " +
         d.audit.overdue +
         ' · <button data-page="Health">Check coverage</button>'
@@ -864,6 +920,14 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
+  if (x.reviewWeek !== undefined) {
+    $("resultGaps").open = true;
+    $("gapReason").value = $("gapArchive").value = $("gapTeam").value = "";
+    $("gapWeek").value = x.reviewWeek;
+    filterGaps();
+    $("gapWeek").focus();
+    return;
+  }
   if (b.id === "exportBook") {
     if (canMove()) exportBook();
     return;
@@ -980,7 +1044,8 @@ document.addEventListener("change", (e) => {
   }
   if (["priorReview", "priorPanel"].includes(e.target.id))
     return compareReview(e.target);
-  if (["gapReason", "gapArchive"].includes(e.target.id)) return filterGaps();
+  if (["gapWeek", "gapReason", "gapArchive"].includes(e.target.id))
+    return filterGaps();
   if (["auditFilter", "auditReason", "auditArchive"].includes(e.target.id))
     return auditFilter();
   if (e.target.id === "bookFilter") return filterNotebook();

@@ -63,3 +63,7 @@ The private football notebookChecks object is keyed by weekly event ID for games
 ## Numbered notebook files
 
 A single pes-notes-1 file holds at most 5,000 entries and 10 MiB (10,485,760 bytes). Larger new exports use the same entry format with a bundle object on every file. Its id is a random 32-character lowercase hexadecimal string. The one-based part number must be unique within the set. The total field counts files and count counts all entries. All files must agree on id, total and count, with no duplicate notebook key across parts. No saved lab filters are included.
+
+## Football weekly file inventory
+
+The private audit.inventory object contains the indexed weeks, unlisted numeric filename stems, internal numbering gaps, next timed kickoff after the build and latest timed kickoff in the index. Missing times remain unknown. For each week, verified games (including ties), unverified weekly finals and games without scores sum to the indexed game count. Overdue is the subset of games without scores at least six hours after kickoff. An unknown start cannot be overdue. The review button count is the sum of overdue games and unverified weekly finals. Verification here concerns result agreement and does not imply a forecast earned a grade.

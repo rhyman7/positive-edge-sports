@@ -99,6 +99,55 @@ def schedules(folder, league, manifest, now):
     return events, names, unresolved
 
 
+def week_inventory(folder, manifest, events, verified, now):
+    """Count only validated weekly events. Unlisted files supply names only."""
+    indexed = {entry["week"]: entry["games"] for entry in manifest["weeks"]}
+    files = {
+        path.stem
+        for path in (folder / "weeks").iterdir()
+        if re.fullmatch(r"[0-9]{1,2}\.json", path.name) and path.is_file()
+    }
+    expected = {str(n) for n in indexed}
+    check(expected <= files)
+    # Only report gaps between indexed numbers. Never infer season boundaries.
+    gaps = set(range(min(indexed), max(indexed) + 1)) - {int(s) for s in files}
+
+    grouped = defaultdict(list)
+    for gid, event in events.items():
+        grouped[event["week"]].append((gid, event))
+    check(grouped.keys() == indexed.keys())
+    rows = []
+    starts = []
+    for number, count in sorted(indexed.items()):
+        games = grouped[number]
+        check(type(count) is int and count == len(games))
+        times = [e["time"] for _, e in games if e["time"] is not None]
+        starts.extend(times)
+        confirmed = sum(gid in verified for gid, _ in games)
+        missing = sum(e["score"] is None for _, e in games)
+        rows.append(
+            dict(
+                week=number,
+                updated=games[0][1]["generated"].isoformat(),
+                lastStart=max(times).isoformat() if times else None,
+                games=count,
+                verified=confirmed,
+                unverified=count - missing - confirmed,
+                missing=missing,
+                overdue=sum(overdue(e, now) for _, e in games),
+                undated=count - len(times),
+            )
+        )
+    future = [start for start in starts if start > now]
+    return dict(
+        weeks=rows,
+        unlisted=sorted(files - expected, key=lambda s: (int(s), s)),
+        gaps=sorted(gaps),
+        nextStart=min(future).isoformat() if future else None,
+        lastStart=max(starts).isoformat() if starts else None,
+    )
+
+
 def weekly_index(events, verified):
     """Private comparison rows. Unconfirmed scores never enter the index."""
     rows = []
@@ -418,6 +467,7 @@ def integrate(base, league, now):
     games, listings, audit, conflicts, undated = matchups(
         league, board, events, names, teams, now
     )
+    audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
     audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
     audit["gaps"] = result_gaps(events, verified, checks, now, archive)
