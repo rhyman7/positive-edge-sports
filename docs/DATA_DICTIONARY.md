@@ -59,3 +59,7 @@ The archive field in forward.audit and audit.gaps contains a label only. No entr
 ## Personal result review
 
 The private football notebookChecks object is keyed by weekly event ID for games outside outcomes. Each entry holds the scheduled time, ordered team names when resolved, weekly generation time, missing-result reason, six-hour delay flag and archive status. It contains no score values. An estimate with neither lookup entry has no weekly listing in this snapshot. Basketball retains its rolling coverage and existing result checks. The notebook backup format is unchanged.
+
+## Numbered notebook files
+
+A single pes-notes-1 file holds at most 5,000 entries and 10 MiB (10,485,760 bytes). Larger new exports use the same entry format with a bundle object on every file. Its id is a random 32-character lowercase hexadecimal string. The one-based part number must be unique within the set. The total field counts files and count counts all entries. All files must agree on id, total and count, with no duplicate notebook key across parts. No saved lab filters are included.

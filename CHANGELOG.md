@@ -53,3 +53,7 @@ Added result filters for saved research across four leagues and explanations for
 ## Notebook backup comparison
 
 Private notebook imports now distinguish matching entries from conflicts. Compare the changed fields side by side without replacing your existing notes or estimates.
+
+## Large notebook backups
+
+Large private exports now offer numbered downloads. Download each part and keep them together. In the updated notebook, select every part from one export at once to restore it. Smaller exports still download as one JSON file.

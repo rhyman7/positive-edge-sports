@@ -100,35 +100,150 @@ function notebook() {
     <details><summary>Move notes to another snapshot</summary>
     <p>Export all leagues before switching files, then import the backup in the newer notebook. Existing entries are kept. You can review differences after import. Matching entries can have different edit times. The backup includes personal notes, team names and estimates. Keep it private. Saved lab filters stay on this device.</p>
     <button id="exportBook">Export notebook</button>
-    <label>Import notebook<input id="importBook" type="file" accept=".json,application/json"></label>
+    <p id="exportStatus" role="status"></p><div id="bookParts"></div>
+    <label>Import notebook (one backup or all its parts)<input id="importBook" type="file" multiple accept=".json,application/json"></label>
     </details><p role="status" id="bookStatus" tabindex="-1"></p><div id="importReview"></div></article>${board()}`;
 }
 
-function exportBook() {
-  const entries = Object.entries(notes).filter(
-    ([k]) => !k.startsWith("query-"),
-  );
+const bookLimit = 5000;
+const bookBytes = 10 * 1024 * 1024;
+
+function backupFiles(entries) {
+  const format = "pes-notes-1";
+  const encoder = new TextEncoder();
+  const size = (value) => encoder.encode(JSON.stringify(value)).length;
+  const count = entries.length;
+  const sizes = entries.map(size);
+  const single =
+    count <= bookLimit &&
+    sizes.reduce((n, v) => n + v, 0) +
+      Math.max(0, count - 1) +
+      size({ format, entries: [] }) <=
+      bookBytes;
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+  // The entry count bounds the number of digits in both part numbers.
+  const overhead = size({
+    format,
+    entries: [],
+    bundle: { id, part: count, total: count, count },
+  });
+  const groups = [[]];
+  let bytes = overhead;
+  for (const [i, entry] of entries.entries()) {
+    if (
+      !single &&
+      (groups.at(-1).length === bookLimit || bytes + 1 + sizes[i] > bookBytes)
+    ) {
+      groups.push([]);
+      bytes = overhead;
+    }
+    groups.at(-1).push(entry);
+    bytes += sizes[i] + 1;
+  }
+  return groups.map((group, i) => {
+    const bundle = single
+      ? undefined
+      : { id, part: i + 1, total: groups.length, count };
+    const doc = { format, entries: group, bundle };
+    // Validate the complete export before offering any downloads.
+    collectBookEntries(doc);
+    const blob = new Blob([JSON.stringify(doc)], { type: "application/json" });
+    if (blob.size > bookBytes) throw Error();
+    const suffix = single
+      ? ""
+      : "-" + id.slice(0, 8) + "-" + (i + 1) + "-of-" + groups.length;
+    return {
+      blob,
+      name: "Positive-Edge-Notebook" + suffix + ".json",
+      count: group.length,
+    };
+  });
+}
+
+function downloadBook({ blob, name }) {
   const a = document.createElement("a");
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify({ format: "pes-notes-1", entries })], {
-      type: "application/json",
-    }),
-  );
-  a.download = "Positive-Edge-Notebook.json";
+  const url = URL.createObjectURL(blob);
+  a.download = name;
   a.href = url;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-function readBook(raw) {
-  const doc = JSON.parse(raw);
+function exportBook() {
+  const output = $("bookParts");
+  output.replaceChildren();
+  const entries = Object.entries(notes).filter(
+    ([k]) => !k.startsWith("query-"),
+  );
+  let files;
+  try {
+    files = backupFiles(entries);
+  } catch {
+    $("exportStatus").textContent =
+      "Could not prepare a restorable backup. Keep this notebook open and check the saved entries.";
+    return;
+  }
+  if (files.length === 1) {
+    $("exportStatus").textContent =
+      "Prepared one file · Entries included " + entries.length + ".";
+    downloadBook(files[0]);
+    return;
+  }
+  $("exportStatus").textContent =
+    `Prepared ${files.length} files for ${entries.length} entries. Download each part before leaving this view. Select all parts together to restore this copy. Export again after making edits.`;
+  files.forEach((file, i) => {
+    const button = document.createElement("button");
+    button.textContent = `Download part ${i + 1} of ${files.length} · Entries ${file.count}`;
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      downloadBook(file);
+    });
+    output.append(button);
+  });
+}
+
+async function readBackup(files) {
+  const batch = new Map();
+  const parts = new Set();
+  let group;
+  for (const file of files) {
+    if (file.size > bookBytes) throw Error();
+    const doc = JSON.parse(await file.text());
+    const b = doc.bundle;
+    if (files.length > 1 || b !== undefined) {
+      if (
+        !b ||
+        typeof b.id !== "string" ||
+        !/^[a-f0-9]{32}$/.test(b.id) ||
+        b.total !== files.length ||
+        b.total < 2 ||
+        !Number.isInteger(b.part) ||
+        b.part < 1 ||
+        b.part > b.total ||
+        parts.has(b.part) ||
+        !Number.isSafeInteger(b.count) ||
+        !doc.entries?.length ||
+        (group && (group.id !== b.id || group.count !== b.count))
+      )
+        throw Error();
+      parts.add(b.part);
+      group = b;
+    }
+    collectBookEntries(doc, batch);
+  }
+  if (group && group.count !== batch.size) throw Error();
+  return batch;
+}
+
+function collectBookEntries(doc, batch = new Map()) {
   if (
     doc?.format !== "pes-notes-1" ||
     !Array.isArray(doc.entries) ||
-    doc.entries.length > 5000
+    doc.entries.length > bookLimit
   )
     throw Error();
-  const batch = new Map();
   const textOk = (s, n) => typeof s === "string" && s.length <= n;
   const timestamp = (s) => textOk(s, 40) && Number.isFinite(Date.parse(s));
   for (const row of doc.entries) {
@@ -157,7 +272,6 @@ function readBook(raw) {
     }
     batch.set(k, clean);
   }
-  return batch;
 }
 
 // Compare research content, ignoring the last edit clock and formatting.
@@ -219,19 +333,18 @@ function showConflicts(conflicts) {
 }
 
 async function importBook(input) {
-  const file = input.files[0];
-  if (!file) return;
+  const files = Array.from(input.files);
+  if (!files.length) return;
   input.disabled = true;
   $("importReview").replaceChildren();
   $("bookStatus").textContent = "Checking backup…";
   let batch;
   try {
-    if (file.size > 10 * 1024 * 1024) throw Error();
-    batch = readBook(await file.text());
+    batch = await readBackup(files);
   } catch {
     if (input.isConnected)
       $("bookStatus").textContent =
-        "Could not read this backup. Use a valid notebook JSON file of 10 MB or less.";
+        "Could not read this backup. Select one valid notebook or all parts of the same export. Each file must contain at most 5,000 entries and 10 MiB.";
     return;
   } finally {
     input.value = "";

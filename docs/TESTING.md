@@ -78,3 +78,7 @@ Change both the kickoff and side order for a saved zero-percent estimate. Verify
 Run the context and research browser suites. Mix a new key, two conflicts and an equivalent entry across leagues. Check that additions plus retained entries equal the batch size, and matches plus conflicts equal the retained count. Test zero versus no estimate, equivalent time offsets, a missing estimate timestamp, a changed note and a reversed matchup. Switch conflicts by keyboard. Verify that local storage and the adverse personal grade retain the existing values. Reject a batch with a repeated key and ignore an import completed after leaving the notebook.
 
 With storage writes blocked, import synthetic records with long names and escaped markup. Check the session warning, horizontal fit and accessibility of the expanded review. Download the notebook and compare its entries to the expected retained and added values.
+
+## Large notebook backups
+
+Run `python tests/notebook_browser.py` with the Chromium setup above. The synthetic suite exports 5,001 entries using the keyboard, downloads both parts, selects them in reverse order and compares all restored entries. Repeat the import and check for matches. Verify that an incomplete set, duplicate part number, different export ID, incorrect count and repeated key leave the notebook unchanged. Test multibyte notes at exactly 10 MiB and one byte over. The original single-file export and conflict checks remain in the research and context suites.

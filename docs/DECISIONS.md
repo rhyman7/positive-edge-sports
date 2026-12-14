@@ -59,3 +59,9 @@ For an existing personal estimate, compare the scheduled instant and ordered tea
 Keep the existing league, season and event ID as the key. Add new keys only after validating the whole file. Never select a winner based on an editable device timestamp. Compare ordered teams, scheduled start, numeric probability, estimate time and exact note text. Equivalent instants and percentage formatting match. Ignore the last edit time and ignore estimate time when neither record has an estimate. A blank probability differs from zero.
 
 Display one conflict at a time in the current view. Keep the original backup for later review. The comparison does not write incoming differences into the notebook, evaluation or future exports. Discard the comparison on a new import or view rebuild and ignore a file read that finishes after its input was removed.
+
+## Large notebook backups
+
+Use the same limits on export and import. Measure the serialized JSON in UTF-8 bytes, including separators and metadata. Keep the original single-file format whenever possible. Above either limit, prepare a fixed set of numbered downloads, each triggered by the user so the browser need not allow automatic multiple downloads. A new export includes later edits.
+
+Validate every selected part and key before adding anything. Match parts by a random export identifier, never by filename. The identifier guards against accidental mixing and provides no authentication. Accept a complete set in any order. Preserve existing entries under the same conflict policy. Browser storage quotas still apply, so keep the downloaded files even after importing.

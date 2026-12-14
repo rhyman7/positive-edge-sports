@@ -407,17 +407,18 @@ def notebook_conflicts(browser, url, width):
     assert not errors, errors
 
 
-with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
-    path = Path(folder) / "synthetic.html"
-    path.write_text(review(), encoding="utf8")
-    browser = p.chromium.launch(
-        executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
-    )
-    for width in [360, 768, 1280]:
-        exercise(browser, path.as_uri(), width)
-        weekly_only(browser, path.as_uri(), width)
-        notebook_results(browser, path.as_uri(), width)
-        notebook_schedule_change(browser, path.as_uri(), width)
-        notebook_conflicts(browser, path.as_uri(), width)
-        print(width, "passed")
-    browser.close()
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
+        path = Path(folder) / "synthetic.html"
+        path.write_text(review(), encoding="utf8")
+        browser = p.chromium.launch(
+            executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
+        )
+        for width in [360, 768, 1280]:
+            exercise(browser, path.as_uri(), width)
+            weekly_only(browser, path.as_uri(), width)
+            notebook_results(browser, path.as_uri(), width)
+            notebook_schedule_change(browser, path.as_uri(), width)
+            notebook_conflicts(browser, path.as_uri(), width)
+            print(width, "passed")
+        browser.close()
