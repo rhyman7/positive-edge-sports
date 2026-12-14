@@ -180,3 +180,9 @@ Compare two successive moves with identical exclusion reasons. Check that a repe
 Run the weekly Chromium suite with both NFL and college fixtures. Check an older board alongside newer weekly files, the reverse combination, ratings moving backward, an absent injury report and an advancing board that remains stale. Test exactly 24 hours and one microsecond over. Check the weekly report column for changed kickoffs without a newer file and moves between weeks. Missing legacy fields must not imply an update. Reject malformed times or times after the corresponding build and clear the previous view.
 
 Compare two private files with the same inputs in each league. Match the displayed source times against the normalized timestamps. Check keyboard expansion, mobile scrolling and rejection of the current file. Confirm unchanged event counts, research notes and grades.
+
+## Overlapping seven-day windows
+
+Run the weekly Chromium suite. Use simultaneous kickoffs, reordered rows, an elapsed game, both window boundaries, one microsecond beyond the earlier endpoint and windows that just touch. Verify lost and gained matches, schedule-only changes, hidden reasons, a pending opponent and an excluded board-only card. Confirm zero weekly changes can coexist with board losses. Check the filter and keyboard expansion at all three widths.
+
+Change a week, team or kickoff without changing the event ID. Exclude that event from the shared count. Test legacy IDs, missing or duplicate rows, mismatched cards, invalid file times, inconsistent counts and inert reason text. Failed comparisons must clear the previous output. Compare private builds using the same weekly inputs and verify game counts independently.

@@ -125,3 +125,7 @@ Private football reviews show the original and weekly matchups together. The com
 ## Football source timestamps
 
 Data health now flags older board, ratings and NFL injury report updates when comparing private reviews. The comparison also identifies a missing NFL injury report and distinguishes stale sources from timestamps that moved backward.
+
+## Seven-day board comparisons
+
+Private football reviews now identify lost and gained board matches for unchanged weekly games. Data health separates these from games that enter or leave the seven-day window and shows changes in schedule-only availability.

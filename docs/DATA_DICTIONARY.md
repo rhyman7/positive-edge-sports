@@ -141,3 +141,9 @@ Weekly schedule revised means both snapshots classify the same frozen event as S
 Each football league supplies generated for the schedule board and ratedAt for team ratings. NFL reportTime is the injury file timestamp or null when the report is absent. An omitted field in an older review leaves the update order unknown. Each supplied time must be valid UTC and no later than its own file’s built time.
 
 Compare the same source across files at microsecond precision. Board and injury report ages over 24 hours at the respective build are flagged separately. Ratings have no daily age threshold here. Source times alone do not affect event change counts, weekly coverage or grading.
+
+## Shared seven-day board coverage
+
+Both builds must place the kickoff strictly after their own build time and at or before their respective 168-hour endpoints. The denominator includes only weekly listings with the same event ID, week, ordered team codes and exact kickoff in both windows. Missing, identical or TBD team codes and board-only games are excluded.
+
+A loss means a Shown game became Absent or Withheld. A gain is the reverse. A visible Absent game is schedule only. Changes in schedule-only visibility and exclusion reasons appear separately when neither file showed a board match. Each event contributes at most one row. The weekly change count is independent.

@@ -1,7 +1,7 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. Board-only games are outside that count. Source update times are compared separately. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
+    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. Board-only games are outside that count. Source update times and board coverage in the overlapping seven-day windows are compared separately. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
     <div id="scheduleComparison"></div></details>`;
@@ -297,10 +297,184 @@ function archiveLabel(checks, id, game, weeks, built) {
   return row.archive;
 }
 
+// The seven-day list is a moving window. Check every weekly start against
+// its own build clock and visible cards before intersecting the two lists.
+function boardWindow(snapshot, games, weeks, built) {
+  const audit = snapshot.audit;
+  const starts = audit.starts;
+  if (starts === undefined) return null;
+  if (!Array.isArray(starts) || starts.length > 5000) throw Error();
+  // Older files have no event IDs. Do not guess from names or kickoffs.
+  if (
+    (starts.length || audit.end === undefined) &&
+    !starts.some((r) => Object.hasOwn(r, "id"))
+  )
+    return null;
+  const end = reviewTime(audit.end);
+  if (end - built !== 7 * 86400 * 1_000_000) throw Error();
+  const inWindow = (time) => {
+    const start = reviewTime(time);
+    return start > built && start <= end;
+  };
+  const cards = new Map();
+  function indexCards(list, scheduleOnly) {
+    if (!Array.isArray(list) || list.length > 5000) throw Error();
+    for (const card of list) {
+      if (!inWindow(card.time)) {
+        if (scheduleOnly) throw Error();
+        continue;
+      }
+      if (cards.has(card.id) || (card.scheduleOnly ?? false) !== scheduleOnly)
+        throw Error();
+      let status = "Absent";
+      if (!scheduleOnly) {
+        if (typeof card.matched !== "boolean") throw Error();
+        status = card.matched ? "Shown" : "Board only";
+      }
+      cards.set(card.id, { card, status });
+    }
+  }
+  indexCards(snapshot.games, false);
+  indexCards(snapshot.weeklyListings, true);
+  const rows = new Map();
+  const totals = {
+    matched: 0,
+    absent: 0,
+    withheld: 0,
+    hidden: 0,
+    onlyBoard: 0,
+  };
+  for (const row of starts) {
+    const { id, status, hidden, time, weeklyAt, reason } = row;
+    if (
+      typeof id !== "string" ||
+      !id ||
+      !inWindow(time) ||
+      typeof reason !== "string" ||
+      !reason ||
+      reason.length > 120 ||
+      hidden !== !cards.has(id)
+    )
+      throw Error();
+    const visible = cards.get(id);
+    if (visible) {
+      const { card } = visible;
+      if (
+        visible.status !== status ||
+        card.time !== time ||
+        card.weeklyAt !== weeklyAt ||
+        !Array.isArray(card.codes) ||
+        card.codes.length !== 2
+      )
+        throw Error();
+      cards.delete(id);
+    }
+    const game = games.get(id);
+    if (status === "Board only") {
+      if (!visible || game || weeklyAt !== null || league !== "cfb")
+        throw Error();
+      totals.onlyBoard++;
+      continue;
+    }
+    if (
+      !game ||
+      rows.has(id) ||
+      time !== game.start ||
+      row.away !== game.away ||
+      row.home !== game.home ||
+      reviewTime(weeklyAt) !== weeks.get(game.week).updated ||
+      (visible &&
+        (visible.card.codes[0] !== game.away ||
+          visible.card.codes[1] !== game.home))
+    )
+      throw Error();
+    if (hidden && ["Teams and kickoff agree", "Schedule only"].includes(reason))
+      throw Error();
+    if (status === "Shown" && !hidden && reason === "Teams and kickoff agree")
+      totals.matched++;
+    else if (status === "Absent" && (hidden || reason === "Schedule only"))
+      totals.absent++;
+    else if (status === "Withheld" && hidden) totals.withheld++;
+    else throw Error();
+    if (hidden) totals.hidden++;
+    rows.set(id, row);
+  }
+  for (const [id, game] of games)
+    if (game.start && inWindow(game.start) && !rows.has(id)) throw Error();
+  if (
+    cards.size ||
+    rows.size !== audit.expected ||
+    Object.keys(totals).some((key) => totals[key] !== audit[key])
+  )
+    throw Error();
+  return { rows, end };
+}
+
+function boardDiff(prior, current, currentBuild) {
+  const rows = [];
+  if (!prior.board || !current.board)
+    return {
+      rows,
+      summary: "Board comparison unavailable for this pair of reviews.",
+    };
+  if (prior.board.end <= currentBuild)
+    return { rows, summary: "The seven-day board windows do not overlap." };
+  let shared = 0,
+    lost = 0,
+    gained = 0;
+  const cell = (row) => esc(row.status) + "<br>" + esc(row.reason);
+  for (const [id, b] of current.board.rows) {
+    const a = prior.board.rows.get(id);
+    if (!a) continue;
+    const game = current.games.get(id);
+    if (
+      !sameListing(prior.games.get(id), game) ||
+      !game.away?.trim() ||
+      !game.home?.trim() ||
+      game.away === game.home ||
+      game.away === "TBD" ||
+      game.home === "TBD"
+    )
+      continue;
+    shared++;
+    if (a.status === b.status && a.hidden === b.hidden && a.reason === b.reason)
+      continue;
+    let change;
+    if (a.status === "Shown") {
+      change = "Board match lost";
+      lost++;
+    } else if (b.status === "Shown") {
+      change = "Board match gained";
+      gained++;
+    } else if (a.hidden !== b.hidden)
+      change = b.hidden ? "Schedule only removed" : "Schedule only added";
+    else change = "Exclusion changed";
+    rows.push([
+      esc(id),
+      change,
+      cell(a),
+      cell(b),
+      reportChange(prior.games.get(id), game, prior.weeks, current.weeks),
+      `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>${exactKickoff(game.start)}`,
+    ]);
+  }
+  return {
+    rows,
+    summary: shared
+      ? `Seven-day overlap · ${shared} unchanged weekly ${shared === 1 ? "matchup" : "matchups"}. Board matches lost · ${lost}. Gained · ${gained}.`
+      : "No unchanged weekly matchups to compare in the seven-day overlap.",
+  };
+}
+
 function scheduleSnapshot(snapshot, built) {
   const games = weeklyMap(snapshot, league, built);
   const weeks = weekCounts(snapshot, games, built);
-  return { games, weeks, labels: gapLabels(snapshot, games, weeks, built) };
+  return {
+    games,
+    weeks,
+    labels: gapLabels(snapshot, games, weeks, built),
+    board: boardWindow(snapshot, games, weeks, built),
+  };
 }
 
 function gapLabels(snapshot, games, weeks, built) {
@@ -411,6 +585,7 @@ function showReviewRows(
   filterLabel,
   column,
   rows,
+  extraColumns = [],
 ) {
   const counts = new Map();
   for (const [, reason] of rows)
@@ -434,7 +609,14 @@ function showReviewRows(
     $(prefix + "Count").textContent =
       visible.length + " of " + rows.length + " games";
     $(prefix + "Rows").innerHTML = table(
-      ["Event ID", column, "Earlier", "Current", "Weekly report time"],
+      [
+        "Event ID",
+        column,
+        "Earlier",
+        "Current",
+        "Weekly report time",
+        ...extraColumns,
+      ],
       visible,
     );
   }
@@ -543,6 +725,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const { games: after, weeks: newWeeks } = current;
   const changes = weeklyDiff(before, after);
   const evidence = archiveDiff(prior, current);
+  const board = boardDiff(prior, current, currentBuild);
   const coverage = coverageDiff(
     oldWeeks,
     newWeeks,
@@ -552,12 +735,23 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${sources.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
       "beforeend",
       `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Older file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`,
+    );
+  if (board.rows.length)
+    showReviewRows(
+      output,
+      "board",
+      `Review board coverage changes · ${board.rows.length}`,
+      "Only weekly games in both seven-day windows with the same event ID, week, ordered team codes and kickoff qualify. Pending opponents and board-only games are excluded. A lost board match may still appear in Matchups as schedule only. These changes do not add to the weekly event count.",
+      "Filter board coverage changes",
+      "Board change",
+      board.rows,
+      ["Weekly matchup"],
     );
   if (evidence.rows.length)
     showReviewRows(

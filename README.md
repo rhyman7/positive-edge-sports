@@ -57,6 +57,8 @@ Open **Source update times** to see whether the board, team ratings or NFL injur
 
 The summary flags whole weeks added or missing and counts previously verified results now missing or unverified. When both reviews include weekly file timestamps, it also flags updates that moved backward. The Weekly report column shows how the file time changed for each event that stayed in the same week. Filter changed games by either their earlier or current week. A game that moved weeks counts once overall. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
 
+Check **Review board coverage changes** when a game disappears from the board or returns. The summary compares unchanged weekly matchups inside both seven-day windows. A lost match can still have a schedule-only card. Filter by change to see the earlier and current reasons, weekly report timing and exact kickoff. Older files without event IDs in the coverage audit still support weekly comparisons.
+
 When either file has overdue games, open **Overdue at build time**. Choose **Crossed six hours** to see which unchanged matchups passed the delay threshold without a score. The last column shows whether the weekly report time also changed.
 
 Open **Review archive changes** when it appears to inspect unresolved games whose archive status changed. Filter for a score now recorded, a score no longer recorded or another change in status. An archive score alone cannot confirm a weekly final. Earlier reviews without per-game archive checks still support schedule comparisons.

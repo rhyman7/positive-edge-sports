@@ -153,3 +153,7 @@ When comparing reviews, show the weekly identity for each changed schedule. Repe
 ## Compare football sources independently
 
 A later review can contain an earlier board while the weekly files advance. Show both source updates even if no listing changed. Keep each age anchored to that review’s build so replaying the comparison later reproduces the same finding. Retain device-clock warnings for the current schedule. An explicit absence of an NFL injury report differs from an older file without the field. Neither establishes that any player is available.
+
+## Comparing moving schedule windows
+
+A drop in the total number of board matches can result from time passing. Intersect the validated windows and compare each unchanged weekly matchup by event ID. Cross-check the two audits separately against their weekly indexes, report timestamps, board cards, schedule-only listings and totals. Require a consistent identity throughout each audit. Keep older weekly comparisons available when the coverage rows lack IDs. Never infer cancellations from missing coverage.

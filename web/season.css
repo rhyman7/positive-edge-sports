@@ -336,6 +336,7 @@ progress {
 #sourceChanges th {
   text-align: left;
 }
+#boardRows .scroll,
 #weekChanges .scroll,
 #panelRows .scroll,
 #delayRows .scroll,

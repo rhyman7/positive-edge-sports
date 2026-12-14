@@ -280,3 +280,13 @@ Data health compares the board, ratings and NFL injury report timestamps across 
 The parent missed a synthetic board rollback with zero changed events. The updated comparison caught it in both leagues. All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested expanded comparisons. Two builds from the same inputs showed matching source times and zero weekly or frozen changes.
 
 Same-clock replay preserved all fields for both leagues and all 67 original games. The refreshed archive still lacks one NFL score. Recheck it when new evidence arrives. Next, compare board coverage for unchanged weekly matchups in the overlap of two seven-day windows, separating lost coverage from games that simply left the window.
+
+## Board coverage and archive reconciliation · December 14, 2026
+
+Data health now tracks board matches gained or lost across the overlap of two seven-day windows. The comparison checks unchanged weekly identities, separates schedule-only visibility from board matches and excludes elapsed games. Synthetic cases caught two losses and a gain with zero weekly event changes. Legacy reviews without coverage IDs remain usable for weekly changes.
+
+The new archive supplied the outstanding NFL score. Replaying the prior archive against the same weekly inputs verified one new grade and no withdrawals or winner reversals. The original sample now has 13 graded NFL games, 17 pending NFL games and 37 pending college games. This remains a partial sample. Independent checks matched the original identities, kickoff times, post-kickoff weekly scores and unique original archive entries for every grade. All three paired Brier and log loss summaries reproduced. The models, exclusions and grading rules are unchanged.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested expanded comparison. Same-clock replay matched every prior field in both leagues. Comparing the private builds confirmed no board gains or losses on unchanged weekly matchups.
+
+Watch for later finals and corrections. Next, distinguish a board-only college matchup gaining a weekly listing from a genuinely new matchup, and verify ordered teams and kickoff before treating the listing as confirmation.

@@ -1,5 +1,7 @@
 """Offline comparison with synthetic events in a disposable browser tab."""
 
+from copy import deepcopy
+from datetime import datetime, timedelta
 import json
 import os
 import sys
@@ -183,6 +185,182 @@ def compare_sources(t, sport):
     t.evaluate("at=>{d.generated=at}", "2026-01-03T18:00:00.000001+00:00")
     compare(t, rows, "Cannot compare", sources=old)
     assert not t.locator("#scheduleComparison *").count()
+
+
+def board_snapshot(rows, states, built):
+    """Synthetic audit with an independent schedule-only list and board-only card."""
+    end = (datetime.fromisoformat(built) + timedelta(days=7)).isoformat()
+    updated = min(EARLIER, built)
+    data = snapshot(rows)
+    cards, listings, starts = [], [], []
+    for key, _, away, home, start, _ in rows:
+        if key not in states:
+            continue
+        status = states[key]
+        hidden = status in ("Withheld", "Hidden")
+        reason = {
+            "Shown": "Teams and kickoff agree",
+            "Withheld": "Kickoffs differ",
+            "Absent": "Schedule only",
+            "Hidden": "No team mapping",
+        }[status]
+        identity = dict(id=key, away=away, home=home, time=start, weeklyAt=updated)
+        starts.append(
+            dict(
+                **identity,
+                status="Absent" if status == "Hidden" else status,
+                hidden=hidden,
+                reason=reason,
+            )
+        )
+        if status == "Shown":
+            cards.append(dict(**identity, codes=[away, home], matched=True))
+        if status == "Absent":
+            listings.append(dict(**identity, codes=[away, home], scheduleOnly=True))
+    extra = dict(id="99", time=end, weeklyAt=None, away="C", home="D", codes=["C", "D"])
+    starts.append(
+        dict(**extra, status="Board only", hidden=False, reason="No weekly listing")
+    )
+    cards.append(dict(**extra, matched=False))
+    data.update(games=cards, weeklyListings=listings, generated=updated)
+    data["audit"].update(
+        end=end,
+        starts=starts,
+        expected=len(states),
+        onlyBoard=1,
+        matched=sum(s["status"] == "Shown" for s in starts),
+        hidden=sum(s["hidden"] for s in starts),
+        absent=sum(s["status"] == "Absent" for s in starts),
+        withheld=sum(s["status"] == "Withheld" for s in starts),
+        inventory=inventory(rows, updated),
+    )
+    return data
+
+
+def compare_board(t):
+    edge = "2026-01-09T18:00:00+00:00"
+    after = "2026-01-09T18:00:00.000001+00:00"
+    inside = "2026-01-03T18:00:00.000001+00:00"
+    games = [fixture(i, start=inside) for i in range(1, 6)] + [
+        fixture(6, start=CURRENT),
+        fixture(7, start=edge),
+        fixture(8, start=after),
+    ]
+    old = board_snapshot(
+        games,
+        {
+            "1": "Shown",
+            "2": "Shown",
+            "3": "Absent",
+            "4": "Hidden",
+            "5": "Shown",
+            "6": "Shown",
+            "7": "Withheld",
+        },
+        EARLIER,
+    )
+    current = board_snapshot(
+        games[::-1],
+        {
+            "1": "Absent",
+            "2": "Withheld",
+            "3": "Shown",
+            "4": "Absent",
+            "5": "Shown",
+            "7": "Hidden",
+            "8": "Shown",
+        },
+        CURRENT,
+    )
+    t.evaluate(
+        """current=>{d=current; window.originalBoard=JSON.stringify([d,notes])}""",
+        current,
+    )
+
+    def upload(prior, message="0 changed events", built=EARLIER):
+        compare(t, prior["weeklyV1"], message, built=built, sources=prior)
+
+    upload(old)
+    status = t.inner_text("#changeStatus")
+    assert "6 unchanged weekly matchups" in status
+    assert "Board matches lost · 2" in status and "Gained · 1" in status
+    assert not t.locator("#changeRows table").count()
+    t.locator("#boardChanges summary").press("Enter")
+    rows = t.locator("#boardRows tbody tr")
+    assert rows.count() == 5
+    assert "Schedule only" in t.inner_text("#boardRows")
+    assert "No team mapping" in t.inner_text("#boardRows")
+    assert "Kickoffs differ" in t.inner_text("#boardRows")
+    for reason, ids in [
+        ("Board match lost", ["1", "2"]),
+        ("Board match gained", ["3"]),
+        ("Schedule only added", ["4"]),
+        ("Exclusion changed", ["7"]),
+    ]:
+        t.select_option("#boardFilter", reason)
+        assert sorted(t.locator("#boardRows tbody th").all_inner_texts()) == ids
+        assert t.inner_text("#boardCount") == f"{len(ids)} of 5 games"
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    # A weekly identity correction excludes that ID from the comparison.
+    for patch in [dict(start=edge), dict(away="X"), dict(week=2)]:
+        changed = board_snapshot(
+            [fixture(1, **{"start": inside, **patch}), *games[1:]],
+            {
+                "1": "Shown",
+                "2": "Shown",
+                "3": "Absent",
+                "4": "Hidden",
+                "5": "Shown",
+                "6": "Shown",
+                "7": "Withheld",
+            },
+            EARLIER,
+        )
+        upload(changed, "1 changed event.")
+        assert "5 unchanged weekly matchups" in t.inner_text("#changeStatus")
+        assert "Board matches lost · 1" in t.inner_text("#changeStatus")
+
+    # The earlier window ends exactly when the current one begins.
+    distant = "2025-12-27T18:00:00+00:00"
+    upload(board_snapshot(games, {"6": "Shown"}, distant), built=distant)
+    assert "windows do not overlap" in t.inner_text("#changeStatus")
+    assert not t.locator("#boardChanges").count()
+    legacy = deepcopy(old)
+    for start in legacy["audit"]["starts"]:
+        del start["id"]
+    upload(legacy)
+    assert "Board comparison unavailable" in t.inner_text("#changeStatus")
+    assert not t.locator("#boardChanges").count()
+    for change in [
+        lambda s: s["audit"].update(end=CURRENT),
+        lambda s: s["audit"].update(matched=1),
+        lambda s: s["audit"]["starts"].pop(0),
+        lambda s: s["audit"]["starts"][0].pop("id"),
+        lambda s: s["audit"]["starts"][0].update(id="2"),
+        lambda s: s["audit"]["starts"][0].update(weeklyAt=START),
+        lambda s: s["audit"]["starts"][0].update(time=edge),
+        lambda s: s["audit"]["starts"][0].update(away="X"),
+        lambda s: s["audit"]["starts"][0].update(hidden=True),
+        lambda s: s["games"][0].update(codes=["H", "V"]),
+        lambda s: s["weeklyListings"].clear(),
+    ]:
+        bad = deepcopy(old)
+        change(bad)
+        upload(bad, "Cannot compare")
+        assert not t.locator("#scheduleComparison *").count()
+    old["audit"]["starts"][3]["reason"] = "<img src=x onerror=alert(1)>"
+    upload(old)
+    assert not t.locator("#boardRows img").count()
+    assert t.evaluate("window.originalBoard===JSON.stringify([d,notes])")
+
+    # A placeholder opponent cannot establish that a matchup is unchanged.
+    pending = [fixture(1, start=inside, away="TBD")]
+    t.evaluate(
+        "current=>{d=current}", board_snapshot(pending, {"1": "Withheld"}, CURRENT)
+    )
+    upload(board_snapshot(pending, {"1": "Hidden"}, EARLIER))
+    assert "No unchanged weekly matchups" in t.inner_text("#changeStatus")
+    assert not t.locator("#boardChanges").count()
 
 
 def compare_weeks(t):
@@ -839,6 +1017,7 @@ with sync_playwright() as p:
         compare(t, old, "Cannot compare", season=2025)
         compare(t, old, "Cannot compare", truncate=True)
         assert t.evaluate("window.baseline === JSON.stringify(d)")
+        compare_board(t)
         compare_weeks(t)
         compare_kickoffs(t)
         compare_delays(t)
