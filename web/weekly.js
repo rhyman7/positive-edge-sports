@@ -596,14 +596,23 @@ function frozenMap(snapshot, sport, built, reference) {
       if (!changed && r.archive !== undefined && label !== r.archive)
         throw Error();
     }
-    let status = "Unverified";
+    let status = "Unverified",
+      outcome = null;
     if (changed) status = "Schedule changed";
     else if (kickoff >= built) status = "Pending";
     else if (Array.isArray(score)) {
       if (r.archive !== undefined && r.archive !== "Score recorded")
         throw Error();
       status = score[0] === score[1] ? "Tie" : "Graded";
+      outcome =
+        status === "Tie"
+          ? "Tie"
+          : score[1] > score[0]
+            ? "Home win"
+            : "Away win";
     }
+    // Older snapshots carry only the verified weekly score.
+    if (r.outcome !== undefined && r.outcome !== outcome) throw Error();
     const overdue = status === "Unverified" && event?.overdue === true;
     if (status !== r.status || overdue !== r.overdue) throw Error();
     counts.set(status, (counts.get(status) || 0) + 1);

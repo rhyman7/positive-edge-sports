@@ -60,6 +60,83 @@ def open_review(browser, url, width, errors):
     return page
 
 
+def coverage_navigation(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const time = d.games[0].time;
+      const codes = ["V","H"];
+      const game = {...d.games[0],codes};
+      d.games=[game, {...game,id:"SECOND"}, {...game,id:"ONLY", matched:false,weeklyAt:null}];
+      d.weeklyListings=[{...game,id:"SCHEDULE",scheduleOnly:true,matched:undefined}];
+      const row={time,away:"V",home:"H",weeklyAt:data.built,status:"Shown",hidden:false,
+        reason:"Teams and kickoff agree"};
+      const starts=[
+        {...row,id:"FIRST"}, {...row,id:"SECOND"},
+        {...row,id:"SCHEDULE",status:"Absent",reason:"Schedule only"},
+        {...row,id:"ONLY",status:"Board only",weeklyAt:null,away:"Visitors",home:"Hosts",codes,reason:"No weekly listing"},
+        {...row,id:"BLOCKED",hidden:true,status:"Withheld",reason:"Opponent pending"}
+      ];
+      d.notebookChecks=Object.fromEntries(starts.slice(0,3).map(r=>[r.id,{time,pair:["Visitors","Hosts"]}]));
+      d.audit={starts,expected:4,matched:2,absent:1,withheld:1,onlyBoard:1,hidden:1,
+               overdue:0,end:time,undated:0,gaps:[]};
+      d.evaluation.finals=0;
+      window.beforeCoverage=JSON.stringify([d,notes,query]);
+      configure();
+    }""")
+    page.click("#browseStarts")
+    assert page.locator("[data-open-start]").count() == 4
+    page.check("#onlyMissing")
+    assert not page.locator("[data-open-start]:visible").count()
+    page.uncheck("#onlyMissing")
+    page.fill("#startQuery", "viSItors")
+    page.select_option("#startDate", index=1)
+    for i, key, status in [
+        (1, "SECOND", "Shown"),
+        (2, "SCHEDULE", "Absent"),
+        (3, "ONLY", "Board only"),
+    ]:
+        page.select_option("#startStatus", status)
+        link = page.locator(f'[data-open-start="{i}"]')
+        link.press("Enter")
+        assert page.evaluate("document.activeElement.id==='match'")
+        assert page.evaluate("selected") == key
+        assert page.locator("#chance").count() == int(key != "SCHEDULE")
+        if key == "SCHEDULE":
+            assert "Schedule only" in page.inner_text("#match")
+        if key == "ONLY":
+            assert "Board only" in page.inner_text("#match")
+        page.locator("#returnStarts").press("Enter")
+        assert link.evaluate("b=>b===document.activeElement")
+        assert page.input_value("#startQuery") == "viSItors"
+        assert page.input_value("#startDate") == "2026-10-02"
+        assert page.input_value("#startStatus") == status
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert page.evaluate("window.beforeCoverage===JSON.stringify([d,notes,query])")
+    page.click("#clearStarts")
+    page.click('[data-open-start="1"]')
+    page.click("#entry summary")
+    page.fill("#note", "Second only")
+    page.fill("#chance", "110")
+    page.click("#returnStarts")
+    assert page.input_value("#note") == "Second only"
+    page.fill("#chance", "40")
+    page.click("#returnStarts")
+    assert page.evaluate(
+        "Object.keys(notes).length===1 && notes['nfl/2026/SECOND'].note==='Second only'"
+    )
+    page.evaluate("""() => {
+      d.audit.starts[0].hidden=true;
+      d.audit.starts[1].time=d.games[0].time.replace("18:00","17:00");
+      d.weeklyListings[0].codes=["H","V"];
+      d.games.push({...d.games[2]});
+      render();
+    }""")
+    assert not page.locator("[data-open-start]").count()
+    page.close()
+    assert not errors, errors
+
+
 def schedule_context(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -556,6 +633,7 @@ if __name__ == "__main__":
             executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
         )
         for width in [360, 768, 1280]:
+            coverage_navigation(browser, path.as_uri(), width)
             schedule_context(browser, path.as_uri(), width)
             exercise(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)

@@ -10,7 +10,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 2 | Matchup overview | MVP | Four leagues in private build |
 | 3 | Opponent-adjusted team ratings | MVP | Adapted upstream ratings |
 | 4 | Player role and opportunity statistics | Expansion | Basketball rotation summaries |
-| 5 | Model performance dashboard | MVP | Private football evaluation |
+| 5 | Model performance dashboard | MVP | Private football evaluation and verified outcome filters |
 | 6 | Injury and lineup status | MVP | Limited NFL listing counts |
 | 7 | Game prediction probabilities | MVP after validation | Pending |
 | 8 | Daily game board | MVP | Date filter on snapshot |
@@ -33,7 +33,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 25 | Player on/off splits | Advanced | Pending |
 | 26 | Statistical glossary | MVP | Inline scoring definitions |
 | 27 | Team game logs | MVP | Supported opponents only |
-| 28 | Search and league filters | MVP | Local search and seven-day football coverage filters |
+| 28 | Search and league filters | MVP | Local search, seven-day audit filters and matchup navigation |
 | 29 | Model comparison views | Advanced | Paired football benchmarks |
 | 30 | Weather and venue conditions | MVP | Limited wind and neutral-site flag |
 | 31 | Saved research and notes | Expansion | Portable notebook and local filters |

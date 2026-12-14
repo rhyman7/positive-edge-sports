@@ -45,6 +45,7 @@ const table = (headers, rows, label = headers.join(", ")) =>
 let league = "nfl",
   page = "Board",
   selected = "",
+  auditReturn = null,
   d,
   football,
   metrics,
@@ -80,6 +81,7 @@ const display = (v, i) =>
   val(v, football && ![6, 11].includes(i) ? 3 : 1) +
   ([6, 11].includes(i) && v != null ? "%" : "");
 function configure() {
+  if (page !== "Board" || auditReturn?.league !== league) auditReturn = null;
   d = data.leagues[league];
   football = !!d.evaluation;
   metrics = football
@@ -418,7 +420,62 @@ function filterStarts() {
     (count ? "" : ". Clear filters to see all starts.");
 }
 
-function showStarts(search = "", date = "") {
+// A kickoff or team name alone can match several games. Recheck the actual
+// card and its source before allowing navigation from the coverage audit.
+function startCard(row) {
+  if (!row?.id || row.hidden !== false) return;
+  const matches = [...d.games, ...(d.weeklyListings || [])].filter(
+    (g) => g.id === row.id,
+  );
+  if (matches.length !== 1) return;
+  const [g] = matches;
+  const { names, codes } = startTeams(row);
+  const status = g.scheduleOnly ? "Absent" : g.matched ? "Shown" : "Board only";
+  if (
+    row.status === status &&
+    g.time === row.time &&
+    g.weeklyAt === row.weeklyAt &&
+    names.length === 2 &&
+    names[0] === g.away &&
+    names[1] === g.home &&
+    codes.length === 2 &&
+    codes.every((c, i) => c && c === g.codes?.[i])
+  )
+    return g;
+}
+
+function openStart(index) {
+  const game = startCard(d.audit.starts[index]);
+  if (!game) return;
+  const scroll = $("scheduleStarts").querySelector(".scroll");
+  auditReturn = {
+    league,
+    index,
+    search: $("startQuery").value,
+    date: $("startDate").value,
+    status: $("startStatus").value,
+    top: scroll.scrollTop,
+    left: scroll.scrollLeft,
+  };
+  selected = game.id;
+  page = "Board";
+  configure();
+  $("match").focus();
+  $("match").scrollIntoView({ block: "start" });
+}
+
+function returnToStarts() {
+  const previous = auditReturn;
+  page = "Health";
+  configure();
+  showStarts(previous.search, previous.date, previous.status);
+  const scroll = $("scheduleStarts").querySelector(".scroll");
+  scroll.scrollTo(previous.left, previous.top);
+  const link = scroll.querySelector(`[data-open-start="${previous.index}"]`);
+  if (link) link.focus();
+}
+
+function showStarts(search = "", date = "", status = "") {
   $("scheduleStarts").open = true;
   $("startQuery").value = search;
   const dates = $("startDate");
@@ -426,7 +483,7 @@ function showStarts(search = "", date = "") {
   if (date && !Array.from(dates.options).some((o) => o.value === date))
     dates.add(new Option(dateText(date) + " · No starts in window", date));
   dates.value = date;
-  $("startStatus").value = "";
+  $("startStatus").value = status;
   if ($("onlyMissing")) $("onlyMissing").checked = false;
   filterStarts();
   $("startQuery").focus();
@@ -459,6 +516,11 @@ function startTable({ starts, hidden }) {
           .filter((pair) => pair.length)
           .map((pair) => pair.map((t) => esc(t || "?")).join(" vs "));
         if (row.id) labels.push("Event " + esc(row.id));
+        const card = startCard(row);
+        if (card)
+          labels.push(
+            `<button data-open-start="${i}" aria-label="Open game ${esc(row.id)}, ${name(card.away)} vs ${name(card.home)}">Open game</button>`,
+          );
         return [
           labels.join("<br>"),
           `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}`,
@@ -1026,20 +1088,24 @@ function auditTable(rows) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
     [
+      "Teams and event ID",
+      "Status and outcome",
       "Scheduled start (ET)",
-      "Teams",
-      "Status",
       "Reason",
       "Archive",
       "Weekly update (ET)",
     ],
     rows.map((r) => [
-      stamp(r.time),
-      esc(r.away) + " vs " + esc(r.home),
+      esc(r.away) +
+        " vs " +
+        esc(r.home) +
+        (r.id ? "<br>Event " + esc(r.id) : ""),
       esc(r.status) +
+        (r.outcome && r.status === "Graded" ? "<br>" + esc(r.outcome) : "") +
         (r.overdue
           ? '<br><span class="warning">Score missing after 6+ hours</span>'
           : ""),
+      stamp(r.time),
       esc(r.reason),
       esc(r.archive),
       r.weeklyAt ? stamp(r.weeklyAt) : "No listing",
@@ -1050,13 +1116,17 @@ function auditFilter() {
   const filter = $("auditFilter").value;
   const reason = $("auditReason").value;
   const archive = $("auditArchive").value;
+  const outcome = $("auditOutcome").value;
   const q = $("auditQuery").value.trim().toLowerCase();
   const rows = d.forward.audit.filter(
     (r) =>
       (!filter || r.status === filter) &&
       (!reason || r.reason === reason) &&
       (!archive || r.archive === archive) &&
-      [r.away, r.home, r.reason].some((x) => x.toLowerCase().includes(q)),
+      (!outcome || (r.outcome || "Unconfirmed") === outcome) &&
+      [r.away, r.home, r.id, r.reason].some((x) =>
+        x?.toLowerCase().includes(q),
+      ),
   );
   $("auditCount").textContent =
     rows.length + " of " + d.forward.size + " games";
@@ -1066,6 +1136,11 @@ function forwardPanel(f) {
   if (!f)
     return "<article><h2>Forward test unavailable</h2><p>The required pregame snapshot is missing or outside this season.</p></article>";
   const labels = ["Raw board", "Adjusted board", "Market"];
+  const outcomes = new Map();
+  for (const row of f.audit) {
+    const label = row.outcome || "Unconfirmed";
+    outcomes.set(label, (outcomes.get(label) || 0) + 1);
+  }
   const reasons = new Map();
   for (const row of f.audit)
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
@@ -1079,13 +1154,15 @@ function forwardPanel(f) {
     <p>Forecast snapshot ${stamp(f.generated)} · Selected ${stamp(f.cutoff)}. Frozen prices and forecasts remain together even if the market moves.</p>
     ${
       f.graded
-        ? table(
+        ? `<p>All three sources use the same ${f.graded} verified, non-tied games. Lower scores are better. ${f.graded < f.size ? "This is a partial sample." : ""}</p>` +
+          table(
             ["Source", "Brier score", "Log loss"],
             f.results.map((r, i) => [
               labels[i],
               val(r.brier, 4),
               val(r.loss, 4),
             ]),
+            "Frozen prospective Brier score and log loss",
           )
         : '<div class="finding">No eligible binary results yet. This test is separate from the historical results above.</div>'
     }
@@ -1107,7 +1184,9 @@ function forwardPanel(f) {
     <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
     <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Filter counts cover the full sample.</p>
     <p>Archive status checks the original teams and kickoff independently. A recorded score alone cannot confirm a final. The board update does not tell us when a score was added.</p>
-    <label>Find a team code or reason<input id="auditQuery" type="search" maxlength="64"></label>
+    <p>Teams appear away first. Only verified outcomes are shown. Ties stay outside binary scoring. Filters leave the scores above unchanged.</p>
+    <label>Find a team code, event ID or reason<input id="auditQuery" type="search" maxlength="64"></label>
+    <label>Verified outcome<select id="auditOutcome">${options([["", "All outcomes"], ...Array.from(outcomes, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>
     <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...[...new Set(f.audit.map((r) => r.status))].map((v) => [v, v])])}</select></label>
     <label>Filter by reason<select id="auditReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     ${archiveFilter("auditArchive", f.audit)}
@@ -1126,6 +1205,7 @@ function performanceView() {
     ${table(
       ["Source", "Brier score", "Log loss"],
       v.evaluations.map((r, i) => [labels[i], val(r.brier, 4), val(r.loss, 4)]),
+      "Retrospective Brier score and log loss",
     )}
     ${s ? `<div class="finding">Adjusted minus market Brier score · ${val(s[1], 4)}. Leaving out one of ${s[0]} calendar weeks at a time gives ${val(s[2], 4)} to ${val(s[3], 4)}.</div>` : ""}
     <p>Negative differences favor the adjusted board. This sensitivity check is not a confidence interval. The forecasts use market information, can span multiple model versions and cover only part of the season. Even raw board probabilities can incorporate market inputs. These are paired comparisons, not independent market tests.</p>
@@ -1145,6 +1225,7 @@ function performanceView() {
               pct(p),
               pct(y),
             ]),
+            labels[i] + " retrospective calibration",
           ),
       )
       .join("")}</details>
@@ -1232,6 +1313,12 @@ function render() {
     Performance: performanceView,
     Health: health,
   }[page]();
+  if (page === "Board" && auditReturn) {
+    ($("match") || $("view")).insertAdjacentHTML(
+      "afterbegin",
+      '<button id="returnStarts">Back to coverage</button>',
+    );
+  }
   updateTimes();
   $("sports").hidden = page === "Odds";
   if (page === "Odds") priceUpdate();
@@ -1374,6 +1461,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (!canMove()) return;
+  if (x.openStart !== undefined) return openStart(Number(x.openStart));
+  if (b.id === "returnStarts" && auditReturn) return returnToStarts();
   if (b.id === "clearStarts") return showStarts();
   if (b.id === "browseStarts" || b.id === "browseLater") {
     const search = $("search").value,
@@ -1442,7 +1531,11 @@ document.addEventListener("change", (e) => {
     return compareReview(e.target);
   if (["gapWeek", "gapReason", "gapArchive"].includes(e.target.id))
     return filterGaps();
-  if (["auditFilter", "auditReason", "auditArchive"].includes(e.target.id))
+  if (
+    ["auditFilter", "auditReason", "auditArchive", "auditOutcome"].includes(
+      e.target.id,
+    )
+  )
     return auditFilter();
   if (e.target.id === "bookFilter") return filterNotebook();
   if (e.target.id === "importBook") {

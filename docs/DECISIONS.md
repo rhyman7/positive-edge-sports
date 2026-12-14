@@ -131,3 +131,9 @@ Preserve weekly team codes when the board disagrees. Look up names using the wee
 A postseason bracket can reserve both sides of a game before the participants are known. Accept duplicate display names only for two explicit, unscored college placeholders. Keep the event in coverage and leave the pairing unresolved. A matching board ID cannot fill in a missing weekly identity.
 
 Compare weekly listing presence by frozen event ID separately from grading. Validate the weekly report clock against the week inventory when available and require a consistent clock within each week even in older reviews. A moved game may have different archive evidence at its original kickoff. Check its weekly report independently without treating the newer matchup as evidence for the frozen one.
+
+## Trace football games by event ID
+
+The seven-day audit opens a card only when one visible game matches its event ID, kickoff, ordered codes and names, source type and weekly timestamp. A shared kickoff or similar name is insufficient. Keep the return location in memory for the current league and use the existing note validation and save behavior when leaving the card.
+
+The private prospective audit derives the winning side or tie only inside the existing verified branch. It adds no forecast inputs or score values. Keep filters separate from grading and use distinct accessible names for retrospective scores, prospective scores and each calibration table.

@@ -109,3 +109,7 @@ Football Matchups can carry a team, code, event ID and date into Data health. Th
 ## College postseason schedule and frozen coverage
 
 Private reviews can now load a college postseason week with one or both opponents still pending. The frozen comparison separates new and removed weekly listings from grade changes and rejects inconsistent weekly timestamps and archive evidence.
+
+## Tracing football events
+
+The private Performance review now identifies verified home wins, away wins and ties by frozen event ID. Filters leave the paired scores intact. In Data health, open an eligible seven-day matchup and return to the same filtered row.

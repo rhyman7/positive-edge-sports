@@ -6,6 +6,58 @@ import os
 import sys
 
 
+def check_verified_outcomes(t):
+    """Outcome filters must not recalculate grades or hide adverse evidence."""
+    t.evaluate("""() => {
+        window.previousLeague=d;
+        const time="2026-12-13T18:00:00+00:00";
+        const audit=["Home win","Away win","Tie",null].map((outcome,i)=>({
+          time, id:"EVENT_"+i, away:"A", home:"B", outcome, overdue:false,
+          status:["Graded","Graded","Tie","Unverified"][i],
+          weeklyAt:"2026-12-14T01:00:00+00:00",
+          reason:i<2?"Scores agree":i===2?"Excluded from binary scoring":"Archive score missing",
+          archive:i<3?"Score recorded":"No score"
+        }));
+        d={...d, forward:{generated:time, cutoff:time, size:4, graded:2, audit,
+           results:[{brier:0.7,loss:1.4},{brier:0.6,loss:1.2},{brier:0.1,loss:0.3}],
+           counts:{Tie:1,Unverified:1}}};
+        window.beforeGrades = JSON.stringify(d.forward);
+        render();
+    }""")
+    t.click("#forwardAudit summary")
+    panel = t.locator("article").filter(has=t.locator("#forwardAudit"))
+    assert "partial sample" in panel.inner_text()
+    for sample in ["Frozen prospective", "Retrospective"]:
+        assert (
+            t.get_by_role("region", name=sample + " Brier score and log loss").count()
+            == 1
+        )
+    t.get_by_text("Calibration and definitions", exact=True).click()
+    regions = t.locator('#view [role="region"]').evaluate_all(
+        "els=>els.map(e=>e.getAttribute('aria-label'))"
+    )
+    assert len(regions) == len(set(regions))
+    rows = t.locator("#auditRows tbody tr")
+    for i, outcome in enumerate(["Home win", "Away win", "Tie", "Unconfirmed"]):
+        t.select_option("#auditOutcome", outcome)
+        assert rows.count() == 1 and f"EVENT_{i}" in rows.inner_text()
+        if i == 3:
+            assert "win" not in rows.inner_text().lower()
+        else:
+            assert outcome in rows.inner_text()
+        assert "0.6000" in panel.inner_text()
+    t.select_option("#auditFilter", "Graded")
+    assert not rows.count()
+    t.select_option("#auditOutcome", "")
+    t.fill("#auditQuery", "event_1")
+    assert rows.count() == 1 and "Away win" in rows.inner_text()
+    assert rows.locator("td").first.evaluate(
+        "c=>c.getBoundingClientRect().right<=innerWidth"
+    )
+    assert t.evaluate("window.beforeGrades===JSON.stringify(d.forward)")
+    t.evaluate("() => { d = window.previousLeague; render(); }")
+
+
 def check_delayed_scores(t):
     """Exercise overdue and absent listings even before real results arrive."""
     t.evaluate("""() => {
@@ -489,6 +541,7 @@ with sync_playwright() as p:
                     )
                 fits()
                 if lg == "nfl":
+                    check_verified_outcomes(t)
                     check_delayed_scores(t)
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:

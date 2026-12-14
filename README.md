@@ -33,6 +33,8 @@ Performance now separates the retrospective evaluation from a fixed prospective 
 
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.
 
+Choose **Open game** on an eligible row, then **Back to coverage** to restore the audit filters and focus. Schedule-only cards stay read-only. Hidden or conflicting games have no shortcut.
+
 A college game can have a scheduled start before either opponent is known. Look for **Opponent pending** in Data health. These listings stay out of Matchups until the teams can be identified. The kickoff may also be pending.
 
 ## Check the games around a football matchup
@@ -58,6 +60,8 @@ When either file has overdue games, open **Overdue at build time**. Choose **Cro
 Open **Review archive changes** when it appears to inspect unresolved games whose archive status changed. Filter for a score now recorded, a score no longer recorded or another change in status. An archive score alone cannot confirm a weekly final. Earlier reviews without per-game archive checks still support schedule comparisons.
 
 ## Review changes to frozen grades
+
+Open the full sample under Performance to find an event ID or filter by verified outcome. Each matchup lists the away team first. **Unconfirmed** groups pending, unverified and changed schedules. Ties are confirmed but excluded from binary scores. The three paired summaries always use the complete graded subset, regardless of filters.
 
 In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.
 

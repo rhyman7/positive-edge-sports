@@ -471,6 +471,22 @@ def compare_panel(t):
         corrupted = json.loads(json.dumps(old))
         corrupted["forward"]["audit"][0][field] = value
         upload(corrupted, "Cannot compare")
+    # Legacy rows omit outcomes. New rows must agree with verified scores.
+    outcomes = json.loads(json.dumps(old))
+    for row in outcomes["forward"]["audit"]:
+        score = outcomes["weeklyV1"][int(row["id"])][-1]
+        row["outcome"] = (
+            None
+            if score == "unverified"
+            else "Tie" if score[0] == score[1] else "Away win"
+        )
+    upload(outcomes, "5 of 6 games changed")
+    for index in (0, 1, 2):
+        bad = json.loads(json.dumps(outcomes))
+        bad["forward"]["audit"][index]["outcome"] = "Home win"
+        upload(bad, "Cannot compare")
+        assert not t.locator("#panelRows table").count()
+
     # The frozen row and the weekly inventory must agree down to the microsecond.
     indexed = json.loads(json.dumps(new))
     indexed["audit"]["inventory"] = inventory(indexed["weeklyV1"])

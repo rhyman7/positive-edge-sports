@@ -413,10 +413,19 @@ progress {
 .startFilters select {
   width: 100%;
 }
+#auditRows tr > :nth-child(-n + 2),
 #scheduleStarts tr > :nth-child(-n + 2) {
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: left;
   min-width: min(38vw, 210px);
   max-width: min(38vw, 280px);
+}
+#returnStarts {
+  margin-bottom: 12px;
+}
+#scheduleStarts [data-open-start] {
+  margin-top: 6px;
+  border: 1px solid var(--edge);
+  color: var(--mint);
 }

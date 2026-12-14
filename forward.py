@@ -44,6 +44,7 @@ def review(league, original, events, verified, now, checks=None, archive=None):
         if not all(finite(x) and 0 <= x <= 1 for x in ps):
             raise ValueError("Invalid frozen probabilities")
         event = events.get(gid)
+        outcome = None
         if event and (
             event["time"] != start or event["codes"] != [g["away"], g["home"]]
         ):
@@ -71,8 +72,10 @@ def review(league, original, events, verified, now, checks=None, archive=None):
         else:
             away, home = event["score"]
             if home == away:
+                outcome = "Tie"
                 status, reason = "Tie", "Excluded from binary scoring"
             else:
+                outcome = "Home win" if home > away else "Away win"
                 rows.append((int(home > away), *ps))
                 status, reason = "Graded", "Scores agree"
         if status != "Graded":
@@ -91,6 +94,7 @@ def review(league, original, events, verified, now, checks=None, archive=None):
                     and event["generated"] <= now
                     and overdue(event, now)
                 ),
+                outcome=outcome,
                 status=status,
                 reason=reason,
             )

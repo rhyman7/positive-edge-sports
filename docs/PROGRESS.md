@@ -242,3 +242,13 @@ The refreshed college index included a week that failed validation because both 
 All 90 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Comparing the parent on the earlier college index with the refreshed file confirmed that all 37 original college games now have weekly matches by ID, ordered teams and kickoff. They remain pending. No new grades resulted. Both leagues passed same-file rejection and unchanged-data checks. Axe-core found no violations in the tested comparisons and pending-opponent view. The original 67-game cohort, exclusions, adverse evidence and models are unchanged.
 
 NFL weekly reports still predate the outstanding kickoffs. Reconcile new weekly finals with the archive when available. Next, link eligible seven-day audit rows to their exact Matchups cards and restore the audit filters and keyboard focus on return. Keep pending opponents and other hidden rows read-only.
+
+## First prospective reconciliation and event navigation · December 14, 2026
+
+A new post-kickoff NFL weekly report allowed the private review to reconcile the previously overdue games. Twelve met the original grading criteria. One still lacked an archive score and remains unverified. The other NFL games and all college games remain pending in this snapshot. This is a partial sample. No model, selection, exclusion or scoring rule changed.
+
+The prospective audit shows verified outcomes and supports event ID searches. Imported outcomes must match weekly evidence. Seven-day audit links open exact Matchups cards, preserve schedule-only restrictions and restore filters and keyboard focus. Score tables and calibration regions have distinct accessible names.
+
+All 91 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Independent replay checked the original 67 events, reproduced all three paired Brier and log loss summaries and matched all prior fields at the same clock. Comparing the earlier NFL weekly revision confirmed the new grades. Every eligible seven-day card opened and returned correctly at all three widths. Axe-core found no violations in the tested expanded audits and matchup views.
+
+Recheck the outstanding archive entry against the weekly report and watch for corrections and newly completed games. Next, link unverified frozen games to the corresponding weekly result gap by exact identity, keeping schedule changes and missing listings distinct.

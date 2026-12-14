@@ -154,3 +154,11 @@ Use the coverage tests for one and two pending opponents, an unknown kickoff, co
 Run the weekly browser suite. Reject a scored college placeholder, contradictory archive labels, a report time differing by one microsecond and conflicting timestamps within a legacy week. Accept consistent older reviews without inventory and distinguish a moved matchup's archive evidence. Add and remove an ungraded weekly listing and verify that neither operation changes the grade totals.
 
 For private replay, compare the parent with the earlier college index against the current review. Check each frozen ID, ordered team codes and kickoff. Confirm that new pending listings change coverage without creating a grade. Verify that selecting the current file clears both comparison views and that neither import changes stored research.
+
+## Football event tracing
+
+Run the forward unit tests, context, season and weekly browser suites. Test home and away shutouts, a scoreless tie, missing verification, moved teams and invalid report clocks. Compare an older review without outcome labels. Reject contradictory labels and clear stale comparisons. Search by event ID and intersect outcome and status filters. Verify adverse grades remain in the full scores and that expanded calibration and score regions have unique accessible names.
+
+Open simultaneous games by keyboard from the seven-day audit, including matched, schedule-only and board-only cards. Reject duplicate IDs, hidden rows, different kickoff times and reversed codes. Return to the same row and filters. Verify that an invalid estimate blocks navigation and a valid note saves against the selected game only.
+
+For private verification, match the frozen roster to weekly files and unique, original archive entries by ID, ordered teams and kickoff. Require a report generated after kickoff and matching scores. Independently recompute paired Brier scores and log losses on non-tied verified games. Keep files and per-game evidence outside the repository.

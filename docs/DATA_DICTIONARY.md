@@ -121,3 +121,7 @@ Case-insensitive substring search covers each name, code and ID separately. East
 A pending college opponent has name and abbreviation TBD and a null team key. The completed flag must be false and neither side may supply a score. A one-sided or two-sided placeholder counts as one unresolved event. Kickoff availability is independent. A timed listing remains in its schedule window, while an unknown kickoff remains in the untimed inventory.
 
 In a frozen comparison, a transition between a null weeklyAt and a timestamp adds or removes a weekly listing. This count overlaps any status changes for that event. The event appears once in the change table. An updated timestamp alone does not change a disposition. A verified score requires a weekly report strictly after kickoff and a recorded archive score when the archive label is available.
+
+## Frozen outcome
+
+The private forward.audit outcome is Home win or Away win for a graded game, Tie for a confirmed draw and null otherwise. Unconfirmed is the display filter for null. Team order follows the frozen row with the away team first. Older comparisons may omit outcome. When present it must agree with the disposition and the verified weekly score for the original matchup.

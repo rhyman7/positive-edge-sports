@@ -32,6 +32,29 @@ class ForwardTests(unittest.TestCase):
     def score(self):
         return review("nfl", self.data, {"A": self.event}, {"A"}, self.now)
 
+    def test_outcome_is_limited_to_confirmed_original_matchups(self):
+        for score, expected in [
+            ([0, 7], "Home win"),
+            ([7, 0], "Away win"),
+            ([0, 0], "Tie"),
+        ]:
+            self.event["score"] = score
+            result = self.score()
+            self.assertEqual(result["audit"][0]["outcome"], expected)
+            self.assertEqual(result["graded"], int(expected != "Tie"))
+            self.assertNotIn("score", result["audit"][0])
+
+        for change, verified in [
+            ({}, set()),
+            ({"codes": ["H", "V"]}, {"A"}),
+            ({"generated": self.event["time"]}, {"A"}),
+            ({"score": None}, {"A"}),
+        ]:
+            event = {**self.event, "score": [0, 7], **change}
+            result = review("nfl", self.data, {"A": event}, verified, self.now)
+            self.assertIsNone(result["audit"][0]["outcome"])
+            self.assertEqual(result["graded"], 0)
+
     def test_paired_final(self):
         v = self.score()
         self.assertEqual(v["size"], 1)
@@ -73,6 +96,7 @@ class ForwardTests(unittest.TestCase):
                 "weeklyAt",
                 "overdue",
                 "archive",
+                "outcome",
             },
         )
         self.assertEqual(len(v["audit"]), v["graded"] + sum(v["counts"].values()))
