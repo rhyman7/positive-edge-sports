@@ -99,3 +99,7 @@ A null weeklyV1 kickoff contributes to undated and missing, once per event ID. I
 Select weeklyV1 entries with a timed kickoff strictly after audit.end and no result. The endpoint itself belongs to the seven-day window. Untimed entries remain in the separate pending list. Order by UTC kickoff, then event ID for simultaneous games. The Eastern date filter uses the kickoff, independent of the weekly file timestamp. Week and date filters intersect with case-insensitive substring matching on event ID, team codes and mapped names.
 
 Membership stays fixed to the build clock. The device clock updates file age and marks elapsed starts without supplying a result. The later count measures indexed listings and does not establish schedule completeness or board agreement.
+
+## Verified football meetings
+
+A meeting is a row in the first team's football history with the second team as opponent. Points appear in selected team order regardless of venue. Include games on or before the Eastern cutoff with combined points at least the selected minimum. The schedule comparison uses the build date and zero minimum. Research lab uses its date and score controls. The per-team sample limit applies after filtering and only to the individual logs. Excluded finals and overdue games remain separate from both samples.

@@ -93,3 +93,7 @@ Data health now lists weekly games awaiting kickoff times, with week and team fi
 ## Later football schedule
 
 Private reviews can now search weekly games beyond the seven-day coverage window. Carry a team search from Matchups or open a week in Data health, then filter by Eastern date, code, name or event ID.
+
+## Verified football meetings
+
+Private reviews now let you compare both teams from a later weekly game without losing the schedule search. Research lab also lists verified meetings for two football teams under the selected date and score filters.

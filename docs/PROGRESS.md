@@ -210,3 +210,11 @@ Matchups now carries a team search into a separate Data health view for games be
 All 85 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard navigation and filters passed. Axe-core found no violations in the expanded synthetic views for both leagues or the private NFL table at those widths. Independent replay matched the NFL event IDs, ordering, week and Eastern date counts. No later college starts appeared in the index and the shortcut stayed hidden. Same-clock replay matched every normalized football field, including all 67 prospective records and exclusions.
 
 The weekly sources still lack post-kickoff confirmation for the elapsed NFL cohort games and college postseason listings. Reconcile new reports against the archive when available. Next, let researchers compare the histories of two uniquely mapped teams from a later listing without losing their schedule filters or implying a forecast.
+
+## Verified football meetings · December 14, 2026
+
+Later weekly games with two distinct mapped teams now open a read-only comparison that preserves schedule filters and returns keyboard focus. Research lab shows verified meetings for any two football teams using its Eastern date and combined score filters. Each meeting appears once, independently of the per-team sample limit. Unverified finals and overdue scores stay outside the logs. No forecasts or model changes were added.
+
+All 85 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested comparison dialogs or football Research lab views at those widths. Checked meeting scores and full-season log counts for every eligible later NFL game. Later college listings were absent, so that dialog used synthetic coverage. Same-clock replay matched all normalized football fields, including the original 67 prospective records and exclusions.
+
+Post-kickoff NFL weekly confirmation and college postseason listings remain outstanding. Reconcile new reports against the archive when available. Next, show each team's adjacent weekly starts for schedule context, flagging missing or uncertain listings before drawing any conclusions about time between games.

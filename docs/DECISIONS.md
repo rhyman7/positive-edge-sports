@@ -113,3 +113,7 @@ Separate changes to a known time from adding or removing a time. The comparison 
 ## Searching later football starts
 
 Use the private weekly index and existing identity checks to browse later games without expanding the coverage window or creating forecast records. Retain a listing when team mapping fails and show the reason in place of inferred names. The Matchups shortcut carries over the search text and clears the date because the later schedule has its own dates. A week shortcut resets the other filters to show the full count.
+
+## Comparing football histories from a schedule
+
+Open a read-only dialog in the later schedule so the search, keyboard focus and saved research survive the round trip. Require two distinct mapped teams and a matching kickoff. Keep the weekly update and any elapsed-start warning visible. Use the existing archive-confirmed histories and display each meeting from the first team's perspective once. Limiting each team's recent games independently could hide an older meeting or include it for only one team, so the meetings table uses the entire eligible season.

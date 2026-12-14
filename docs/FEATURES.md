@@ -47,7 +47,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 39 | Custom dashboard | Expansion | Pending |
 | 40 | Optional research update notifications | Expansion | Pending |
 | 41 | Custom model builder | Long-term | Pending |
-| 42 | Head-to-head historical context | Expansion | Two-team historical comparison |
+| 42 | Head-to-head historical context | Expansion | Verified football meetings in Research lab and later weekly listings |
 | 43 | Live forecasting | Long-term | Pending |
 | 44 | Futures research | Long-term | Pending |
 | 45 | DFS research workspace | Long-term | Pending |

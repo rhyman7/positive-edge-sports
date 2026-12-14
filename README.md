@@ -54,3 +54,7 @@ In a current private football review, open Performance → Compare frozen grades
 ## Football team histories
 
 Recent results and the Research lab use weekly finals confirmed by the archive for two uniquely identified teams. The exclusion count covers mapped unverified finals through the chosen date before score and sample filters. Expand the team’s exclusion summary to see the kickoff, update time, reason and archive status for each unverified final or overdue score. Data health also supports team code and name searches and retains games without reliable team mappings.
+
+For a game beyond seven days with two confirmed team mappings, select **Compare histories** under kickoff. Choose the last five, last ten or full season for each team. Close the comparison or press Escape to return to the same row and filters.
+
+In **Research lab**, choose two different football teams to see all verified meetings this season through the selected Eastern date. The minimum combined score applies to meetings and team logs. The sample size limits only the team logs. An empty table can reflect incomplete coverage.

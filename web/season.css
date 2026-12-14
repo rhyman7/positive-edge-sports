@@ -346,3 +346,33 @@ progress {
   width: 20px;
   height: 20px;
 }
+
+#listingHistory {
+  width: min(1100px, 94vw);
+  max-height: 90vh;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  padding: 0 clamp(14px, 3vw, 32px) 24px;
+}
+#listingHistory > .row {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 12px;
+}
+#listingHistory label {
+  width: fit-content;
+  margin-top: 16px;
+}
+#historyLogs {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+}
+#historyLogs > div {
+  min-width: 0;
+}
+#listingHistory .scroll {
+  max-height: 45vh;
+}

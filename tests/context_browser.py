@@ -152,8 +152,8 @@ def weekly_only(browser, url, width):
     page = open_review(browser, url, width, errors)
     page.evaluate("""() => {
       d.history = {
-        Visitors: [["2026-09-01", "Hosts", 7, 3]],
-        Hosts: [["2026-09-01", "Visitors", 3, 7]]
+        Visitors: [["2026-09-02T02:00:00Z", "Hosts", 7, 3]],
+        Hosts: [["2026-09-02T02:00:00Z", "Visitors", 3, 7]]
       };
       const gap = {time:"2026-09-03T02:00:00+00:00", week:1, away:"V", home:"H",
         updated:data.built, archive:"No entry", final:true, pair:["Visitors","Hosts"],
@@ -190,6 +190,21 @@ def weekly_only(browser, url, width):
     page.click("#weeklyLab")
     assert page.input_value("#first") == "Visitors"
     assert page.input_value("#second") == "Hosts"
+    meetings = page.locator("#meetings tbody tr")
+    assert meetings.count() == 1
+    assert meetings.locator("td").all_inner_texts() == ["7", "3"]
+    page.select_option("#first", "Hosts")
+    assert not page.locator("#meetings").count()
+    page.select_option("#second", "Visitors")
+    assert meetings.locator("td").all_inner_texts() == ["3", "7"]
+    page.fill("#cut", "2026-08-31")
+    assert not meetings.count()
+    page.fill("#cut", "2026-09-01")
+    assert meetings.count() == 1
+    page.fill("#cut", "2026-09-30")
+    page.fill("#minimum", "10")
+    page.locator("#minimum").blur()
+    assert meetings.count() == 1
     for team in ["Visitors", "Hosts"]:
         assert page.get_by_role("region", name=team + " game history").count() == 1
     assert "Unverified finals excluded · 2" in page.inner_text("#log")
@@ -216,6 +231,7 @@ def weekly_only(browser, url, width):
     assert "Unverified finals excluded · 1" in page.inner_text("#log")
     page.fill("#minimum", "50")
     page.locator("#minimum").blur()
+    assert "No verified meetings" in page.inner_text("#meetings")
     assert "No eligible results" in page.inner_text("#log")
     assert "Unverified finals excluded · 1" in page.inner_text("#log")
     page.locator("#log .teamGaps summary").first.click()

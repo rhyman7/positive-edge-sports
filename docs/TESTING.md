@@ -128,3 +128,9 @@ The season browser suite checks both direct expansion and keyboard navigation fr
 Run the season browser suite at all three widths. Check the exact seven-day endpoint, one microsecond later, week zero, untimed games, simultaneous starts in reversed input order, unmapped teams and starts either side of Eastern midnight. Carry a search from an empty Matchups view by keyboard. Combine date, week and ID filters and verify the week shortcut clears conflicting filters. Advance the clock and check that elapsed labels and file ages update without changing membership or underlying data.
 
 For a private replay, compute the cutoff independently from the build time plus 168 hours. Check every displayed event ID, order, week and Eastern date count. Verify that a league without later starts has neither a shortcut nor an empty panel. Compare all normalized football fields against the parent using the same inputs and clock.
+
+## Verified football meetings
+
+Run the season and context browser suites. Open the comparison from a filtered later game with Enter. Check losses, ties, missing histories, older meetings outside the recent sample, disputed results, stale files and elapsed starts. Close with Escape and the Close button. Verify focus, filters, notes and underlying data survive. Missing or duplicate identities and changed kickoffs must prevent comparison.
+
+In Research lab, reverse the teams and verify that score columns follow the selected order. Check the inclusive Eastern date and minimum score boundaries, a single team and an empty sample. In a private review, match each eligible later game to its team logs and compare meeting scores in order without exporting them.

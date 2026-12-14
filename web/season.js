@@ -549,7 +549,10 @@ function filterListings(kind) {
       ...(later
         ? [
             stamp(start) +
-              `<span class="warning" data-later-start="${kickoff}"></span>`,
+              `<span class="warning" data-later-start="${kickoff}"></span>` +
+              (canCompareListing(check, start)
+                ? `<br><button aria-haspopup="dialog" data-history-event="${esc(id)}" aria-label="Compare histories for ${check.pair.map(name).join(" vs ")} · ${stamp(start)}">Compare histories</button>`
+                : ""),
           ]
         : []),
       esc(id),
@@ -577,6 +580,77 @@ function filterListings(kind) {
       )
     : "<p>No games match these filters.</p>";
   updateTimes();
+}
+
+function canCompareListing(check, start) {
+  const pair = check.pair;
+  return (
+    check.time === start &&
+    Array.isArray(pair) &&
+    pair.length === 2 &&
+    pair[0] !== pair[1] &&
+    pair.every(
+      (t) =>
+        Object.hasOwn(d.teams, t) &&
+        Object.hasOwn(d.history, t) &&
+        Array.isArray(d.history[t]),
+    )
+  );
+}
+
+function compareListing(button) {
+  const game = listingRows("later").find(
+    (r) => r.id === button.dataset.historyEvent,
+  );
+  if (!game || !canCompareListing(game.check, game.start)) return;
+  const {
+    id,
+    week,
+    start,
+    kickoff,
+    check: { pair },
+  } = game;
+  const [first, second] = pair;
+  const index = d.audit.inventory.weeks.findIndex((r) => r.week === week);
+  const cutoff = day(data.built);
+  const dialog = document.createElement("dialog");
+  dialog.id = "listingHistory";
+  dialog.setAttribute("aria-labelledby", "historyTitle");
+  dialog.innerHTML = `
+    <div class="row"><h2 id="historyTitle">${name(first)} vs ${name(second)}</h2>
+    <button id="closeHistory" autofocus>Close</button></div>
+    <small>Week ${week} · ${stamp(start)} · Event ${esc(id)}</small>
+    <span class="warning" data-later-start="${kickoff}"></span>
+    <p>Weekly file updated ${stamp(d.audit.inventory.weeks[index].updated)} · <span data-file-age="${index}"></span></p>
+    <p>Verified history as of ${stamp(data.built)}. Coverage can be incomplete. Past results do not predict this matchup.</p>
+    ${meetingHistory(first, second, cutoff)}
+    <label>Games per team<select id="historySample">${options([
+      ["5", "Last 5"],
+      ["10", "Last 10"],
+      ["season", "Full season"],
+    ])}</select></label>
+    <div id="historyLogs"></div>`;
+  document.body.append(dialog);
+  const sample = $("historySample");
+  function show() {
+    const size = sample.value === "season" ? Infinity : Number(sample.value);
+    $("historyLogs").innerHTML = pair
+      .map((t) => `<div>${logs(t, size, cutoff)}</div>`)
+      .join("");
+  }
+  sample.addEventListener("change", show);
+  $("closeHistory").addEventListener("click", () => dialog.close());
+  dialog.addEventListener(
+    "close",
+    () => {
+      dialog.remove();
+      button.focus({ preventScroll: true });
+    },
+    { once: true },
+  );
+  show();
+  updateTimes();
+  dialog.showModal();
 }
 
 function openListings(kind, week, query = "") {
@@ -747,12 +821,32 @@ function teamGaps(t, cutoff) {
     <p>${scope}, before score and sample filters. Only games with both teams identified appear here. Overdue games still lacked a weekly score at least six hours after kickoff. An archive score alone cannot confirm a final. Times are Eastern.</p>
     ${gapTable(rows, t + " result gaps")}</details>`;
 }
+function eligibleHistory(t, cutoff, min) {
+  return d.history[t]
+    .filter((r) => day(r[0]) <= cutoff && r[2] + r[3] >= min)
+    .sort((a, b) => b[0].localeCompare(a[0]));
+}
+function meetingHistory(first, second, cutoff, min = 0) {
+  // A verified game has a row in each team's log. Use one perspective
+  // throughout so meetings are counted once, even with reversed venues.
+  const meetings = eligibleHistory(first, cutoff, min).filter(
+    ([, opponent]) => opponent === second,
+  );
+  return `<div id="meetings"><h3>Verified meetings this season · ${meetings.length}</h3>
+    <p>All meetings through ${dateText(cutoff)} ET${min ? ` with at least ${min} combined points` : ""}. The per-team sample size applies only to the logs below.</p>
+    ${
+      meetings.length
+        ? table(
+            ["Date (ET)", first, second],
+            meetings.map(([time, , a, b]) => [dateText(time), a, b]),
+            "Points in verified meetings",
+          )
+        : "<p>No verified meetings match these filters.</p>"
+    }</div>`;
+}
 function logs(t, n, cutoff = "9999", min = 0) {
   const heading = `<h3>${name(t)}</h3>${football ? "<p>Only weekly finals confirmed by the archive count.</p>" + teamGaps(t, cutoff) : ""}`;
-  const rows = d.history[t]
-    .filter((r) => day(r[0]) <= cutoff && r[2] + r[3] >= min)
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .slice(0, n);
+  const rows = eligibleHistory(t, cutoff, min).slice(0, n);
   if (!rows.length)
     return heading + "<p>No eligible results. Coverage may be incomplete.</p>";
   const avg = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length;
@@ -797,13 +891,18 @@ function updateLab() {
     "minimum",
   ].map((k) => $(k).value);
   query = { first, second, cut, limit, minimum };
+  if (!$("minimum").checkValidity() || !$("cut").checkValidity() || !cut) {
+    $("log").textContent = "Choose a valid date and score.";
+    return;
+  }
+  const teams = [...new Set([first, second])].filter(Boolean);
+  const meetings =
+    football && teams.length === 2
+      ? meetingHistory(first, second, cut, Number(minimum))
+      : "";
   $("log").innerHTML =
-    $("minimum").checkValidity() && $("cut").checkValidity() && cut
-      ? [...new Set([first, second])]
-          .filter(Boolean)
-          .map((t) => logs(t, Number(limit), cut, Number(minimum)))
-          .join("")
-      : "<p>Choose a valid date and score.</p>";
+    meetings +
+    teams.map((t) => logs(t, Number(limit), cut, Number(minimum))).join("");
 }
 function auditTable(rows) {
   if (!rows.length) return "<p>No games match this filter.</p>";
@@ -1080,6 +1179,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
+  if (x.historyEvent !== undefined) return compareListing(b);
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);
   if (x.laterWeek !== undefined) return openListings("later", x.laterWeek);

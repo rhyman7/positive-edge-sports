@@ -39,6 +39,56 @@ def check_delayed_scores(t):
     t.evaluate("() => { d = window.previousLeague; render(); }")
 
 
+def compare_histories(t):
+    """The comparison is read-only and a return trip keeps the selected row."""
+    trigger = t.locator('[data-history-event="103"]')
+    assert trigger.evaluate("b=>b.getBoundingClientRect().right<=innerWidth")
+    assert t.evaluate("""() => {
+      const check = d.notebookChecks["103"];
+      return !canCompareListing(check, "different kickoff")
+        && !canCompareListing({...check, pair:["Alpha","Alpha"]},check.time)
+        && !canCompareListing({...check, pair:["Alpha","Unknown"]},check.time);
+    }""")
+    trigger.focus()
+    t.keyboard.press("Enter")
+    modal = t.get_by_role("dialog", name="Alpha vs Beta")
+    modal.wait_for()
+    assert t.evaluate("document.activeElement.id === 'closeHistory'")
+    assert "Week 0" in modal.inner_text()
+    assert "Event 103" in modal.inner_text()
+    assert "Within 24 hours" in modal.inner_text()
+    assert not modal.locator("textarea, input, [data-game], [data-weekly-game]").count()
+    assert modal.locator("#meetings tbody tr").count() == 2
+    assert modal.locator("#meetings tbody tr").first.locator(
+        "td"
+    ).all_inner_texts() == ["0", "7"]
+    assert modal.locator("#meetings tbody tr").last.locator("td").all_inner_texts() == [
+        "0",
+        "0",
+    ]
+    first = modal.get_by_role("region", name="Alpha game history")
+    second = modal.get_by_role("region", name="Beta game history")
+    assert first.locator("tbody tr").count() == 5
+    assert second.locator("tbody tr").count() == 2
+    assert "Unverified finals excluded · 1" in modal.inner_text()
+    t.select_option("#historySample", "10")
+    assert first.locator("tbody tr").count() == 6
+    assert second.locator("tbody tr").count() == 2
+    t.select_option("#historySample", "season")
+    assert first.locator("tbody tr").count() == 6
+    assert "Margin -1.2" in modal.inner_text()
+    assert "Margin 3.5" in modal.inner_text()
+    assert modal.locator("#meetings tbody tr").count() == 2
+    assert modal.evaluate("el=>el.scrollWidth<=el.clientWidth")
+    t.keyboard.press("Escape")
+    t.locator("#listingHistory").wait_for(state="detached")
+    assert trigger.evaluate("b=>b===document.activeElement")
+    assert t.input_value("#laterDate") == "2026-12-19"
+    assert t.input_value("#laterWeek") == "0"
+    assert t.input_value("#laterQuery") == "aLpHa"
+    assert t.evaluate("window.savedResearch===JSON.stringify([query,notes])")
+
+
 def check_later(t):
     """An exact boundary, Eastern midnight, week zero and unmapped teams."""
     t.evaluate("""() => {
@@ -52,17 +102,24 @@ def check_later(t):
       const last="2026-12-20T05:00:00+00:00";
       const weeks=[0,2].map((week,i)=>({week,updated:i?"2026-12-11T04:59:00+00:00":"2026-12-12T04:59:00+00:00",
         lastStart:i?last:first,games:i?2:3,verified:0,unverified:0,missing:i?2:3,overdue:0,undated:i?0:1}));
-      d=data.leagues[league]={...d,games:[],weeklyListings:[],weeklyV1:[
-        ["105",2,"A","B",last,null],
+      const alpha=[["2026-12-01","Beta",0,0],["2026-12-10","Beta",0,7],
+        ...[2,3,4,5].map(n=>["2026-12-0"+n,"Gamma",3,3])];
+      const beta=[["2026-12-01","Alpha",0,0],["2026-12-10","Alpha",7,0]];
+      const gap={week:1,time:"2026-12-11T18:00:00+00:00",away:"A",home:"B",
+        pair:["Alpha","Beta"],final:true,reason:"Score conflict",archive:"Score recorded",updated:data.built};
+      window.savedResearch=JSON.stringify([query,notes]);
+      d=data.leagues[league]={...d,games:[],weeklyListings:[],
+        teams:{Alpha:[],Beta:[],Other:[],Gamma:[]},history:{Alpha:alpha,Beta:beta,Other:[],Gamma:alpha.slice(2).map(([when])=>[when,"Alpha",3,3])},weeklyV1:[
+        ["105",2,"A","O",last,null],
         ["102",0,"A","B",null,null],
         ["104",2,"<img src=x>",null,last,null],
         ["101",0,"A","B",end,null],
         ["103",0,"A","B",first,null]],
         notebookChecks:{
           "101":{pair:["Alpha","Beta"]},"102":{pair:["Alpha","Beta"]},
-          "103":{pair:["Alpha","Beta"]},"104":{pair:null,reason:"Missing weekly team key"},
-          "105":{pair:["Alpha","Beta"]}},
-        audit:{...d.audit,starts:[],expected:0,undated:1,end,inventory:{weeks,unlisted:[],gaps:[],nextStart:end,lastStart:last}}};
+          "103":{pair:["Alpha","Beta"],time:first},"104":{pair:null,reason:"Missing weekly team key"},
+          "105":{pair:["Alpha","Other"],time:last}},
+        audit:{...d.audit,gaps:[gap],starts:[],expected:0,undated:1,end,inventory:{weeks,unlisted:[],gaps:[],nextStart:end,lastStart:last}}};
       window.savedData=JSON.stringify(d);
       page="Board"; configure();
     }""")
@@ -79,11 +136,21 @@ def check_later(t):
     assert "Over 24 hours" in rows.last.inner_text()
     t.select_option("#laterDate", "2026-12-19")
     assert rows.count() == 1 and "103" in rows.first.inner_text()
+    t.select_option("#laterWeek", "0")
+    compare_histories(t)
+    t.select_option("#laterWeek", "")
     t.select_option("#laterDate", "2026-12-20")
     assert rows.count() == 1 and "105" in rows.first.inner_text()
+    t.click('[data-history-event="105"]')
+    dialog = t.get_by_role("dialog", name="Alpha vs Other")
+    assert "No eligible results" in dialog.inner_text()
+    assert "No verified meetings" in dialog.inner_text()
+    t.click("#closeHistory")
+    t.locator("#listingHistory").wait_for(state="detached")
+    assert t.evaluate("document.activeElement.dataset.historyEvent==='105'")
     t.fill("#laterQuery", "104")
     assert "Missing weekly team key" in rows.first.inner_text()
-    assert not t.locator("#laterRows img").count()
+    assert not t.locator("#laterRows img, #laterRows button").count()
     t.select_option("#laterWeek", "0")
     assert t.inner_text("#laterCount") == "0 of 3 games"
     t.click("#weekInventory summary")
@@ -105,6 +172,11 @@ def check_later(t):
     assert "Start passed" in rows.first.inner_text()
     assert "Start passed" not in rows.last.inner_text()
     assert "Over 24 hours" in rows.first.inner_text()
+    t.click('[data-history-event="103"]')
+    assert "Start passed" in t.inner_text("#listingHistory")
+    assert "Over 24 hours" in t.inner_text("#listingHistory")
+    t.click("#closeHistory")
+    t.locator("#listingHistory").wait_for(state="detached")
     assert t.evaluate("window.savedData===JSON.stringify(d)")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     t.evaluate("""() => {
