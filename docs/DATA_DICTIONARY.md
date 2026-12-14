@@ -147,3 +147,9 @@ Compare the same source across files at microsecond precision. Board and injury 
 Both builds must place the kickoff strictly after their own build time and at or before their respective 168-hour endpoints. The denominator includes only weekly listings with the same event ID, week, ordered team codes and exact kickoff in both windows. Missing, identical or TBD team codes and board-only games are excluded.
 
 A loss means a Shown game became Absent or Withheld. A gain is the reverse. A visible Absent game is schedule only. Changes in schedule-only visibility and exclusion reasons appear separately when neither file showed a board match. Each event contributes at most one row. The weekly change count is independent.
+
+## College weekly listing changes
+
+A board-only card is a timed college game with matched false, weeklyAt null and no event ID in that file’s weeklyV1 index. Compare its ordered codes and UTC kickoff with the other file’s weekly event for the same ID. Weekly confirmation means the weekly event appeared and all three fields match. Now board only means the weekly listing disappeared while the same matchup remains visible on the board.
+
+A missing start, absent team code, placeholder or repeated team leaves identity unresolved. A different team, reversed order or unequal kickoff on a fully specified pair is a board conflict. Each transition counts once in the week containing the weekly listing. New listing means the earlier weekly index lacks the ID and there is no comparable earlier board-only card. It does not establish when a game was first scheduled.

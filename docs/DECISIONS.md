@@ -157,3 +157,7 @@ A later review can contain an earlier board while the weekly files advance. Show
 ## Comparing moving schedule windows
 
 A drop in the total number of board matches can result from time passing. Intersect the validated windows and compare each unchanged weekly matchup by event ID. Cross-check the two audits separately against their weekly indexes, report timestamps, board cards, schedule-only listings and totals. Require a consistent identity throughout each audit. Keep older weekly comparisons available when the coverage rows lack IDs. Never infer cancellations from missing coverage.
+
+## Distinguish weekly confirmation from a new listing
+
+Use the entire timed college board for weekly additions and removals, including later games. Keep these transitions separate from the seven-day overlap, which requires weekly membership in both reviews. Validate card IDs across the full slate and reconcile in-window cards with the audit. Use ordered team codes and exact kickoff for identity. Never infer agreement from display names. A schedule confirmation supplies no result or forecast grade. Keep the ordinary weekly comparison available for older audits without event IDs.

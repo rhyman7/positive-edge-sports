@@ -363,6 +363,112 @@ def compare_board(t):
     assert not t.locator("#boardChanges").count()
 
 
+def compare_board_only(t):
+    """A new weekly ID can already be on the college board, even beyond day seven."""
+    start = "2026-01-09T18:00:00+00:00"
+    later = "2026-01-12T18:00:00+00:00"
+    prior = board_snapshot(
+        [fixture(90), fixture(16, start=start)], {"16": "Shown"}, EARLIER
+    )
+    current = board_snapshot(
+        [
+            fixture(90),
+            fixture(1, start=start),
+            fixture(10, start=start, away="H", home="V"),
+            fixture(11, start="2026-01-09T18:00:00.000001+00:00"),
+            fixture(12, start=start),
+            fixture(13, start=start, away="TBD"),
+            fixture(14, start=None),
+            fixture(15, start=later, week=2),
+        ],
+        {"1": "Shown", "10": "Shown", "11": "Shown", "12": "Shown", "13": "Hidden"},
+        CURRENT,
+    )
+
+    def add_card(review, key, time):
+        card = dict(
+            id=str(key),
+            time=time,
+            weeklyAt=None,
+            away="Visitors",
+            home="Hosts",
+            codes=["V", "H"],
+        )
+        review["games"].append(dict(**card, matched=False))
+        if time <= review["audit"]["end"]:
+            review["audit"]["onlyBoard"] += 1
+            review["audit"]["starts"].append(
+                dict(
+                    **card,
+                    status="Board only",
+                    hidden=False,
+                    reason="No weekly listing",
+                )
+            )
+
+    for key in [1, 10, 11, 13, 14]:
+        add_card(prior, key, start)
+    add_card(prior, 15, later)
+    add_card(current, 16, start)
+    t.evaluate("s=>{d=s;window.beforeTransition=JSON.stringify([d,notes])}", current)
+
+    def upload(review, expected="8 changed events"):
+        compare(t, review["weeklyV1"], expected, sources=review)
+
+    upload(prior)
+    assert "Prior board-only games confirmed · 2" in t.inner_text("#changeStatus")
+    assert "Weekly confirmation · 1" in t.inner_text("#weekChanges")
+    assert "New listing · 1" in t.inner_text("#weekChanges")
+    assert "1 unchanged weekly matchup" not in t.inner_text("#changeStatus")
+    rows = t.locator("#changeRows tbody tr")
+    assert rows.count() == 8
+    assert "Team order reversed" in t.inner_text("#changeRows")
+    assert "18:00:00.000001 UTC" in t.inner_text("#changeRows")
+    assert "Kickoff pending" in t.inner_text("#changeRows")
+    assert "Visitors" not in t.inner_text("#changeRows")
+    for label, ids in [
+        ("Weekly confirmation", ["1", "15"]),
+        ("Board conflict", ["10", "11"]),
+        ("Unresolved identity", ["13", "14"]),
+        ("Now board only", ["16"]),
+        ("New listing", ["12"]),
+    ]:
+        t.select_option("#changeType", label)
+        assert sorted(t.locator("#changeRows tbody th").all_inner_texts()) == ids
+    t.select_option("#changeType", "Weekly confirmation")
+    t.select_option("#changeWeek", "2")
+    assert t.inner_text("#changedCount") == "1 of 8 changed events"
+    assert "15" == rows.locator("th").inner_text()
+    assert "Board only" in rows.inner_text()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("window.beforeTransition===JSON.stringify([d,notes])")
+    for patch in [
+        lambda s: s["audit"]["starts"][2].update(codes=["H", "V"]),
+        lambda s: s["audit"]["starts"][2].update(away="Other"),
+        lambda s: s["games"].append(dict(s["games"][2], time=later)),
+        lambda s: s["games"][-1].update(weeklyAt=START),
+        lambda s: s["games"][-1].update(codes=["V"]),
+        lambda s: s["games"][-1].update(id="90"),
+    ]:
+        bad = deepcopy(prior)
+        patch(bad)
+        upload(bad, "Cannot compare")
+        assert not t.locator("#scheduleComparison *").count()
+    injected = deepcopy(prior)
+    injected["games"][-1]["codes"][0] = "<img src=x onerror=alert(1)>"
+    upload(injected)
+    assert "Prior board-only games confirmed · 1" in t.inner_text("#changeStatus")
+    assert "<img" in t.inner_text("#changeRows")
+    assert not t.locator("#changeRows img").count()
+    legacy = deepcopy(prior)
+    for r in legacy["audit"]["starts"]:
+        del r["id"]
+    upload(legacy)
+    assert "Prior board-only games confirmed" not in t.inner_text("#changeStatus")
+    assert not t.locator("#changeType").count()
+    assert "Weekly confirmation" not in t.inner_text("#changeRows")
+
+
 def compare_weeks(t):
     old = [
         fixture(1, [0, 0], week=0),
@@ -1018,6 +1124,7 @@ with sync_playwright() as p:
         compare(t, old, "Cannot compare", truncate=True)
         assert t.evaluate("window.baseline === JSON.stringify(d)")
         compare_board(t)
+        compare_board_only(t)
         compare_weeks(t)
         compare_kickoffs(t)
         compare_delays(t)

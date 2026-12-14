@@ -13,7 +13,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 5 | Model performance dashboard | MVP | Private football evaluation, verified outcome filters and frozen schedule comparisons |
 | 6 | Injury and lineup status | MVP | Limited NFL listing counts |
 | 7 | Game prediction probabilities | MVP after validation | Pending |
-| 8 | Daily game board | MVP | Date filter and comparison of overlapping seven-day football boards |
+| 8 | Daily game board | MVP | Date filter, seven-day coverage changes and college weekly confirmations |
 | 9 | Uncertainty and insufficient-evidence states | MVP | Prior sample checks |
 | 10 | Sample-size and contextual checks | MVP | Counts and caveats |
 | 11 | Market odds comparison | MVP subject to licensing | Pending |

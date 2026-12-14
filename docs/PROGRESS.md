@@ -290,3 +290,13 @@ The new archive supplied the outstanding NFL score. Replaying the prior archive 
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested expanded comparison. Same-clock replay matched every prior field in both leagues. Comparing the private builds confirmed no board gains or losses on unchanged weekly matchups.
 
 Watch for later finals and corrections. Next, distinguish a board-only college matchup gaining a weekly listing from a genuinely new matchup, and verify ordered teams and kickoff before treating the listing as confirmation.
+
+## College board-only transitions · December 14, 2026
+
+Data health now distinguishes weekly confirmation of a college board-only matchup from a new listing. The reverse transition, conflicts and unresolved identities have separate labels. Researchers can combine listing and week filters. The comparison uses the full timed board without changing the seven-day denominator.
+
+Replaying a prior college index against the same board reproduced the split between earlier board-only matchups, other added listings and changes to existing weekly events. An independent check against the source files matched every confirmation by ID, ordered codes and kickoff. One updated weekly final outside the frozen sample remains excluded because its archive identity is ambiguous.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested filtered college comparisons. Same-clock replay preserved all normalized football fields. All 67 original events remain in the sample with 13 graded and 54 pending. No changes to models, exclusions or adverse results.
+
+Watch for additional finals and corrections. Next, show the current verification reason for newly unverified weekly results in the change table. Keep ambiguous archive entries excluded and withhold unverified score values.

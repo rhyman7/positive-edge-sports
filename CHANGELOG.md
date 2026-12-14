@@ -129,3 +129,7 @@ Data health now flags older board, ratings and NFL injury report updates when co
 ## Seven-day board comparisons
 
 Private football reviews now identify lost and gained board matches for unchanged weekly games. Data health separates these from games that enter or leave the seven-day window and shows changes in schedule-only availability.
+
+## College schedule confirmation
+
+Data health now separates newly listed weekly games that match earlier board-only cards from other additions. The comparison flags mismatched teams, changed kickoff times and pending identities. Week and listing filters work together.

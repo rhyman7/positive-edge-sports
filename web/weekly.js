@@ -1,7 +1,7 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. Board-only games are outside that count. Source update times and board coverage in the overlapping seven-day windows are compared separately. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
+    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. Source update times and board coverage in the overlapping seven-day windows are compared separately. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
     <div id="scheduleComparison"></div></details>`;
@@ -95,15 +95,44 @@ function weeklyMap(snapshot, sport, built) {
   return games;
 }
 
-function weeklyDiff(before, after) {
+// Board-only cards have no weekly membership. Compare their ordered codes,
+// never the display names or the kickoff alone, across the full timed slate.
+function boardTransition(card, game, added) {
+  const [away, home] = card.codes;
+  const details = scheduleDifferences({ away, home, time: card.time }, game);
+  const pending = (a, b) =>
+    a === b ||
+    [a, b].some((code) => !code?.trim() || /^(TBD|TBA)$/i.test(code.trim()));
+  let label;
+  if (!game.start || pending(away, home) || pending(game.away, game.home))
+    label = "Unresolved identity";
+  else if (details.length) label = "Board conflict";
+  else label = added ? "Weekly confirmation" : "Now board only";
+  return {
+    label,
+    details: details.join(" · "),
+    cell: `Board only · ${schedulePair(away, home)}<br>${exactKickoff(card.time)}`,
+  };
+}
+
+function weeklyDiff(prior, current) {
+  const before = prior.games,
+    after = current.games;
   const changes = [];
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id),
       b = after.get(id);
     const reasons = [];
-    if (!a) reasons.push("New listing");
-    else if (!b) reasons.push("Listing missing");
-    else {
+    if (!a || !b) {
+      const card =
+        prior.board &&
+        current.board &&
+        (a ? current.board : prior.board).boardOnly.get(id);
+      const transition = card && boardTransition(card, a || b, !a);
+      const label =
+        transition?.label || (a ? "Listing missing" : "New listing");
+      changes.push([id, label, a, b, transition]);
+    } else {
       const sameTeams = a.away === b.away && a.home === b.home;
       if (!sameTeams) reasons.push("Team order or identity changed");
       if (a.week !== b.week) reasons.push("Week changed");
@@ -191,10 +220,9 @@ function coverageDiff(earlier, current, changes, clocks) {
     counts.set(label, (counts.get(label) || 0) + 1);
   };
   let lost = 0;
-  for (const [, , a, b] of changes) {
+  for (const [, label, a, b] of changes) {
     if (Array.isArray(a?.result) && !Array.isArray(b?.result)) lost++;
-    if (!a) add(b.week, "New listing");
-    else if (!b) add(a.week, "Listing missing");
+    if (!a || !b) add((a || b).week, label);
     else if (a.week !== b.week) {
       add(a.week, "Moved out");
       add(b.week, "Moved in");
@@ -316,22 +344,48 @@ function boardWindow(snapshot, games, weeks, built) {
     const start = reviewTime(time);
     return start > built && start <= end;
   };
-  const cards = new Map();
+  // Empty windows in older reviews may still have later cards without codes.
+  if (
+    !starts.length &&
+    snapshot.games?.some((card) => !Object.hasOwn(card, "codes"))
+  )
+    return null;
+  const cards = new Map(),
+    boardOnly = new Map(),
+    seen = new Set();
   function indexCards(list, scheduleOnly) {
     if (!Array.isArray(list) || list.length > 5000) throw Error();
     for (const card of list) {
-      if (!inWindow(card.time)) {
-        if (scheduleOnly) throw Error();
-        continue;
-      }
-      if (cards.has(card.id) || (card.scheduleOnly ?? false) !== scheduleOnly)
+      const { id, codes } = card;
+      const kickoff = reviewTime(card.time);
+      if (
+        typeof id !== "string" ||
+        !id ||
+        seen.has(id) ||
+        kickoff <= built ||
+        (card.scheduleOnly ?? false) !== scheduleOnly ||
+        (scheduleOnly && kickoff > end)
+      )
         throw Error();
+      seen.add(id);
       let status = "Absent";
       if (!scheduleOnly) {
         if (typeof card.matched !== "boolean") throw Error();
         status = card.matched ? "Shown" : "Board only";
       }
-      cards.set(card.id, { card, status });
+      if (status === "Board only") {
+        if (
+          league !== "cfb" ||
+          games.has(id) ||
+          card.weeklyAt !== null ||
+          !Array.isArray(codes) ||
+          codes.length !== 2 ||
+          codes.some((code) => typeof code !== "string" || code.length > 40)
+        )
+          throw Error();
+        boardOnly.set(id, card);
+      }
+      if (kickoff <= end) cards.set(id, { card, status });
     }
   }
   indexCards(snapshot.games, false);
@@ -371,7 +425,15 @@ function boardWindow(snapshot, games, weeks, built) {
     }
     const game = games.get(id);
     if (status === "Board only") {
-      if (!visible || game || weeklyAt !== null || league !== "cfb")
+      if (
+        !visible ||
+        reason !== "No weekly listing" ||
+        row.away !== visible.card.away ||
+        row.home !== visible.card.home ||
+        !Array.isArray(row.codes) ||
+        row.codes.length !== 2 ||
+        row.codes.some((code, i) => code !== visible.card.codes[i])
+      )
         throw Error();
       totals.onlyBoard++;
       continue;
@@ -407,7 +469,7 @@ function boardWindow(snapshot, games, weeks, built) {
     Object.keys(totals).some((key) => totals[key] !== audit[key])
   )
     throw Error();
-  return { rows, end };
+  return { rows, end, boardOnly };
 }
 
 function boardDiff(prior, current, currentBuild) {
@@ -715,6 +777,10 @@ function compareSourceTimes(earlier, priorBuild, currentBuild) {
   };
 }
 
+function listingChange([, label, before, after]) {
+  return before && after ? "Other weekly changes" : label;
+}
+
 function compareSchedule(earlier, earlierTime, status, output) {
   const priorBuild = reviewTime(earlierTime);
   const currentBuild = reviewTime(data.built);
@@ -723,7 +789,17 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const current = scheduleSnapshot(d, currentBuild);
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
-  const changes = weeklyDiff(before, after);
+  const changes = weeklyDiff(prior, current);
+  const kinds = new Map();
+  if (changes.some(([, , , , link]) => link)) {
+    for (const change of changes) {
+      const kind = listingChange(change);
+      kinds.set(kind, (kinds.get(kind) || 0) + 1);
+    }
+  }
+  const confirmation = kinds.size
+    ? `Prior board-only games confirmed · ${kinds.get("Weekly confirmation") || 0}. `
+    : "";
   const evidence = archiveDiff(prior, current);
   const board = boardDiff(prior, current, currentBuild);
   const coverage = coverageDiff(
@@ -735,7 +811,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
@@ -768,33 +844,44 @@ function compareSchedule(earlier, earlierTime, status, output) {
   output.insertAdjacentHTML(
     "beforeend",
     `<label>Filter changed events by earlier or current week<select id="changeWeek">${options([["", "All changed events"], ...coverage.filterWeeks.map((w) => [w, "Week " + w])])}</select></label>
+    ${
+      kinds.size
+        ? `<p><strong>Weekly confirmation</strong> means the event ID, team order and kickoff match a prior board-only game. This confirms the schedule only. <strong>Now board only</strong> means the weekly listing disappeared but the same matchup remains on the board.</p>
+    <label>Filter by listing change<select id="changeType">${options([["", "All changes"], ...Array.from(kinds, ([label, n]) => [label, label + " · " + n])])}</select></label>`
+        : ""
+    }
     <p id="changedCount" role="status"></p><div id="changeRows"></div>`,
   );
   const select = $("changeWeek");
+  const type = $("changeType");
   function show() {
-    const rows = changes.filter(
-      ([, , a, b]) =>
-        !select.value ||
-        a?.week === Number(select.value) ||
-        b?.week === Number(select.value),
-    );
+    const rows = changes.filter((change) => {
+      const [, , a, b] = change;
+      return (
+        (!type?.value || type.value === listingChange(change)) &&
+        (!select.value ||
+          a?.week === Number(select.value) ||
+          b?.week === Number(select.value))
+      );
+    });
     $("changedCount").textContent = rows.length + " of " + changeCount;
     $("changeRows").innerHTML = table(
       ["Event ID", "Change", "Weekly report", "Earlier", "Current"],
-      rows.map(([id, why, a, b]) => [
+      rows.map(([id, why, a, b, link]) => [
         esc(id),
-        why,
+        why + (link?.details ? "<br>" + link.details : ""),
         reportChange(a, b, oldWeeks, newWeeks),
-        weeklyCell(a),
-        weeklyCell(b),
+        !a && link ? link.cell : weeklyCell(a, Boolean(link)),
+        !b && link ? link.cell : weeklyCell(b, Boolean(link)),
       ]),
     );
   }
   select.addEventListener("change", show);
+  type?.addEventListener("change", show);
   show();
 }
 
-function weeklyCell(game) {
+function weeklyCell(game, exact = false) {
   if (!game) return "No listing";
   const result =
     game.result === null
@@ -804,7 +891,7 @@ function weeklyCell(game) {
       : game.result === "unverified"
         ? "Unverified"
         : "Verified";
-  return `Week ${game.week} · ${esc(game.away || "?")} vs ${esc(game.home || "?")}<br>${game.start ? stamp(game.start) : "Time pending"}<br>${result}`;
+  return `Week ${game.week} · ${esc(game.away || "?")} vs ${esc(game.home || "?")}<br>${exact ? exactKickoff(game.start) : game.start ? stamp(game.start) : "Time pending"}<br>${result}`;
 }
 
 // Compare the frozen identity with the weekly listing, never its result.

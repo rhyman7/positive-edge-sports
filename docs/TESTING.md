@@ -186,3 +186,9 @@ Compare two private files with the same inputs in each league. Match the display
 Run the weekly Chromium suite. Use simultaneous kickoffs, reordered rows, an elapsed game, both window boundaries, one microsecond beyond the earlier endpoint and windows that just touch. Verify lost and gained matches, schedule-only changes, hidden reasons, a pending opponent and an excluded board-only card. Confirm zero weekly changes can coexist with board losses. Check the filter and keyboard expansion at all three widths.
 
 Change a week, team or kickoff without changing the event ID. Exclude that event from the shared count. Test legacy IDs, missing or duplicate rows, mismatched cards, invalid file times, inconsistent counts and inert reason text. Failed comparisons must clear the previous output. Compare private builds using the same weekly inputs and verify game counts independently.
+
+## College board-only transitions
+
+Run the weekly browser suite. Compare simultaneous college games, one at the seven-day endpoint and one beyond it. Include an exact weekly match, the reverse transition, a new ID, reversed teams, a one-microsecond move, a placeholder and an untimed listing. Intersect week and change filters and check the count, inert markup and unchanged research state.
+
+Reject conflicting card and audit codes, duplicate IDs across windows, invalid timestamps and board-only cards already present in the weekly index. Check that legacy reviews without coverage IDs still compare weekly changes. For private verification, hold the board fixed and replay a prior college index. Independently join added IDs to original cards and verify the order and kickoff. Check other weekly updates separately and confirm unchanged frozen grades.

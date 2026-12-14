@@ -321,9 +321,15 @@ progress {
   min-width: 0;
   width: 100%;
 }
+#changeType,
+#changeWeek {
+  margin: 6px 0 12px;
+}
 #weeklyChanges {
   margin: 18px 0;
 }
+#changeType,
+#changeWeek,
 #priorPanel,
 #priorReview {
   width: 100%;
