@@ -1,10 +1,10 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Only ${league.toUpperCase()} weekly listings are compared. Board-only games are outside this check. Score changes are checked only when both files mark the result verified.</p>
+    <p>Select an earlier private review with this feature for the same season. Only ${league.toUpperCase()} weekly listings are compared. Board-only games are outside this check. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
-    <div id="changeRows"></div></details>`;
+    <div id="scheduleComparison"></div></details>`;
 }
 
 function reviewTime(value) {
@@ -105,6 +105,142 @@ function weeklyDiff(before, after) {
     if (reasons.length) changes.push([id, reasons.join(" · "), a, b]);
   }
   return changes;
+}
+
+// Derive membership from checked event IDs, including reviews made before
+// weekly file timestamps were available. Never infer weeks from a range.
+function weekCounts(snapshot, games, built) {
+  const weeks = new Map();
+  for (const { week, start, result } of games.values()) {
+    if (!weeks.has(week))
+      weeks.set(week, {
+        games: 0,
+        verified: 0,
+        missing: 0,
+        unverified: 0,
+        lastFinal: -Infinity,
+      });
+    const row = weeks.get(week);
+    row.games++;
+    if (result === null) row.missing++;
+    else {
+      if (Array.isArray(result)) row.verified++;
+      else row.unverified++;
+      row.lastFinal = Math.max(row.lastFinal, reviewTime(start));
+    }
+  }
+  const index = snapshot.audit.inventory;
+  if (index === undefined) return weeks;
+  if (!Array.isArray(index.weeks) || index.weeks.length !== weeks.size)
+    throw Error();
+  for (const file of index.weeks) {
+    const row = weeks.get(file.week);
+    if (
+      !row ||
+      row.updated !== undefined ||
+      ["games", "verified", "missing", "unverified"].some(
+        (k) => file[k] !== row[k],
+      )
+    )
+      throw Error();
+    const updated = reviewTime(file.updated);
+    if (updated > built || updated <= row.lastFinal) throw Error();
+    row.updated = updated;
+  }
+  return weeks;
+}
+
+function coverageDiff(earlier, current, changes, clocks) {
+  const affected = new Map();
+  const add = (week, label) => {
+    if (!affected.has(week)) affected.set(week, new Map());
+    const counts = affected.get(week);
+    counts.set(label, (counts.get(label) || 0) + 1);
+  };
+  let lost = 0;
+  for (const [, , a, b] of changes) {
+    if (Array.isArray(a?.result) && !Array.isArray(b?.result)) lost++;
+    if (!a) add(b.week, "New listing");
+    else if (!b) add(a.week, "Listing missing");
+    else if (a.week !== b.week) {
+      add(a.week, "Moved out");
+      add(b.week, "Moved in");
+    } else add(a.week, "Other change");
+  }
+  const added = [],
+    missing = [],
+    older = [],
+    rows = [];
+  const filterWeeks = [...affected.keys()].sort((x, y) => x - y);
+  const counts = (r) =>
+    r ? r.games + " listed · " + r.verified + " verified" : "No listings";
+  const weeks = new Set([...earlier.keys(), ...current.keys()]);
+  for (const week of [...weeks].sort((x, y) => x - y)) {
+    const a = earlier.get(week),
+      b = current.get(week);
+    if (!a) added.push(week);
+    if (!b) missing.push(week);
+    const rollback = clocks && a && b && b.updated < a.updated;
+    if (rollback) older.push(week);
+    if (!rollback && !affected.has(week)) continue;
+    const details = Array.from(
+      affected.get(week) || [],
+      ([label, n]) => label + " · " + n,
+    );
+    if (rollback)
+      details.push('<span class="warning">Older weekly update</span>');
+    const cell = (r) =>
+      counts(r) + (rollback ? "<br>" + new Date(r.updated).toISOString() : "");
+    rows.push([week, cell(a), cell(b), details.join("<br>")]);
+  }
+  const list = (values) => values.join(", ") || "none";
+  const summary = `Weeks added · ${list(added)}. Weeks missing · ${list(missing)}. ${clocks ? "Older weekly updates · " + list(older) : "Update times unavailable for comparison"}. Previously verified results now missing or unverified · ${lost}.`;
+  return { summary, rows, filterWeeks };
+}
+
+function compareSchedule(earlier, earlierTime, status, output) {
+  const built = reviewTime(earlierTime);
+  const now = reviewTime(data.built);
+  const before = weeklyMap(earlier, league, built);
+  const after = weeklyMap(d, league, now);
+  const changes = weeklyDiff(before, after);
+  const coverage = coverageDiff(
+    weekCounts(earlier, before, built),
+    weekCounts(d, after, now),
+    changes,
+    Boolean(earlier.audit.inventory && d.audit.inventory),
+  );
+  status.textContent = `Compared with ${stamp(earlierTime)} · ${before.size} earlier listings, ${after.size} now. ${changes.length} changed events. ${coverage.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  if (coverage.rows.length)
+    output.innerHTML = `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Older file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`;
+  if (!changes.length) return;
+  output.insertAdjacentHTML(
+    "beforeend",
+    `<label>Filter changed events by earlier or current week<select id="changeWeek">${options([["", "All changed events"], ...coverage.filterWeeks.map((w) => [w, "Week " + w])])}</select></label>
+    <p id="changedCount" role="status"></p><div id="changeRows"></div>`,
+  );
+  const select = $("changeWeek");
+  function show() {
+    const rows = changes.filter(
+      ([, , a, b]) =>
+        !select.value ||
+        a?.week === Number(select.value) ||
+        b?.week === Number(select.value),
+    );
+    $("changedCount").textContent =
+      rows.length + " of " + changes.length + " changed events";
+    $("changeRows").innerHTML = table(
+      ["Event ID", "Change", "Earlier", "Current"],
+      rows.map(([id, why, a, b]) => [
+        esc(id),
+        why,
+        weeklyCell(a),
+        weeklyCell(b),
+      ]),
+    );
+  }
+  select.addEventListener("change", show);
+  show();
 }
 
 function weeklyCell(game) {
@@ -242,13 +378,14 @@ async function compareReview(input) {
   const frozen = input.id === "priorPanel";
   const file = input.files[0];
   const status = $(frozen ? "panelStatus" : "changeStatus"),
-    output = $(frozen ? "panelRows" : "changeRows");
+    output = $(frozen ? "panelRows" : "scheduleComparison");
   output.replaceChildren();
   if (!file) {
     status.textContent = "Choose an earlier review.";
     return;
   }
   input.disabled = true;
+  status.textContent = "Checking earlier review…";
   try {
     if (file.size > 8 * 1024 * 1024) throw Error();
     // Read the single JSON line as plain text. Never parse the HTML into a document.
@@ -261,21 +398,9 @@ async function compareReview(input) {
     if (built >= reviewTime(data.built) || earlier.season !== d.season)
       throw Error();
     if (frozen) return compareFrozen(earlier, built, status, output);
-    const before = weeklyMap(earlier, league, built);
-    const after = weeklyMap(d, league, Date.parse(data.built));
-    const changes = weeklyDiff(before, after);
-    status.textContent = `Compared with ${stamp(prior.built)} · ${before.size} earlier listings, ${after.size} now. ${changes.length} changed events. Missing listings do not confirm cancellations. The earlier file is user supplied.`;
-    if (changes.length)
-      output.innerHTML = table(
-        ["Event ID", "Change", "Earlier", "Current"],
-        changes.map(([id, why, a, b]) => [
-          esc(id),
-          why,
-          weeklyCell(a),
-          weeklyCell(b),
-        ]),
-      );
+    compareSchedule(earlier, prior.built, status, output);
   } catch {
+    output.replaceChildren();
     status.textContent = frozen
       ? "Cannot compare. Choose an earlier review with this feature and the same frozen games (up to 8 MiB)."
       : "Cannot compare. Choose an earlier, compatible private HTML review for the same season (up to 8 MiB).";

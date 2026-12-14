@@ -92,3 +92,7 @@ For a private replay, compare the entire HTML against the parent using the same 
 ## Weekly file coverage
 
 Run coverage unit tests and the season browser suite. Synthetic fixtures include an unreadable extra file, a padded duplicate name, a number gap, a missing required file, an untimed week and a next start beyond seven days. Verify the exact 24-hour file age boundary and one millisecond later. Check that week totals reconcile to the season and each review button count equals that week's unresolved result rows. Activate with Enter, check focus and combine the week with another filter before restoring all rows. Compare normalized football fields with the parent at the same build time, excluding only audit.inventory.
+
+## Changes in weekly coverage
+
+Run the weekly browser suite at all three widths. Include a missing first and last week, week zero, a game moved into a new week, a replacement that leaves the weekly count unchanged and a vanished verified tie. Check both week filters for the move and clear the filter to verify the unique total. Test a file timestamp moving backward without game changes, reordered entries, missing inventory, duplicate week numbers, inconsistent counts and invalid timestamps. Failed imports must clear both tables and the filter. Compare compatible private builds and verify that choosing the current file itself fails without changing the league data.

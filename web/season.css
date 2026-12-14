@@ -322,6 +322,7 @@ progress {
   width: 100%;
   min-width: 0;
 }
+#weekChanges .scroll,
 #panelRows .scroll,
 #changeRows .scroll {
   max-height: 55vh;

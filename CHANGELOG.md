@@ -65,3 +65,7 @@ Temporary Git read failures now get up to two retries. Refresh rejects empty or 
 ## Weekly file coverage
 
 Private football reviews now show the next and latest indexed starts, weekly file ages and unresolved results by week. Data health flags files outside the index and gaps between week numbers. Select a week's Review button to inspect its unverified finals and overdue games.
+
+## Changes in weekly coverage
+
+Data health now flags added and missing football weeks, older weekly file timestamps and previously verified results that lost confirmation. Filter changed events by either their earlier or current week.

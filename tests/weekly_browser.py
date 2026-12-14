@@ -26,8 +26,10 @@ def fixture(key, result=None, away="V", start=START, week=1):
     return [str(key), week, away, "H", start, result]
 
 
-def compare(t, rows, expected, built=EARLIER, season=2026, truncate=False):
+def compare(t, rows, expected, built=EARLIER, season=2026, truncate=False, index=None):
     old = {**snapshot(rows), "season": season}
+    if index is not None:
+        old["audit"]["inventory"] = index
     if truncate:
         old["weeklyV1"] = rows[:-1]
     payload = json.dumps(dict(built=built, leagues=dict(cfb=old)))
@@ -38,6 +40,85 @@ def compare(t, rows, expected, built=EARLIER, season=2026, truncate=False):
     )
     expect(t.locator("#priorReview")).to_have_value("")
     expect(t.locator("#changeStatus")).to_contain_text(expected)
+
+
+def inventory(rows, updated=EARLIER):
+    weeks = []
+    for number in sorted({r[1] for r in rows}):
+        results = [r[-1] for r in rows if r[1] == number]
+        weeks.append(
+            dict(
+                week=number,
+                updated=updated,
+                games=len(results),
+                verified=sum(isinstance(x, list) for x in results),
+                missing=results.count(None),
+                unverified=results.count("unverified"),
+            )
+        )
+    return {"weeks": weeks}
+
+
+def compare_weeks(t):
+    old = [
+        fixture(1, [0, 0], week=0),
+        fixture(2, week=4),
+        fixture(3, week=1),
+        fixture(5, week=2),
+    ]
+    new = [fixture(2, week=3), fixture(4, week=1), fixture(5, week=2)]
+    current = snapshot(new)
+    current["audit"]["inventory"] = inventory(new)
+    current["audit"]["inventory"]["weeks"][1]["updated"] = START
+    t.evaluate(
+        """current=>{
+        d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+        window.baseline=JSON.stringify(d);
+    }""",
+        current,
+    )
+    compare(t, old, "4 changed events", index=inventory(old))
+    status = t.inner_text("#changeStatus")
+    assert "Weeks added · 3" in status and "Weeks missing · 0, 4" in status
+    assert "Older weekly updates · 2" in status
+    assert "Previously verified results now missing or unverified · 1" in status
+    assert t.locator("#weekChanges tbody tr").count() == 5
+    for text in ["New listing", "Listing missing", "Moved in", "Moved out"]:
+        assert text in t.inner_text("#weekChanges")
+    t.focus("#changeWeek")
+    t.keyboard.press("ArrowDown")
+    assert t.input_value("#changeWeek") == "0"
+    assert t.evaluate("document.activeElement.id === 'changeWeek'")
+    for number, ids in [(0, ["1"]), (1, ["3", "4"]), (3, ["2"]), (4, ["2"])]:
+        t.select_option("#changeWeek", str(number))
+        assert t.locator("#changeRows tbody th").all_inner_texts() == ids
+        assert t.inner_text("#changedCount") == f"{len(ids)} of 4 changed events"
+    t.select_option("#changeWeek", "")
+    assert t.locator("#changeRows tbody tr").count() == 4
+    assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # Reordered rows and forward-moving clocks must not create changes.
+    compare(t, new[::-1], "0 changed events", index=inventory(new, START))
+    assert not t.locator("#weekChanges table, #changeWeek, #changeRows table").count()
+    compare(t, new, "0 changed events", index=inventory(new))
+    assert "Older weekly updates · 2" in t.inner_text("#changeStatus")
+    assert not t.locator("#changeWeek, #changeRows table").count()
+    compare(t, old, "4 changed events")
+    assert "Weeks missing · 0, 4" in t.inner_text("#changeStatus")
+    assert "Update times unavailable" in t.inner_text("#changeStatus")
+    for patch in [
+        {"week": 1},
+        {"updated": CURRENT},
+        {"updated": START},
+        {"games": 2},
+        {"verified": 0},
+    ]:
+        bad = inventory(old)
+        bad["weeks"][0].update(patch)
+        compare(t, old, "Cannot compare", index=bad)
+        assert not t.locator(
+            "#weekChanges table, #changeWeek, #changeRows table"
+        ).count()
+    assert t.evaluate("window.baseline === JSON.stringify(d)")
 
 
 def frozen_snapshot(results):
@@ -212,6 +293,10 @@ with sync_playwright() as p:
         compare(t, old, "9 changed events")
         rows = t.locator("#changeRows tbody tr")
         assert rows.count() == 9
+        assert (
+            "Previously verified results now missing or unverified · 2"
+            in t.inner_text("#changeStatus")
+        )
         for label in [
             "Verified score changed",
             "Verification lost",
@@ -243,6 +328,7 @@ with sync_playwright() as p:
         compare(t, old, "Cannot compare", season=2025)
         compare(t, old, "Cannot compare", truncate=True)
         assert t.evaluate("window.baseline === JSON.stringify(d)")
+        compare_weeks(t)
         compare_panel(t)
         assert not errors, errors
         t.close()

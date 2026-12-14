@@ -26,7 +26,7 @@ Across the weekly season, flag unscored events at least six hours past kickoff. 
 
 ## Weekly comparison v1
 
-Private football snapshots include weeklyV1 rows ordered by event ID. Each row contains ID, week, away code, home code, UTC kickoff or null, and result state. A null result means no weekly score. The string "unverified" withholds the score. Only verified results carry the two integer scores in away/home order. The comparison checks score revisions only when both records have verified results and unchanged side codes. It counts each changed event once and can show multiple reasons. Changes between two unverified scores are invisible. Board-only entries, source-only timestamp changes and forecast revisions are outside this comparison.
+Private football snapshots include weeklyV1 rows ordered by event ID. Each row contains ID, week, away code, home code, UTC kickoff or null, and result state. A null result means no weekly score. The string "unverified" withholds the score. Only verified results carry the two integer scores in away/home order. The comparison checks score revisions only when both records have verified results and unchanged side codes. It counts each changed event once and can show multiple reasons. Changes between two unverified scores are invisible. Board-only entries, source-only timestamp changes and forecast revisions are outside the changed-event count.
 
 ## Seven-day source ages
 
@@ -67,3 +67,9 @@ A single pes-notes-1 file holds at most 5,000 entries and 10 MiB (10,485,760 byt
 ## Football weekly file inventory
 
 The private audit.inventory object contains the indexed weeks, unlisted numeric filename stems, internal numbering gaps, next timed kickoff after the build and latest timed kickoff in the index. Missing times remain unknown. For each week, verified games (including ties), unverified weekly finals and games without scores sum to the indexed game count. Overdue is the subset of games without scores at least six hours after kickoff. An unknown start cannot be overdue. The review button count is the sum of overdue games and unverified weekly finals. Verification here concerns result agreement and does not imply a forecast earned a grade.
+
+## Comparing weekly coverage
+
+The private comparison derives each week from its validated weeklyV1 event IDs. A week is added or missing when only one snapshot lists any games in that week. Moves count at both ends in the week table and once in the event list. A previously verified event contributes to the loss count if the current file has no listing, no score or an unverified score for its ID. Verified ties count as verified results here, independent of binary forecast grading.
+
+When both reviews include the weekly inventory, an earlier file generation time in the newer snapshot triggers a separate warning for that week. Display both times in UTC. A clock change alone never creates an event change. Generation time does not establish when a final was observed.

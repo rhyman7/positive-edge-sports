@@ -77,3 +77,9 @@ Render the private report in memory and finish cleaning up downloaded inputs bef
 Use only validated games from the season index for schedule and result counts. Compare the index with one- and two-digit JSON filenames in the weekly directory. Flag unlisted files by name without reading their contents into the review. Reject a missing indexed file even when an alternate spelling exists. Report skipped numbers only between the smallest and largest indexed weeks. No assumption about league season length, bye weeks or postseason completeness is required.
 
 Show the next and latest listed starts at build time even when the seven-day window has no timed starts. Keep the weekly update clock independent of the board. A file can age after the build while its counts remain fixed.
+
+## Comparing week membership
+
+Compare explicit event IDs and week numbers across snapshots. A stable league total can hide a missing week, a replacement listing or a move. Keep moved events visible under either week filter, even when a week disappears entirely. Avoid inferring cancellation, schedule completeness or result validity from these changes.
+
+Use the optional inventory only for checking report times. Reconcile each week's game and result counts against event rows and reject duplicate weeks, impossible clocks and mismatched counts. Older reviews without an inventory still support membership checks. These consistency checks cannot authenticate an imported file. No comparison writes to the notebook or grades.

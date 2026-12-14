@@ -33,7 +33,7 @@ Performance now separates the retrospective evaluation from a fixed prospective 
 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.
 
-The table flags added or missing weekly listings, changes in teams, week or kickoff, and changes in result verification. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
+The summary flags whole weeks added or missing and counts previously verified results now missing or unverified. When both reviews include weekly file timestamps, it also flags updates that moved backward. Filter changed games by either their earlier or current week. A game that moved weeks counts once overall. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
 
 ## Review changes to frozen grades
 

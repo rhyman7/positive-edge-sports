@@ -154,3 +154,11 @@ Data health now compares the season index to available weekly filenames and flag
 All 80 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard navigation passed and axe-core found no violations in the expanded weekly and result tables for both leagues at 360 and 1280 pixels. Every weekly review count matched its filtered result list. At the same build time and inputs, removing only the new inventory reproduced all prior normalized football fields, including the original 67 prospective records and exclusions.
 
 The refreshed indexes had no extra weekly files or internal numbering gaps. This cannot prove complete coverage. The college index still had no upcoming timed listing and elapsed NFL starts still lacked post-kickoff confirmation. Next, reconcile new weekly updates and college postseason coverage when available. While waiting, check for entire weeks lost or added at the edges of the index between consecutive private reviews.
+
+## Changes in weekly coverage · December 14, 2026
+
+The private football comparison now identifies whole weeks added or missing, including at either end of the index. It separates moves from new and missing event IDs, counts previously verified results that lost confirmation and flags older weekly file timestamps even with no event changes. Reviews without timestamps retain the week comparison. No imported data enters grading.
+
+All 80 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard filtering passed and axe-core found no violations on the synthetic comparison at all three widths. Both leagues accepted an earlier private review and rejected the current file itself. The compared private listings were unchanged, so edge losses and clock regressions were tested synthetically. Same-clock replay against the parent preserved all normalized football fields, including all 67 frozen records and exclusions.
+
+The weekly sources still lack post-kickoff confirmation for elapsed NFL games and college postseason listings. Next, reconcile those updates when available. In the meantime, distinguish games crossing the six-hour delay threshold between builds from changes in the underlying weekly reports.
