@@ -162,3 +162,11 @@ The private football comparison now identifies whole weeks added or missing, inc
 All 80 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard filtering passed and axe-core found no violations on the synthetic comparison at all three widths. Both leagues accepted an earlier private review and rejected the current file itself. The compared private listings were unchanged, so edge losses and clock regressions were tested synthetically. Same-clock replay against the parent preserved all normalized football fields, including all 67 frozen records and exclusions.
 
 The weekly sources still lack post-kickoff confirmation for elapsed NFL games and college postseason listings. Next, reconcile those updates when available. In the meantime, distinguish games crossing the six-hour delay threshold between builds from changes in the underlying weekly reports.
+
+## Overdue football scores between reviews · December 14, 2026
+
+Data health now compares overdue games using each file's build time. The keyboard filter separates six-hour crossings from schedule changes, withdrawn scores and verified or unverified updates. Weekly timestamps provide context without changing the result. Supplied delay counts must agree with the game rows.
+
+All 80 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core reported no violations in the expanded synthetic comparison at those widths or in both leagues' private schedule and frozen comparisons at 360 and 1280. Both private builds had the same weekly listings and results. Synthetic cases covered the delay boundary and result transitions. Same-clock replay preserved all normalized football fields, including the 67 prospective records and exclusions.
+
+Post-kickoff NFL weekly confirmation and college postseason listings remain outstanding. Reconcile them when available. Meanwhile, check the Research lab and matchup history summaries for weekly scores that lack archive confirmation.

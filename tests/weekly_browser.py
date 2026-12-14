@@ -26,10 +26,21 @@ def fixture(key, result=None, away="V", start=START, week=1):
     return [str(key), week, away, "H", start, result]
 
 
-def compare(t, rows, expected, built=EARLIER, season=2026, truncate=False, index=None):
+def compare(
+    t,
+    rows,
+    expected,
+    built=EARLIER,
+    season=2026,
+    truncate=False,
+    index=None,
+    overdue=None,
+):
     old = {**snapshot(rows), "season": season}
     if index is not None:
         old["audit"]["inventory"] = index
+    if overdue is not None:
+        old["audit"]["overdue"] = overdue
     if truncate:
         old["weeklyV1"] = rows[:-1]
     payload = json.dumps(dict(built=built, leagues=dict(cfb=old)))
@@ -121,6 +132,77 @@ def compare_weeks(t):
     assert t.evaluate("window.baseline === JSON.stringify(d)")
 
 
+def compare_delays(t):
+    # One microsecond separates a due game from one still inside six hours.
+    exact = "2026-01-03T12:00:00+00:00"
+    inside = "2026-01-03T12:00:00.000001+00:00"
+    same = [
+        fixture(1, start=exact),
+        fixture(2, start=inside),
+        fixture(3, start=None),
+        fixture(4),
+        fixture(5, start=exact, week=2),
+    ]
+    old = same + [fixture(6), fixture(7), fixture(8), fixture(9), fixture(10, [7, 0])]
+    new = same + [
+        fixture(6, [0, 0]),
+        fixture(7, "unverified"),
+        fixture(9, start=inside),
+        fixture(10),
+        fixture(11),
+    ]
+    current = snapshot(new)
+    index = inventory(new)
+    index["weeks"][1]["updated"] = CURRENT
+    current["audit"]["inventory"] = index
+    t.evaluate(
+        """current=>{
+        d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+        window.baseline=JSON.stringify(d);
+    }""",
+        current,
+    )
+    compare(t, old, "6 changed events", index=inventory(old), overdue=5)
+    assert "Overdue at build time · 5 earlier · 5 now" in t.inner_text(
+        "#delayChanges summary"
+    )
+    assert "Crossed six hours · 2" in t.inner_text("#delayChanges summary")
+    t.click("#delayChanges summary")
+    rows = t.locator("#delayRows tbody tr")
+    assert rows.count() == 9
+    for label in [
+        "Still overdue",
+        "Verified result",
+        "Unverified score",
+        "Listing missing",
+        "Schedule changed",
+        "Score withdrawn",
+        "New listing",
+    ]:
+        assert label in t.inner_text("#delayRows")
+    t.focus("#delayFilter")
+    t.keyboard.press("ArrowDown")
+    assert t.evaluate("document.activeElement.id === 'delayFilter'")
+    assert t.input_value("#delayFilter") == "Crossed six hours"
+    assert t.locator("#delayRows tbody th").all_inner_texts() == ["1", "5"]
+    assert "Same weekly timestamp" in rows.first.inner_text()
+    assert "Newer weekly timestamp" in rows.last.inner_text()
+    assert t.inner_text("#delayCount") == "2 of 9 games"
+    assert t.locator("#changeRows tbody tr").count() == 6
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    compare(t, new, "0 changed events")
+    t.click("#delayChanges summary")
+    assert "Update times unavailable" in t.inner_text("#delayRows")
+    assert not t.locator("#changeRows table").count()
+    compare(t, old, "Cannot compare", overdue=4)
+    assert not t.locator("#delayChanges").count()
+    bad = inventory(old)
+    bad["weeks"][0]["overdue"] = 99
+    compare(t, old, "Cannot compare", index=bad)
+    assert not t.locator("#delayChanges").count()
+    assert t.evaluate("window.baseline===JSON.stringify(d)")
+
+
 def frozen_snapshot(results):
     rows = [fixture(i, result, away=f"V{i}") for i, result in enumerate(results)]
     data = snapshot(rows)
@@ -191,6 +273,7 @@ def compare_panel(t):
         expect(t.locator("#panelStatus")).to_contain_text(expected)
 
     upload(old, "5 of 6 games changed")
+    assert "Jan 2" in t.inner_text("#panelStatus")
     assert t.locator("#panelRows tbody tr").count() == 5
     assert "New grades 1 · Withdrawn 1 · Reversed winners 1" in t.inner_text(
         "#panelStatus"
@@ -310,7 +393,7 @@ with sync_playwright() as p:
             "New listing",
         ]:
             assert label in t.inner_text("#changeRows")
-        assert not t.locator("#changeRows img").count()
+        assert not t.locator("#changeRows img, #delayRows img").count()
         assert t.evaluate(
             "!window.executed && document.documentElement.scrollWidth <= innerWidth"
         )
@@ -329,6 +412,7 @@ with sync_playwright() as p:
         compare(t, old, "Cannot compare", truncate=True)
         assert t.evaluate("window.baseline === JSON.stringify(d)")
         compare_weeks(t)
+        compare_delays(t)
         compare_panel(t)
         assert not errors, errors
         t.close()

@@ -96,3 +96,7 @@ Run coverage unit tests and the season browser suite. Synthetic fixtures include
 ## Changes in weekly coverage
 
 Run the weekly browser suite at all three widths. Include a missing first and last week, week zero, a game moved into a new week, a replacement that leaves the weekly count unchanged and a vanished verified tie. Check both week filters for the move and clear the filter to verify the unique total. Test a file timestamp moving backward without game changes, reordered entries, missing inventory, duplicate week numbers, inconsistent counts and invalid timestamps. Failed imports must clear both tables and the filter. Compare compatible private builds and verify that choosing the current file itself fails without changing the league data.
+
+## Score delays between builds
+
+In the weekly browser suite, check an exact six-hour delay and one microsecond short, a pending kickoff time, unchanged and newer weekly timestamps, a reschedule, a verified tie, an unverified score, a withdrawal and listings entering or leaving the comparison. Filter by keyboard and confirm that events crossing six hours alone leave the source change count unchanged. Test a file without weekly timestamps and reject inconsistent season or week delay totals. Check that failed imports leave no stale comparison and the frozen panel retains the earlier review date.

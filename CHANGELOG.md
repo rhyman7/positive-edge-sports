@@ -69,3 +69,7 @@ Private football reviews now show the next and latest indexed starts, weekly fil
 ## Changes in weekly coverage
 
 Data health now flags added and missing football weeks, older weekly file timestamps and previously verified results that lost confirmation. Filter changed events by either their earlier or current week.
+
+## Overdue football scores
+
+Private schedule comparisons now separate games crossing six hours without a score from weekly listing and result changes. Filter the delay table to review new delays, outstanding games and changes in confirmation.

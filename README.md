@@ -35,6 +35,8 @@ Open the newer HTML file and choose NFL or CFB → Data health → Compare weekl
 
 The summary flags whole weeks added or missing and counts previously verified results now missing or unverified. When both reviews include weekly file timestamps, it also flags updates that moved backward. Filter changed games by either their earlier or current week. A game that moved weeks counts once overall. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
 
+When either file has overdue games, open **Overdue at build time**. Choose **Crossed six hours** to see which unchanged matchups passed the delay threshold without a score. The last column shows whether the weekly report time also changed.
+
 ## Review changes to frozen grades
 
 In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.

@@ -83,3 +83,7 @@ Show the next and latest listed starts at build time even when the seven-day win
 Compare explicit event IDs and week numbers across snapshots. A stable league total can hide a missing week, a replacement listing or a move. Keep moved events visible under either week filter, even when a week disappears entirely. Avoid inferring cancellation, schedule completeness or result validity from these changes.
 
 Use the optional inventory only for checking report times. Reconcile each week's game and result counts against event rows and reject duplicate weeks, impossible clocks and mismatched counts. Older reviews without an inventory still support membership checks. These consistency checks cannot authenticate an imported file. No comparison writes to the notebook or grades.
+
+## Score delays between builds
+
+Compute each delay from that review's build time and scheduled kickoff, independently of the device clock. Retain microseconds so that the browser agrees with the Python cutoff. Check supplied week and season delay counts against the event rows. Show each affected ID once, with separate earlier and current states, including when the source comparison is empty. A changed matchup or kickoff takes priority over attributing a transition to a score.

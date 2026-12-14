@@ -15,7 +15,12 @@ function reviewTime(value) {
     new Date(value).toISOString().slice(0, 19) !== value.slice(0, 19)
   )
     throw Error();
-  return Date.parse(value);
+  // Preserve the final three digits of Python's UTC timestamp at the delay boundary.
+  const micros =
+    Date.parse(value) * 1000 +
+    (value.includes(".") ? Number(value.slice(-9, -6)) : 0);
+  if (!Number.isSafeInteger(micros)) throw Error();
+  return micros;
 }
 
 function weeklyMap(snapshot, sport, built) {
@@ -23,7 +28,8 @@ function weeklyMap(snapshot, sport, built) {
   if (!Array.isArray(rows) || !rows.length || rows.length > 5000) throw Error();
   const games = new Map();
   let finals = 0,
-    verified = 0;
+    verified = 0,
+    delays = 0;
   const pattern =
     sport === "cfb" ? /^\d{1,40}$/ : /^\d{4}_\d{2}_[A-Z]+_[A-Z]+$/;
   for (const row of rows) {
@@ -62,11 +68,18 @@ function weeklyMap(snapshot, sport, built) {
         verified++;
       }
     }
-    games.set(id, { week, away, home, start, result });
+    const overdue =
+      result === null &&
+      kickoff !== null &&
+      built - kickoff >= 6 * 3600 * 1_000_000;
+    if (overdue) delays++;
+    games.set(id, { week, away, home, start, result, overdue });
   }
   if (
     snapshot.audit.weeklyCount !== games.size ||
     snapshot.evaluation.finals !== finals ||
+    (snapshot.audit.overdue !== undefined &&
+      snapshot.audit.overdue !== delays) ||
     snapshot.audit.verified !== verified
   )
     throw Error();
@@ -111,17 +124,19 @@ function weeklyDiff(before, after) {
 // weekly file timestamps were available. Never infer weeks from a range.
 function weekCounts(snapshot, games, built) {
   const weeks = new Map();
-  for (const { week, start, result } of games.values()) {
+  for (const { week, start, result, overdue } of games.values()) {
     if (!weeks.has(week))
       weeks.set(week, {
         games: 0,
         verified: 0,
         missing: 0,
+        overdue: 0,
         unverified: 0,
         lastFinal: -Infinity,
       });
     const row = weeks.get(week);
     row.games++;
+    if (overdue) row.overdue++;
     if (result === null) row.missing++;
     else {
       if (Array.isArray(result)) row.verified++;
@@ -138,6 +153,7 @@ function weekCounts(snapshot, games, built) {
     if (
       !row ||
       row.updated !== undefined ||
+      (file.overdue !== undefined && file.overdue !== row.overdue) ||
       ["games", "verified", "missing", "unverified"].some(
         (k) => file[k] !== row[k],
       )
@@ -146,6 +162,7 @@ function weekCounts(snapshot, games, built) {
     const updated = reviewTime(file.updated);
     if (updated > built || updated <= row.lastFinal) throw Error();
     row.updated = updated;
+    row.updatedText = file.updated;
   }
   return weeks;
 }
@@ -190,12 +207,92 @@ function coverageDiff(earlier, current, changes, clocks) {
     if (rollback)
       details.push('<span class="warning">Older weekly update</span>');
     const cell = (r) =>
-      counts(r) + (rollback ? "<br>" + new Date(r.updated).toISOString() : "");
+      counts(r) +
+      (rollback ? "<br>" + esc(r.updatedText.replace("+00:00", "Z")) : "");
     rows.push([week, cell(a), cell(b), details.join("<br>")]);
   }
   const list = (values) => values.join(", ") || "none";
   const summary = `Weeks added · ${list(added)}. Weeks missing · ${list(missing)}. ${clocks ? "Older weekly updates · " + list(older) : "Update times unavailable for comparison"}. Previously verified results now missing or unverified · ${lost}.`;
   return { summary, rows, filterWeeks };
+}
+
+// A clock crossing can occur without any source changes. Keep this review
+// separate from the listing and score changes counted by weeklyDiff.
+function delayReason(a, b) {
+  if (!a) return "New listing";
+  if (!b) return "Listing missing";
+  if (
+    a.week !== b.week ||
+    a.start !== b.start ||
+    a.away !== b.away ||
+    a.home !== b.home
+  )
+    return "Schedule changed";
+  if (a.result !== null) return "Score withdrawn";
+  if (Array.isArray(b.result)) return "Verified result";
+  if (b.result === "unverified") return "Unverified score";
+  return a.overdue ? "Still overdue" : "Crossed six hours";
+}
+
+function reportChange(a, b, oldWeeks, newWeeks) {
+  if (!a || !b || a.week !== b.week) return "No shared week";
+  const earlier = oldWeeks.get(a.week).updated,
+    current = newWeeks.get(b.week).updated;
+  if (earlier === undefined || current === undefined)
+    return "Update times unavailable";
+  if (current === earlier) return "Same weekly timestamp";
+  return current > earlier
+    ? "Newer weekly timestamp"
+    : "Older weekly timestamp";
+}
+
+function showDelays(output, before, after, oldWeeks, newWeeks) {
+  const rows = [],
+    counts = new Map();
+  let earlier = 0,
+    current = 0;
+  for (const id of new Set([...before.keys(), ...after.keys()])) {
+    const a = before.get(id),
+      b = after.get(id);
+    if (!a?.overdue && !b?.overdue) continue;
+    if (a?.overdue) earlier++;
+    if (b?.overdue) current++;
+    const reason = delayReason(a, b);
+    counts.set(reason, (counts.get(reason) || 0) + 1);
+    rows.push([
+      esc(id),
+      reason,
+      weeklyCell(a),
+      weeklyCell(b),
+      reportChange(a, b, oldWeeks, newWeeks),
+    ]);
+  }
+  if (!rows.length) return;
+  const filters = Array.from(counts, ([reason, n]) => [
+    reason,
+    reason + " · " + n,
+  ]);
+  output.insertAdjacentHTML(
+    "beforeend",
+    `<details id="delayChanges"><summary>Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${counts.get("Crossed six hours") || 0}</summary>
+    <p>Each review flags games still missing a score six hours after kickoff. Crossing that threshold alone leaves the changed event count unchanged. A delay or newer weekly timestamp cannot confirm a final result. Schedule changes take priority when matching a game.</p>
+    <label>Filter overdue games by reason<select id="delayFilter">${options([["", "All reasons"], ...filters])}</select></label>
+    <p role="status" id="delayCount"></p><div id="delayRows"></div></details>`,
+  );
+  const filter = $("delayFilter");
+  function show() {
+    const visible = rows.filter(
+      ([, reason]) => !filter.value || filter.value === reason,
+    );
+    $("delayCount").textContent =
+      visible.length + " of " + rows.length + " games";
+    $("delayRows").innerHTML = table(
+      ["Event ID", "Delay review", "Earlier", "Current", "Weekly report time"],
+      visible,
+    );
+  }
+  filter.addEventListener("change", show);
+  show();
 }
 
 function compareSchedule(earlier, earlierTime, status, output) {
@@ -204,15 +301,18 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const before = weeklyMap(earlier, league, built);
   const after = weeklyMap(d, league, now);
   const changes = weeklyDiff(before, after);
+  const oldWeeks = weekCounts(earlier, before, built),
+    newWeeks = weekCounts(d, after, now);
   const coverage = coverageDiff(
-    weekCounts(earlier, before, built),
-    weekCounts(d, after, now),
+    oldWeeks,
+    newWeeks,
     changes,
     Boolean(earlier.audit.inventory && d.audit.inventory),
   );
   status.textContent = `Compared with ${stamp(earlierTime)} · ${before.size} earlier listings, ${after.size} now. ${changes.length} changed events. ${coverage.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   if (coverage.rows.length)
     output.innerHTML = `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Older file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`;
+  showDelays(output, before, after, oldWeeks, newWeeks);
   if (!changes.length) return;
   output.insertAdjacentHTML(
     "beforeend",
@@ -247,7 +347,9 @@ function weeklyCell(game) {
   if (!game) return "No listing";
   const result =
     game.result === null
-      ? "No score"
+      ? game.overdue
+        ? "Score overdue"
+        : "No score"
       : game.result === "unverified"
         ? "Unverified"
         : "Verified";
@@ -307,10 +409,7 @@ function frozenMap(snapshot, sport, built, reference) {
       if (reviewTime(r.weeklyAt) <= kickoff) throw Error();
       status = score[0] === score[1] ? "Tie" : "Graded";
     }
-    const overdue =
-      status === "Unverified" &&
-      score === null &&
-      built - kickoff >= 6 * 3600000;
+    const overdue = status === "Unverified" && event?.overdue === true;
     if (status !== r.status || overdue !== r.overdue) throw Error();
     counts.set(status, (counts.get(status) || 0) + 1);
     byId.set(r.id, { row: r, score });
@@ -348,8 +447,8 @@ function disposition(row) {
   );
 }
 
-function compareFrozen(earlier, built, status, output) {
-  const before = frozenMap(earlier, league, built, d.forward);
+function compareFrozen(earlier, earlierTime, status, output) {
+  const before = frozenMap(earlier, league, reviewTime(earlierTime), d.forward);
   const after = frozenMap(d, league, reviewTime(data.built), d.forward);
   const changes = [];
   for (const [id, b] of after) {
@@ -366,7 +465,7 @@ function compareFrozen(earlier, built, status, output) {
     ]);
   }
   const count = (kind) => changes.filter((row) => row[1] === kind).length;
-  status.textContent = `Compared with ${stamp(built)} · ${changes.length} of ${after.size} games changed. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
   if (changes.length)
     output.innerHTML = table(
       ["Frozen matchup", "Change", "Earlier status", "Current status"],
@@ -397,7 +496,7 @@ async function compareReview(input) {
     const earlier = prior.leagues[league];
     if (built >= reviewTime(data.built) || earlier.season !== d.season)
       throw Error();
-    if (frozen) return compareFrozen(earlier, built, status, output);
+    if (frozen) return compareFrozen(earlier, prior.built, status, output);
     compareSchedule(earlier, prior.built, status, output);
   } catch {
     output.replaceChildren();
