@@ -137,3 +137,7 @@ Data health now separates newly listed weekly games that match earlier board-onl
 ## Unverified weekly changes
 
 Private football comparisons now explain why a changed weekly final remains unverified. Filter changed games by reason, then open a reason to see the archive status and follow-up check.
+
+## Weekly verification changes
+
+Football reviews now separate finals that lacked confirmation from games that previously had no score. The verification filter also isolates new and revised listings, missing results, withdrawals and changed verified scores. Weekly result totals remain separate from frozen grades.

@@ -310,3 +310,13 @@ Replaying the earlier college index against the same board isolated one changed 
 All 92 unit and release checks passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard expansion worked at each width and axe-core found no violations in the tested filtered college comparison with the reason open.
 
 A unique original archive match and agreeing final are still required for verification. Watch for new finals and corrections. Next, distinguish recovered verification from first-time verified results in weekly comparisons and retain the separate frozen grade audit.
+
+## Weekly verification gains and losses · December 14, 2026
+
+Data health now reconciles verified weekly totals and filters gains, losses and score changes. Unchanged matchups distinguish a final that previously lacked confirmation from a game with no prior score. New, revised and unresolved listings stay separate. Kickoff changes show exact UTC times.
+
+A private replay of the earlier college index matched every gain to a prior listing without a final and independently confirmed each against a unique original archive entry. The ambiguous final remains excluded. All 37 frozen college games gained weekly listings in that comparison and stayed pending. The later board revision alone changed no normalized football fields. Same-clock replay against the previous build preserved the original 67 games, 13 graded and 54 pending, including exclusions and adverse evidence.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard filtering worked at each width and axe-core reported no violations in the tested filtered college comparisons.
+
+Watch for new finals and archive corrections. Next, let researchers isolate verified results that followed an overdue score and distinguish them from games still inside the six-hour window at the earlier review. Retain the exact matchup checks.

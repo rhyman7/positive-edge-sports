@@ -95,16 +95,25 @@ function weeklyMap(snapshot, sport, built) {
   return games;
 }
 
+function unresolvedTeams(away, home) {
+  return (
+    [away, home].some(
+      (code) => !code?.trim() || /^(TBD|TBA)$/i.test(code.trim()),
+    ) || away.trim().toUpperCase() === home.trim().toUpperCase()
+  );
+}
+
 // Board-only cards have no weekly membership. Compare their ordered codes,
 // never the display names or the kickoff alone, across the full timed slate.
 function boardTransition(card, game, added) {
   const [away, home] = card.codes;
   const details = scheduleDifferences({ away, home, time: card.time }, game);
-  const pending = (a, b) =>
-    a === b ||
-    [a, b].some((code) => !code?.trim() || /^(TBD|TBA)$/i.test(code.trim()));
   let label;
-  if (!game.start || pending(away, home) || pending(game.away, game.home))
+  if (
+    !game.start ||
+    unresolvedTeams(away, home) ||
+    unresolvedTeams(game.away, game.home)
+  )
     label = "Unresolved identity";
   else if (details.length) label = "Board conflict";
   else label = added ? "Weekly confirmation" : "Now board only";
@@ -115,13 +124,46 @@ function boardTransition(card, game, added) {
   };
 }
 
+// These are differences between two weekly indexes, independent of frozen grades.
+// A reused ID alone cannot show that a previously unverified final was resolved.
+function verificationChange(a, b) {
+  const wasVerified = Array.isArray(a?.result);
+  const isVerified = Array.isArray(b?.result);
+  if (wasVerified && !isVerified) {
+    if (!b) return "Verified listing missing";
+    return b.result === null ? "Verified score withdrawn" : "Verification lost";
+  }
+  if (!isVerified) return;
+  if (!a) return "Verified on new listing";
+  if (wasVerified) {
+    if (
+      a.away === b.away &&
+      a.home === b.home &&
+      (a.result[0] !== b.result[0] || a.result[1] !== b.result[1])
+    )
+      return sameListing(a, b) && !unresolvedTeams(a.away, a.home)
+        ? "Verified score changed"
+        : "Scores differ on unmatched listings";
+    return;
+  }
+  if (!sameListing(a, b)) return "Verified on revised listing";
+  if (unresolvedTeams(a.away, a.home))
+    return "Verified with unresolved identity";
+  return a.result === "unverified"
+    ? "Verified after unverified final"
+    : "Verified after no score";
+}
+
 function weeklyDiff(prior, current) {
+  const results = new Map();
   const before = prior.games,
     after = current.games;
   const changes = [];
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id),
       b = after.get(id);
+    const result = verificationChange(a, b);
+    if (result) results.set(id, result);
     const reasons = [];
     if (!a || !b) {
       const card =
@@ -141,25 +183,15 @@ function weeklyDiff(prior, current) {
         else if (b.start === null) reasons.push("Kickoff time removed");
         else reasons.push("Kickoff changed");
       }
-      if (a.result !== null && b.result === null)
+      if (result) reasons.push(result);
+      else if (a.result === "unverified" && b.result === null)
         reasons.push("Score withdrawn");
-      else if (Array.isArray(a.result) && b.result === "unverified")
-        reasons.push("Verification lost");
-      else if (!Array.isArray(a.result) && Array.isArray(b.result))
-        reasons.push("Newly verified");
       else if (a.result === null && b.result === "unverified")
         reasons.push("Unverified score added");
-      else if (
-        sameTeams &&
-        Array.isArray(a.result) &&
-        Array.isArray(b.result) &&
-        (a.result[0] !== b.result[0] || a.result[1] !== b.result[1])
-      )
-        reasons.push("Verified score changed");
     }
     if (reasons.length) changes.push([id, reasons.join(" · "), a, b]);
   }
-  return changes;
+  return { changes, results };
 }
 
 // Derive membership from checked event IDs, including reviews made before
@@ -219,9 +251,11 @@ function coverageDiff(earlier, current, changes, clocks) {
     const counts = affected.get(week);
     counts.set(label, (counts.get(label) || 0) + 1);
   };
-  let lost = 0;
-  for (const [, label, a, b] of changes) {
-    if (Array.isArray(a?.result) && !Array.isArray(b?.result)) lost++;
+  const lost = new Set(),
+    gained = new Set();
+  for (const [id, label, a, b] of changes) {
+    if (Array.isArray(a?.result) && !Array.isArray(b?.result)) lost.add(id);
+    if (!Array.isArray(a?.result) && Array.isArray(b?.result)) gained.add(id);
     if (!a || !b) add((a || b).week, label);
     else if (a.week !== b.week) {
       add(a.week, "Moved out");
@@ -256,8 +290,8 @@ function coverageDiff(earlier, current, changes, clocks) {
     rows.push([week, cell(a), cell(b), details.join("<br>")]);
   }
   const list = (values) => values.join(", ") || "none";
-  const summary = `Weeks added · ${list(added)}. Weeks missing · ${list(missing)}. ${clocks ? "Older weekly updates · " + list(older) : "Update times unavailable for comparison"}. Previously verified results now missing or unverified · ${lost}.`;
-  return { summary, rows, filterWeeks };
+  const summary = `Weeks added · ${list(added)}. Weeks missing · ${list(missing)}. ${clocks ? "Older weekly updates · " + list(older) : "Update times unavailable for comparison"}. Newly verified IDs · ${gained.size}. Previously verified results now missing or unverified · ${lost.size}.`;
+  return { summary, rows, filterWeeks, gained, lost };
 }
 
 function sameListing(a, b) {
@@ -814,6 +848,27 @@ function verificationDetails(gap) {
     <p>Archive · ${esc(gap.archive)}</p><p>${gapFollowUp(gap)}</p></details>`;
 }
 
+function verificationFilter(results, { gained, lost }) {
+  if (!results.size) return "";
+  const counts = new Map();
+  for (const label of results.values())
+    counts.set(label, (counts.get(label) || 0) + 1);
+  const groups = [];
+  if (gained.size)
+    groups.push(["gained", "All newly verified IDs · " + gained.size]);
+  if (lost.size)
+    groups.push([
+      "lost",
+      "All previously verified IDs now missing or unverified · " + lost.size,
+    ]);
+  return `<p>For unchanged matchups, check whether the earlier file had an unverified final or no score. A different week, team order or kickoff counts as a revised listing. Check Performance for changes to frozen grades.</p>
+    <label>Filter by verification change<select id="changeResult">${options([
+      ["", "All changed events"],
+      ...groups,
+      ...Array.from(counts, ([label, n]) => [label, label + " · " + n]),
+    ])}</select></label>`;
+}
+
 function reasonFilter(reasons) {
   if (!reasons.size) return "";
   const counts = new Map();
@@ -836,7 +891,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const current = scheduleSnapshot(d, currentBuild);
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
-  const changes = weeklyDiff(prior, current);
+  const { changes, results } = weeklyDiff(prior, current);
   const reasons = changedFinals(changes, current);
   const unverified = reasons.size
     ? `Changed events currently unverified · ${reasons.size}. `
@@ -862,7 +917,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${unverified}${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
@@ -901,11 +956,13 @@ function compareSchedule(earlier, earlierTime, status, output) {
     <label>Filter by listing change<select id="changeType">${options([["", "All changes"], ...Array.from(kinds, ([label, n]) => [label, label + " · " + n])])}</select></label>`
         : ""
     }
+    ${verificationFilter(results, coverage)}
     ${reasonFilter(reasons)}
     <p id="changedCount" role="status"></p><div id="changeRows"></div>`,
   );
   const select = $("changeWeek");
   const type = $("changeType");
+  const result = $("changeResult");
   const reason = $("changeReason");
   function show() {
     const rows = changes.filter((change) => {
@@ -918,6 +975,10 @@ function compareSchedule(earlier, earlierTime, status, output) {
       )
         return false;
       return (
+        (!result?.value ||
+          result.value === results.get(id) ||
+          (result.value === "gained" && coverage.gained.has(id)) ||
+          (result.value === "lost" && coverage.lost.has(id))) &&
         (!type?.value || type.value === listingChange(change)) &&
         (!select.value ||
           a?.week === Number(select.value) ||
@@ -927,19 +988,25 @@ function compareSchedule(earlier, earlierTime, status, output) {
     $("changedCount").textContent = rows.length + " of " + changeCount;
     $("changeRows").innerHTML = table(
       ["Event ID", "Change", "Weekly report", "Earlier", "Current"],
-      rows.map(([id, why, a, b, link]) => [
-        esc(id),
-        why + (link?.details ? "<br>" + link.details : ""),
-        reportChange(a, b, oldWeeks, newWeeks),
-        !a && link ? link.cell : weeklyCell(a, Boolean(link)),
-        !b && link
-          ? link.cell
-          : weeklyCell(b, Boolean(link)) + verificationDetails(reasons.get(id)),
-      ]),
+      rows.map(([id, why, a, b, link]) => {
+        const exact = Boolean(link || (a && b && a.start !== b.start));
+        return [
+          esc(id),
+          why +
+            (link?.details ? "<br>" + link.details : "") +
+            ((!a || !b) && results.has(id) ? "<br>" + results.get(id) : ""),
+          reportChange(a, b, oldWeeks, newWeeks),
+          !a && link ? link.cell : weeklyCell(a, exact),
+          !b && link
+            ? link.cell
+            : weeklyCell(b, exact) + verificationDetails(reasons.get(id)),
+        ];
+      }),
     );
   }
   select.addEventListener("change", show);
   type?.addEventListener("change", show);
+  result?.addEventListener("change", show);
   reason?.addEventListener("change", show);
   show();
 }

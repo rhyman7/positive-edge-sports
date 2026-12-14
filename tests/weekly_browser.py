@@ -651,6 +651,99 @@ def gap_rows(games, checks):
     ]
 
 
+def compare_result_changes(t):
+    # The same ID does not establish that the schedule stayed the same.
+    old = [
+        fixture(1, "unverified"),
+        fixture(10),
+        fixture(11, "unverified"),
+        fixture(12, "unverified"),
+        fixture(13, "unverified"),
+        fixture(14, "unverified", away=None),
+        fixture(15, "unverified", away="TBA"),
+        fixture(16, "unverified", away="H"),
+        fixture(20, [3, 7]),
+        fixture(21, [3, 7]),
+        fixture(22, [3, 7]),
+        fixture(23, [3, 7]),
+        fixture(24, [3, 7]),
+        fixture(25, [3, 7]),
+        fixture(26, "unverified"),
+    ]
+    new = [
+        fixture(1, [0, 0]),
+        fixture(10, [3, 7]),
+        fixture(11, [3, 7], week=2),
+        fixture(12, [3, 7], away="H", home="V"),
+        fixture(13, [3, 7], start="2026-01-01T18:00:00.000001+00:00"),
+        fixture(14, [3, 7], away=None),
+        fixture(15, [3, 7], away="TBA"),
+        fixture(16, [3, 7], away="H"),
+        fixture(17, [3, 7]),
+        fixture(20, "unverified"),
+        fixture(21),
+        fixture(23, [7, 3]),
+        fixture(24, [3, 7]),
+        fixture(25, [3, 14], week=2),
+        fixture(26, "unverified"),
+    ]
+    current = snapshot(new)
+    current["audit"]["inventory"] = inventory(new)
+    t.evaluate(
+        """current=>{
+        d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+        window.baseline=JSON.stringify([d,notes]);
+    }""",
+        current,
+    )
+    compare(t, old[::-1], "14 changed events", index=inventory(old))
+    assert "Verified weekly results · 6 earlier, 12 now" in t.inner_text(
+        "#changeStatus"
+    )
+    assert "Newly verified IDs · 9" in t.inner_text("#changeStatus")
+    assert "Previously verified results now missing or unverified · 3" in t.inner_text(
+        "#changeStatus"
+    )
+    ids = t.locator("#changeRows tbody th")
+    for label, expected in [
+        ("Verified after unverified final", ["1"]),
+        ("Verified after no score", ["10"]),
+        ("Verified on revised listing", ["11", "12", "13"]),
+        ("Verified with unresolved identity", ["14", "15", "16"]),
+        ("Verified on new listing", ["17"]),
+        ("Verification lost", ["20"]),
+        ("Verified score withdrawn", ["21"]),
+        ("Verified listing missing", ["22"]),
+        ("Verified score changed", ["23"]),
+        ("Scores differ on unmatched listings", ["25"]),
+    ]:
+        t.select_option("#changeResult", label)
+        assert sorted(ids.all_inner_texts()) == expected
+        assert label in t.inner_text("#changeRows")
+        assert f"{label} · {len(expected)}" in t.inner_text("#changeResult")
+    t.select_option("#changeResult", "gained")
+    assert ids.count() == 9
+    t.select_option("#changeResult", "lost")
+    assert sorted(ids.all_inner_texts()) == ["20", "21", "22"]
+    t.select_option("#changeResult", "Verified on revised listing")
+    assert "18:00:00.000001 UTC" in t.inner_text("#changeRows")
+    t.select_option("#changeWeek", "2")
+    assert ids.all_inner_texts() == ["11"]
+    t.select_option("#changeWeek", "1")
+    assert t.inner_text("#changedCount") == "3 of 14 changed events"
+    t.select_option("#changeReason", "unverified")
+    assert t.inner_text("#changedCount") == "0 of 14 changed events"
+    t.select_option("#changeResult", "Verification lost")
+    assert ids.all_inner_texts() == ["20"]
+    assert t.evaluate(
+        "window.baseline===JSON.stringify([d,notes]) && document.documentElement.scrollWidth<=innerWidth"
+    )
+    compare(t, old, "Cannot compare", built=CURRENT)
+    assert not t.locator("#changeResult").count()
+    compare(t, new, "0 changed events")
+    assert not t.locator("#changeResult").count()
+
+
 def compare_verification_reasons(t):
     # Same teams and kickoff, shuffled gaps, and a reason from an older file.
     old = [
@@ -1181,8 +1274,8 @@ with sync_playwright() as p:
         for label in [
             "Verified score changed",
             "Verification lost",
-            "Score withdrawn",
-            "Newly verified",
+            "Verified score withdrawn",
+            "Verified after unverified final",
             "Kickoff time added",
             "Team order or identity changed",
             "Week changed",
@@ -1217,6 +1310,7 @@ with sync_playwright() as p:
         compare_kickoffs(t)
         compare_delays(t)
         compare_archive(t)
+        compare_result_changes(t)
         compare_verification_reasons(t)
         compare_panel(t)
         assert not errors, errors

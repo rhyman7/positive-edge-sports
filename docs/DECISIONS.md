@@ -165,3 +165,7 @@ Use the entire timed college board for weekly additions and removals, including 
 ## Explain unverified changes from the current review
 
 Use the current result gap for an exact event ID after validating the weekly listing and archive status. Simultaneous kickoffs can share team codes. Earlier comments and notebook mapping failures cannot explain the current result. Show a reason only when it agrees with the known archive status. Keep the score hidden and use a neutral fallback for missing or inconsistent explanations. Show the next check inline so researchers can keep their filters without assuming the game belongs to the frozen sample.
+
+## Reconcile weekly verification by event ID
+
+Compare verified ID sets to account for changes in weekly totals. Two snapshots can establish what changed between them, but cannot establish a game's entire verification history. Require an unchanged week, distinct ordered team codes and exact kickoff before describing a missing or unverified result as resolved. Keep revised listings visible and show exact UTC times when a kickoff moves. Preserve the separate grade comparison for the original sample.

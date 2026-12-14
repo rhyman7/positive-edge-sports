@@ -198,3 +198,9 @@ Reject conflicting card and audit codes, duplicate IDs across windows, invalid t
 In the weekly browser suite, compare simultaneous events with similar IDs and shuffled gaps. Include a lost verification, an added score, new listings, a recovered result and an unchanged unverified game. Check the counts for all unverified changes and each reason. Combine filters to get an empty result. Use Enter on a reason and verify the current archive status and next check. Confirm that filters leave research and grades intact.
 
 Check that imported explanations, unexpected markup and unconfirmed score values stay out of the table. Remove gap IDs to exercise the fallback. An invalid or unchanged comparison must clear the filter. For private replay, hold the board fixed and verify ambiguous IDs independently against archive membership.
+
+## Weekly verification changes
+
+In the weekly browser suite, reconcile earlier verified IDs plus gains minus losses with the current total. Test a scoreless tie after an unverified final, a missing score, a new listing, missing and repeated team codes, reversed teams, a week move and a one-microsecond kickoff change. Check loss categories and distinguish corrections from differing scores on revised listings. Intersect filters, including an empty result, then confirm invalid and unchanged comparisons clear prior controls.
+
+For a private replay, hold the board fixed and compare earlier weekly files. Check matching event IDs, ordered teams, kickoffs and scores directly against unique original archive entries. Check frozen listing changes separately from grades. Repeat with a different board revision while holding weekly files fixed.

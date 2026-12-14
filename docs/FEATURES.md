@@ -20,7 +20,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 12 | Fair probability comparisons | Expansion | Manual proportional odds conversion |
 | 13 | Mobile-responsive layout | MVP | Chromium tested |
 | 14 | Forecast change log | Expansion | Aggregate 24h and 1h changes |
-| 15 | Data quality status page | MVP | Source checks, pending college opponents, frozen listing changes, weekly result gaps by event ID and filters for unverified changes |
+| 15 | Data quality status page | MVP | Source checks, pending college opponents, frozen listing changes, weekly result gaps by event ID, verification gains, losses and score corrections |
 | 16 | Paper tracking | MVP | Notebook import and private Brier scoring |
 | 17 | Distribution and percentile charts | Advanced | League percentile bars |
 | 18 | Historical player prop charts | Expansion | Pending |

@@ -159,3 +159,13 @@ A missing start, absent team code, placeholder or repeated team leaves identity 
 Count changed weekly IDs whose current weeklyV1 result is unverified, including new listings, changed schedules and lost verification. Exclude unchanged events, missing listings, overdue starts without a score and newly verified games. This subset adds nothing to the total number of changes.
 
 The reason comes from the current final gap with the same ID, week, ordered teams, kickoff, report time and archive status. No entry means Archive entry missing. No score and Incomplete score mean Archive score missing. A recorded or invalid score requires a Score conflict reason. Different kickoff or teams requires Kickoff or identity conflict. Ambiguous event identity and Reconstructed archive retain their own labels. A missing ID or unsupported pairing yields Reason unavailable.
+
+## Weekly verification changes
+
+Earlier verified IDs plus gains minus losses equals current verified IDs. Each ID counts once. Both scores in a verified tie may be zero. A score correction with both files verified leaves these counts unchanged.
+
+- A gain is a currently verified weekly ID that lacked a verified result in the earlier index. No earlier listing, a revised listing and unresolved teams each have their own label. Only unchanged matchups with distinct, known team codes distinguish a previously unverified final from no score.
+- A loss is a previously verified ID whose listing disappeared, whose score was withdrawn or whose final is now unverified.
+- A verified score change requires matching week, ordered teams and exact kickoff. If codes agree but the matchup cannot be confirmed, differing scores are flagged separately. Never compare scores across different team codes.
+
+The verification filter intersects the week, listing and current reason filters. Option counts cover the whole comparison. The visible row count reflects all selected filters.
