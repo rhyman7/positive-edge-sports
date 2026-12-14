@@ -138,3 +138,11 @@ The private notebook previously combined entries into a single export even when 
 All 64 unit and release tests passed, including public-file checks. Six Chromium suites passed at 360, 768 and 1280 pixels. Synthetic tests recovered 5,001 entries from two downloads, rejected incomplete and mixed sets, and verified the exact 10 MiB boundary and one byte over with multibyte notes. Tab focus reached the download controls and axe-core reported no violations on the expanded view at 360 and 1280 pixels. The public build remained unchanged.
 
 The NFL source revision advanced, but the weekly report still predates kickoff for elapsed frozen games. No new grade could be verified. Same-clock replay matched the parent across both normalized football datasets, including the original 67 records and exclusions. Next, reconcile post-kickoff weekly updates and college postseason listings. While waiting, check refresh resilience when individual source reads fail and ensure a failed refresh cannot replace a usable private report.
+
+## Private refresh reliability · December 14, 2026
+
+Added bounded retries for transient Git reads, redacted failure diagnostics and validation of weekly manifest numbers. The private report now renders before the output is opened. A same-directory temporary file is synced before creating the final name without replacement. No failed source is filled from an older copy.
+
+All 76 unit and release tests passed, including 12 synthetic refresh checks and the public-file scan. Six Chromium suites passed at 360, 768 and 1280 pixels. The five-source read completed. Replaying those inputs with the same build clock produced HTML byte-for-byte identical to the parent, preserving the 67 frozen records, exclusions and adverse evidence. The Linux output was owner-only. Simulated interruptions and a competing writer left no partial report. Native Windows behavior remains unverified.
+
+The weekly feeds still lack confirmation for elapsed frozen games and college postseason listings. Next, reconcile new weekly updates when available. Meanwhile, check coverage when the source contains weekly files outside its manifest and distinguish omitted weeks from truly empty schedules without adding unverified games.

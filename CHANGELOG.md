@@ -57,3 +57,7 @@ Private notebook imports now distinguish matching entries from conflicts. Compar
 ## Large notebook backups
 
 Large private exports now offer numbered downloads. Download each part and keep them together. In the updated notebook, select every part from one export at once to restore it. Smaller exports still download as one JSON file.
+
+## Private refresh reliability
+
+Temporary Git read failures now get up to two retries. Refresh rejects empty or ambiguous week lists and writes the final report name only after the complete file is synced. Existing reports remain untouched.

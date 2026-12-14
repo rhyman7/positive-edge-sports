@@ -10,9 +10,10 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
-from build import ROOT
 from forward import REVISION
+from season import OutputPathError, render_review, review_path, write_review
 
 SOURCES = {
     "nfl": "d93f9bc82ee3285f35b589c724460bb55c765dac",
@@ -30,13 +31,42 @@ PATTERNS = {
 }
 
 
+class SourceError(RuntimeError):
+    """An upstream read failed. Only emit the repository and operation."""
+
+
+TRANSIENT = re.compile(
+    rb"connection (?:reset|timed out)|could not resolve host|failed to connect|"
+    rb"operation timed out|early eof|requested URL returned error: (?:408|500|502|503|504)\b",
+    re.IGNORECASE,
+)
+
+
 def git(directory, *args):
-    return subprocess.check_output(
-        ["git", *args],
-        cwd=directory,
-        timeout=180,
-        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-    )
+    # A partial clone can fetch a missing blob during show. Keep the original
+    # commit and path on every attempt. Never echo raw transport diagnostics.
+    operation = args[0]
+    label = f"{directory.name} Git {operation}"
+    for attempt in range(1, 4):
+        try:
+            return subprocess.check_output(
+                ["git", *args],
+                cwd=directory,
+                timeout=180,
+                stderr=subprocess.PIPE,
+                env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"},
+            )
+        except subprocess.TimeoutExpired:
+            transient = True
+        except subprocess.CalledProcessError as exc:
+            transient = bool(TRANSIENT.search(exc.stderr or b""))
+        if not transient or operation not in ("fetch", "show") or attempt == 3:
+            raise SourceError(
+                f"{label} failed on attempt {attempt}. Check source access and connectivity."
+            )
+        delay = 2 ** (attempt - 1)
+        print(f"{label} interrupted. Retrying in {delay}s.", file=sys.stderr)
+        time.sleep(delay)
 
 
 def collect(tmp, pinned):
@@ -99,6 +129,17 @@ def collect(tmp, pinned):
     (tmp / "revisions.json").write_text(json.dumps(refs))
 
 
+def run_refresh(output, pinned):
+    output = review_path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as folder:
+        inputs = Path(folder)
+        collect(inputs, pinned)
+        html = render_review(inputs)
+    write_review(output, html)
+    return output
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -107,17 +148,25 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     name = datetime.now(timezone.utc).strftime("Positive-Edge-%Y%m%d-%H%M%S.html")
-    output = (args.output or Path.home() / "PositiveEdge" / name).resolve()
-    if (
-        output.exists()
-        or output.is_relative_to(ROOT.resolve())
-        or output.suffix != ".html"
-    ):
-        parser.error("Choose a new HTML path outside the repository")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as folder:
-        collect(Path(folder), args.pinned)
-        subprocess.run(
-            [sys.executable, str(ROOT / "season.py"), folder, str(output)], check=True
+    try:
+        output = run_refresh(
+            args.output or Path.home() / "PositiveEdge" / name, args.pinned
         )
+    except (SourceError, OutputPathError) as exc:
+        sys.exit(str(exc))
+    except FileExistsError:
+        sys.exit("Output unavailable. Choose a new filename.")
+    except OSError:
+        sys.exit(
+            "Refresh failed. Check Git, input files, disk space and destination permissions."
+        )
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+        AttributeError,
+        ArithmeticError,
+    ):
+        sys.exit("Refresh rejected. Check the source data and schedule coverage.")
     print("Private review saved to", output)

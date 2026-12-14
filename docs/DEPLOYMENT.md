@@ -4,9 +4,10 @@ Open index.html directly or serve only a copy of that file from a dedicated fold
 
 ## Local season builds
 
-- Use `python refresh.py` for current heads or `python refresh.py --pinned` to replay the five reviewed source revisions. Git must support partial clones. Network or schema failures abort the run. Check stderr and retry after correcting the source or connection. Never replace a previous report with an incomplete build.
+- Use `python refresh.py` for current heads or `python refresh.py --pinned` to replay the five reviewed source revisions. Git must support partial clones. Temporary connection failures during Git fetch or file reads get up to two retries, after one and two seconds. Persistent failures or invalid inputs stop the run. Check source access, coverage and the local connection before trying again. Never replace a previous report with an incomplete build.
 - Use `python season.py /path/to/inputs /path/outside/repo/report.html` with authorized existing local snapshots. The input root contains nfl and cfb (data/season.json, data/weeks, data/epa.json, optional NFL data/injuries.json), fb-value-board (docs, docs/cfb, weekly archives, data/forecast_log) and optionally nba and cbb (data/data.json). A revisions.json mapping is optional.
-- Output names must be new. The current clock controls future games even in a pinned replay. On an older snapshot a game can have started since generation. No in-browser fetching or publishing.
+- Output names must be new and outside this checkout. Use a private local folder that supports hard links on macOS or Linux. The completed temporary file is linked to the new filename on those systems or renamed without replacement on Windows. A forced process termination may leave a private .pes-*.tmp file in that folder. Keep it private and discard it once no refresh is running.
+- The current clock controls future games even in a pinned replay. On an older snapshot a game can have started since generation. No in-browser fetching or publishing.
 - Keep generated HTML on a private device. Reopen the same file and browser profile for saved work. Use Data health to erase the notebook. No cloud account recovery.
 
 ## Cloudflare preparation · no deployment

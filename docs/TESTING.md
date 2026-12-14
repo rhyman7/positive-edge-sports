@@ -82,3 +82,9 @@ With storage writes blocked, import synthetic records with long names and escape
 ## Large notebook backups
 
 Run `python tests/notebook_browser.py` with the Chromium setup above. The synthetic suite exports 5,001 entries using the keyboard, downloads both parts, selects them in reverse order and compares all restored entries. Repeat the import and check for matches. Verify that an incomplete set, duplicate part number, different export ID, incorrect count and repeated key leave the notebook unchanged. Test multibyte notes at exactly 10 MiB and one byte over. The original single-file export and conflict checks remain in the research and context suites.
+
+## Private refresh failure handling
+
+Run `python -m unittest discover -s tests -p test_refresh.py` for offline synthetic failures. Check bounded retries on the same revision, immediate permanent errors, redacted diagnostics, a missing weekly blob within a batch, empty or duplicated week lists, input cleanup, rendering failure, a disk sync error, interruption and a competing writer. On POSIX, also check directory aliases, dangling destination links and owner-only report permissions.
+
+For a private replay, compare the entire HTML against the parent using the same source files, source revisions and build clock. Verify that choosing an occupied filename aborts before collection. Test native Windows behavior separately.

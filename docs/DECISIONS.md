@@ -65,3 +65,9 @@ Display one conflict at a time in the current view. Keep the original backup for
 Use the same limits on export and import. Measure the serialized JSON in UTF-8 bytes, including separators and metadata. Keep the original single-file format whenever possible. Above either limit, prepare a fixed set of numbered downloads, each triggered by the user so the browser need not allow automatic multiple downloads. A new export includes later edits.
 
 Validate every selected part and key before adding anything. Match parts by a random export identifier, never by filename. The identifier guards against accidental mixing and provides no authentication. Accept a complete set in any order. Preserve existing entries under the same conflict policy. Browser storage quotas still apply, so keep the downloaded files even after importing.
+
+## Refresh failure handling
+
+Retry only selected transient Git fetch and file-read errors. Keep each blob read tied to the selected commit. Never substitute a previous week, change the frozen source or fall back to partial data. Suppress raw Git diagnostics and identify the repository and operation on failure. Reject empty week lists and duplicate or invalid week numbers before reading weekly files.
+
+Render the private report in memory and finish cleaning up downloaded inputs before writing the requested output. Flush and sync a temporary file in the destination folder and install its final name without replacing any existing file. The final name remains unavailable during writing. A competing writer keeps its file. Normal exceptions and keyboard interrupts clean up staging. This does not guarantee recovery from a machine crash.

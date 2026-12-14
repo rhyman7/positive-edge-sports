@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+import tempfile
 import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone, timedelta
@@ -9,7 +11,7 @@ from basketball import basketball
 from forward import load_review
 from pathlib import Path
 
-from build import ROOT
+from build import ROOT, season_page
 from evaluation import (
     archive_status,
     evaluate,
@@ -53,8 +55,13 @@ def ratings(data, season, now):
 def schedules(folder, league, manifest, now):
     events, names = {}, defaultdict(set)
     unresolved = 0
-    for entry in manifest["weeks"]:
-        week = read(folder / f'weeks/{int(entry["week"])}.json')
+    weeks = manifest["weeks"]
+    check(isinstance(weeks, list) and weeks)
+    numbers = [entry["week"] for entry in weeks]
+    check(all(type(n) is int and 0 <= n <= 99 for n in numbers))
+    check(len(numbers) == len(set(numbers)))
+    for entry in weeks:
+        week = read(folder / f'weeks/{entry["week"]}.json')
         check(week["week"] == entry["week"])
         report = inspect(league.upper(), manifest, week, now)
         unresolved += report["unresolved_pairings"]
@@ -450,27 +457,63 @@ def integrate(base, league, now):
     )
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("input", type=Path)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
+def render_review(folder):
     now = datetime.now(timezone.utc)
-    check(not args.output.resolve().is_relative_to(ROOT.resolve()))
-    check(args.output.suffix == ".html" and not args.output.exists())
-    snapshot = {l: integrate(args.input, l, now) for l in ("nfl", "cfb")}
+    snapshot = {l: integrate(folder, l, now) for l in ("nfl", "cfb")}
     for league in ("nba", "cbb"):
-        path = args.input / league / "data/data.json"
+        path = folder / league / "data/data.json"
         if path.exists():
             snapshot[league] = basketball(read(path), league, now)
-    revisions = args.input / "revisions.json"
+    revisions = folder / "revisions.json"
     if revisions.exists():
         refs = read(revisions)
         for l, d in snapshot.items():
             sources = [l, "fb-value-board"] if l in ("nfl", "cfb") else [l]
             check(all(re.fullmatch("[0-9a-f]{40}", refs[k]) for k in sources))
             d["sources"] = {k: refs[k][:10] for k in sources}
-    from build import season_page
+    return season_page(snapshot, now.isoformat())
 
-    with args.output.open("x", encoding="utf8", newline="\n") as f:
-        f.write(season_page(snapshot, now.isoformat()))
+
+class OutputPathError(ValueError):
+    """The requested output is not a fresh, private HTML path."""
+
+
+def review_path(output):
+    # Resolve parent aliases but never follow a destination symlink.
+    target = output.parent.resolve() / output.name
+    if (
+        target.suffix != ".html"
+        or target.is_relative_to(ROOT.resolve())
+        or target.is_symlink()
+        or target.exists()
+    ):
+        raise OutputPathError("Choose a new HTML path outside the repository")
+    return target
+
+
+def write_review(output, html):
+    target = review_path(output)
+    staged = tempfile.NamedTemporaryFile(
+        dir=target.parent, prefix=".pes-", suffix=".tmp", delete=False
+    )
+    try:
+        with staged:
+            staged.write(html.encode("utf-8"))
+            staged.flush()
+            os.fsync(staged.fileno())
+        # Both operations fail if another writer claimed the filename.
+        if os.name == "nt":
+            os.rename(staged.name, target)
+        else:
+            os.link(staged.name, target)
+    finally:
+        Path(staged.name).unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("input", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    output = review_path(args.output)
+    write_review(output, render_review(args.input))
