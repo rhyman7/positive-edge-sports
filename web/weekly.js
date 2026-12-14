@@ -297,24 +297,40 @@ function archiveLabel(checks, id, game, weeks, built) {
   return row.archive;
 }
 
-// Gap rows have no event IDs. Check the full collection, including repeated
-// matchups, but use the ID-keyed index for the actual comparison.
 function scheduleSnapshot(snapshot, built) {
   const games = weeklyMap(snapshot, league, built);
   const weeks = weekCounts(snapshot, games, built);
+  return { games, weeks, labels: gapLabels(snapshot, games, weeks, built) };
+}
+
+function gapLabels(snapshot, games, weeks, built) {
   const checks = snapshot.notebookChecks;
-  if (checks === undefined) return { games, weeks };
   const gaps = snapshot.audit.gaps;
+  if (checks === undefined && gaps === undefined) return;
   if (!Array.isArray(gaps) || gaps.length > games.size) throw Error();
+  // Legacy files lack IDs on every gap. Compare their full multiset, but
+  // never fall back to that weaker check for a partially identified file.
+  const identified = gaps.some((row) => Object.hasOwn(row, "id"));
+  if (checks === undefined && !identified) return;
   const remaining = new Map();
-  const key = (week, away, home, time, final, archive, updated) =>
-    JSON.stringify([week, away, home, time, final, archive, updated]);
+  const key = (id, week, away, home, time, final, archive, updated) =>
+    JSON.stringify([
+      identified ? id : null,
+      week,
+      away,
+      home,
+      time,
+      final,
+      archive,
+      updated,
+    ]);
   const labels = new Map();
   for (const [id, game] of games) {
     if (!game.overdue && game.result !== "unverified") continue;
     const label = archiveLabel(checks, id, game, weeks, built);
     labels.set(id, label);
     const k = key(
+      id,
       game.week,
       game.away,
       game.home,
@@ -328,6 +344,7 @@ function scheduleSnapshot(snapshot, built) {
   if (gaps.length !== labels.size) throw Error();
   for (const r of gaps) {
     const k = key(
+      r.id,
       r.week,
       r.away,
       r.home,
@@ -339,7 +356,7 @@ function scheduleSnapshot(snapshot, built) {
     if (!remaining.get(k)) throw Error();
     remaining.set(k, remaining.get(k) - 1);
   }
-  return { games, weeks, labels };
+  return labels;
 }
 
 function archiveDiff(earlier, current) {
@@ -545,6 +562,8 @@ function frozenMap(snapshot, sport, built, reference) {
     throw Error();
   const weekly = weeklyMap(snapshot, sport, built);
   const weeks = weekCounts(snapshot, weekly, built);
+  if (snapshot.audit.gaps !== undefined)
+    gapLabels(snapshot, weekly, weeks, built);
   const byId = new Map(),
     counts = new Map();
   for (const r of f.audit) {
@@ -671,7 +690,14 @@ function compareFrozen(earlier, earlierTime, status, output) {
     const change = frozenChange(a, b);
     if (!change) continue;
     changes.push([
-      esc(b.row.away) + " vs " + esc(b.row.home) + "<br>" + stamp(b.row.time),
+      esc(b.row.away) +
+        " vs " +
+        esc(b.row.home) +
+        "<br>" +
+        stamp(b.row.time) +
+        "<br>Event " +
+        esc(id) +
+        gapButton(id),
       change,
       disposition(a.row),
       disposition(b.row),

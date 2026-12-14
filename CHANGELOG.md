@@ -113,3 +113,7 @@ Private reviews can now load a college postseason week with one or both opponent
 ## Tracing football events
 
 The private Performance review now identifies verified home wins, away wins and ties by frozen event ID. Filters leave the paired scores intact. In Data health, open an eligible seven-day matchup and return to the same filtered row.
+
+## Weekly evidence for unverified games
+
+Private football reviews link unverified games to the matching weekly report from Performance, frozen grade comparisons and Data health. Earlier reviews without gap IDs still support comparisons.

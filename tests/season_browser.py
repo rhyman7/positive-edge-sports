@@ -58,6 +58,75 @@ def check_verified_outcomes(t):
     t.evaluate("() => { d = window.previousLeague; render(); }")
 
 
+def check_gap_review(t):
+    """Only exact, unresolved frozen events get a weekly evidence dialog."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const time="2026-12-13T18:00:00+00:00", updated="2026-12-14T01:00:00+00:00";
+      const gaps=["E1","E10","E11"].map((id,i)=>({
+        id, week:1, time, away:"A", home:"B", updated, final:i!==1,
+        reason:["Archive score missing","Post-kickoff file missing score","Score conflict"][i],
+        archive:i===0?"No score":"Score recorded"
+      }));
+      const audit=gaps.map(({id,away,home,reason,archive,final})=>({
+        id,time,away,home,reason,archive,weeklyAt:updated,status:"Unverified",overdue:!final
+      }));
+      d=data.leagues[league]={...d,forward:{generated:time,cutoff:time,size:3,graded:0,
+          counts:{Unverified:3},audit},
+        weeklyV1:gaps.map(g=>[g.id,1,"A","B",time,g.final?"unverified":null]),
+        audit:{...d.audit,gaps,inventory:{...d.audit.inventory,weeks:[
+          {week:1,updated,missing:1,verified:0,unverified:2,overdue:1,games:3,lastStart:time,undated:0}
+        ]}}};
+      window.beforeGap=JSON.stringify([d,notes]);
+      render();
+    }""")
+    t.click("#forwardAudit summary")
+    assert t.locator("#auditRows [data-gap-event]").count() == 3
+    t.select_option("#auditArchive", "No score")
+    t.fill("#auditQuery", "e1")
+    button = t.get_by_role("button", name="Review gap for week 1, event E1", exact=True)
+    button.press("Enter")
+    modal = t.get_by_role("dialog", name="Weekly result gap")
+    assert "original archive" in modal.inner_text()
+    assert "Event E10" not in modal.inner_text()
+    assert modal.locator("[data-file-age]").inner_text()
+    assert modal.evaluate("e=>e.scrollWidth<=e.clientWidth")
+    t.keyboard.press("Escape")
+    modal.wait_for(state="detached")
+    assert button.evaluate("b=>b===document.activeElement")
+    assert t.input_value("#auditQuery") == "e1"
+    assert t.inner_text("#auditCount") == "1 of 3 games"
+    assert t.evaluate("""() => {
+      const original=d, first=d.audit.gaps[0];
+      const rejects=(changes)=>{
+        d={...original,...changes};
+        return !linkedGap("E1");
+      };
+      const ok=[{id:undefined},{time:"other"},{home:"A",away:"B"},{reason:"other"},
+                {archive:"No entry"},{updated:"other"},{final:false},{week:2}].every(patch=>
+        rejects({audit:{...original.audit,gaps:[{...first,...patch}]}})) &&
+        rejects({audit:{...original.audit,gaps:[first,first]}}) &&
+        rejects({weeklyV1:[]}) && rejects({weeklyV1:[...original.weeklyV1, original.weeklyV1[0]]}) &&
+        [{weeklyAt:null},{status:"Pending"},{status:"Schedule changed"},{status:"Graded"}].every(patch=>
+          rejects({forward:{audit:[{...original.forward.audit[0],...patch}]}}));
+      d=original;
+      return ok;
+    }""")
+    t.click("nav [data-page=Health]")
+    t.click("#resultGaps summary")
+    for event, hint in [("E10", "newer weekly file"), ("E11", "scores disagree")]:
+        t.fill("#gapTeam", event.lower())
+        assert t.inner_text("#gapCount") == "1 of 3 games"
+        trigger = t.locator("#gapRows [data-gap-event]")
+        trigger.click()
+        assert hint in modal.inner_text() and event in modal.inner_text()
+        modal.get_by_role("button", name="Close").click()
+        modal.wait_for(state="detached")
+        assert trigger.evaluate("b=>b===document.activeElement")
+    assert t.evaluate("window.beforeGap===JSON.stringify([d,notes])")
+    t.evaluate("() => { d=data.leagues[league]=window.previousLeague; configure(); }")
+
+
 def check_delayed_scores(t):
     """Exercise overdue and absent listings even before real results arrive."""
     t.evaluate("""() => {
@@ -543,6 +612,7 @@ with sync_playwright() as p:
                 if lg == "nfl":
                     check_verified_outcomes(t)
                     check_delayed_scores(t)
+                    check_gap_review(t)
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:
                 assert "Seven-day coverage" in t.inner_text("#view")

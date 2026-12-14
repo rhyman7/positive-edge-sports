@@ -538,12 +538,92 @@ function archiveFilter(id, rows) {
     counts.set(archive, (counts.get(archive) || 0) + 1);
   return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...Array.from(counts, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>`;
 }
+// Never infer a frozen match from team names, kickoff or an ID prefix.
+function linkedGap(id) {
+  if (typeof id !== "string" || !id) return;
+  const frozen = d.forward?.audit.filter((r) => r.id === id);
+  if (frozen?.length !== 1 || frozen[0].status !== "Unverified") return;
+  const r = frozen[0];
+  const gaps = d.audit?.gaps?.filter((g) => g.id === id);
+  const weekly = d.weeklyV1?.filter(([key]) => key === id);
+  if (
+    gaps?.length !== 1 ||
+    weekly?.length !== 1 ||
+    !r.weeklyAt ||
+    typeof r.overdue !== "boolean"
+  )
+    return;
+  const g = gaps[0];
+  const [, week, away, home, start, result] = weekly[0];
+  if (
+    g.week !== week ||
+    g.away !== away ||
+    g.home !== home ||
+    g.time !== start ||
+    r.away !== away ||
+    r.home !== home ||
+    r.time !== start ||
+    r.weeklyAt !== g.updated ||
+    r.archive !== g.archive ||
+    r.reason !== g.reason ||
+    g.final !== !r.overdue ||
+    result !== (g.final ? "unverified" : null)
+  )
+    return;
+  const index = d.audit.inventory?.weeks.findIndex(
+    (w) => w.week === week && w.updated === g.updated,
+  );
+  if (index >= 0) return { gap: g, index };
+}
+
+function gapButton(id) {
+  const link = linkedGap(id);
+  if (!link) return "";
+  return `<br><button aria-haspopup="dialog" data-gap-event="${esc(id)}" aria-label="Review gap for week ${link.gap.week}, event ${esc(id)}">Review gap</button>`;
+}
+
+function gapFollowUp(gap) {
+  if (!gap.final)
+    return "Check a newer weekly file for a final. The six-hour alert cannot confirm that the game ended.";
+  if (gap.reason === "Score conflict")
+    return "Check both sources for a correction. The recorded scores disagree.";
+  if (
+    gap.reason === "Archive score missing" ||
+    gap.reason === "Archive entry missing"
+  )
+    return "Check the original archive for a complete score matching the weekly final.";
+  return "Check for a unique original archive entry with the same kickoff, team order and final score. Reconstructed entries remain excluded.";
+}
+
+function reviewGap(button) {
+  const link = linkedGap(button.dataset.gapEvent);
+  if (!link) return;
+  const { gap: g, index } = link;
+  const dialog = document.createElement("dialog");
+  dialog.id = "weeklyGap";
+  dialog.setAttribute("aria-labelledby", "gapTitle");
+  dialog.innerHTML = `
+    <div class="row"><h2 id="gapTitle">Weekly result gap</h2>
+    <button autofocus>Close</button></div>
+    <small>Week ${g.week} · Event ${esc(g.id)}</small>
+    <h3>${esc(g.away)} vs ${esc(g.home)}</h3>
+    <p>Scheduled kickoff · ${stamp(g.time)}</p>
+    <p><strong>Weekly report</strong> · ${g.final ? "Unverified final" : "Overdue score"}<br>
+    Updated ${stamp(g.updated)} · <span data-file-age="${index}"></span></p>
+    <p><strong>Archive</strong> · ${esc(g.archive)}</p>
+    <p class="warning">${esc(g.reason)}</p>
+    <p>${gapFollowUp(g)}</p>
+    <p>This game stays in the frozen sample without a grade. Refresh the review to check for new evidence.</p>`;
+  document.body.append(dialog);
+  showReview(dialog, button);
+}
+
 function gapTable(rows, label) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
     [
       "Week",
-      "Teams",
+      "Teams and event ID",
       "Kickoff",
       "Weekly update",
       "Status",
@@ -555,7 +635,8 @@ function gapTable(rows, label) {
       esc(r.away || "?") +
         " vs " +
         esc(r.home || "?") +
-        (r.pair ? "<br>" + r.pair.map(name).join(" vs ") : ""),
+        (r.pair ? "<br>" + r.pair.map(name).join(" vs ") : "") +
+        (r.id ? "<br>Event " + esc(r.id) + gapButton(r.id) : ""),
       stamp(r.time),
       stamp(r.updated),
       r.final ? "Unverified final" : "Overdue",
@@ -575,7 +656,7 @@ function filterGaps() {
       (!week || String(r.week) === week) &&
       (!reason || reason === r.reason) &&
       (!archive || archive === r.archive) &&
-      [r.away, r.home, ...(r.pair || [])].some((code) =>
+      [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
         String(code || "")
           .toLowerCase()
           .includes(q),
@@ -601,7 +682,7 @@ function resultSummary(a) {
     <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
     ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
-    <label>Find a team code or mapped name<input type="search" id="gapTeam" maxlength="60"></label>
+    <label>Find a team code, mapped name or event ID<input type="search" id="gapTeam" maxlength="60"></label>
     <p role="status" id="gapCount">${a.gaps.length} of ${a.gaps.length} games</p>
     <div id="gapRows"></div></details>`
       : ""
@@ -780,7 +861,13 @@ function compareListing(button) {
       .join("");
   }
   sample.addEventListener("change", show);
-  $("closeHistory").addEventListener("click", () => dialog.close());
+  show();
+  showReview(dialog, button);
+}
+function showReview(dialog, button) {
+  dialog
+    .querySelector("button[autofocus]")
+    .addEventListener("click", () => dialog.close());
   dialog.addEventListener(
     "close",
     () => {
@@ -789,7 +876,6 @@ function compareListing(button) {
     },
     { once: true },
   );
-  show();
   updateTimes();
   dialog.showModal();
 }
@@ -1099,7 +1185,7 @@ function auditTable(rows) {
       esc(r.away) +
         " vs " +
         esc(r.home) +
-        (r.id ? "<br>Event " + esc(r.id) : ""),
+        (r.id ? "<br>Event " + esc(r.id) + gapButton(r.id) : ""),
       esc(r.status) +
         (r.outcome && r.status === "Graded" ? "<br>" + esc(r.outcome) : "") +
         (r.overdue
@@ -1386,6 +1472,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
+  if (x.gapEvent !== undefined) return reviewGap(b);
   if (x.historyEvent !== undefined) return compareListing(b);
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);

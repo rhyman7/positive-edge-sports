@@ -252,3 +252,13 @@ The prospective audit shows verified outcomes and supports event ID searches. Im
 All 91 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Independent replay checked the original 67 events, reproduced all three paired Brier and log loss summaries and matched all prior fields at the same clock. Comparing the earlier NFL weekly revision confirmed the new grades. Every eligible seven-day card opened and returned correctly at all three widths. Axe-core found no violations in the tested expanded audits and matchup views.
 
 Recheck the outstanding archive entry against the weekly report and watch for corrections and newly completed games. Next, link unverified frozen games to the corresponding weekly result gap by exact identity, keeping schedule changes and missing listings distinct.
+
+## Exact weekly evidence for unverified games · December 14, 2026
+
+Private football reviews now show which source needs checking for an unverified frozen game. Review gap opens the matching weekly record from Performance, grade changes and Data health. Closing the dialog preserves filters and keyboard focus. Weekly gap rows include searchable event IDs. Both comparisons reject inconsistent gap IDs and retain support for older reviews.
+
+The refreshed archive still lacks the outstanding NFL score. Same-clock replay matched every prior field in both leagues, including all 67 original events, exclusions and grades. Every new gap ID matched the weekly index. The model and grading rules are unchanged.
+
+All 91 unit and release tests passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. At all three widths, comparisons with a parent build on the same inputs showed no weekly or frozen changes. Axe-core found no violations in the tested expanded NFL audit, filtered gap list and dialog.
+
+Recheck the outstanding score and any corrections when new source evidence arrives. Next, show the original and current weekly teams and kickoff side by side for changed frozen schedules. Keep missing listings distinct and never transfer a grade across a changed matchup.

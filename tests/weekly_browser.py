@@ -285,7 +285,9 @@ def compare_archive(t):
     current = snapshot(games)
     current["audit"]["inventory"] = inventory(games)
     current["notebookChecks"] = new
-    current["audit"]["gaps"] = gap_rows(games, new)
+    current["audit"]["gaps"] = [
+        dict(row, id=key) for key, row in zip(new, gap_rows(games, new))
+    ]
     t.evaluate(
         """current=>{
         d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
@@ -339,7 +341,18 @@ def compare_archive(t):
         compare(t, games, "Cannot compare", index=inventory(games), checks=bad)
         assert not t.locator("#scheduleComparison *").count()
     gaps = gap_rows(games, old)
+    identified = [dict(row, id=key) for key, row in zip(old, gaps)]
+    compare(t, games, "0 changed events", checks=old, gaps=identified[::-1])
     for inconsistent in [
+        [gaps[0], *identified[1:]],
+        [dict(identified[0], id="3"), *identified[1:]],
+        [
+            dict(identified[0], id="3"),
+            identified[1],
+            dict(identified[2], id="1"),
+            identified[3],
+        ],
+        [dict(identified[0], id=1), *identified[1:]],
         gaps[:-1],
         [gaps[0], *gaps[0:3]],
         [{**gaps[0], "archive": "Score recorded"}, *gaps[1:]],
@@ -518,6 +531,38 @@ def compare_panel(t):
         if result == "unverified"
     }
     upload(evidence, "0 of 6 games changed")
+    identified = json.loads(json.dumps(evidence))
+    checks = identified["notebookChecks"]
+    identified["audit"]["gaps"] = [
+        dict(row, id=key)
+        for key, row in zip(checks, gap_rows(identified["weeklyV1"], checks))
+    ]
+    upload(identified, "0 of 6 games changed")
+    # An earlier grade can be withdrawn. Only the current review supplies
+    # the action and evidence, even when the imported reason contains markup.
+    t.evaluate(
+        """snapshot=>{
+      window.savedLeague=d;
+      for(const gap of snapshot.audit.gaps) {
+        gap.reason="Archive score missing";
+        gap.archive=snapshot.notebookChecks[gap.id].archive="No score";
+        snapshot.forward.audit.find(row=>row.id===gap.id).archive="No score";
+      }
+      d={...d,...snapshot,audit:{...d.audit,...snapshot.audit}};
+    }""",
+        identified,
+    )
+    upload(old, "5 of 6 games changed")
+    row = t.locator("#panelRows tr").filter(has_text="Grade withdrawn")
+    assert "Event 0" in row.inner_text()
+    row.get_by_role("button", name="Review gap for week 1, event 0").click()
+    assert "Archive score missing" in t.inner_text("#weeklyGap")
+    assert not t.locator("#weeklyGap img").count()
+    t.keyboard.press("Escape")
+    t.wait_for_selector("#weeklyGap", state="detached")
+    t.evaluate("()=>{d=window.savedLeague}")
+    identified["audit"]["gaps"][0]["id"] = "5"
+    upload(identified, "Cannot compare")
     evidence["notebookChecks"]["5"]["archive"] = "No score"
     upload(evidence, "Cannot compare")
     # For a reschedule the archive may match only the original kickoff.

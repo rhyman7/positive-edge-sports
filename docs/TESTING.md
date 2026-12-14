@@ -162,3 +162,9 @@ Run the forward unit tests, context, season and weekly browser suites. Test home
 Open simultaneous games by keyboard from the seven-day audit, including matched, schedule-only and board-only cards. Reject duplicate IDs, hidden rows, different kickoff times and reversed codes. Return to the same row and filters. Verify that an invalid estimate blocks navigation and a valid note saves against the selected game only.
 
 For private verification, match the frozen roster to weekly files and unique, original archive entries by ID, ordered teams and kickoff. Require a report generated after kickoff and matching scores. Independently recompute paired Brier scores and log losses on non-tied verified games. Keep files and per-game evidence outside the repository.
+
+## Weekly evidence for frozen games
+
+Run the coverage, season and weekly suites. Use simultaneous games with matching teams and overlapping ID prefixes. Check overdue scores, missing archive scores, conflicting scores and a withdrawn grade. Confirm that moved games, absent listings, duplicate IDs and inconsistent clocks cannot open a gap. Verify that Escape and Close preserve filters, focus, grades and notes.
+
+Compare earlier files with all gap IDs present and all absent. Reject a mixed collection, swapped evidence, duplicate IDs and non-string IDs. Check both weekly and frozen comparisons and verify that rejected files clear the prior output. For a private replay, confirm every gap against the weekly index and compare both league objects at one build time after removing only the added IDs.

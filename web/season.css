@@ -347,6 +347,7 @@ progress {
   height: 20px;
 }
 
+#weeklyGap,
 #listingHistory {
   width: min(1100px, 94vw);
   max-height: 90vh;
@@ -354,6 +355,10 @@ progress {
   overscroll-behavior: contain;
   padding: 0 clamp(14px, 3vw, 32px) 24px;
 }
+#weeklyGap {
+  width: min(500px, 94vw);
+}
+#weeklyGap > .row,
 #listingHistory > .row {
   position: sticky;
   top: 0;

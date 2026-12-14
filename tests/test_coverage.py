@@ -208,7 +208,7 @@ class FootballHistory(unittest.TestCase):
         }
         _, pairs = football_history(games, names, [c + " Team" for c in names], set())
         gaps = result_gaps(games, set(), {"first": "Score conflict"}, NOW, pairs=pairs)
-        self.assertEqual(len(gaps), 4)
+        self.assertEqual([g["id"] for g in gaps], list(games))
         self.assertEqual(
             [g["pair"] for g in gaps],
             [["A Team", "B Team"], ["C Team", "D Team"], None, ["B Team", "A Team"]],

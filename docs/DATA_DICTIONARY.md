@@ -125,3 +125,7 @@ In a frozen comparison, a transition between a null weeklyAt and a timestamp add
 ## Frozen outcome
 
 The private forward.audit outcome is Home win or Away win for a graded game, Tie for a confirmed draw and null otherwise. Unconfirmed is the display filter for null. Team order follows the frozen row with the away team first. Older comparisons may omit outcome. When present it must agree with the disposition and the verified weekly score for the original matchup.
+
+## Weekly result gap identity
+
+Each private audit.gaps row now includes id, the string event ID from weeklyV1 within the same league and season. A final row corresponds to an unverified weekly score. An overdue row corresponds to a null result at least six hours after scheduled kickoff at build time. Neither carries score values. The displayed age uses the weekly file timestamp and continues to update while the dialog is open.

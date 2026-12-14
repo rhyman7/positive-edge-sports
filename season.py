@@ -182,6 +182,7 @@ def result_gaps(events, verified, checks, now, archive=None, *, pairs=None):
             reason = checks.get(gid, "Archive entry missing")
         rows.append(
             dict(
+                id=gid,
                 week=event["week"],
                 pair=pairs.get(gid) if pairs is not None else None,
                 time=start.isoformat(),

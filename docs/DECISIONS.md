@@ -137,3 +137,9 @@ Compare weekly listing presence by frozen event ID separately from grading. Vali
 The seven-day audit opens a card only when one visible game matches its event ID, kickoff, ordered codes and names, source type and weekly timestamp. A shared kickoff or similar name is insufficient. Keep the return location in memory for the current league and use the existing note validation and save behavior when leaving the card.
 
 The private prospective audit derives the winning side or tie only inside the existing verified branch. It adds no forecast inputs or score values. Keep filters separate from grading and use distinct accessible names for retrospective scores, prospective scores and each calibration table.
+
+## Connect frozen games to weekly evidence
+
+A weekly gap can explain a frozen exclusion only when one unverified event, one gap and one weekly listing agree on ID, ordered codes and kickoff. Check the week, update time, reason, archive status and result state before offering the action. Use the current review for the dialog even when a comparison starts from an earlier file.
+
+When any imported gap has an ID, require all gap IDs to match their weekly evidence exactly once. Older files without gap IDs retain the previous comparison by row values and multiplicity. Never construct links from that fallback.
