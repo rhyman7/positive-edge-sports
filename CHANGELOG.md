@@ -45,3 +45,7 @@ Performance now compares compatible private reviews by frozen event ID and shows
 ## Archive availability
 
 Private football reviews now distinguish a delayed weekly update from a missing archive entry or score. Filter both result reviews by archive status and compare changes across compatible frozen samples.
+
+## Notebook result review
+
+Added result filters for saved research across four leagues and explanations for delayed or missing football grades. The notebook shows the original saved start and retains the full personal scoring sample when filtered. Editing a note after a schedule change now preserves the original estimate until a replacement probability is entered.

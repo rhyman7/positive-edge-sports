@@ -163,6 +163,38 @@ def resolve_pair(codes, names, teams, board_game=None):
     return pair, None
 
 
+def notebook_checks(events, names, teams, outcomes, verified, checks, archive, now):
+    """Explain missing notebook outcomes without making scores available."""
+    rows = {}
+    for gid, event in events.items():
+        if gid in outcomes:
+            continue
+        start = event["time"]
+        pair, reason = resolve_pair(event["codes"], names, teams)
+        if not event["resolved"]:
+            pair, reason = None, "Missing weekly team key"
+        if not reason:
+            if not start:
+                reason = "Kickoff unknown"
+            elif start >= now:
+                reason = "Awaiting kickoff"
+            elif event["score"] is None:
+                reason = missing_score_reason(event)
+            elif gid in verified:
+                reason = "Team mapping unavailable"
+            else:
+                reason = checks.get(gid, "Archive entry missing")
+        rows[gid] = dict(
+            time=start.isoformat() if start else None,
+            pair=pair,
+            updated=event["generated"].isoformat(),
+            reason=reason,
+            overdue=overdue(event, now),
+            archive=archive_status(archive, gid, start, event["codes"]),
+        )
+    return rows
+
+
 def weekly_listings(events, board_ids, names, teams, now):
     """Keep reasons for every missing weekly listing that fails validation."""
     rows, blocked = [], {}
@@ -402,6 +434,9 @@ def integrate(base, league, now):
         weeklyListings=listings,
         evaluation=evaluation,
         outcomes=outcomes,
+        notebookChecks=notebook_checks(
+            events, names, teams, outcomes, verified, checks, archive, now
+        ),
         forward=load_review(
             base / "forward" / (league + ".json"),
             league,

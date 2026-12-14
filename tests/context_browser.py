@@ -193,6 +193,110 @@ def weekly_only(browser, url, width):
     assert not errors, errors
 
 
+def notebook_results(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const start = "2026-10-01T06:00:00Z", forecastAt = "2026-10-01T05:00:00Z";
+      const record = {away:"Visitors",home:"Hosts",start,forecastAt,chance:"0",note:"<img src=x>"};
+      const check = {pair:["Visitors","Hosts"],time:start,updated:forecastAt,
+        overdue:true,reason:"Weekly file predates kickoff",archive:"Score recorded"};
+      d.outcomes = {LOSS:[start,"Visitors","Hosts",0,7], TIE:[start,"Visitors","Hosts",0,0]};
+      d.notebookChecks = {
+        LATE:check,
+        CONFLICT:{...check, overdue:false, reason:"Score conflict"},
+        MOVED:{...check,time:"2026-10-01T07:00:00Z"},
+        SWAP:{...check,pair:["Hosts","Visitors"]},
+        FIRST:{...check,time:d.games[0].time,reason:"Awaiting kickoff",overdue:false,archive:"No score"}
+      };
+      for (const id of ["LOSS","TIE","LATE","CONFLICT","MOVED","SWAP","ABSENT"])
+        notes["nfl/2026/"+id] = {...record};
+      notes["nfl/2026/FIRST"] = {...record,start:d.games[0].time};
+      notes["nfl/2026/NOTE"] = {...record,chance:""};
+      notes["nfl/2026/MISSED"] = {...record,forecastAt:start};
+      window.originalNotes = JSON.stringify(notes);
+    }""")
+    page.click("nav [data-page=Saved]")
+    assert "10 saved · 1 graded" in page.inner_text(".record")
+    assert not page.locator("#bookRows img").count()
+    page.fill("#note", "Draft in progress")
+    page.focus("#bookFilter")
+    page.keyboard.press("ArrowDown")
+    assert page.evaluate("document.activeElement.id === 'bookFilter'")
+    assert page.input_value("#bookFilter") == "Graded"
+    visible = page.locator("#bookRows tbody tr:visible")
+    assert visible.count() == 1 and "0–7" in visible.inner_text()
+    for label, count in [
+        ("Weekly file predates kickoff", 1),
+        ("Schedule changed", 2),
+        ("Score conflict", 1),
+        ("Awaiting kickoff", 1),
+        ("No weekly listing", 1),
+        ("After cutoff", 1),
+        ("Note only", 1),
+        ("Tie excluded", 1),
+        ("", 10),
+    ]:
+        page.select_option("#bookFilter", label)
+        assert visible.count() == count
+        assert page.inner_text("#bookCount") == f"{count} of 10 entries"
+        assert "Mean Brier score 1.0000" in page.inner_text(".record")
+        if label == "Schedule changed":
+            assert "Weekly start" in visible.first.inner_text()
+            assert "Weekly teams or order differ" in visible.last.inner_text()
+        if label == "Weekly file predates kickoff":
+            assert "Score missing after 6+ hours" in visible.inner_text()
+            assert "Archive · Score recorded" in visible.inner_text()
+            assert visible.locator("td").last.inner_text() == "—"
+    assert page.input_value("#note") == "Draft in progress"
+    assert page.evaluate("dirty && JSON.stringify(notes) === window.originalNotes")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+    assert not errors, errors
+
+
+def notebook_schedule_change(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      d.outcomes = {};
+      notes["nfl/2026/FIRST"] = {
+        away:"Hosts", home:"Visitors", note:"Original", chance:"0",
+        start:"2026-10-01T09:00:00Z", forecastAt:"2026-10-01T08:00:00Z"
+      };
+    }""")
+    page.click("nav [data-page=Saved]")
+    assert page.input_value("#chance") == ""
+    assert "Hosts vs Visitors" in page.inner_text("#originalEstimate")
+    assert page.get_attribute("#chance", "aria-describedby") == "originalEstimate"
+    for target in ["#write", "nav [data-page=Board]"]:
+        page.fill("#note", target)
+        page.click(target)
+        stored = page.evaluate(
+            "JSON.parse(localStorage.getItem(storage))['nfl/2026/FIRST']"
+        )
+        assert stored["chance"] == "0" and stored["note"] == target
+        assert stored["start"] == "2026-10-01T09:00:00Z"
+        assert stored["forecastAt"] == "2026-10-01T08:00:00Z"
+        assert [stored["away"], stored["home"]] == ["Hosts", "Visitors"]
+    page.click("[data-game=FIRST]")
+    page.fill("#chance", "105")
+    page.click("#write")
+    assert page.locator("#originalEstimate").count() == 1
+    assert page.evaluate('notes["nfl/2026/FIRST"].chance === "0"')
+    page.fill("#chance", "0")
+    page.click("#write")
+    assert not page.locator("#originalEstimate").count()
+    assert not page.get_attribute("#chance", "aria-describedby")
+    assert page.evaluate("""() => {
+        const r = notes["nfl/2026/FIRST"];
+        return r.chance === "0" && r.start === d.games[0].time &&
+          r.home === "Hosts" && r.forecastAt === new Date().toISOString();
+    }""")
+    page.close()
+    assert not errors, errors
+
+
 with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
     path = Path(folder) / "synthetic.html"
     path.write_text(review(), encoding="utf8")
@@ -202,5 +306,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
     for width in [360, 768, 1280]:
         exercise(browser, path.as_uri(), width)
         weekly_only(browser, path.as_uri(), width)
+        notebook_results(browser, path.as_uri(), width)
+        notebook_schedule_change(browser, path.as_uri(), width)
         print(width, "passed")
     browser.close()

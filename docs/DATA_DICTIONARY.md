@@ -55,3 +55,7 @@ Each start has a reason and a hidden flag. Withheld starts failed timing, side o
 ## Archive availability in private football reviews
 
 The archive field in forward.audit and audit.gaps contains a label only. No entry means no archive game with that event ID. Repeated college identities and reconstructed entries take precedence over score checks. The remaining rows require matching kickoff instants and ordered team codes. Results unavailable means a missing or malformed results collection. No score means neither side has a score in that collection. One missing value is incomplete. Score recorded requires two whole numbers from 0 through 150, including zero. It says nothing about agreement with the weekly file. The primary reason and verification fields still control exclusions and grades.
+
+## Personal result review
+
+The private football notebookChecks object is keyed by weekly event ID for games outside outcomes. Each entry holds the scheduled time, ordered team names when resolved, weekly generation time, missing-result reason, six-hour delay flag and archive status. It contains no score values. An estimate with neither lookup entry has no weekly listing in this snapshot. Basketball retains its rolling coverage and existing result checks. The notebook backup format is unchanged.

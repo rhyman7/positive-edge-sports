@@ -66,3 +66,9 @@ Run `python tests/weekly_browser.py /path/to/private-review.html` for synthetic 
 ## Independent archive checks
 
 Use unit discovery for absent weekly listings, overdue games, scoreless ties, partial and malformed results, equivalent kickoff offsets, changed teams, reconstruction and repeated college IDs. Run the season and weekly browser suites. Combine archive status with the reason and team filters in Data health and Performance. Check that an archive change alone affects the comparison count without changing grades. Earlier compatible files without this label must still compare. Replay the parent revision with the same files and clock and compare every normalized field after removing only the new archive labels.
+
+## Notebook result review
+
+Run the coverage tests and the context and research browser suites. Use synthetic estimates to check a moved start, reversed sides, no listing, a delayed weekly file with an archive score, a conflict, a tie and a cutoff exclusion. Filter by each result, then restore all rows. Verify that the keyboard focus, draft, saved notes and mean including the adverse grade survive filtering. For both football leagues check that outcomes and notebookChecks partition the weekly event IDs. Compare all previously existing fields against a parent build with identical inputs and clock.
+
+Change both the kickoff and side order for a saved zero-percent estimate. Verify that the editor warns and starts blank. Check a manual note save and a navigation autosave against local storage. Reject an invalid percentage, then explicitly enter zero and confirm the new matchup and timestamp replace the prior ones.

@@ -47,3 +47,9 @@ Match by the original event ID within the same digest-checked cohort. Require id
 ## Independent archive checks
 
 Check archive availability even if the weekly file predates kickoff or has no listing. Match Performance against the original frozen event and Data health against the current weekly event. Keep ambiguous and reconstructed entries separate. A matching archive score alone cannot establish finality or supply a missing weekly score. Only compare archive labels when both snapshots contain them.
+
+## Notebook result explanations
+
+Keep the existing outcome lookup as the only source of personal scores. Consult weekly diagnostics only after an eligible estimate lacks an outcome. Match the saved start and team order against the weekly event, using resolved names instead of abbreviations. Keep missing or ambiguous identity explicit. Freeze delay explanations at build time. Filter the displayed rows without recomputing the overall mean or writing to notebook storage.
+
+For an existing personal estimate, compare the scheduled instant and ordered teams before prefilling the editor. A different or missing identity leaves the probability field blank. A note-only save keeps the prior estimate and timestamp. Entering a new probability in this blank field replaces the prior estimate, even if the number is the same. A saved zero is a valid probability.

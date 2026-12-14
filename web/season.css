@@ -269,6 +269,13 @@ progress {
 .record th:first-child {
   min-width: 180px;
 }
+.bookDetail {
+  display: inline-block;
+  max-width: 32ch;
+  white-space: normal;
+  font-weight: normal;
+  line-height: 1.5;
+}
 .record .plain {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -287,6 +294,7 @@ progress {
 .list .warning[data-timing] {
   color: #ffd18a;
 }
+#bookRows .scroll,
 #scheduleStarts .scroll,
 #auditRows .scroll,
 #gapRows .scroll {

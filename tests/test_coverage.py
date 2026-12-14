@@ -5,7 +5,14 @@ import unittest
 
 from evaluation import ArchiveEntry
 from preflight import utc
-from season import matchups, result_gaps, schedule_audit, weekly_index, weekly_listings
+from season import (
+    notebook_checks,
+    matchups,
+    result_gaps,
+    schedule_audit,
+    weekly_index,
+    weekly_listings,
+)
 
 NOW = utc("2026-12-13T12:00Z")
 
@@ -90,6 +97,57 @@ class CoverageTests(unittest.TestCase):
         report = schedule_audit(events, [], set(), NOW, {})
         self.assertEqual(report["overdue"], 2)
         self.assertEqual(report["oldestPending"], events[3]["time"].isoformat())
+
+
+class NotebookChecks(unittest.TestCase):
+    def setUp(self):
+        self.names = {"A": {"Visitors"}, "B": {"Hosts"}}
+        self.teams = {"Visitors", "Hosts"}
+
+    def review(self, row, verified=False, outcomes=None, checks=None):
+        return notebook_checks(
+            {"X": dict(resolved=True, **row)},
+            self.names,
+            self.teams,
+            outcomes or {},
+            {"X"} if verified else set(),
+            checks or {},
+            {"X": ArchiveEntry("Score recorded", row["time"], "A", "B")},
+            NOW,
+        )
+
+    def test_unconfirmed_score_never_copied(self):
+        final = event(-8, [24, 21])
+        check = self.review(final, checks={"X": "Score conflict"})["X"]
+        self.assertEqual(check["reason"], "Score conflict")
+        self.assertEqual(check["archive"], "Score recorded")
+        self.assertEqual(check["pair"], ["Visitors", "Hosts"])
+        self.assertEqual(
+            set(check), {"time", "pair", "reason", "updated", "archive", "overdue"}
+        )
+        self.assertFalse(check["overdue"])
+        self.assertFalse(self.review(final, True, {"X": [1]}))
+        self.assertEqual(self.review(final)["X"]["reason"], "Archive entry missing")
+
+    def test_missing_score_clocks(self):
+        row = event(-6)
+        row["generated"] = NOW - timedelta(hours=7)
+        info = self.review(row)["X"]
+        self.assertEqual(info["reason"], "Weekly file predates kickoff")
+        self.assertTrue(info["overdue"])
+        self.assertEqual(info["updated"], row["generated"].isoformat())
+        self.assertEqual(info["archive"], "Score recorded")
+        self.assertEqual(
+            self.review(event(-1))["X"]["reason"], "Post-kickoff file missing score"
+        )
+        self.assertEqual(self.review(event(0))["X"]["reason"], "Awaiting kickoff")
+        self.assertEqual(self.review(event(None))["X"]["reason"], "Kickoff unknown")
+
+    def test_verified_but_unmapped(self):
+        self.names["B"].add("Other")
+        info = self.review(event(-8, [24, 21]), True)["X"]
+        self.assertIsNone(info["pair"])
+        self.assertEqual(info["reason"], "Ambiguous team code")
 
 
 class ResultGaps(unittest.TestCase):

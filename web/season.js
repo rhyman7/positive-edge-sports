@@ -183,6 +183,12 @@ function profile(t) {
 function details(g) {
   const id = key(g),
     saved = Object.hasOwn(notes, id);
+  const original = notes[id];
+  const changed =
+    original?.chance &&
+    (Date.parse(original.start) !== Date.parse(g.time) ||
+      original.home !== g.home ||
+      original.away !== g.away);
   const pairing = [g.away, g.home];
   const compare = (indices) =>
     indices
@@ -224,7 +230,8 @@ function details(g) {
     }
     <details><summary>Recent results</summary>${pairing.map((t) => logs(t, 5)).join("")}</details>
     <details id="entry" ${saved ? "open" : ""}><summary>Research notes and paper forecast</summary>
-    <label>Estimated chance that ${name(g.home)} wins (%)<input type="number" id="chance" min="0" max="100" step="0.1" placeholder="Optional"></label>
+    ${changed ? `<p id="originalEstimate" class="warning">The saved estimate belongs to a different or unconfirmed schedule. ${original.start ? esc(original.away) + " vs " + esc(original.home) + " · " + stamp(original.start) + ". " : ""}Leave the field blank to keep the original estimate when editing notes. Enter a probability to replace it for this matchup.</p>` : ""}
+    <label>Estimated chance that ${name(g.home)} wins (%)<input type="number" id="chance" ${changed ? 'aria-describedby="originalEstimate"' : ""} min="0" max="100" step="0.1" placeholder="Optional"></label>
     <textarea id="note" aria-label="Research note" maxlength="1500" placeholder="What could change this comparison?"></textarea>
     <button id="write">Save entry</button><span role="status" id="message"></span>
     <p>Browser storage only. Personal estimates are editable and excluded from model evaluation.</p></details>
@@ -796,7 +803,7 @@ function render() {
   if ($("note")) {
     const saved = notes[key(d.games.find((g) => g.id === selected))];
     $("note").value = saved?.note || "";
-    $("chance").value = saved?.chance ?? "";
+    $("chance").value = $("originalEstimate") ? "" : (saved?.chance ?? "");
   }
   if (page === "Board" || page === "Saved") {
     const active = document.querySelector(".list button[aria-pressed=true]");
@@ -810,25 +817,32 @@ function render() {
   }
 }
 function save() {
-  if (!$("chance").reportValidity()) return false;
   const game = d.games.find((g) => g.id === selected);
   const id = key(game);
   const previous = notes[id];
-  if ($("chance").value !== "")
-    $("chance").value = String(Number($("chance").value));
-  notes[id] = {
-    note: $("note").value,
-    ...identity(game),
-    chance: $("chance").value,
-    forecastAt:
-      previous?.chance === $("chance").value &&
-      previous?.start === game.time &&
-      previous?.home === game.home &&
-      previous?.away === game.away
-        ? previous?.forecastAt
-        : new Date().toISOString(),
-    edited: new Date().toISOString(),
-  };
+  const input = $("chance");
+  const warning = $("originalEstimate");
+  // A note edit, including autosave on navigation, must never redate a forecast.
+  const keep =
+    previous?.chance &&
+    !input.validity.badInput &&
+    (warning
+      ? input.value === ""
+      : input.value !== "" && Number(previous.chance) === input.valueAsNumber);
+  if (!keep && !input.reportValidity()) return false;
+  const edited = new Date().toISOString();
+  const estimate = keep
+    ? previous
+    : {
+        ...identity(game),
+        chance: input.value === "" ? "" : String(input.valueAsNumber),
+        forecastAt: edited,
+      };
+  notes[id] = { ...estimate, note: $("note").value, edited };
+  if (warning && !keep) {
+    warning.remove();
+    input.removeAttribute("aria-describedby");
+  }
   persist();
   dirty = false;
   $("message").textContent = local
@@ -969,6 +983,7 @@ document.addEventListener("change", (e) => {
   if (["gapReason", "gapArchive"].includes(e.target.id)) return filterGaps();
   if (["auditFilter", "auditReason", "auditArchive"].includes(e.target.id))
     return auditFilter();
+  if (e.target.id === "bookFilter") return filterNotebook();
   if (e.target.id === "importBook") {
     if (canMove()) importBook(e.target.files[0]);
     return;
