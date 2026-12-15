@@ -338,6 +338,7 @@ progress {
 #changeReason,
 #changeType,
 #changeWeek,
+#entryFilter,
 #delayFilter,
 #priorPanel,
 #priorReview {
@@ -368,6 +369,7 @@ progress {
   text-align: left;
 }
 #boardRows .scroll,
+#entryRows .scroll,
 #weekChanges .scroll,
 #panelRows .scroll,
 #delayRows .scroll,

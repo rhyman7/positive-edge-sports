@@ -1,7 +1,7 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. Source update times and board coverage in the overlapping seven-day windows are compared separately. The comparison flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
+    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. The comparison separates games entering the seven-day window from board changes inside both windows. It flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
     <div id="scheduleComparison"></div></details>`;
@@ -559,37 +559,51 @@ function boardWindow(snapshot, games, weeks, built) {
   return { rows, end, boardOnly };
 }
 
-function boardDiff(prior, current, currentBuild) {
+function boardDiff(prior, current) {
   const rows = [];
+  const entered = [];
+  const unavailable = new Map();
   if (!prior.board || !current.board)
     return {
       rows,
+      entered,
       summary: "Board comparison unavailable for this pair of reviews.",
     };
-  if (prior.board.end <= currentBuild)
-    return { rows, summary: "The seven-day board windows do not overlap." };
   let shared = 0,
     lost = 0,
     gained = 0;
   const cell = (row) => esc(row.status) + "<br>" + esc(row.reason);
+  const file = (review, week) =>
+    sourceTime(review.weeks.get(week), "updatedText", review.built).cell;
   for (const [id, b] of current.board.rows) {
-    const a = prior.board.rows.get(id);
-    if (!a) continue;
+    const earlier = prior.games.get(id);
     const game = current.games.get(id);
     if (
-      !sameListing(prior.games.get(id), game) ||
-      !game.away?.trim() ||
-      !game.home?.trim() ||
-      game.away === game.home ||
-      game.away === "TBD" ||
-      game.home === "TBD"
+      !earlier ||
+      !sameListing(earlier, game) ||
+      unresolvedTeams(game.away, game.home)
     )
       continue;
-    shared++;
-    if (a.status === b.status && a.hidden === b.hidden && a.reason === b.reason)
-      continue;
+    const a = prior.board.rows.get(id);
+    // Both audits validated every weekly start in their respective windows.
+    // A later kickoff can already have a board card outside the earlier audit.
+    const entry = reviewTime(game.start) > prior.board.end;
+    if (!entry) {
+      shared++;
+      if (
+        a.status === b.status &&
+        a.hidden === b.hidden &&
+        a.reason === b.reason
+      )
+        continue;
+    }
     let change;
-    if (a.status === "Shown") {
+    if (entry) {
+      if (b.hidden) unavailable.set(id, "Unavailable in Matchups");
+      if (b.status === "Shown") change = "Board match";
+      else if (b.status === "Withheld") change = "Withheld";
+      else change = b.hidden ? "Absent and hidden" : "Schedule only";
+    } else if (a.status === "Shown") {
       change = "Board match lost";
       lost++;
     } else if (b.status === "Shown") {
@@ -598,20 +612,26 @@ function boardDiff(prior, current, currentBuild) {
     } else if (a.hidden !== b.hidden)
       change = b.hidden ? "Schedule only removed" : "Schedule only added";
     else change = "Exclusion changed";
-    rows.push([
+    (entry ? entered : rows).push([
       esc(id),
       change,
-      cell(a),
-      cell(b),
-      reportChange(prior.games.get(id), game, prior.weeks, current.weeks),
+      entry ? "Outside earlier window<br>" + file(prior, game.week) : cell(a),
+      entry ? cell(b) + "<br>" + file(current, game.week) : cell(b),
+      reportChange(earlier, game, prior.weeks, current.weeks),
       `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>${exactKickoff(game.start)}`,
     ]);
   }
+  const overlap =
+    prior.board.end <= current.built
+      ? "The seven-day board windows do not overlap."
+      : shared
+        ? `Seven-day overlap · ${shared} unchanged weekly ${shared === 1 ? "matchup" : "matchups"}. Board matches lost · ${lost}. Gained · ${gained}.`
+        : "No unchanged weekly matchups to compare in the seven-day overlap.";
   return {
     rows,
-    summary: shared
-      ? `Seven-day overlap · ${shared} unchanged weekly ${shared === 1 ? "matchup" : "matchups"}. Board matches lost · ${lost}. Gained · ${gained}.`
-      : "No unchanged weekly matchups to compare in the seven-day overlap.",
+    entered,
+    unavailable,
+    summary: overlap + ` Entered the seven-day window · ${entered.length}.`,
   };
 }
 
@@ -619,6 +639,7 @@ function scheduleSnapshot(snapshot, built) {
   const games = weeklyMap(snapshot, league, built);
   const weeks = weekCounts(snapshot, games, built);
   return {
+    built,
     games,
     weeks,
     labels: gapLabels(snapshot, games, weeks, built),
@@ -1106,7 +1127,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     ? `Prior board-only games confirmed · ${kinds.get("Weekly confirmation") || 0}. `
     : "";
   const evidence = archiveDiff(prior, current);
-  const board = boardDiff(prior, current, currentBuild);
+  const board = boardDiff(prior, current);
   const coverage = coverageDiff(
     oldWeeks,
     newWeeks,
@@ -1136,6 +1157,18 @@ function compareSchedule(earlier, earlierTime, status, output) {
       "Board change",
       board.rows,
       ["Weekly matchup"],
+    );
+  if (board.entered.length)
+    showReviewRows(
+      output,
+      "entry",
+      `Review games entering the seven-day window · ${board.entered.length}`,
+      `These weekly games start after the earlier window ended at ${bookUTC(earlier.audit.end)}. Both reviews list the same event ID, week, ordered team codes and kickoff. A game could already have appeared on the earlier board. Entering the window does not count as a new listing or a board gain. Schedule-only games appear in Matchups. Hidden and withheld games do not. Earlier and Current show weekly file times in UTC and ages at each build.`,
+      "Filter by current coverage",
+      "Current coverage",
+      board.entered,
+      ["Weekly matchup"],
+      board.unavailable,
     );
   if (evidence.rows.length)
     showReviewRows(

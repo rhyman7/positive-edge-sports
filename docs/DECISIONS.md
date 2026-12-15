@@ -205,3 +205,7 @@ A saved file can age past a score check without receiving new evidence. Give rea
 ## Separate elapsed coverage from newly approaching games
 
 The board comparison used the available files at build time. Moving its endpoints would give a misleading impression of current coverage. Keep its original filters and counts, warn at the recorded endpoint and offer a separate view of later weekly listings. Use elapsed UTC hours and the existing page timer and return events. Update the visibility of existing rows so the timer leaves the search, open history and keyboard focus intact. If a focused row leaves the selection, return focus to the timing control.
+
+## Separate entry into coverage from changes to board matches
+
+Advancing the build clock can move a game into the audited window while every weekly listing stays unchanged. Compare the earlier weekly index with the newer validated audit, even when the windows do not overlap. A missing earlier audit row for a later kickoff says nothing about earlier board visibility. Use the earlier endpoint and preserve the shared window for gains and losses. Apply the same checks for unresolved teams to both groups.

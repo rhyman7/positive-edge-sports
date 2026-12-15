@@ -416,3 +416,13 @@ All 92 unit and release checks passed, including public-file safety. Six Chromiu
 At 3:51 a.m. Eastern, the parent and updated builds produced identical normalized data across all four leagues at the same instant. The 67 frozen games included 13 graded, 53 pending and one unverified. The archive recorded a score for the overdue NFL matchup, but its weekly file still predated kickoff. Leave it ungraded until a post-kickoff weekly result agrees with the original archive.
 
 Next, compare two builds to identify unchanged weekly games that entered the newer seven-day window and show which matched the board, remained schedule-only or were withheld. Keep them separate from changes to coverage in the overlapping window.
+
+## Weekly games entering seven-day coverage · December 15, 2026
+
+Data health now separates unchanged football matchups entering the newer seven-day window from gains and losses inside both windows. The comparison shows current coverage, exclusion reasons, exact kickoff and weekly file ages at each build. It excludes unresolved opponents and revised listings.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. With identical private inputs and simulated build shifts of four, seven and ten days, independent checks matched every displayed entry ID and coverage category in both leagues. All six comparisons had zero weekly changes. Axe-core found no violations in the tested expanded entry panels.
+
+At 4:58 a.m. Eastern, normalized fields matched the parent across all four leagues at the same build time. The original 67 games included 13 graded, 53 pending and one unverified. The overdue NFL matchup still requires a post-kickoff weekly result agreeing with the original archive. The weekly file predates kickoff.
+
+Next, reconcile games from the earlier seven-day audit whose scheduled starts have passed by the newer build. Keep revised or missing listings separate from unchanged matchups with verified, unverified or missing results. Preserve the frozen grades.

@@ -258,3 +258,9 @@ Use a weekly score check exactly at build time, one microsecond later and one ho
 Run the context and season Chromium suites. Check expiry independently of the last original kickoff, even with an empty original window. Use a game exactly at the original endpoint, one microsecond beyond it, simultaneous starts at the moving seven-day boundary, an unmapped team and an unknown kickoff. Confirm each timed game leaves the upcoming selection at kickoff. Check the alert before filtering and combine timing with team search, week and Eastern date.
 
 Use both keyboard shortcuts. Preserve the original coverage filters across expiry. Check focus after a history dialog's trigger leaves the selection and when the last visible row disappears. Confirm that the data, notebook and original denominators remain intact. Independently compare the visible event IDs with UTC calculations for both leagues at earlier and later device times.
+
+## Weekly games entering a new window
+
+Run the weekly Chromium suite. Compare the exact earlier endpoint, one microsecond later, the current endpoint and one microsecond beyond. Include a game already shown beyond the earlier audit, simultaneous games, windows that just touch, a pending time, placeholders and an unmapped team. Check that a changed week, kickoff, team order or new ID stays in ordinary weekly changes.
+
+Filter each current coverage category and the combined unavailable group. Confirm keyboard expansion, literal markup, 24-hour equality and an older file one microsecond past the limit. Verify that a legacy audit leaves weekly comparison available and a bad upload clears stale rows. For a private replay, advance only the build clock, independently compare event IDs and coverage categories, and verify the weekly change count remains zero.

@@ -144,7 +144,7 @@ Compare the same source across files at microsecond precision. Board and injury 
 
 ## Shared seven-day board coverage
 
-Both builds must place the kickoff strictly after their own build time and at or before their respective 168-hour endpoints. The denominator includes only weekly listings with the same event ID, week, ordered team codes and exact kickoff in both windows. Missing, identical or TBD team codes and board-only games are excluded.
+Both builds must place the kickoff strictly after their own build time and at or before their respective 168-hour endpoints. The denominator includes only weekly listings with the same event ID, week, ordered team codes and exact kickoff in both windows. Exclude board-only games and codes that are blank, identical, TBD or TBA after trimming and ignoring case. Matching between reviews still requires the exact codes.
 
 A loss means a Shown game became Absent or Withheld. A gain is the reverse. A visible Absent game is schedule only. Changes in schedule-only visibility and exclusion reasons appear separately when neither file showed a board match. Each event contributes at most one row. The weekly change count is independent.
 
@@ -225,3 +225,9 @@ A reminder uses a timed weeklyV1 row with a null result. Its check time is sched
 The coverage window expires when the later of device time and build time reaches audit.end. Its original membership and match counts remain fixed. For each weeklyV1 row with a null result and a known kickoff strictly after audit.end, classify the start using that same clock. A kickoff at or before the clock has passed. A future kickoff at most 168 hours away is within seven days. All others are farther away.
 
 The alert counts the within-seven-days group before filtering. Unmapped teams remain eligible. Board-only games, undated rows and reported scores cannot enter the alert. The later games table keeps all eligible later starts as its denominator. No new coverage, cancellation, result or forecast is inferred.
+
+## Weekly games entering seven-day coverage
+
+Use the current audit’s weekly rows, which start strictly after its build time and at or before its endpoint. Count only kickoffs strictly after the earlier endpoint with the same weekly event ID, week, ordered team codes and exact kickoff in both files. Apply the same team exclusions as for shared coverage. Both audits must support event IDs. The windows may be disjoint.
+
+A Shown row is a board match. An Absent row is schedule only when visible, or absent and hidden otherwise. A Withheld row failed a board check. Unavailable in Matchups groups the last two hidden categories without adding a second row. Weekly file ages use each file’s own review build time. Exactly 24 hours is within the limit. When the weekly inventory timestamp is missing, show the time as unavailable.

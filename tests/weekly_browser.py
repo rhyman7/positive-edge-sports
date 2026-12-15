@@ -261,6 +261,9 @@ def compare_board(t):
         },
         EARLIER,
     )
+    # Already on the earlier board, but just outside its audited window.
+    old["games"].append(dict(id="8", time=after, matched=True,
+                             codes=["V", "H"], weeklyAt=EARLIER))
     current = board_snapshot(
         games[::-1],
         {
@@ -286,6 +289,8 @@ def compare_board(t):
     status = t.inner_text("#changeStatus")
     assert "6 unchanged weekly matchups" in status
     assert "Board matches lost · 2" in status and "Gained · 1" in status
+    assert "Entered the seven-day window · 1." in status
+    assert t.locator("#entryRows tbody th").all_text_contents() == ["8"]
     assert not t.locator("#changeRows table").count()
     t.locator("#boardChanges summary").press("Enter")
     rows = t.locator("#boardRows tbody tr")
@@ -326,12 +331,14 @@ def compare_board(t):
     distant = "2025-12-27T18:00:00+00:00"
     upload(board_snapshot(games, {"6": "Shown"}, distant), built=distant)
     assert "windows do not overlap" in t.inner_text("#changeStatus")
+    assert "Entered the seven-day window · 7." in t.inner_text("#changeStatus")
     assert not t.locator("#boardChanges").count()
     legacy = deepcopy(old)
     for start in legacy["audit"]["starts"]:
         del start["id"]
     upload(legacy)
     assert "Board comparison unavailable" in t.inner_text("#changeStatus")
+    assert not t.locator("#entryChanges").count()
     assert not t.locator("#boardChanges").count()
     for change in [
         lambda s: s["audit"].update(end=CURRENT),
@@ -363,6 +370,80 @@ def compare_board(t):
     upload(board_snapshot(pending, {"1": "Hidden"}, EARLIER))
     assert "No unchanged weekly matchups" in t.inner_text("#changeStatus")
     assert not t.locator("#boardChanges").count()
+
+
+def compare_window_entries(t):
+    """Previously indexed weekly games can enter coverage without a listing change."""
+    first = "2026-01-09T18:00:00.000001+00:00"
+    last = "2026-01-10T18:00:00+00:00"
+    beyond = "2026-01-10T18:00:00.000001+00:00"
+    rows = [
+        fixture(1, start=first, away="<img src=x>"),
+        fixture(10, start=first),
+        fixture(2, start=first),
+        fixture(3, start=last, week=2),
+        fixture(4, start=beyond),
+        fixture(5, start=first, home=" tBa "),
+        fixture(6, start=first, away=" h "),
+        fixture(7, start=None),
+    ]
+    states = {
+        "1": "Shown", "10": "Absent", "2": "Hidden",
+        "3": "Withheld", "5": "Withheld", "6": "Hidden",
+    }
+    current = board_snapshot(rows, states, CURRENT)
+    stale = "2026-01-02T17:59:59.999999+00:00"
+    current["audit"]["inventory"]["weeks"][1]["updated"] = stale
+    current["audit"]["starts"][3].update(
+        reason="<img src=x onerror=alert(1)>", weeklyAt=stale
+    )
+    t.evaluate("s=>{d=s;window.beforeEntries=JSON.stringify([d,notes,query])}", current)
+
+    def upload(games, expected):
+        earlier = board_snapshot(games[::-1], {}, EARLIER)
+        compare(t, games, expected, sources=earlier)
+
+    upload(rows, "0 changed events")
+    assert "Entered the seven-day window · 4." in t.inner_text("#changeStatus")
+    assert not t.locator("#boardChanges, #changeRows").count()
+    t.locator("#entryChanges summary").press("Enter")
+    panel = t.locator("#entryRows")
+    assert not panel.locator("img").count()
+    assert "<img src=x>" in panel.inner_text()
+    assert "18:00:00.000001 UTC" in panel.inner_text()
+    assert "Same weekly timestamp" in panel.inner_text()
+    assert "Older weekly timestamp" in panel.inner_text()
+    assert panel.inner_text().count("Within 24 hours") == 7
+    assert panel.inner_text().count("Over 24 hours") == 1
+    assert "17:59:59.999999Z" in panel.inner_text()
+    for group, ids in [
+        ("Board match", ["1"]),
+        ("Schedule only", ["10"]),
+        ("Absent and hidden", ["2"]),
+        ("Withheld", ["3"]),
+        ("Unavailable in Matchups", ["2", "3"]),
+        ("", ["1", "10", "2", "3"]),
+    ]:
+        t.select_option("#entryFilter", group)
+        assert sorted(panel.locator("tbody th").all_inner_texts()) == ids
+        assert t.inner_text("#entryCount") == f"{len(ids)} of 4 games"
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+
+    # An added ID, a different week, a one-microsecond move and reversed
+    # teams belong only to the ordinary changes table.
+    revised = [
+        fixture(1, start=first, week=2, away="<img src=x>"),
+        fixture(10, start="2026-01-09T18:00:00.000002+00:00"),
+        fixture(2, start=first, away="H", home="V"),
+        *rows[4:],
+    ]
+    upload(revised, "4 changed events")
+    assert not t.locator("#entryChanges").count()
+    assert t.locator("#changeRows tbody tr").count() == 4
+    upload(rows, "0 changed events")
+    upload(rows + [rows[0]], "Cannot compare")
+    assert not t.locator("#scheduleComparison *").count()
+    assert t.evaluate("window.beforeEntries===JSON.stringify([d,notes,query])")
 
 
 def compare_board_only(t):
@@ -1758,6 +1839,7 @@ with sync_playwright() as p:
         compare(t, old, "Cannot compare", truncate=True)
         assert t.evaluate("window.baseline === JSON.stringify(d)")
         compare_board(t)
+        compare_window_entries(t)
         compare_board_only(t)
         compare_weeks(t)
         compare_file_warnings(t)

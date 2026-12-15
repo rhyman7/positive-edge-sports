@@ -177,3 +177,7 @@ Private reviews now show the next six-hour score check and identify weekly games
 ## Aging football coverage
 
 Private reviews warn when the original seven-day window expires. Matchups and Data health link to weekly starts outside that window that are now within seven days. Filter later games by time remaining without changing the original coverage or grades.
+
+## Football games entering coverage
+
+Compare private snapshots to see which unchanged weekly games entered the newer seven-day window. Filter by board match, schedule-only visibility or exclusion. Each row shows the weekly file ages at both build times. The weekly change and board gain counts stay separate.
