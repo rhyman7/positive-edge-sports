@@ -436,3 +436,13 @@ All 92 unit and release checks passed, including public-file safety. Six Chromiu
 Both weekly snapshots lacked the score and predated kickoff. The original archive had one matching entry with a score. The 67 frozen games still include 13 graded, 53 pending and one unverified. Normalized data matched the parent at the same build clock for all four leagues. The remaining game needs a matching post-kickoff weekly final.
 
 Next, distinguish earlier college board-only starts from weekly starts after kickoff. Check later weekly evidence only for an exact ID, ordered team codes and kickoff. Keep absent or revised listings outside the weekly denominator and the frozen grades.
+
+## College board-only starts after kickoff · December 15, 2026
+
+Data health separately follows earlier college board-only games through their original kickoff, including starts beyond seven days. Only an exact weekly match can display result evidence. Missing, unresolved and conflicting listings stay visible without inheriting a score. The earlier weekly denominator and frozen grades are unchanged.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. The current college review had no board-only games. A private replay using an older college index and three simulated clock positions matched independently checked event IDs and statuses for every eligible card. Axe-core found no violations in the expanded panels. Synthetic fixtures covered verified and unverified results.
+
+At 6:56 a.m. Eastern, all normalized fields matched the parent at the same build time across four leagues. The 67 frozen games included 13 graded, 53 pending and one unverified. The unresolved NFL weekly file still predated kickoff. A matching post-kickoff weekly final is required before grading.
+
+Next, check for changes to upcoming college board-only games when neither weekly index lists the event. Separate changed kickoffs and teams from missing cards without inferring cancellation or changing the weekly count.

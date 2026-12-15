@@ -185,3 +185,7 @@ Compare private snapshots to see which unchanged weekly games entered the newer 
 ## Follow-up for earlier football starts
 
 Data health now checks the earlier seven-day weekly schedule against the newer review after kickoff. Find missing scores, verified results, unverified finals and schedule changes even when the weekly change count is zero. Frozen grades stay separate.
+
+## College board-only follow-up
+
+Data health now follows earlier college board-only games through scheduled kickoff, including games beyond the original seven-day window. Filter exact weekly matches separately from missing listings, conflicts and unresolved identities. The comparison leaves weekly counts and frozen grades unchanged.

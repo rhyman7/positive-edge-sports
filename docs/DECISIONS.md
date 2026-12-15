@@ -213,3 +213,7 @@ Advancing the build clock can move a game into the audited window while every we
 ## Reconcile from the earlier weekly schedule
 
 Starting with changed events misses unchanged games that passed kickoff without a weekly update. Starting with the current schedule drops missing IDs. Use the earlier validated coverage rows and classify each against the newer index. Show schedule differences before considering results. Reuse exact weekly file timing and the existing frozen gap checks. Earlier files without identifiable coverage rows cannot establish this list.
+
+## Keep board-only result checks separate
+
+College games can appear on the board before they enter the weekly schedule. Follow the earlier timed cards through the newer build even when neither weekly index lists the game. Reuse the weekly confirmation checks before displaying any result evidence. Show a later board card separately when the weekly listing is still absent. Never infer a score, cancellation or new forecast from the passage of time.

@@ -83,6 +83,8 @@ When a changed game has an unverified final, choose **Filter by current verifica
 
 For college games, **Weekly confirmation** means a newly listed weekly event matches an earlier board-only card by ID, ordered team codes and exact kickoff. **Now board only** marks the reverse. Use **Filter by listing change** with the week selector to separate these from new listings, conflicts, unresolved matchups and other weekly changes. A schedule match alone cannot verify a score.
 
+For college games that reached scheduled kickoff by the newer build, expand **earlier board-only starts** when available. Choose **Exact weekly match** to check later weekly evidence and file timing. **No exact match** groups missing listings, timing or team conflicts and unresolved identities. A later board card with the same ID may show a revised start. Check the weekly schedule again before drawing conclusions.
+
 Open **Review games entering the seven-day window** for unchanged weekly matchups that were beyond the earlier cutoff. This list can appear even with zero weekly changes. Filter by current coverage or choose **Unavailable in Matchups** to see all hidden and withheld games. Compare each file’s age at build time with the scheduled kickoff. An earlier board may already have shown a game outside its seven-day audit.
 
 Check **Review board coverage changes** when a game disappears from the board or returns. The summary compares unchanged weekly matchups inside both seven-day windows. A lost match can still have a schedule-only card. Filter by change to see the earlier and current reasons, weekly report timing and exact kickoff. Older files without event IDs in the coverage audit still support weekly comparisons.

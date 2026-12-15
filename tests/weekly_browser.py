@@ -519,6 +519,107 @@ def compare_elapsed(t):
     assert not panel.count()
 
 
+def add_card(review, key, time, away="V"):
+    card = dict(
+        id=str(key),
+        time=time,
+        weeklyAt=None,
+        away="Visitors",
+        home="Hosts",
+        codes=[away, "H"],
+    )
+    review["games"].append(dict(**card, matched=False))
+    if time <= review["audit"]["end"]:
+        review["audit"]["onlyBoard"] += 1
+        review["audit"]["starts"].append(
+            dict(
+                **card,
+                status="Board only",
+                hidden=False,
+                reason="No weekly listing",
+            )
+        )
+
+
+def compare_elapsed_board_only(t):
+    """Keep earlier college board cards separate from the audited weekly sample."""
+    six = "2026-01-03T12:00:00+00:00"
+    moved = "2026-01-03T12:00:00.000001+00:00"
+    future = "2026-01-03T18:00:00.000001+00:00"
+    prior = board_snapshot([fixture(90)], {}, EARLIER)
+    for key in (1, 10, 2, 3, 4, 5, 6, 7):
+        add_card(prior, key, six)
+    add_card(prior, 8, six, away="<img src=x>")
+    add_card(prior, 9, CURRENT)
+    add_card(prior, 11, future)
+    rows = [
+        fixture(1, [0, 0], start=six),
+        fixture(10, [7, 3], start=six),
+        fixture(2, "unverified", start=six),
+        fixture(3, start=six),
+        fixture(4, [42, 13], start=moved),
+        fixture(5, [42, 13], start=six, away="H", home="V"),
+        fixture(6, start=None),
+        fixture(7, start=six, away="TBD"),
+        fixture(9, start=CURRENT),
+        fixture(90),
+    ]
+    current = board_snapshot(rows[::-1], {}, CURRENT)
+    current["audit"]["inventory"] = inventory(rows, CURRENT)
+    t.evaluate("s=>{d=s;window.beforeCards=JSON.stringify([d,notes,query])}", current)
+    compare(t, prior["weeklyV1"], "9 changed events", sources=prior)
+    assert not t.locator("#elapsedChanges").count()
+    panel = t.locator("#cardChanges")
+    panel.locator(":scope > summary").press("Enter")
+    assert "10 earlier board-only starts" in panel.inner_text()
+    assert "Exact weekly matches 5" in panel.inner_text()
+    assert "<img src=x>" in panel.inner_text() and not panel.locator("img").count()
+    for reason, ids in [
+        ("Exact weekly match", ["1", "10", "2", "3", "9"]),
+        ("Verified result", ["1", "10"]),
+        ("Unverified final", ["2"]),
+        ("Score overdue", ["3"]),
+        ("First six hours", ["9"]),
+        ("No exact match", ["4", "5", "6", "7", "8"]),
+        ("No weekly listing", ["8"]),
+        ("Unresolved identity", ["6", "7"]),
+        ("Board conflict", ["4", "5"]),
+    ]:
+        t.select_option("#cardFilter", reason)
+        assert sorted(panel.locator("tbody th").all_inner_texts()) == ids
+        assert t.inner_text("#cardCount") == f"{len(ids)} of 10 games"
+        if reason == "Verified result":
+            assert "Verified tie" in panel.inner_text()
+        if reason == "Score overdue":
+            assert "6+ hours after kickoff" in panel.inner_text()
+        if reason == "First six hours":
+            assert "At kickoff" in panel.inner_text()
+    assert "Team order reversed" in panel.inner_text()
+    assert "12:00:00.000001 UTC" in panel.inner_text()
+    assert "Verified" not in t.inner_text("#cardRows")
+    assert "42" not in t.inner_text("#cardRows")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("window.beforeCards===JSON.stringify([d,notes,query])")
+
+    # Clock movement alone is enough, even for a card beyond the prior audit.
+    later = "2026-01-03T17:00:00+00:00"
+    distant = "2025-12-26T18:00:00+00:00"
+    older = board_snapshot([fixture(90, start=None)], {}, distant)
+    add_card(older, 100, later)
+    t.evaluate("s=>{d=s}", board_snapshot([fixture(90, start=None)], {}, CURRENT))
+    compare(t, older["weeklyV1"], "0 changed events", sources=older, built=distant)
+    assert sorted(t.locator("#cardRows tbody th").all_text_contents()) == ["100", "99"]
+    assert "Later board card with this ID" in t.text_content("#cardRows")
+    assert not t.locator("#elapsedChanges").count()
+    invalid = deepcopy(older)
+    invalid["games"][-1]["id"] = "X" * 41
+    compare(t, invalid["weeklyV1"], "Cannot compare", sources=invalid, built=distant)
+    assert not panel.count()
+    older["games"].append(older["games"][-1])
+    compare(t, older["weeklyV1"], "Cannot compare", sources=older, built=distant)
+    assert not t.locator("#scheduleComparison *").count()
+
+
 def compare_board_only(t):
     """A new weekly ID can already be on the college board, even beyond day seven."""
     start = "2026-01-09T18:00:00+00:00"
@@ -540,27 +641,6 @@ def compare_board_only(t):
         {"1": "Shown", "10": "Shown", "11": "Shown", "12": "Shown", "13": "Hidden"},
         CURRENT,
     )
-
-    def add_card(review, key, time):
-        card = dict(
-            id=str(key),
-            time=time,
-            weeklyAt=None,
-            away="Visitors",
-            home="Hosts",
-            codes=["V", "H"],
-        )
-        review["games"].append(dict(**card, matched=False))
-        if time <= review["audit"]["end"]:
-            review["audit"]["onlyBoard"] += 1
-            review["audit"]["starts"].append(
-                dict(
-                    **card,
-                    status="Board only",
-                    hidden=False,
-                    reason="No weekly listing",
-                )
-            )
 
     for key in [1, 10, 11, 13, 14]:
         add_card(prior, key, start)
@@ -1915,6 +1995,7 @@ with sync_playwright() as p:
         compare_window_entries(t)
         compare_elapsed(t)
         compare_board_only(t)
+        compare_elapsed_board_only(t)
         compare_weeks(t)
         compare_file_warnings(t)
         compare_kickoffs(t)

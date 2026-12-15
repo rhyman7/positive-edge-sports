@@ -340,6 +340,7 @@ progress {
 #changeWeek,
 #entryFilter,
 #elapsedFilter,
+#cardFilter,
 #delayFilter,
 #priorPanel,
 #priorReview {
@@ -372,6 +373,7 @@ progress {
 #boardRows .scroll,
 #entryRows .scroll,
 #elapsedRows .scroll,
+#cardRows .scroll,
 #weekChanges .scroll,
 #panelRows .scroll,
 #delayRows .scroll,

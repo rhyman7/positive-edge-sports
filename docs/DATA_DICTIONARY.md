@@ -239,3 +239,9 @@ Begin with every validated weekly row in the earlier seven-day audit whose origi
 Match each earlier event ID once to the current weekly index. Check listing includes a missing ID, a change in week, ordered team codes or exact kickoff, or unresolved team identity. These rows cannot inherit results. The other three groups are verified results including ties, unverified finals and no weekly score. The last group divides at exactly six hours after the original kickoff. A recorded archive score alone does not establish a verified result.
 
 The four groups sum to all eligible earlier starts. They can overlap other weekly comparison panels and must not be added to weekly change counts or frozen grades.
+
+## Earlier college board-only starts
+
+Use all validated college board-only cards from the earlier review whose original scheduled kickoff is at or before the newer build. Include cards beyond the earlier seven-day audit. Count each event ID once. Board IDs follow the builder’s limit of 1 to 40 uppercase letters, digits or underscores. No earlier week number or weekly file time is available for these cards.
+
+An exact weekly match requires the same ID, known and distinct ordered team codes and identical kickoff. Only these rows show weekly result evidence and the later weekly file time relative to kickoff. Missing scores become overdue at six hours. Verified ties remain outside binary grading. A missing weekly listing, unresolved identity or board conflict contributes only to No exact match. A later board card with the same ID can supply schedule context only. This comparison adds no games to the earlier weekly denominator.

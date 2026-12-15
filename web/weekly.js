@@ -109,24 +109,28 @@ function unresolvedTeams(away, home) {
   );
 }
 
+function boardCardCell(card) {
+  return `Board only · ${schedulePair(...card.codes)}<br>${exactKickoff(card.time)}`;
+}
+
 // Board-only cards have no weekly membership. Compare their ordered codes,
 // never the display names or the kickoff alone, across the full timed slate.
 function boardTransition(card, game, added) {
   const [away, home] = card.codes;
   const details = scheduleDifferences({ away, home, time: card.time }, game);
-  let label;
-  if (
+  const unresolved =
     !game.start ||
     unresolvedTeams(away, home) ||
-    unresolvedTeams(game.away, game.home)
-  )
-    label = "Unresolved identity";
+    unresolvedTeams(game.away, game.home);
+  let label;
+  if (unresolved) label = "Unresolved identity";
   else if (details.length) label = "Board conflict";
   else label = added ? "Weekly confirmation" : "Now board only";
   return {
     label,
+    exact: !unresolved && !details.length,
     details: details.join(" · "),
-    cell: `Board only · ${schedulePair(away, home)}<br>${exactKickoff(card.time)}`,
+    cell: boardCardCell(card),
   };
 }
 
@@ -463,6 +467,7 @@ function boardWindow(snapshot, games, weeks, built) {
       if (status === "Board only") {
         if (
           league !== "cfb" ||
+          !/^[A-Z0-9_]{1,40}$/.test(id) ||
           games.has(id) ||
           card.weeklyAt !== null ||
           !Array.isArray(codes) ||
@@ -801,19 +806,97 @@ function showReviewRows(
   show();
 }
 
+function kickoffFile(kickoff, week) {
+  return week.updated === undefined
+    ? "Time unavailable"
+    : weeklyFileTiming(kickoff, week.updated) +
+        "<br>" +
+        reviewUTC(week.updatedText);
+}
+
 // Compare file clocks only after matching the same game in both reviews.
 function kickoffReport(start, earlier, current, change) {
   const kickoff = reviewTime(start);
-  const file = (week) =>
-    week.updated === undefined
-      ? "Time unavailable"
-      : weeklyFileTiming(kickoff, week.updated) +
-        "<br>" +
-        reviewUTC(week.updatedText);
   return `<details class="gapTiming"><summary>${change}</summary>
     <p>Scheduled kickoff<br>${reviewUTC(start)}</p>
-    <p>Earlier file · ${file(earlier)}</p>
-    <p>Current file · ${file(current)}</p></details>`;
+    <p>Earlier file · ${kickoffFile(kickoff, earlier)}</p>
+    <p>Current file · ${kickoffFile(kickoff, current)}</p></details>`;
+}
+
+// Call only after validating the original matchup against the current weekly row.
+function startEvidence(id, game, current, reasons) {
+  if (Array.isArray(game.result))
+    return [
+      "Verified result",
+      game.result[0] === game.result[1]
+        ? "Verified tie"
+        : "Weekly and archive scores agree",
+    ];
+  if (game.result === "unverified")
+    return [
+      "Unverified final",
+      verificationDetails(reasons.get(id)) + gapButton(id),
+    ];
+  const label = current.labels?.get(id);
+  return [
+    game.overdue ? "Score overdue" : "First six hours",
+    "No weekly score" +
+      (label ? "<br>Archive · " + esc(label) + gapButton(id) : ""),
+  ];
+}
+
+// A college board card has no earlier weekly row, week number or report time.
+// Include the full timed slate, even when there are no weekly changes.
+function showElapsedCards(output, prior, current, reasons) {
+  if (!prior.board?.boardOnly.size) return;
+  const rows = [];
+  const groups = new Map();
+  let matched = 0;
+  for (const [id, card] of prior.board.boardOnly) {
+    if (reviewTime(card.time) > current.built) continue;
+    const game = current.games.get(id);
+    const link = game && boardTransition(card, game, true);
+    const exact = link?.exact;
+    const earlier = link?.cell ?? boardCardCell(card);
+    let reason = "No weekly listing";
+    let detail = "No weekly listing";
+    let report = "No listing time";
+    if (exact) {
+      matched++;
+      [reason, detail] = startEvidence(id, game, current, reasons);
+      detail = "Week " + game.week + "<br>" + detail;
+      report = kickoffFile(reviewTime(card.time), current.weeks.get(game.week));
+    } else if (link) {
+      reason = link.label;
+      detail = [
+        link.details,
+        `Week ${game.week} · ${schedulePair(game.away, game.home)}`,
+        exactKickoff(game.start),
+      ]
+        .filter(Boolean)
+        .join("<br>");
+      report = "No exact match";
+    } else {
+      const later = current.board?.boardOnly.get(id);
+      if (later)
+        detail +=
+          "<br>Later board card with this ID<br>" + boardCardCell(later);
+    }
+    groups.set(id, exact ? "Exact weekly match" : "No exact match");
+    rows.push([esc(id), reason, earlier, detail, report]);
+  }
+  if (!rows.length) return;
+  showReviewRows(
+    output,
+    "card",
+    `Review ${rows.length} earlier board-only ${rows.length === 1 ? "start" : "starts"} · Exact weekly matches ${matched} · No exact match ${rows.length - matched}`,
+    "These college games appeared only on the earlier board and reached their scheduled kickoff by the newer build. The list includes starts beyond the earlier seven-day window. Only an exact event ID, team order and kickoff can link a weekly result. A missing listing cannot confirm cancellation. This list does not change weekly totals or frozen grades.",
+    "Filter earlier board-only starts",
+    "Follow-up",
+    rows,
+    [],
+    groups,
+  );
 }
 
 // Start from the earlier audit so an unchanged or missing listing cannot
@@ -855,24 +938,12 @@ function showElapsed(output, prior, current, reasons) {
         current.weeks.get(b.week),
         report,
       );
-      if (Array.isArray(b.result)) {
-        reason = "Verified result";
-        detail =
-          b.result[0] === b.result[1]
-            ? "Verified tie"
-            : "Weekly and archive scores agree";
-        verified++;
-      } else if (b.result === "unverified") {
-        reason = "Unverified final";
-        detail = verificationDetails(reasons.get(id)) + gapButton(id);
-        unverified++;
-      } else {
-        reason = b.overdue ? "Score overdue" : "First six hours";
+      [reason, detail] = startEvidence(id, b, current, reasons);
+      if (Array.isArray(b.result)) verified++;
+      else if (b.result === "unverified") unverified++;
+      else {
         groups.set(id, "No score");
         missing++;
-        detail = "No weekly score";
-        const label = current.labels?.get(id);
-        if (label) detail += "<br>Archive · " + esc(label) + gapButton(id);
       }
     }
     rows.push([
@@ -1253,6 +1324,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       board.unavailable,
     );
   showElapsed(output, prior, current, reasons);
+  showElapsedCards(output, prior, current, reasons);
   if (evidence.rows.length)
     showReviewRows(
       output,

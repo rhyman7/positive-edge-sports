@@ -270,3 +270,9 @@ Filter each current coverage category and the combined unavailable group. Confir
 Run the weekly Chromium suite at all three widths. Include a scoreless tie, a verified decision, an unverified score, simultaneous kickoffs, a missing ID, a week change, reversed teams and a one-microsecond revision. Check kickoff equality, the exact six-hour limit, one microsecond short of that limit and a start just after the newer build. Confirm that a revised matchup cannot display its score as evidence for the earlier game.
 
 Check all filters and both combined groups, the weekly file timing details, legacy audit handling and cleanup after invalid input. Replay a pre-kickoff private snapshot against a later build. Check eligible IDs against both weekly sources and the original archive. For an exact frozen gap, use the keyboard to open and close the dialog and verify focus returns to the trigger.
+
+## Earlier college board-only starts
+
+Run the weekly Chromium suite. Check simultaneous starts, exact kickoff, a one-microsecond change, reversed teams, missing or pending opponents, an untimed listing, a verified tie, an unverified final and the exact six-hour delay boundary. Filter both match groups and every reason. Check that a different matchup cannot supply a score. Reject duplicate and oversized IDs, render team markup as text and clear stale comparisons.
+
+Advance only the build clock for an earlier board-only game beyond the original audit. Confirm it can appear with zero weekly changes and that a later board card cannot establish a result. For private replay, hold the board fixed and substitute an older college index. Independently compare each eligible ID, ordered codes, kickoff and status against current weekly files at controlled build times.
