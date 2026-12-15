@@ -294,3 +294,9 @@ An omitted field supplies no file evidence. The archive status remains independe
 Private football audit.archiveWeekDifferences contains one row per weekly id found in a differently numbered archive file. The row's week comes from the weekly listing. Each item in files includes the archive file week, the entry's gameWeek (null if missing or outside integer 0–99) and the reconstructed flag. Repeated file numbers are possible when several entries share an ID. More than one occurrence is ambiguous.
 
 An empty list means no observed cross-week IDs among supplied listings. Null indicates invalid archive filenames or headers. Older reviews omit this field. An ID absent from every archive file belongs in the separate missing-entry review when overdue or reported final.
+
+## Duplicate archive schedules
+
+Private football audit.archiveDuplicates groups repeated archive IDs with an indexed weekly listing. Each row contains id, weekly and entries. Both schedules use week, away, home and UTC time. Each archive entry also carries a reconstructed flag. The archive week is the file week. Missing or invalid codes and kickoffs can be null. The entries array preserves every occurrence, including identical schedules. Its order has no evidentiary priority.
+
+An empty array indicates no linked duplicate IDs. Null means archive week headers or filenames could not be validated. Older reviews omit this field. IDs absent from the weekly index have no weekly schedule to compare and are outside this panel.

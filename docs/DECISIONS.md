@@ -249,3 +249,7 @@ Look up the event across the entire season first. A college event can appear in 
 ## December 15, 2026 · Show all archive occurrences for a week difference
 
 Compare indexed weekly IDs with every archive file in the season. If one file disagrees with the weekly number, retain all occurrences for that ID, including any in the expected week. Choosing the expected week could hide a duplicate and suggest an unjustified grade. File numbers do not establish why schedules differ. Keep scores and forecast fields out of this diagnostic.
+
+## December 15, 2026 · Duplicate schedule evidence
+
+Retain every archive occurrence for an exact weekly ID appearing more than once. Include repeats within one file even when there is no week disagreement. Compare each occurrence with the weekly listing independently. A matching schedule cannot break a tie between records. Preserve the ambiguity exclusion and keep scores, forecast fields and entry ranking out of the comparison.

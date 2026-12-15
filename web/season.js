@@ -1165,6 +1165,54 @@ function openListings(kind, week, query = "", timing = "") {
   $(kind + (timing ? "Timing" : week ? "Week" : "Query")).focus();
 }
 
+function duplicateScheduleReview(rows) {
+  if (rows === null)
+    return '<p class="warning">Duplicate schedule comparison unavailable. Check archive filenames and week headers.</p>';
+  if (!rows?.length) return "";
+  const kickoff = (game) => {
+    try {
+      return reviewTime(game.time);
+    } catch {
+      return null;
+    }
+  };
+  const schedule = (game, instant) =>
+    `Week ${esc(game.week)} · ${schedulePair(game.away, game.home)}<br>${instant === null ? "Kickoff unavailable" : exactKickoff(game.time)}`;
+  const body = rows.flatMap(({ id, weekly, entries }) =>
+    entries.map((entry, i) => {
+      const teams =
+        unresolvedTeams(weekly.away, weekly.home) ||
+        unresolvedTeams(entry.away, entry.home)
+          ? "Team identity unresolved"
+          : teamDifferences(weekly, entry).join(" · ") || "Team order matches";
+      let timing = "Kickoff comparison unavailable";
+      const start = kickoff(weekly);
+      const archived = kickoff(entry);
+      if (start !== null && archived !== null) {
+        const delta = archived - start;
+        timing =
+          delta === 0
+            ? "Kickoff matches"
+            : delta < 0
+              ? "Archive kickoff earlier"
+              : "Archive kickoff later";
+      }
+      return [
+        esc(id) + "<br>Entry " + (i + 1) + " of " + entries.length,
+        schedule(weekly, start),
+        (entry.reconstructed ? "Reconstructed" : "Original") +
+          "<br>" +
+          schedule(entry, archived),
+        teams + "<br>" + timing,
+      ];
+    }),
+  );
+  return `<details id="duplicateSchedules"><summary>Compare duplicate archive entries · IDs ${rows.length} · Entries ${body.length}</summary>
+    <p>Each row compares one archive entry with the weekly listing for the same ID. Entries can repeat within a week. All remain excluded even when the team order and kickoff match. Entry numbers indicate display order only.</p>
+    ${table(["Event ID", "Weekly listing", "Archive entry", "Schedule comparison"], body, "Duplicate archive schedules by event ID")}
+  </details>`;
+}
+
 function archiveWeekReview(a) {
   const rows = a.archiveWeekDifferences;
   if (rows === null)
@@ -1281,6 +1329,7 @@ function scheduleSummary() {
   ${startTable(a)}
   ${weekInventory(a.inventory, laterCounts)}
   ${archiveWeekReview(a)}
+  ${duplicateScheduleReview(a.archiveDuplicates)}
   ${listingPanel("later", later, laterCounts)}
   ${listingPanel("pending", listingRows("pending"), pendingCounts)}
   ${weeklyPanel()}

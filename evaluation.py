@@ -145,6 +145,7 @@ class ArchiveWeeks:
         self.disputed = set()
         self.invalid = False
         self.links = {}
+        self.duplicates = {}
 
     def register(self, file, season, header):
         match = re.fullmatch(rf"{season}_w([0-9]{{2}})\.json", file.name)
@@ -163,6 +164,12 @@ class ArchiveWeeks:
             if type(number) is int:
                 self.disputed.add(number)
         if type(linked) is int:
+            # Preserve order and multiplicity, even for repeats in the same file.
+            # Do not consult the results dictionary for an ambiguous identity.
+            if event_id is not None and not unique:
+                self.duplicates.setdefault(event_id, []).append(
+                    (week, bool(game.get("backfilled")), archive_entry(game, None))
+                )
             # Keep every duplicate occurrence, including an aligned one.
             if event_id is not None and (linked != week or not unique):
                 row = self.links.setdefault(

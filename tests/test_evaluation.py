@@ -10,7 +10,7 @@ from evaluation import (
 )
 from preflight import utc
 from build import season_page
-from season import ratings
+from season import duplicate_schedules, ratings
 
 
 class WeekCoverage(unittest.TestCase):
@@ -142,7 +142,7 @@ class Archive(unittest.TestCase):
         self.bad = "league,at,reason\n"
         self.rows = [self.row]
 
-    def run_eval(self, scores=(21, 17)):
+    def run_eval(self, scores=(21, 17), *, extra=None):
         self.checks = {}
         self.archive = {}
         self.weeks = ArchiveWeeks()
@@ -155,7 +155,7 @@ class Archive(unittest.TestCase):
         w = dict(
             season=2026,
             week=1,
-            games={"A": self.game},
+            games={"A": self.game, **(extra or {})},
             results={"A": dict(home_score=scores[0], away_score=scores[1])},
         )
         (self.docs / "archive/2026_w01.json").write_text(json.dumps(w))
@@ -191,6 +191,27 @@ class Archive(unittest.TestCase):
         for week in (1, 2):
             self.assertEqual(self.weeks.status(week), "uncertain")
 
+    def test_same_week_duplicate_schedules_are_score_free(self):
+        self.game["week"] = 1
+        self.outcome["123"]["week"] = 1
+        self.outcome["1230"] = dict(self.outcome["123"], week=2)
+        other = dict(self.game, id="B", kickoff="2026-11-12T13:00:00.000001-05:00",
+                     away="H", home="V", backfilled=True)
+        broken = dict(self.game, id="C", kickoff="bad", away=[], home="X" * 41)
+        self.run_eval(extra={"B": other, "C": broken})
+        self.assertEqual(self.weeks.differences(), [])
+        self.assertFalse(self.verified)
+        self.assertEqual(self.status(), "Ambiguous event identity")
+        base = dict(week=1, away="V", home="H", time=utc(self.ko).isoformat())
+        self.assertEqual(duplicate_schedules(self.weeks, self.outcome), [
+            dict(id="123", weekly=base, entries=[
+                dict(base, reconstructed=False),
+                dict(base, away="H", home="V", reconstructed=True,
+                     time="2026-11-12T18:00:00.000001+00:00"),
+                dict(week=1, away=None, home=None, time=None, reconstructed=False),
+            ])
+        ])
+
     def test_duplicate_week_evidence_keeps_all_occurrences_without_grading(self):
         self.outcome["123"]["week"] = 1
         self.game["week"] = 1
@@ -206,9 +227,12 @@ class Archive(unittest.TestCase):
                 dict(week=2, gameWeek=2, reconstructed=True),
             ])
         ])
+        row, = duplicate_schedules(self.weeks, self.outcome)
+        self.assertEqual([entry["week"] for entry in row["entries"]], [1, 2])
         path.write_text(json.dumps(dict(season=2026, week=7, games={"B": other})))
         self.run_eval()
         self.assertIsNone(self.weeks.differences())
+        self.assertIsNone(duplicate_schedules(self.weeks, self.outcome))
 
     def test_week_evidence_requires_exact_id_and_separates_game_metadata(self):
         self.outcome["123"]["week"] = 0

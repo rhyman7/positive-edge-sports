@@ -173,6 +173,34 @@ def archive_code(code):
     return code if isinstance(code, str) and code.strip() and len(code) <= 40 else None
 
 
+def schedule_keys(kickoff, away, home):
+    return dict(
+        time=kickoff.isoformat() if kickoff else None,
+        away=archive_code(away),
+        home=archive_code(home),
+    )
+
+
+def duplicate_schedules(archive_weeks, events):
+    """Link every occurrence to its weekly ID without selecting a winner."""
+    if archive_weeks.invalid:
+        return None
+    rows = []
+    for gid, occurrences in sorted(archive_weeks.duplicates.items()):
+        event = events[gid]
+        weekly = schedule_keys(event["time"], *event["codes"])
+        entries = [
+            dict(
+                week=week,
+                reconstructed=rebuilt,
+                **schedule_keys(entry.kickoff, entry.away, entry.home),
+            )
+            for week, rebuilt, entry in occurrences
+        ]
+        rows.append(dict(id=gid, weekly=dict(week=event["week"], **weekly), entries=entries))
+    return rows
+
+
 def result_gaps(
     events, verified, checks, now, archive=None, *, pairs=None, archive_weeks=None
 ):
@@ -205,11 +233,7 @@ def result_gaps(
         # Only a unique original archive entry can carry this status.
         if row["archive"] == "Different kickoff or teams":
             entry = archive[gid]
-            row["archiveMatchup"] = dict(
-                time=entry.kickoff.isoformat() if entry.kickoff else None,
-                away=archive_code(entry.away),
-                home=archive_code(entry.home),
-            )
+            row["archiveMatchup"] = schedule_keys(entry.kickoff, entry.away, entry.home)
         rows.append(row)
     return sorted(rows, key=lambda row: row["time"], reverse=True)
 
@@ -551,6 +575,7 @@ def integrate(base, league, now):
     )
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
     audit["archiveWeekDifferences"] = archive_weeks.differences()
+    audit["archiveDuplicates"] = duplicate_schedules(archive_weeks, events)
     audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
     audit["gaps"] = result_gaps(

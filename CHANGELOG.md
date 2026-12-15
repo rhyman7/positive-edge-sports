@@ -221,3 +221,7 @@ Added filters for missing football event IDs by archive file availability, recon
 ## Football week differences · December 15, 2026
 
 Data health lists conflicting week numbers by event ID, flags duplicates and links to missing events with uncertain week mappings.
+
+## Duplicate archive schedules · December 15, 2026
+
+Added a private Data health comparison of each duplicate entry with its weekly teams and kickoff. Duplicate IDs remain excluded even when schedules agree.

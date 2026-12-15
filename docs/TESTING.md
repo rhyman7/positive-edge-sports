@@ -326,3 +326,11 @@ For private replay, inventory filenames, headers and game weeks. Join all archiv
 Run unit discovery and the season browser suite. Include an exact ID and a similar ID, week zero, a unique verified event, duplicate archive entries spanning the expected and another week, reconstructed entries, malformed game weeks and conflicting headers. Confirm inert markup, keyboard navigation to uncertain gaps, removal of stale filters and unchanged data.
 
 For private replay, independently group all archive occurrences by weekly ID. Compare the complete file list for each discrepancy and confirm duplicate exclusions. Remove only archiveWeekDifferences before comparing normalized leagues against the parent with identical inputs and clock. Check both expanded panels with axe-core.
+
+## Duplicate archive schedules
+
+Run unit discovery and the season browser suite. Include duplicates within one file and across files, similar IDs, reconstructed entries, reversed teams, unknown kickoffs, placeholder codes, invalid headers, microsecond differences and inert markup. Confirm that identical schedules remain excluded and that no result or forecast field enters the comparison.
+
+Group archive entries independently by the league-specific ID and compare every repeated ID to the weekly listing. Check visible team order, exact UTC timestamps, keyboard access and axe-core in the expanded table. Remove only archiveDuplicates before comparing normalized data with the parent at the same clock.
+
+When replacing a league with a partial weekly comparison fixture, detach the old schedule inventory first. Its age labels refer to the previous week indexes. Keep the comparison controls and exercise updateTimes explicitly so a fast test also covers the 30-second refresh. The season suite covers the complete inventory.

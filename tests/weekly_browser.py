@@ -2178,6 +2178,9 @@ with sync_playwright() as p:
             t.click(f"[data-league={sport}]")
             t.click("nav [data-page=Health]")
             t.click("#weeklyChanges summary")
+            # Keep the real comparison controls, but detach the previous
+            # inventory before swapping in smaller synthetic schedules.
+            t.evaluate('document.querySelector("#view").replaceChildren(document.querySelector("#weeklyChanges"))')
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)
@@ -2212,6 +2215,8 @@ with sync_playwright() as p:
         }""",
             [snapshot(new), CURRENT],
         )
+        # Exercise the periodic age refresh even on runs shorter than 30 seconds.
+        t.evaluate("updateTimes()")
         compare(t, old, "9 changed events")
         rows = t.locator("#changeRows tbody tr")
         assert rows.count() == 9

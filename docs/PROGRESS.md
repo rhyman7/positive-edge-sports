@@ -526,3 +526,15 @@ At 2:52 p.m. Eastern, independent grouping of the supplied weekly and archive fi
 Removing only archiveWeekDifferences reproduced the parent’s normalized fields in all four leagues at the same clock. All 102 unit and release checks passed including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded week comparison and result gaps at those widths.
 
 Next, compare kickoff and team order for duplicate archive occurrences against the weekly schedule. Keep every duplicate excluded, hide scores and mark incomplete evidence explicitly.
+
+## Duplicate archive schedules · December 15, 2026
+
+Data health now compares every occurrence of a repeated archive ID with the weekly listing, including repeats in the same file. Kickoff and team order are checked independently. The table omits scores and forecast fields.
+
+At 3:52 p.m. Eastern, independent grouping confirmed two college IDs with four entries and no linked NFL duplicates. Both entries spanning weeks 11 and 12 matched the weekly schedule. For the second ID, both week 14 entries matched the weekly kickoff. The original reversed team order and the reconstructed entry matched it. Both IDs remain excluded as ambiguous.
+
+Removing only archiveDuplicates reproduced the parent’s normalized data across all four leagues at the same clock. Both frozen hashes matched. The original cohort retained 14 graded and 53 pending games. All 16 NFL and 12 college starts supplied for the seven-day window matched the board. Keyboard checks passed and axe-core found no violations in the expanded comparison at 360, 768 and 1280 pixels.
+
+All 103 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. The weekly suite initially hit a refresh error after swapping in a smaller synthetic schedule. Reproduced in both leagues, then isolated the comparison controls from stale fixture labels and checked the refresh explicitly.
+
+Next, connect ambiguous results directly to their duplicate schedule evidence by exact event ID. Preserve filters and keyboard focus on return. Keep missing or non-unique links unavailable.

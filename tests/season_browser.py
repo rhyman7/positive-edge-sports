@@ -214,6 +214,46 @@ def check_gap_review(t):
     t.evaluate("() => { d=data.leagues[league]=window.previousLeague; configure(); }")
 
 
+def check_duplicate_schedules(t):
+    """Compare every occurrence independently, without changing the review."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const weekly={week:0,away:"V",home:"H",time:"2026-09-10T18:00:00+00:00"};
+      const archiveDuplicates=[
+        {id:"E1",weekly,entries:[
+          {...weekly,reconstructed:false},
+          {...weekly,away:"H",home:"V",time:"2026-09-10T18:00:00.000001+00:00",reconstructed:true},
+          {...weekly,week:2,home:"TBD",time:"2026-09-10T17:59:59.999999+00:00"}]},
+        {id:"E10<img>",weekly:{...weekly,time:null},entries:[
+          {...weekly,week:1,away:"<img src=x>",home:"Z"},
+          {...weekly,week:1,away:null,time:"9999-01-01T18:00:00+00:00"}]}
+      ];
+      d=data.leagues[league]={...d,audit:{...d.audit,archiveDuplicates}};
+      window.beforeDuplicates=JSON.stringify([d,notes]);
+      render();
+    }""")
+    panel = t.locator("#duplicateSchedules")
+    panel.locator("summary").press("Enter")
+    assert "IDs 2 · Entries 5" in panel.inner_text()
+    rows = panel.locator("tbody tr")
+    assert rows.count() == 5
+    for i, parts in enumerate([
+        ["E1", "Entry 1 of 3", "Week 0", "Original", "Team order matches", "Kickoff matches"],
+        ["Reconstructed", "Team order reversed", "Archive kickoff later", "18:00:00.000001 UTC"],
+        ["Week 2", "Team identity unresolved", "Archive kickoff earlier"],
+        ["E10<img>", "<img src=x>", "Away team differs", "Home team differs", "Kickoff comparison unavailable"],
+        ["Unknown", "Kickoff unavailable", "Team identity unresolved", "Kickoff comparison unavailable"],
+    ]):
+        assert all(part in rows.nth(i).inner_text() for part in parts)
+    assert not panel.locator("img").count()
+    panel.get_by_role("region").focus()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("""() => !duplicateScheduleReview() && !duplicateScheduleReview([]) &&
+        duplicateScheduleReview(null).includes("unavailable") &&
+        window.beforeDuplicates===JSON.stringify([d,notes])""")
+    t.evaluate("() => { d=data.leagues[league]=window.previousLeague; render(); }")
+
+
 def check_archive_weeks(t):
     """No-entry subsets remain separate from grades and matchup differences."""
     t.evaluate("""() => {
@@ -978,6 +1018,7 @@ with sync_playwright() as p:
                     check_gap_review(t)
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:
+                check_duplicate_schedules(t)
                 check_archive_weeks(t)
                 check_archive_differences(t)
                 check_gap_timing(t)
