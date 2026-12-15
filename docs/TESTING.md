@@ -284,3 +284,9 @@ Run the weekly Chromium suite with both weekly indexes fixed. Check simultaneous
 For private replay, hold an earlier college index fixed and compare two board revisions. Independently derive changed IDs and reasons from the source cards. Check zero weekly changes and unchanged normalized data. Keep both reviews outside the repository.
 
 When Node.js is available, unit discovery also syntax-checks the assembled season script using an empty synthetic snapshot. This catches conflicting declarations before browser testing.
+
+## Exact event lookup across football comparisons
+
+Run the weekly Chromium suite. Check IDs 1, 10 and 01, lowercase NFL IDs, pasted Event labels, markup, moved weeks and comparisons with zero weekly changes. Exercise all eight tables. Combine ID lookup with week, frozen matchup, verification and follow-up filters. Check that totals stay fixed and a local filter leaves other tables’ open evidence intact.
+
+Use Enter to reach a closed table or a filter hiding a match. Check dialog focus return, clearing the ID without resetting local filters, a replacement review and an invalid upload. For private replay, follow a known unresolved game across its scheduled kickoff and check displayed IDs against both weekly indexes and the original frozen evidence.

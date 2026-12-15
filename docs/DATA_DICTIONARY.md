@@ -251,3 +251,7 @@ An exact weekly match requires the same ID, known and distinct ordered team code
 Both reviews need validated boards. Compare the union of timed college board-only IDs across the full boards. Exclude IDs listed in either weekly index. If the earlier kickoff is at or before the newer build, the game belongs to earlier board-only starts even if its current kickoff is later.
 
 Count each changed ID once. A card appearing on just one side is added or missing. For shared IDs compare ordered team codes and exact kickoff instants. All revisions combines team changes, kickoff changes and changes to both. Flag unresolved identities. The timestamp comparison uses board generation times, independent of build times. No row contributes to weekly changes or result verification.
+
+## Comparison lookup
+
+Match the full event ID as text, preserving leading zeros and ignoring ASCII letter case, surrounding whitespace and an optional “Event ” prefix. Search weekly changes, board coverage changes, window entries, upcoming board-only changes, earlier weekly and board-only starts, archive changes and overdue games. Hidden matches are a subset of matching tables. These counts describe where to look. A shared ID alone cannot establish that the teams and kickoff agree or that a result is verified.

@@ -456,3 +456,13 @@ All 93 unit and release checks passed, including public-file safety and the new 
 At 7:59 a.m. Eastern, normalized data matched the parent at the same build time across all four leagues. The original 67 games still include 13 graded, 53 pending and one unverified. A matching post-kickoff NFL weekly final is still required. The archive score alone cannot resolve the gap.
 
 Next, support exact event ID lookup across weekly changes and schedule follow-up tables. Keep existing reason filters and full comparison totals so reviewers can trace a single game without confusing similar IDs.
+
+## Exact event lookup across football comparisons · December 15, 2026
+
+Data health can now trace one full ID across weekly changes and seven follow-up tables. Keyboard users can jump to a matching table or its first active filter when the match is hidden. Clearing the ID retains local filters. The full weekly totals, source warnings and grades stay fixed.
+
+All 93 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. A controlled private replay used the older frozen board and omitted the later injury report for the simulated pre-kickoff review. With zero weekly changes, the same unresolved NFL ID appeared in earlier starts and overdue games. The gap dialog, keyboard focus return and both navigation targets passed at all three widths. Axe-core found no violations in the comparison output.
+
+At 8:58 a.m. Eastern, normalized data matched the parent at the same build time across all four leagues. The 67 frozen games include 13 graded, 53 pending and one unverified. The NFL weekly file still predates kickoff. A matching post-kickoff weekly final is required before grading.
+
+Next, show how minimum score and sample limits narrow verified team histories in the Research lab. Keep the date cutoff fixed and show how filtered margins compare with the full eligible history, including adverse results.

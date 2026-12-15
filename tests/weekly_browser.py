@@ -299,6 +299,14 @@ def compare_board(t):
     assert "Schedule only" in t.inner_text("#boardRows")
     assert "No team mapping" in t.inner_text("#boardRows")
     assert "Kickoffs differ" in t.inner_text("#boardRows")
+    t.fill("#eventLookup", "1")
+    assert t.locator("#boardRows tbody th").all_inner_texts() == ["1"]
+    t.fill("#eventLookup", "8")
+    t.get_by_role("button", name="Entering the window").press("Enter")
+    expect(t.locator("#entryRows .scroll")).to_be_focused()
+    assert not rows.count()
+    assert t.inner_text("#changeStatus") == status
+    t.fill("#eventLookup", "")
     for reason, ids in [
         ("Board match lost", ["1", "2"]),
         ("Board match gained", ["3"]),
@@ -487,6 +495,35 @@ def compare_elapsed(t):
     compare(t, old, "7 changed events", sources=prior)
     panel = t.locator("#elapsedChanges")
     panel.locator(":scope > summary").press("Enter")
+    lookup = t.get_by_role("searchbox", name="Exact event ID")
+    expect(lookup).to_have_count(1)
+    lookup.fill(" Event  1 ")
+    assert t.locator("#changeRows tbody th").all_inner_texts() == ["1"]
+    assert t.locator("#elapsedRows tbody th").all_inner_texts() == ["1"]
+    assert "1 of 7 changed events" in t.inner_text("#changedCount")
+    assert t.inner_text("#elapsedCount") == "1 of 11 games"
+    assert t.inner_text("#eventStatus") == "Matching tables · 2. Hidden by filters · 0."
+    t.select_option("#elapsedFilter", "No score")
+    assert t.inner_text("#elapsedCount") == "0 of 11 games"
+    assert "Hidden by filters · 1" in t.inner_text("#eventStatus")
+    panel.locator(":scope > summary").press("Enter")
+    t.get_by_role("button", name="Earlier starts (filtered)").press("Enter")
+    expect(t.locator("#elapsedFilter")).to_be_focused()
+    t.select_option("#elapsedFilter", "Verified result")
+    t.get_by_role("button", name="Weekly changes", exact=True).press("Enter")
+    expect(t.locator("#changeRows .scroll")).to_be_focused()
+    for invalid in ["01", "1" + "0" * 40, "<img src=x>", "V", "1.0"]:
+        lookup.fill(invalid)
+        assert "No matching event" in t.inner_text("#eventStatus")
+        assert not t.locator(
+            "#eventLinks button, #changeRows tbody tr, #elapsedRows tbody tr"
+        ).count()
+    lookup.fill("10")
+    assert t.locator("#elapsedRows tbody th").all_inner_texts() == ["10"]
+    t.locator("#clearEvent").press("Enter")
+    expect(lookup).to_be_focused()
+    assert t.inner_text("#elapsedCount") == "2 of 11 games"
+    assert t.inner_text("#changedCount") == "7 of 7 changed events"
     assert "11 earlier starts" in panel.inner_text()
     assert "Verified 2 · Unverified finals 1 · No score 3 · Check listing 5" in panel.inner_text()
     for reason, ids in [
@@ -516,7 +553,7 @@ def compare_elapsed(t):
     assert t.evaluate("window.beforeElapsed===JSON.stringify([d,notes,query])")
     prior["audit"]["starts"].pop(0)
     compare(t, old, "Cannot compare", sources=prior)
-    assert not panel.count()
+    assert not panel.count() and not lookup.count()
 
 
 def add_card(review, key, time, away="V", home="H"):
@@ -576,6 +613,13 @@ def compare_upcoming_cards(t):
     assert not t.locator("#changeRows, #boardChanges, #elapsedChanges").count()
     assert t.locator("#cardRows tbody th").all_text_contents() == ["5"]
     panel.locator(":scope > summary").press("Enter")
+    t.fill("#eventLookup", "1")
+    assert t.locator("#upcomingRows tbody th").all_inner_texts() == ["1"]
+    assert t.text_content("#cardCount") == "0 of 1 game"
+    t.fill("#eventLookup", "5")
+    assert t.text_content("#cardCount") == "1 of 1 game"
+    assert t.inner_text("#upcomingCount") == "0 of 5 games"
+    t.fill("#eventLookup", "")
     assert "Same board timestamp" in panel.inner_text()
     assert "Weekly report time" not in panel.inner_text()
     assert "<img src=x>" in panel.inner_text() and not panel.locator("img").count()
@@ -875,10 +919,21 @@ def compare_weeks(t):
     assert t.locator("#weekChanges tbody tr").count() == 5
     for text in ["New listing", "Listing missing", "Moved in", "Moved out"]:
         assert text in t.inner_text("#weekChanges")
+    totals = t.inner_text("#weekChanges")
+    t.fill("#eventLookup", "2")
     t.focus("#changeWeek")
     t.keyboard.press("ArrowDown")
     assert t.input_value("#changeWeek") == "0"
     assert t.evaluate("document.activeElement.id === 'changeWeek'")
+    assert not t.locator("#changeRows tbody tr").count()
+    t.get_by_role("button", name="Weekly changes (filtered)").press("Enter")
+    expect(t.locator("#changeWeek")).to_be_focused()
+    for number in ["3", "4"]:
+        t.select_option("#changeWeek", number)
+        assert t.locator("#changeRows tbody th").all_inner_texts() == ["2"]
+    assert t.inner_text("#weekChanges") == totals
+    assert t.inner_text("#changeStatus") == status
+    t.fill("#eventLookup", "")
     for number, ids in [(0, ["1"]), (1, ["3", "4"]), (3, ["2"]), (4, ["2"])]:
         t.select_option("#changeWeek", str(number))
         assert t.locator("#changeRows tbody th").all_inner_texts() == ids
@@ -1000,13 +1055,19 @@ def compare_missing_timing(t, sport):
     t.select_option("#changeResult", "No score · overdue")
     t.select_option("#changeWeek", "1")
     assert t.inner_text("#changedCount") == f"1 of {len(old)} changed events"
+    t.fill("#eventLookup", old[0][0])
     t.focus("#changeRows summary")
     t.keyboard.press("Enter")
+    t.get_by_role("button", name="Overdue games", exact=True).press("Enter")
+    t.select_option("#delayFilter", "Verified result")
+    assert t.locator("#changeRows details[open]").count() == 1
+    t.click("#delayChanges > summary")
     text = t.inner_text("#changeRows")
     assert "Weekly file · Before kickoff" in text
     assert "11:59:59.999999 UTC" in text
     assert "2026-01-02 18:00:00 UTC" in text
     assert "2026-01-02 12:00:00 UTC" in text
+    t.fill("#eventLookup", "")
     t.select_option("#changeWeek", "2")
     t.click("#changeRows summary")
     assert "Weekly file · 6+ hours after kickoff" in t.inner_text("#changeRows")
@@ -1064,6 +1125,12 @@ def compare_persistent_delays(t, sport):
     ids = t.locator("#delayRows tbody th")
     select.select_option("Still overdue")
     assert ids.all_inner_texts() == [r[0] for r in rows[:4]]
+    lookup = t.locator("#eventLookup")
+    expect(lookup).to_have_count(1)
+    lookup.fill("event " + rows[0][0].lower())
+    assert ids.all_inner_texts() == [rows[0][0]]
+    assert t.inner_text("#changedCount") == "0 of 1 changed event"
+    lookup.fill("")
     select.press("ArrowDown")
     assert select.input_value() == "Still overdue · Newer timestamp"
     assert ids.all_inner_texts() == [r[0] for r in rows[:2]]
@@ -1085,7 +1152,9 @@ def compare_persistent_delays(t, sport):
     t.locator("#delayRows summary").first.press("Enter")
     assert "Earlier file · Time unavailable" in t.inner_text("#delayRows")
     assert "Current file · Before kickoff" in t.inner_text("#delayRows")
+    lookup.fill(rows[0][0])
     compare(t, new, "0 changed events", index=old_index)
+    expect(lookup).to_have_value("")
     summary.press("Enter")
     select.select_option("Still overdue · Newer timestamp")
     assert ids.count() == 2 and not t.locator("#changeRows table").count()
@@ -1405,6 +1474,9 @@ def compare_archive(t):
     t.keyboard.press("Enter")
     rows = t.locator("#evidenceRows tbody tr")
     assert rows.count() == 3
+    t.fill("#eventLookup", "2")
+    assert t.locator("#evidenceRows tbody th").all_inner_texts() == ["2"]
+    t.fill("#eventLookup", "")
     assert "Reconstructed archive" in t.inner_text("#evidenceRows")
     assert "Same weekly timestamp" in t.inner_text("#evidenceRows")
     t.focus("#evidenceFilter")
@@ -1563,6 +1635,7 @@ def compare_frozen_listings(t, sport):
     assert select.input_value() == "all"
     assert ids.all_inner_texts() == [game(i)[0] for i in range(1, 6)]
     select.select_option(label="Revised matchup · 1")
+    t.fill("#eventLookup", game(2)[0])
     assert ids.all_inner_texts() == [game(2)[0]]
     details = t.locator("#changeRows .frozenListing")
     details.locator("summary").press("Enter")
@@ -1579,6 +1652,8 @@ def compare_frozen_listings(t, sport):
     expect(t.locator("#scheduleReview")).to_have_count(0)
     expect(button).to_be_focused()
     assert select.input_value() == "Revised matchup"
+    assert t.input_value("#eventLookup") == game(2)[0]
+    t.fill("#eventLookup", "")
     select.select_option("No current listing")
     details.locator("summary").press("Enter")
     assert ids.all_inner_texts() == [game(3)[0]]

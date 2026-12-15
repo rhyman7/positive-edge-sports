@@ -193,3 +193,7 @@ Data health now follows earlier college board-only games through scheduled kicko
 ## Upcoming college schedule changes
 
 Data health now shows added, missing and revised college board cards even when both weekly schedules are unchanged. Each comparison shows whether the board timestamp advanced. Weekly counts and frozen grades remain separate.
+
+## Trace a game across football comparisons
+
+Search weekly changes and follow-up tables by exact event ID. Jump to a match or its active filters, including when no weekly listing changed. Comparison totals stay visible.

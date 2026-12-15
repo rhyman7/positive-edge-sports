@@ -794,8 +794,86 @@ function archiveDiff(earlier, current) {
   };
 }
 
+// One lookup per uploaded review. Each table keeps its own filters and totals.
+function scheduleLookup(output) {
+  output.insertAdjacentHTML(
+    "afterbegin",
+    `<div id="eventSearch" hidden>
+    <p id="eventHelp">Enter the full ID or paste “Event” followed by the ID. Search covers weekly changes and follow-up tables only. Week totals stay fixed. The same ID can appear in several tables with different matchups.</p>
+    <div class="startFilters">
+      <label>Exact event ID<input type="search" id="eventLookup" aria-describedby="eventHelp" autocomplete="off" spellcheck="false"></label>
+      <button type="button" id="clearEvent">Clear event ID</button>
+    </div>
+    <p role="status" id="eventStatus"></p>
+    <div id="eventLinks" class="startFilters"></div></div>`,
+  );
+  const input = $("eventLookup");
+  const labels = {
+    change: "Weekly changes",
+    board: "Board coverage",
+    entry: "Entering the window",
+    upcoming: "Upcoming board-only changes",
+    elapsed: "Earlier starts",
+    card: "Earlier board-only starts",
+    evidence: "Archive changes",
+    delay: "Overdue games",
+  };
+  const tables = [];
+  function search(changed) {
+    const id = input.value
+      .trim()
+      .replace(/^event\s+/i, "")
+      .replace(/[a-z]/g, (letter) => letter.toUpperCase());
+    const links = $("eventLinks");
+    links.replaceChildren();
+    let hidden = 0;
+    for (const item of tables) {
+      const { prefix, rows, filters, render } = item;
+      const matches = id ? rows.filter(([key]) => key === id) : rows;
+      // Keep open evidence in other tables when a local filter changes.
+      if (!changed || changed === prefix) item.count = render(matches);
+      const count = item.count;
+      if (!id || !matches.length) continue;
+      if (!count) hidden++;
+      const jump = document.createElement("button");
+      jump.type = "button";
+      jump.textContent = labels[prefix] + (count ? "" : " (filtered)");
+      jump.addEventListener("click", () => {
+        const target = count
+          ? $(prefix + "Rows").querySelector(".scroll")
+          : filters.find((filter) => filter?.value);
+        const panel = target.closest("details");
+        if (panel) panel.open = true;
+        target.focus();
+      });
+      links.append(jump);
+    }
+    $("eventStatus").textContent = !id
+      ? ""
+      : links.childElementCount
+        ? `Matching tables · ${links.childElementCount}. Hidden by filters · ${hidden}.`
+        : "No matching event in the comparison tables.";
+  }
+  input.addEventListener("input", () => search());
+  $("clearEvent").addEventListener("click", () => {
+    input.value = "";
+    search();
+    input.focus();
+  });
+  function register(prefix, rows, filters, render) {
+    $("eventSearch").hidden = false;
+    tables.push({ prefix, rows, filters, render });
+    for (const filter of filters)
+      filter?.addEventListener("change", () =>
+        input.value.trim() ? search(prefix) : render(rows),
+      );
+    render(rows);
+  }
+  return { output, register };
+}
+
 function showReviewRows(
-  output,
+  { output, register },
   prefix,
   summary,
   explanation,
@@ -822,22 +900,25 @@ function showReviewRows(
     <p role="status" id="${prefix}Count"></p><div id="${prefix}Rows"></div></details>`,
   );
   const filter = $(prefix + "Filter");
-  function show() {
-    const visible = rows.filter(
+  function show(candidates) {
+    const visible = candidates.filter(
       ([id, reason]) =>
         !filter.value ||
         filter.value === reason ||
         filter.value === subgroups.get(id),
     );
     $(prefix + "Count").textContent =
-      visible.length + " of " + rows.length + " games";
+      visible.length +
+      " of " +
+      rows.length +
+      (rows.length === 1 ? " game" : " games");
     $(prefix + "Rows").innerHTML = table(
       ["Event ID", column, "Earlier", "Current", ...columns],
       visible,
     );
+    return visible.length;
   }
-  filter.addEventListener("change", show);
-  show();
+  register(prefix, rows, [filter], show);
 }
 
 function kickoffFile(kickoff, week) {
@@ -881,7 +962,7 @@ function startEvidence(id, game, current, reasons) {
 
 // A college board card has no earlier weekly row, week number or report time.
 // Include the full timed slate, even when there are no weekly changes.
-function showElapsedCards(output, prior, current, reasons) {
+function showElapsedCards(lookup, prior, current, reasons) {
   if (!prior.board?.boardOnly.size) return;
   const rows = [];
   const groups = new Map();
@@ -921,7 +1002,7 @@ function showElapsedCards(output, prior, current, reasons) {
   }
   if (!rows.length) return;
   showReviewRows(
-    output,
+    lookup,
     "card",
     `Review ${rows.length} earlier board-only ${rows.length === 1 ? "start" : "starts"} · Exact weekly matches ${matched} · No exact match ${rows.length - matched}`,
     "These college games appeared only on the earlier board and reached their scheduled kickoff by the newer build. The list includes starts beyond the earlier seven-day window. Only an exact event ID, team order and kickoff can link a weekly result. A missing listing cannot confirm cancellation. This list does not change weekly totals or frozen grades.",
@@ -934,7 +1015,7 @@ function showElapsedCards(output, prior, current, reasons) {
 
 // Start from the earlier audit so an unchanged or missing listing cannot
 // disappear from follow-up. The device clock never moves this cutoff.
-function showElapsed(output, prior, current, reasons) {
+function showElapsed(lookup, prior, current, reasons) {
   if (!prior.board) return;
   const rows = [];
   const groups = new Map();
@@ -990,7 +1071,7 @@ function showElapsed(output, prior, current, reasons) {
   if (!rows.length) return;
   const check = rows.length - verified - unverified - missing;
   showReviewRows(
-    output,
+    lookup,
     "elapsed",
     `Review ${rows.length} earlier ${rows.length === 1 ? "start" : "starts"} · Verified ${verified} · Unverified finals ${unverified} · No score ${missing} · Check listing ${check}`,
     "These games from the earlier seven-day window reached scheduled kickoff by the current build. Check listing covers revised or missing schedules and unresolved teams. Only unchanged matchups with distinct team codes count toward results or missing scores. Scores become overdue six hours after kickoff. A missing listing cannot confirm cancellation. This check does not change grades.",
@@ -1001,7 +1082,7 @@ function showElapsed(output, prior, current, reasons) {
   );
 }
 
-function showDelays(output, before, after, oldWeeks, newWeeks) {
+function showDelays(lookup, before, after, oldWeeks, newWeeks) {
   const rows = [];
   const subgroups = new Map();
   let earlier = 0,
@@ -1032,7 +1113,7 @@ function showDelays(output, before, after, oldWeeks, newWeeks) {
   }
   if (!rows.length) return;
   showReviewRows(
-    output,
+    lookup,
     "delay",
     `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${subgroups.size}`,
     "Each review flags missing scores six hours after scheduled kickoff. Still overdue requires the same event ID, week, team order and kickoff in both reviews. Filter those games by weekly timestamp and open the timestamp comparison for exact times. A newer file can still predate kickoff. Neither a delay nor a new timestamp establishes a final or adds a changed event.",
@@ -1341,9 +1422,10 @@ function compareSchedule(earlier, earlierTime, status, output) {
       "beforeend",
       `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Flagged file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`,
     );
+  const lookup = scheduleLookup(output);
   if (board.rows.length)
     showReviewRows(
-      output,
+      lookup,
       "board",
       `Review board coverage changes · ${board.rows.length}`,
       "Only weekly games in both seven-day windows with the same event ID, week, ordered team codes and kickoff qualify. Pending opponents and board-only games are excluded. A lost board match may still appear in Matchups as schedule only. These changes do not add to the weekly event count.",
@@ -1354,7 +1436,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     );
   if (board.entered.length)
     showReviewRows(
-      output,
+      lookup,
       "entry",
       `Review games entering the seven-day window · ${board.entered.length}`,
       `These weekly games start after the earlier window ended at ${bookUTC(earlier.audit.end)}. Both reviews list the same event ID, week, ordered team codes and kickoff. A game could already have appeared on the earlier board. Entering the window does not count as a new listing or a board gain. Schedule-only games appear in Matchups. Hidden and withheld games do not. Earlier and Current show weekly file times in UTC and ages at each build.`,
@@ -1368,7 +1450,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     );
   if (upcoming.rows.length) {
     showReviewRows(
-      output,
+      lookup,
       "upcoming",
       `Upcoming board-only changes · ${upcoming.rows.length} · ${boardClock}`,
       "Neither weekly index lists these college games. Compare team codes and scheduled kickoffs across the full board using the event ID. An added or missing card can reflect a change in coverage. It cannot confirm a new game or cancellation. Check Source update times before using this schedule. These rows do not add to weekly changes or grades.",
@@ -1378,11 +1460,11 @@ function compareSchedule(earlier, earlierTime, status, output) {
       { columns: ["Details"], subgroups: upcoming.revisions },
     );
   }
-  showElapsed(output, prior, current, reasons);
-  showElapsedCards(output, prior, current, reasons);
+  showElapsed(lookup, prior, current, reasons);
+  showElapsedCards(lookup, prior, current, reasons);
   if (evidence.rows.length)
     showReviewRows(
-      output,
+      lookup,
       "evidence",
       `Review archive changes · ${evidence.rows.length}`,
       "Both files must show an overdue game or an unverified final with the same event ID, week, teams and kickoff. A recorded archive score alone cannot confirm a result. These labels do not show score corrections or change grades.",
@@ -1390,7 +1472,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       "Archive change",
       evidence.rows,
     );
-  showDelays(output, before, after, oldWeeks, newWeeks);
+  showDelays(lookup, before, after, oldWeeks, newWeeks);
   if (!changes.length) return;
   output.insertAdjacentHTML(
     "beforeend",
@@ -1413,8 +1495,8 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const type = $("changeType");
   const result = $("changeResult");
   const reason = $("changeReason");
-  function show() {
-    const rows = changes.filter((change) => {
+  function show(candidates) {
+    const rows = candidates.filter((change) => {
       const [id, , a, b] = change;
       if (
         frozen?.value &&
@@ -1481,14 +1563,14 @@ function compareSchedule(earlier, earlierTime, status, output) {
         ];
       }),
     );
+    return rows.length;
   }
-  select.addEventListener("change", show);
-  frozen?.addEventListener("change", show);
-  clock?.addEventListener("change", show);
-  type?.addEventListener("change", show);
-  result?.addEventListener("change", show);
-  reason?.addEventListener("change", show);
-  show();
+  lookup.register(
+    "change",
+    changes,
+    [select, frozen, clock, type, result, reason],
+    show,
+  );
 }
 
 function weeklyCell(game, exact = false) {

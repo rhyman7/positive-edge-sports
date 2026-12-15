@@ -221,3 +221,7 @@ College games can appear on the board before they enter the weekly schedule. Fol
 ## Compare college boards independently of weekly listings
 
 A new board can revise a game without updating either weekly index. Use the event ID across the full board so that entering the seven-day window alone never creates a change. Reserve weekly transitions and elapsed starts for their existing reviews. Show timestamp direction even when the board clock is unchanged, older or unavailable. Card presence describes coverage only.
+
+## Share one event lookup across comparison tables
+
+A game can appear in several tables for different reasons. Count matching tables once each before local filters, identify hidden matches and give keyboard users a direct path to the table or its first active filter. Preserve week totals, independent filters and open evidence in other tables when a local filter changes. Keep the search local to one file comparison.

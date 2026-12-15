@@ -67,6 +67,8 @@ For games already overdue at build time, expand the weekly result gaps. When sco
 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.
 
+Use **Exact event ID** to trace a game across weekly changes and follow-up tables. Paste the full ID with or without the word “Event”. Choose a matching table to open it and move focus there. A **(filtered)** button takes you to the first active filter for that table. **Clear event ID** keeps those filters in place. A game can appear in multiple tables, and games with no changes or follow-up can be absent from all of them.
+
 Open **Source update times** to see whether the board, team ratings or NFL injury report moved backward. The panel opens automatically for warnings, even when zero games changed. Board and injury report ages use each review’s build time. A newer board may still have been over 24 hours old. The live age labels elsewhere in the file continue to advance as you read.
 
 The summary flags whole weeks added or missing and counts previously verified results now missing or unverified. When both reviews include weekly file timestamps, it also flags updates that moved backward. The Weekly report column shows how the file time changed for each event that stayed in the same week. Filter changed games by either their earlier or current week. A game that moved weeks counts once overall. A missing listing alone cannot establish cancellation. The comparison does not change scores, grades or saved research.
