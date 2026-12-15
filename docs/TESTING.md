@@ -340,3 +340,9 @@ When replacing a league with a partial weekly comparison fixture, detach the old
 Run the season browser suite. Filter ambiguous gaps and open Compare duplicates by keyboard. Cover IDs with a common prefix, shuffled groups, unverified finals, overdue starts, week zero, inert markup and one-microsecond discrepancies. Reject absent, repeated and inconsistent links or a verified weekly result. Close with Escape and the Close button. Check keyboard focus, including both levels of a nested weekly gap review, and preserve filters, notes and grades.
 
 In the private replay, independently group archive occurrences by weekly ID and compare the rows with each dialog. Check team order, exact UTC kickoff, entry count, accessible name, keyboard scrolling and axe-core at all three widths. Compare normalized data with the same inputs and build clock at the parent revision.
+
+## Large football result filters
+
+Run the context and season Chromium suites. The 520-row synthetic case checks Eastern midnight, both daylight saving transitions, date-only cutoffs, equivalent filters, two different weeks with equal counts, no matches and full reset. Instrument the locale calls after initialization to catch formatter construction in the row loop. The season timing fixture keeps an expanded detail open when only search case or whitespace changes.
+
+To profile locally, use the synthetic gaps in large_gap_filters at 360 pixels with a running device clock. Measure performance.now() around filterGaps plus a read of the result panel’s offsetHeight. Select week 2, reset to all weeks and repeat the unchanged selection. Discard the first cycle and take medians of five more. Alternate build order and use the same browser. These are local observations, without a hardware-specific pass threshold. Verify all week subsets, event order, kickoff labels, full reset and unchanged review data separately.

@@ -7,23 +7,30 @@ const esc = (x) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const zone = "America/New_York";
-const day = (s) =>
-  s.length === 10
-    ? s
-    : new Date(s).toLocaleDateString("sv-SE", { timeZone: zone });
+// Reuse the Eastern formatters across rows and filter changes. Keep the
+// instant in the input so daylight saving offsets still apply per game.
+const easternDay = new Intl.DateTimeFormat("sv-SE", { timeZone: zone });
+const easternDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: zone,
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+const easternTime = new Intl.DateTimeFormat("en-US", {
+  timeZone: zone,
+  hour: "numeric",
+  minute: "2-digit",
+});
+function easternText(formatter, value) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? formatter.format(date)
+    : "Invalid Date";
+}
+const day = (s) => (s.length === 10 ? s : easternText(easternDay, s));
 const dateText = (s) =>
-  new Date(s.length === 10 ? s + "T12:00Z" : s).toLocaleDateString("en-US", {
-    timeZone: zone,
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-const time = (s) =>
-  new Date(s).toLocaleTimeString("en-US", {
-    timeZone: zone,
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  easternText(easternDate, s.length === 10 ? s + "T12:00Z" : s);
+const time = (s) => easternText(easternTime, s);
 const stamp = (s) => dateText(s) + " · " + time(s) + " ET";
 const val = (v, n = 3) => (Number.isFinite(v) ? v.toFixed(n) : "—");
 const pct = (v) => val(v * 100, 1) + "%";
@@ -946,6 +953,10 @@ function matchesGapTiming(row, timing) {
   return timing === gapTiming(row);
 }
 
+// The review is immutable. Scope the last selection to this mounted panel
+// so switching leagues or reopening Data health always starts fresh.
+const displayedGaps = new WeakMap();
+
 function filterGaps() {
   const week = $("gapWeek").value;
   const timing = $("gapTiming")?.value;
@@ -961,15 +972,24 @@ function filterGaps() {
         archive === r.archive ||
         archive === archiveDifference(r) ||
         archive === archiveWeekLabel(r)) &&
-      [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
-        String(code || "")
-          .toLowerCase()
-          .includes(q),
-      ),
+      (!q ||
+        [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
+          String(code || "")
+            .toLowerCase()
+            .includes(q),
+        )),
   );
+  const panel = $("gapRows");
+  const previous = displayedGaps.get(panel);
+  if (
+    previous?.length === rows.length &&
+    rows.every((row, i) => row === previous[i])
+  )
+    return;
   $("gapCount").textContent =
     rows.length + " of " + d.audit.gaps.length + " games";
-  $("gapRows").innerHTML = gapTable(rows);
+  panel.innerHTML = gapTable(rows);
+  displayedGaps.set(panel, rows);
 }
 function resultSummary(a) {
   const finals = d.evaluation.finals;

@@ -229,3 +229,7 @@ Added a private Data health comparison of each duplicate entry with its weekly t
 ## Direct duplicate review · December 15, 2026
 
 Ambiguous football results now open a comparison of the selected event’s archive entries. Closing the dialog restores focus without clearing filters.
+
+## Football result filtering · December 15, 2026
+
+The private review reuses Eastern date and time formatters. Equivalent searches keep expanded result details open. Clearing filters still restores the entire list.

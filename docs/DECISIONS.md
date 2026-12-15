@@ -257,3 +257,9 @@ Retain every archive occurrence for an exact weekly ID appearing more than once.
 ## December 15, 2026 · Link ambiguous results to one duplicate group
 
 Use the active review's exact event ID to require one gap, one weekly listing and one group containing at least two archive entries. Check week, team order, kickoff and weekly result status at display time and again when opening. Missing or conflicting links stay unavailable. Earlier uploads cannot provide evidence for the dialog. Reuse the schedule table so each occurrence stays visible without choosing an entry or exposing a score.
+
+## December 15, 2026 · Reuse Eastern date and time formatters
+
+A synthetic large-list profile showed repeated locale formatting cost more than event lookup. Create the three Eastern formatters once per review and keep passing each original instant to them. This preserves daylight saving behavior and does not store formatted data per event.
+
+Keep the last ordered row references for each mounted result panel in a WeakMap. If the same rows still match, leave the table, expanded details and live count alone. Equal counts alone cannot establish identical results. A new view creates a new panel. Filter changes still search every gap and the table has no sample cap.

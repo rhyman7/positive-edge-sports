@@ -632,6 +632,74 @@ def weekly_only(browser, url, width):
     assert not errors, errors
 
 
+def large_gap_filters(browser, url, width):
+    """Bound formatting work without setting machine-specific timing limits."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const gaps=Array.from({length:520},(_,i)=>({
+        id:"EVENT_"+i, week:i%16, away:"V", home:"H",
+        pair:["Visitors","Hosts"], archive:"No entry", final:true,
+        reason:"Archive entry missing", time:"2026-09-11T18:00:00+00:00",
+        updated:"2026-09-12T06:00:00+00:00"
+      }));
+      d.audit={gaps,verified:0,overdue:0,starts:[],expected:0};
+      d.forward={audit:gaps.slice(0,37).map(r=>({...r,status:"Graded"}))};
+      d.evaluation={finals:gaps.length};
+      window.beforeFilters=JSON.stringify([d,notes]);
+      $("view").innerHTML=resultSummary(d.audit);
+      // Count per-call locale work only after the app initialized.
+      window.localeCalls=0;
+      for(const key of ["toLocaleDateString","toLocaleTimeString"]){
+        const original=Date.prototype[key];
+        Date.prototype[key]=function(...args){
+          window.localeCalls++;
+          return original.apply(this,args);
+        };
+      }
+      Intl.DateTimeFormat=new Proxy(Intl.DateTimeFormat,{
+        construct(target,args){window.localeCalls++;return new target(...args);}
+      });
+    }""")
+    page.locator("#resultGaps > summary").press("Enter")
+    rows = page.locator("#gapRows tbody tr")
+    expect(rows).to_have_count(520)
+    page.evaluate("window.initialTable=document.querySelector('#gapRows table')")
+    page.fill("#gapTeam", "  Vis  ")
+    assert page.evaluate("initialTable===document.querySelector('#gapRows table')")
+    assert page.evaluate("document.activeElement.id==='gapTeam'")
+    for week in ("2", "3"):
+        page.select_option("#gapWeek", week)
+        expected = list(range(int(week), 520, 16))
+        assert rows.count() == len(expected)
+        assert page.inner_text("#gapCount") == f"{len(expected)} of 520 games"
+        assert rows.evaluate_all(
+            "rows=>rows.map(r=>r.cells[1].textContent.split('EVENT_')[1]).map(Number)"
+        ) == expected
+    page.fill("#gapTeam", "absent")
+    assert not rows.count()
+    page.select_option("#gapWeek", "")
+    page.fill("#gapTeam", "")
+    assert rows.count() == 520
+    assert page.evaluate("window.localeCalls===0 && beforeFilters===JSON.stringify([d,notes])")
+    assert page.evaluate("""() => {
+      const samples=["2026-01-02T04:59:59Z","2026-03-08T06:59:59Z",
+        "2026-03-08T07:00:00Z","2026-07-01T04:00:00Z",
+        "2026-11-01T05:30:00Z","2026-11-01T06:30:00Z"];
+      const timeZone="America/New_York";
+      return day("2026-01-02")==="2026-01-02" && day(samples[0])==="2026-01-01" &&
+        dateText("2026-01-02")===dateText("2026-01-02T12:00Z") &&
+        samples.every(s=>{
+          const date=new Date(s);
+          return day(s)===date.toLocaleDateString("sv-SE",{timeZone}) &&
+            dateText(s)===date.toLocaleDateString("en-US",{timeZone,weekday:"short",month:"short",day:"numeric"}) &&
+            time(s)===date.toLocaleTimeString("en-US",{timeZone,hour:"numeric",minute:"2-digit"});
+        });
+    }""")
+    page.close()
+    assert not errors, errors
+
+
 def notebook_results(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -945,6 +1013,7 @@ if __name__ == "__main__":
             exercise(browser, path.as_uri(), width)
             filter_impact(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
+            large_gap_filters(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)
             notebook_precision(browser, path.as_uri(), width)

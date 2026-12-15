@@ -550,3 +550,15 @@ Normalized data matched the parent at the same clock across four leagues. Both f
 All 103 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. Two earlier season runs timed out at the existing 3.5-second limit during page load and a week filter reset. The full rerun passed without changing that limit.
 
 Next, profile large football result lists during filtering and reset. Check the cost of repeated schedule lookups and table rendering before changing the interface. Preserve full counts, exclusions and keyboard navigation.
+
+## Large football result filters · December 15, 2026
+
+The private review now reuses Eastern date and time formatters. Searches that keep exactly the same ordered games preserve the result table and open details. Different games with equal counts still replace the table.
+
+In local Chromium at 360 pixels, two 520-game synthetic runs per build measured median resets from week 2 to all games at 556 and 577 ms on the parent and 122 and 189 ms after the change. Each median covers five measured resets after one warmup, including layout. Repeating the unchanged selection took at most 0.1 ms by the same median measure on the revised build. Device load affects timing. These observations do not establish a production latency target.
+
+At 5:58 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched, with 14 graded and 53 pending among the original 67 games. All 16 NFL and 12 college starts in the supplied seven-day listings matched the board. Independent checks of every week filter and reset preserved IDs, order and Eastern kickoff text for 83 NFL and 520 college gaps. Axe-core found no violations in the tested filtered panels at 360, 768 and 1280 pixels.
+
+All 103 unit and release checks passed including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. The new synthetic case failed against the parent on unnecessary table replacement and passed on this revision. It also checks both daylight saving transitions and equal-count week changes.
+
+Next, add a single keyboard-accessible reset for the result filters. Restore the full list and count without closing Data health or clearing the weekly comparison.

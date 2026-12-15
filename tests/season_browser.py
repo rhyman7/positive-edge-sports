@@ -508,6 +508,8 @@ def check_gap_timing(t):
     t.fill("#gapTeam", "clock_2")
     assert t.inner_text("#gapCount") == "1 of 7 games"
     t.locator("#gapRows summary").press("Enter")
+    t.fill("#gapTeam", "  CLOCK_2  ")
+    assert t.locator("#gapRows details").evaluate("el=>el.open")
     detail = t.inner_text("#gapRows details")
     assert "17:59:59.999999 UTC" in detail and "18:00:00 UTC" in detail
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
