@@ -73,6 +73,8 @@ Check **Review board coverage changes** when a game disappears from the board or
 
 When either file has overdue games, open **Overdue at build time**. Choose **Crossed six hours** to see which unchanged matchups passed the delay threshold without a score. The last column shows whether the weekly report time also changed.
 
+Choose **Still overdue** for games missing a score beyond the threshold in both reviews. The options beneath it separate newer, identical, older and unavailable file times. Open a weekly timestamp in the table to compare both files against scheduled kickoff. A newer report can still predate kickoff.
+
 Open **Review archive changes** when it appears to inspect unresolved games whose archive status changed. Filter for a score now recorded, a score no longer recorded or another change in status. An archive score alone cannot confirm a weekly final. Earlier reviews without per-game archive checks still support schedule comparisons.
 
 ## Review changes to frozen grades

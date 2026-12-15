@@ -149,3 +149,7 @@ Weekly comparisons now separate verified results by whether the earlier review l
 ## Overdue score filters
 
 Private football reviews now show how many overdue games have a weekly file from before, at or after kickoff. Filter by file time and open the exact timestamps in Data health or a team’s result history.
+
+## Scores still missing across reviews
+
+In private football comparisons, filter games that stayed overdue by whether the weekly file time advanced, stayed the same, moved backward or was unavailable. Open a timestamp to see both updates relative to kickoff.

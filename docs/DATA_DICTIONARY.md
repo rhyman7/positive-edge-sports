@@ -185,3 +185,7 @@ The frozen audit retains its existing Pending status through the scheduled insta
 ## Weekly file timing for overdue scores
 
 For each non-final result gap, compare updated with time at UTC microsecond precision. Before kickoff, At kickoff and After kickoff partition overdue games. First six hours for a weekly file means strictly after kickoff and strictly before six hours. The remaining post-kickoff files start at six hours inclusive. The earlier review clock still includes kickoff in its first six hours. Filter counts cover the league before any search or week selection.
+
+## Still overdue across two reviews
+
+Both builds must be at least six hours past scheduled kickoff with no weekly score. Match by event ID, week, exact kickoff and distinct ordered team codes. Compare the corresponding weekly timestamps at microsecond precision. Newer, Same, Older and Time unknown partition Still overdue. A missing inventory in either review yields Time unknown. Each game appears once in the table even though the parent filter includes all four groups.

@@ -216,3 +216,9 @@ Compare frozen snapshots that straddle kickoff and six hours while the weekly so
 Run the season browser suite for both football leagues. A single week-zero file spans starts exactly at kickoff and six hours earlier, plus one microsecond on either side of both boundaries. Check the four groups, combined post-kickoff count and separate unverified final. Open exact times by keyboard. Intersect all filters, then use the weekly shortcut to clear them. Check that grades and notes survive and the timing control disappears without overdue scores.
 
 For a private replay, independently select timed games without a score at least six hours after kickoff at build time. Compare the IDs in each filter with the weekly files and confirm that the parent produces identical normalized data at the same clock time.
+
+## Persistent score delays
+
+Run the weekly browser suite for both football leagues. Compare reordered games in week zero, simultaneous starts, a file advancing by one microsecond before kickoff, identical and older updates, an unresolved pairing and a kickoff revision. Check the parent count, individual IDs and exact UTC details by keyboard. Repeat without an earlier inventory and with zero listing changes. Reject a future file time and clear prior output.
+
+For a private replay, independently match unchanged unscored games in two historical weekly files at fixed review times. Compare each filter’s event IDs with the source intersection. Repeat with the same file in both reviews. Check keyboard expansion, narrow-screen layout and accessibility with timing details open.

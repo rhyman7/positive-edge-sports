@@ -633,7 +633,7 @@ def compare_missing_timing(t, sport):
     assert t.evaluate(
         "window.beforeTiming===JSON.stringify([d,notes]) && document.documentElement.scrollWidth<=innerWidth"
     )
-    t.click("#delayChanges summary")
+    t.click("#delayChanges > summary")
     t.select_option("#delayFilter", "Verified result")
     assert t.locator("#delayRows tbody th").all_inner_texts() == [
         old[i][0] for i in (0, 4)
@@ -645,6 +645,74 @@ def compare_missing_timing(t, sport):
     assert "12:00:00.000001 UTC" in t.inner_text("#changeRows")
     compare(t, old, "Cannot compare", overdue=0)
     assert not t.locator("#changeResult").count()
+
+
+def compare_persistent_delays(t, sport):
+    """A newer file can still predate kickoff. Compare only unchanged games."""
+    rows = []
+    for index, week in enumerate([0, 0, 1, 2, 2, 2]):
+        away = chr(65 + index)
+        key = f"2026_{week:02}_{away}_Z" if sport == "nfl" else index + 1
+        rows.append(fixture(key, away=away, home="Z", week=week))
+    # One unresolved matchup and one game moved by a microsecond.
+    if sport == "cfb":
+        rows[4][2] = "TBD"
+    else:
+        rows[4][2] = "Z"
+        rows[4][0] = "2026_02_Z_Z"
+    new = deepcopy(rows)
+    new[5][4] = "2026-01-01T18:00:00.000001+00:00"
+    old_index = inventory(rows)
+    old_index["weeks"][0]["updated"] = "2026-01-01T17:59:59.999998+00:00"
+    current = snapshot(new[::-1])
+    index = inventory(new)
+    index["weeks"][0]["updated"] = "2026-01-01T17:59:59.999999+00:00"
+    index["weeks"][2]["updated"] = "2026-01-02T17:59:59.999999+00:00"
+    current["audit"]["inventory"] = index
+    t.evaluate(
+        """current=>{
+          d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+          window.beforeDelays=JSON.stringify([d,notes]);
+        }""",
+        current,
+    )
+    compare(t, rows, "1 changed event", index=old_index)
+    summary = t.locator("#delayChanges > summary")
+    assert "Still overdue · 4" in summary.inner_text()
+    summary.press("Enter")
+    select = t.locator("#delayFilter")
+    ids = t.locator("#delayRows tbody th")
+    select.select_option("Still overdue")
+    assert ids.all_inner_texts() == [r[0] for r in rows[:4]]
+    select.press("ArrowDown")
+    assert select.input_value() == "Still overdue · Newer timestamp"
+    assert ids.all_inner_texts() == [r[0] for r in rows[:2]]
+    assert t.inner_text("#delayCount") == "2 of 6 games"
+    t.locator("#delayRows summary").first.press("Enter")
+    detail = t.locator("#delayRows details").first.inner_text()
+    assert "17:59:59.999998 UTC" in detail and "17:59:59.999999 UTC" in detail
+    assert detail.count("Before kickoff") == 2
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for direction, pos in [("Same", 2), ("Older", 3)]:
+        select.select_option(label=f"Still overdue · {direction} timestamp · 1")
+        assert ids.all_inner_texts() == [rows[pos][0]]
+    assert t.locator("#changeRows tbody tr").count() == 1
+    compare(t, rows, "1 changed event")
+    summary.press("Enter")
+    select.select_option("Still overdue · Time unknown")
+    assert ids.count() == 4
+    assert "Newer timestamp" not in select.inner_text()
+    t.locator("#delayRows summary").first.press("Enter")
+    assert "Earlier file · Time unavailable" in t.inner_text("#delayRows")
+    assert "Current file · Before kickoff" in t.inner_text("#delayRows")
+    compare(t, new, "0 changed events", index=old_index)
+    summary.press("Enter")
+    select.select_option("Still overdue · Newer timestamp")
+    assert ids.count() == 2 and not t.locator("#changeRows table").count()
+    old_index["weeks"][0]["updated"] = CURRENT
+    compare(t, rows, "Cannot compare", index=old_index)
+    assert not select.count() and not t.locator("#delayRows").count()
+    assert t.evaluate("window.beforeDelays===JSON.stringify([d,notes])")
 
 
 def compare_delays(t):
@@ -679,10 +747,10 @@ def compare_delays(t):
     )
     compare(t, old, "6 changed events", index=inventory(old), overdue=5)
     assert "Overdue at build time · 5 earlier · 5 now" in t.inner_text(
-        "#delayChanges summary"
+        "#delayChanges > summary"
     )
-    assert "Crossed six hours · 2" in t.inner_text("#delayChanges summary")
-    t.click("#delayChanges summary")
+    assert "Crossed six hours · 2" in t.inner_text("#delayChanges > summary")
+    t.click("#delayChanges > summary")
     rows = t.locator("#delayRows tbody tr")
     assert rows.count() == 9
     for label in [
@@ -706,7 +774,7 @@ def compare_delays(t):
     assert t.locator("#changeRows tbody tr").count() == 6
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     compare(t, new, "0 changed events")
-    t.click("#delayChanges summary")
+    t.click("#delayChanges > summary")
     assert "Update times unavailable" in t.inner_text("#delayRows")
     assert not t.locator("#changeRows table").count()
     compare(t, old, "Cannot compare", overdue=4)
@@ -1362,6 +1430,7 @@ with sync_playwright() as p:
             t.click("#weeklyChanges summary")
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
+            compare_persistent_delays(t, sport)
         old = [
             fixture(1, [0, 0]),
             fixture(2, [7, 3]),

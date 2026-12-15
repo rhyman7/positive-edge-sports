@@ -342,3 +342,15 @@ The 8:55 p.m. Eastern review contained no overdue games. The frozen 67 still inc
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Older private files produced 13 overdue NFL games and one overdue college game, all with pre-kickoff updates. Filtered IDs matched independent weekly file checks at each width. Axe-core found no violations in the tested expanded result panels. Synthetic games covered the remaining timing boundaries.
 
 Watch for a post-kickoff weekly update and matching original archive evidence. Next, let researchers isolate games still overdue across two reviews despite a newer weekly report. Separate unchanged and older timestamps and exclude revised matchups from that comparison.
+
+## Scores still overdue across weekly updates · December 14, 2026
+
+Data health now groups games that stayed overdue by newer, unchanged, older or unavailable weekly file times. Open the comparison for exact UTC timestamps and each file’s timing relative to kickoff. Revised listings and unresolved teams stay separate.
+
+A private replay of two historical NFL week files matched 13 still-overdue games independently. Both files predated their kickoffs. Repeating the later file moved all 13 into the unchanged timestamp group. These were historical inputs, separate from the current review.
+
+The 10:01 p.m. Eastern refresh had no overdue games. The frozen 67 retained 13 graded, 53 pending and one unverified. The unresolved NFL game’s weekly file still predated kickoff. Parent and current builds produced identical normalized data at the same instant, including exclusions, grades and adverse results.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested expanded delay panel at those widths.
+
+Watch for an updated weekly score and matching original archive evidence. Next, flag weekly listing or result changes that arrive with an unchanged or older file timestamp, separately from clock-only changes. Keep the comparison independent of scoring.

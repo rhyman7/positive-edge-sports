@@ -327,16 +327,21 @@ function delayReason(a, b) {
   return a.overdue ? "Still overdue" : "Crossed six hours";
 }
 
+function fileDirection(earlier, current) {
+  if (earlier === undefined || current === undefined) return null;
+  if (current === earlier) return "Same";
+  return current > earlier ? "Newer" : "Older";
+}
+
 function reportChange(a, b, oldWeeks, newWeeks) {
   if (!a || !b || a.week !== b.week) return "No shared week";
-  const earlier = oldWeeks.get(a.week).updated,
-    current = newWeeks.get(b.week).updated;
-  if (earlier === undefined || current === undefined)
-    return "Update times unavailable";
-  if (current === earlier) return "Same weekly timestamp";
-  return current > earlier
-    ? "Newer weekly timestamp"
-    : "Older weekly timestamp";
+  const direction = fileDirection(
+    oldWeeks.get(a.week).updated,
+    newWeeks.get(b.week).updated,
+  );
+  return direction
+    ? direction + " weekly timestamp"
+    : "Update times unavailable";
 }
 
 // The private review already stores per-event archive labels for notebook
@@ -694,10 +699,14 @@ function showReviewRows(
   column,
   rows,
   extraColumns = [],
+  subgroups = new Map(),
 ) {
   const counts = new Map();
-  for (const [, reason] of rows)
+  for (const [id, reason] of rows) {
     counts.set(reason, (counts.get(reason) || 0) + 1);
+    const group = subgroups.get(id);
+    if (group) counts.set(group, (counts.get(group) || 0) + 1);
+  }
   const filters = Array.from(counts, ([reason, n]) => [
     reason,
     reason + " · " + n,
@@ -712,7 +721,10 @@ function showReviewRows(
   const filter = $(prefix + "Filter");
   function show() {
     const visible = rows.filter(
-      ([, reason]) => !filter.value || filter.value === reason,
+      ([id, reason]) =>
+        !filter.value ||
+        filter.value === reason ||
+        filter.value === subgroups.get(id),
     );
     $(prefix + "Count").textContent =
       visible.length + " of " + rows.length + " games";
@@ -732,8 +744,24 @@ function showReviewRows(
   show();
 }
 
+// Compare file clocks only after matching the same overdue game in both reviews.
+function overdueReport(start, earlier, current, change) {
+  const kickoff = reviewTime(start);
+  const file = (week) =>
+    week.updated === undefined
+      ? "Time unavailable"
+      : weeklyFileTiming(kickoff, week.updated) +
+        "<br>" +
+        reviewUTC(week.updatedText);
+  return `<details class="gapTiming"><summary>${change}</summary>
+    <p>Scheduled kickoff<br>${reviewUTC(start)}</p>
+    <p>Earlier file · ${file(earlier)}</p>
+    <p>Current file · ${file(current)}</p></details>`;
+}
+
 function showDelays(output, before, after, oldWeeks, newWeeks) {
   const rows = [];
+  const subgroups = new Map();
   let earlier = 0,
     current = 0,
     crossed = 0;
@@ -745,23 +773,32 @@ function showDelays(output, before, after, oldWeeks, newWeeks) {
     if (b?.overdue) current++;
     const reason = delayReason(a, b);
     if (reason === "Crossed six hours") crossed++;
-    rows.push([
-      esc(id),
-      reason,
-      weeklyCell(a),
-      weeklyCell(b),
-      reportChange(a, b, oldWeeks, newWeeks),
-    ]);
+    let report = reportChange(a, b, oldWeeks, newWeeks);
+    if (reason === "Still overdue") {
+      const prior = oldWeeks.get(a.week),
+        latest = newWeeks.get(b.week);
+      const direction = fileDirection(prior.updated, latest.updated);
+      subgroups.set(
+        id,
+        reason +
+          " · " +
+          (direction ? direction + " timestamp" : "Time unknown"),
+      );
+      report = overdueReport(a.start, prior, latest, report);
+    }
+    rows.push([esc(id), reason, weeklyCell(a), weeklyCell(b), report]);
   }
   if (!rows.length) return;
   showReviewRows(
     output,
     "delay",
-    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed}`,
-    "Each review flags games still missing a score six hours after kickoff. Crossing that threshold alone leaves the changed event count unchanged. A delay or newer weekly timestamp cannot confirm a final result. Schedule changes take priority when matching a game.",
+    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${subgroups.size}`,
+    "Each review flags missing scores six hours after scheduled kickoff. Still overdue requires the same event ID, week, team order and kickoff in both reviews. Filter those games by weekly timestamp and open the timestamp comparison for exact times. A newer file can still predate kickoff. Neither a delay nor a new timestamp establishes a final or adds a changed event.",
     "Filter overdue games by reason",
     "Delay review",
     rows,
+    [],
+    subgroups,
   );
 }
 

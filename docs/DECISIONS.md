@@ -177,3 +177,7 @@ An old weekly file can still lack a score when the review is built hours later. 
 ## Separate overdue games by weekly file time
 
 A missing score six hours after kickoff can come from a file written before the scheduled start. Keep the build-time overdue flag fixed and use the weekly timestamp to show which files could contain later evidence. Distinguish an update exactly at kickoff from a later update. Keep unverified finals outside every overdue count.
+
+## Compare file times for persistent score delays
+
+Keep the existing Still overdue group and add narrower choices within the reason filter. Compare the weekly file times independently of the review clocks. A new timestamp alone gives no evidence of an event change or a completed game. Keep schedule changes, unresolved identities, withdrawals and newly overdue games outside the group. Retain the available timestamp when a legacy review lacks the other one.
