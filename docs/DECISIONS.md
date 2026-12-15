@@ -197,3 +197,7 @@ Use the outcome already checked against each review’s weekly result for both t
 ## Preserve submillisecond differences in paper estimates
 
 Browser date parsing can collapse two different kickoffs into one millisecond. Convert calendar seconds and offsets to UTC, then compare the supplied fractions without rounding. Use the same rule for kickoff labels, the estimate editor, personal scoring, weekly checks and backup conflicts. Reject ambiguous backup times before inserting records. Personal timestamps remain self-reported and independent of the prospective model evaluation.
+
+## Distinguish score reminders from recorded gaps
+
+A saved file can age past a score check without receiving new evidence. Give readers a list of weekly games to recheck and the next check time. Keep the recorded gaps, research samples and frozen grades tied to the build. Reuse the existing local timer and page return events. Add elapsed hours in UTC before restoring the fractional seconds so offsets, daylight saving changes and browser millisecond truncation cannot move a boundary.

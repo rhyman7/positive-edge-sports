@@ -396,3 +396,13 @@ All 92 unit and release checks passed, including public-file safety. Six Chromiu
 At 1:49 a.m. Eastern, the 67 frozen games still included 13 graded, 53 pending and one unverified. The unresolved NFL game’s weekly file predated kickoff. Replaying the parent at the same instant produced identical normalized fields across all four leagues, including exclusions and adverse evidence.
 
 Watch for a post-kickoff weekly score and matching original archive evidence. Next, check the six-hour wind, 24-hour source freshness and seven-day injury report thresholds for the same loss of fractional precision. Preserve the existing inclusive and exclusive boundaries.
+
+## Offline football score checks and source freshness · December 15, 2026
+
+Private Data health now shows the next six-hour score check and lists weekly games that reached that point after the snapshot was built. The status line prompts a recheck. Device time cannot add an overdue result or change a grade. Wind, weekly files, board and schedule ages, NFL injury limits and mixed schedule ordering preserve fractional seconds.
+
+At 2:57 a.m. Eastern, the 67 frozen games included 13 graded, 53 pending and one unverified. The unresolved NFL game became overdue at 2:15 a.m. Eastern. Its weekly file still predated kickoff. Replaying the same inputs one microsecond before and at the threshold confirmed the change from zero to one overdue with no new grade. The parent produced identical normalized fields across all four leagues at the same build time, including exclusions and adverse evidence.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. In three browser time zones, 1,000 synthetic elapsed-hour calculations matched Python. The pre-threshold file showed the reminder when the clock advanced, while the rebuilt file counted the gap once. Axe-core found no violations in the expanded reminder in those checks.
+
+Reconciliation still needs a post-kickoff weekly score and matching original archive evidence. Next, warn readers when the entire seven-day coverage window has elapsed while an offline review remains open. Preserve the original window, denominators and start filters.

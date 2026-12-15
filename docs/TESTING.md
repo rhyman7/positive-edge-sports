@@ -246,3 +246,9 @@ For private replay, compare an earlier weekly index against the current one at c
 Run the context, notebook and research Chromium suites. Test a one-microsecond schedule revision with identical teams, a zero-percent adverse estimate, equality at kickoff and estimates one nanosecond on either side. Check UTC day rollover, equivalent offsets, padded fractions, a valid leap day, an invalid calendar date, a missing zone, an invalid offset and excess precision.
 
 Check manual note saving against local storage, exact UTC detail text, conflicts in the saved start and forecast time, and rejection of an invalid entry following a valid one. Confirm the saved notebook and full mean survive filtering and failed imports. Compare UTC conversions against an independent clock and replay both builds with identical inputs and review time.
+
+## Offline score reminders and exact source ages
+
+Run the context and season browser suites. Place the build a few microseconds ahead of the device. Test exact expiry and one microsecond beyond for the six-hour wind and 24-hour source limits. Check a kickoff just short of seven days and exactly seven days after the injury report. Confirm chronological order when a schedule-only game precedes a board game within the same millisecond.
+
+Use a weekly score check exactly at build time, one microsecond later and one hour later. Check the next time, timer and page return updates, keyboard focus, inert team text and league switching. Unknown starts, unverified finals and a verified tie must stay out. Verify that the overdue count, notebook and source fields stay fixed. Compare a build immediately before the threshold with a new one at the threshold using identical inputs.

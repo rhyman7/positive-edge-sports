@@ -55,7 +55,9 @@ In a private NFL or college football review, open Data health. When a weekly fil
 
 ## Check overdue football scores
 
-In Data health, expand the weekly result gaps. When scores are overdue, use **Status and weekly file timing** to find files generated before kickoff, at kickoff, during the next six hours or later. Open **File** in the Status column to compare the exact kickoff, file and review times. Combine the filter with an archive status, week, reason or team search. A missing score can reflect a postponement.
+Open **Data health → Weekly results across the season** for the next score check. If the status line says **Recheck**, expand the reminder to find the games, IDs and check times. Your device clock drives these reminders. Build a newer private review to check for a postponement or a score. The open file cannot fetch results.
+
+For games already overdue at build time, expand the weekly result gaps. When scores are overdue, use **Status and weekly file timing** to find files generated before kickoff, at kickoff, during the next six hours or later. Open **File** in the Status column to compare the exact kickoff, file and review times. Combine the filter with an archive status, week, reason or team search. A missing score can reflect a postponement.
 
 ## Compare private football reviews
 

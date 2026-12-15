@@ -466,6 +466,8 @@ def check_pending(t):
     t.evaluate("""() => {
       window.savedLeague=d;
       window.savedNow=Date.now;
+      window.savedBuilt=data.built;
+      data.built="2026-10-01T12:00:00+00:00";
       Date.now=()=>Date.parse(data.built);
       const at=h=>new Date(Date.now()+h*3600000).toISOString();
       const weeks=[0,3].map((week,i)=>({week,updated:at(i?-25:-24),lastStart:i?at(1):null,
@@ -514,7 +516,10 @@ def check_pending(t):
     assert rows.count() == 3
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert t.evaluate("window.savedData===JSON.stringify(d)")
-    t.evaluate("() => { Date.now=window.savedNow; d=window.savedLeague; render(); }")
+    t.evaluate("""() => {
+      Date.now=window.savedNow; data.built=window.savedBuilt;
+      d=window.savedLeague; render();
+    }""")
 
 
 def check_start_filters(t):
@@ -588,13 +593,16 @@ def check_freshness(t):
     t.evaluate("""() => {
       window.originalClock = Date.now;
       window.originalLeague = d;
+      window.originalBuild = data.built;
+      data.built = "2026-10-01T12:00:00.000002+00:00";
       const base = Date.parse(data.built);
       Date.now = () => base;
       const hour = 3600000;
-      const at = hours => new Date(base + hours * hour).toISOString();
+      const at = hours => new Date(base + hours * hour).toISOString().replace("Z", "002+00:00");
+      const updates = [at(-1), at(-24), "2026-09-30T12:00:00.000001+00:00", null];
       const starts = ["Shown", "Absent", "Withheld", "Board only"].map((status,i) => ({
         away: "<img src=x>", home: "H", time: at(i + 1), status,
-        weeklyAt: i === 3 ? null : at([-1, -24, -25][i]),
+        weeklyAt: updates[i],
         hidden: i === 2,
         reason: ["Teams and kickoff agree","Schedule only","Kickoffs differ","No weekly listing"][i]
       }));
@@ -648,11 +656,16 @@ def check_freshness(t):
       Date.now = () => Date.parse(data.built) + 3600000;
       updateTimes();
     }""")
+    assert "Start passed" not in t.inner_text('[data-start-index="0"]')
+    t.evaluate("""() => {
+      Date.now = () => Date.parse(data.built) + 3600001;
+      updateTimes();
+    }""")
     assert "Start passed" in t.inner_text('[data-start-index="0"]')
     assert t.locator("#scheduleStarts tbody tr").count() == 4
     assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
     t.evaluate(
-        "() => { Date.now = window.originalClock; d = window.originalLeague; render(); }"
+        "() => { Date.now = window.originalClock; data.built = window.originalBuild; d = window.originalLeague; render(); }"
     )
 
 

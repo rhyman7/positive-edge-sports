@@ -4,7 +4,7 @@ function identity(g) {
 }
 // Fixed-width UTC keys sort chronologically. Convert only whole seconds
 // with Date so the browser cannot truncate a fractional kickoff or estimate.
-function preciseInstant(value) {
+function preciseInstant(value, addHours = 0) {
   if (typeof value !== "string" || value.length > 40) return null;
   const parts =
     /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::(\d\d)(?:\.(\d{1,9}))?)?(Z|[+-]\d\d:\d\d)$/.exec(
@@ -21,7 +21,8 @@ function preciseInstant(value) {
     new Date(calendar).toISOString().slice(0, 19) !== local
   )
     return null;
-  const iso = new Date(utc).toISOString();
+  // Elapsed hours in UTC preserve the fraction across calendar and DST changes.
+  const iso = new Date(utc + addHours * 3600000).toISOString();
   if (iso.length !== 24) return null;
   return iso.slice(0, 19) + "." + fraction.padEnd(9, "0") + "Z";
 }

@@ -197,6 +197,91 @@ def schedule_context(browser, url, width):
     assert not errors, errors
 
 
+def fractional_freshness(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("#gameContext summary")
+    page.evaluate("""() => {
+      data.built = "2026-10-01T12:00:00.000002+00:00";
+      d.generated = "2026-10-01T02:00:00.000001-04:00";
+      d.reportTime = "2026-09-30T12:00:00.000002Z";
+      d.games[0].weeklyAt = "2026-09-30T12:00:00.000001Z";
+      updateTimes();
+    }""")
+    assert "over six hours" in page.inner_text("#windStatus")
+    assert "Weekly file over" in page.inner_text("[data-game=FIRST]")
+    assert page.locator("#injuryCounts table").count() == 1
+    page.evaluate("""() => {
+      d.generated = "2026-10-01T06:00:00.000002Z";
+      d.reportTime = "2026-09-30T12:00:00.000001Z";
+      updateTimes();
+    }""")
+    assert "0.0 mph" in page.inner_text("#windStatus")
+    assert "over 24 hours" in page.inner_text("#injuryStatus")
+    page.evaluate("""() => {
+      d.generated = "2026-09-30T12:00:00.000001Z";
+      d.reportTime = data.built;
+      d.games[0].time = "2026-10-08T12:00:00.000001Z";
+      updateTimes();
+    }""")
+    assert "Board over" in page.inner_text("#scheduleAge")
+    assert page.locator("#injuryCounts table").count() == 1
+    page.evaluate("""() => {
+      d.games[0].time = "2026-10-08T08:00:00.000002-04:00";
+      d.weeklyListings = [{...d.games[0], id:"EARLIER", time:"2026-10-08T12:00:00.000001Z"}];
+      updateTimes();
+    }""")
+    assert "at least seven days" in page.inner_text("#injuryStatus")
+    assert page.evaluate("matchupList().at(-1).id") == "FIRST"
+    page.close()
+    assert not errors, errors
+
+
+def score_reminders(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const atBuild = "2026-10-01T06:00:00+00:00";
+      const next = "2026-10-01T06:00:00.000001+00:00";
+      d.weeklyV1 = [
+        ["B",1,"V","H","2026-10-01T07:00:00+00:00",null],
+        ["OLD",0,"V","H",atBuild,null],
+        ["A",0,"<img src=x>",null,next,null],
+        ["UNKNOWN",1,"V","H",null,null],
+        ["TIE",1,"V","H",next,[0,0]],
+        ["FINAL",1,"V","H",next,"unverified"]
+      ];
+      d.audit = {starts:[],expected:0,matched:0,absent:0,withheld:0,onlyBoard:0,
+        end:data.built,overdue:1,undated:1,gaps:[]};
+      window.snapshot = JSON.stringify([d,notes]);
+      configure();
+    }""")
+    assert not page.text_content("#scoreReminder")
+    page.clock.fast_forward(1)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert "Recheck 1 game" in page.inner_text("#status")
+    page.click("nav [data-page=Health]")
+    page.locator("#scoreChecks summary").press("Enter")
+    rows = page.locator("#scoreChecks li")
+    assert rows.count() == 1
+    assert "<img src=x>" in rows.first.inner_text()
+    assert not page.locator("img").count()
+    assert "12:00:00.000001 UTC" in rows.first.inner_text()
+    assert "13:00:00 UTC" in page.inner_text("#nextScoreCheck")
+    page.clock.fast_forward(HOUR - 1)
+    assert rows.count() == 2
+    assert "Recheck 2 games" in page.inner_text("#status")
+    assert not page.text_content("#nextScoreCheck")
+    assert page.evaluate("document.activeElement === document.querySelector('#scoreChecks summary')")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("window.snapshot === JSON.stringify([d,notes])")
+    page.click("[data-league=cfb]")
+    assert not page.locator("#scoreChecks").count()
+    assert "Recheck" not in page.inner_text("#status")
+    page.close()
+    assert not errors, errors
+
+
 def exercise(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -720,6 +805,8 @@ if __name__ == "__main__":
         for width in [360, 768, 1280]:
             coverage_navigation(browser, path.as_uri(), width)
             schedule_context(browser, path.as_uri(), width)
+            fractional_freshness(browser, path.as_uri(), width)
+            score_reminders(browser, path.as_uri(), width)
             exercise(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)

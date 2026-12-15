@@ -169,3 +169,7 @@ Performance now shows the winning side for each graded matchup in both reviews. 
 ## Personal estimate timing
 
 The notebook preserves fractional seconds when grading, reviewing moved starts and checking backups. Expanded entries and schedule warnings show exact UTC times. Imports require a time zone, and a malformed timestamp stops the entire import before any saved entries change.
+
+## Football score reminders and source ages
+
+Private reviews now show the next six-hour score check and identify weekly games that reach that point after the build. Source age warnings, injury cutoffs and mixed board and weekly listings preserve fractional seconds. Recorded results and grades stay fixed.

@@ -68,11 +68,14 @@ function persist() {
     local = false;
   }
 }
-function stale(at, hours = 24) {
-  return (
-    Math.max(Date.now(), Date.parse(data.built)) - Date.parse(at) >
-    hours * 3600000
-  );
+function reviewClock() {
+  const built = preciseInstant(data.built);
+  const device = preciseInstant(new Date(Date.now()).toISOString());
+  return built > device ? built : device;
+}
+function stale(at, hours = 24, now = reviewClock()) {
+  const expires = preciseInstant(at, hours);
+  return !expires || now > expires;
 }
 const key = (g) => [league, d.season, g.id].join("/");
 const name = (t) => esc(t);
@@ -244,31 +247,28 @@ function details(g) {
     <p>Browser storage only. Personal estimates are editable and excluded from model evaluation.</p></details>
     <p class="tiny">Ratings generated ${stamp(d.ratedAt)} · <button data-page="Health">Sources and limits ↗</button></p></article>`;
 }
-function startPassed(time) {
+function startPassed(time, now = reviewClock()) {
   const start = preciseInstant(time);
-  return (
-    !start ||
-    start <= preciseInstant(data.built) ||
-    start <= preciseInstant(new Date(Date.now()).toISOString())
-  );
+  return !start || start <= now;
 }
-function scheduleLabel(g) {
+function scheduleLabel(g, now = reviewClock()) {
   if (g.scheduleOnly) {
-    if (startPassed(g.time))
+    if (startPassed(g.time, now))
       return "Schedule only · Start time passed · result unknown";
-    return stale(g.weeklyAt)
+    return stale(g.weeklyAt, 24, now)
       ? "Schedule only · Weekly file over 24 hours old"
       : "Schedule only · Verify kickoff";
   }
-  if (startPassed(g.time)) return "Start time passed · result unknown";
+  if (startPassed(g.time, now)) return "Start time passed · result unknown";
   const warnings = [];
-  if (stale(d.generated))
+  if (stale(d.generated, 24, now))
     warnings.push(
       football ? "Board over 24 hours old" : "Schedule over 24 hours old",
     );
   if (football) {
     if (!g.matched) warnings.push("Board only · verify kickoff");
-    else if (stale(g.weeklyAt)) warnings.push("Weekly file over 24 hours old");
+    else if (stale(g.weeklyAt, 24, now))
+      warnings.push("Weekly file over 24 hours old");
   }
   return warnings.join(" · ");
 }
@@ -276,31 +276,31 @@ function setTiming(label, text) {
   // Avoid repeated live-region announcements when no threshold was crossed.
   if (label.textContent !== text) label.textContent = text;
 }
-function windMessage(g) {
-  if (startPassed(g.time))
+function windMessage(g, now) {
+  if (startPassed(g.time, now))
     return "Pregame wind hidden because the scheduled start has passed.";
   if (g.wind == null) return "No forecast wind available for this matchup.";
-  if (stale(d.generated, 6))
+  if (stale(d.generated, 6, now))
     return `Wind hidden because the board update from ${stamp(d.generated)} is over six hours old.`;
   return `Forecast wind ${val(g.wind, 1)} mph · Board updated ${stamp(d.generated)}.`;
 }
 
-function reportWarning(g) {
+function reportWarning(g, now) {
   if (league !== "nfl" || !d.reportTime) return "No injury report available.";
-  if (startPassed(g.time))
+  if (startPassed(g.time, now))
     return "Pregame listings hidden because the scheduled start has passed.";
-  if (stale(d.reportTime))
+  if (stale(d.reportTime, 24, now))
     return `Injury report from ${stamp(d.reportTime)} is over 24 hours old.`;
-  if (Date.parse(g.time) - Date.parse(d.reportTime) >= 7 * 86400000)
+  if (preciseInstant(g.time) >= preciseInstant(d.reportTime, 7 * 24))
     return "Kickoff is at least seven days after the injury report.";
   if (![g.away, g.home].some((t) => Object.hasOwn(d.injuries, t)))
     return "No injury listings available for either team.";
   return "";
 }
 
-function updateContext(g) {
-  setTiming($("windStatus"), windMessage(g));
-  const warning = reportWarning(g);
+function updateContext(g, now) {
+  setTiming($("windStatus"), windMessage(g, now));
+  const warning = reportWarning(g, now);
   const counts = $("injuryCounts");
   const message = warning
     ? warning + " Missing information does not mean players are healthy."
@@ -321,24 +321,67 @@ function updateContext(g) {
   }
 }
 
+// An offline clock can prompt a fresh review. Only a build can record a gap.
+function updateScoreChecks(now) {
+  const built = preciseInstant(data.built);
+  const due = [];
+  let next = null;
+  for (const [id, week, away, home, start, result] of d.weeklyV1 || []) {
+    if (result !== null || !start) continue;
+    const check = preciseInstant(start, 6);
+    if (!check || check <= built) continue;
+    if (check <= now) due.push({ id, week, away, home, start, check });
+    else if (!next || check < next) next = check;
+  }
+  const count = due.length;
+  const title = count
+    ? `Recheck ${count} game${count === 1 ? "" : "s"} in a newer review`
+    : "";
+  setTiming($("scoreReminder"), title ? " · " + title : "");
+  const panel = $("scoreChecks");
+  if (!panel) return;
+  setTiming(
+    $("nextScoreCheck"),
+    next
+      ? "Next six-hour score check · " + stamp(next) + " · " + bookUTC(next)
+      : "",
+  );
+  const list = panel.querySelector("ol");
+  if (list.childElementCount === count) return;
+  panel.hidden = !count;
+  setTiming(panel.querySelector("summary"), title);
+  due.sort((a, b) => a.check.localeCompare(b.check));
+  list.replaceChildren(
+    ...due.map(({ id, week, away, home, start, check }) => {
+      const item = document.createElement("li");
+      item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
+      return item;
+    }),
+  );
+}
+
 function updateTimes() {
+  const now = reviewClock();
   const lookup = new Map(matchupList().map((g) => [g.id, g]));
-  if ($("windStatus")) updateContext(lookup.get(selected));
+  if ($("windStatus")) updateContext(lookup.get(selected), now);
   for (const label of document.querySelectorAll("[data-timing]")) {
     const g = lookup.get(label.dataset.timing);
-    if (g) setTiming(label, scheduleLabel(g));
+    if (g) setTiming(label, scheduleLabel(g, now));
   }
   setTiming(
     $("scheduleAge"),
-    stale(d.generated)
+    stale(d.generated, 24, now)
       ? football
         ? "Board over 24 hours old · "
         : "Schedule over 24 hours old · "
       : "",
   );
   if (!d.audit) return;
+  updateScoreChecks(now);
   const { starts, expected } = d.audit;
-  const old = starts.filter((r) => r.weeklyAt && stale(r.weeklyAt)).length;
+  const old = starts.filter(
+    (r) => r.weeklyAt && stale(r.weeklyAt, 24, now),
+  ).length;
   const summary = $("weeklyAge");
   setTiming(
     summary,
@@ -349,13 +392,13 @@ function updateTimes() {
   summary.classList.toggle("warning", old > 0);
   for (const label of document.querySelectorAll("[data-file-age]")) {
     const row = d.audit.inventory.weeks[label.dataset.fileAge];
-    const oldFile = stale(row.updated);
+    const oldFile = stale(row.updated, 24, now);
     setTiming(label, oldFile ? "Over 24 hours" : "Within 24 hours");
     label.classList.toggle("warning", oldFile && row.missing > 0);
   }
   for (const label of document.querySelectorAll("[data-weekly-age]")) {
     const row = starts[label.dataset.weeklyAge];
-    const delayed = row.weeklyAt && stale(row.weeklyAt);
+    const delayed = row.weeklyAt && stale(row.weeklyAt, 24, now);
     const age = !row.weeklyAt
       ? "No weekly listing"
       : delayed
@@ -376,7 +419,7 @@ function updateTimes() {
   for (const label of document.querySelectorAll("[data-start-index]")) {
     setTiming(
       label,
-      startPassed(starts[label.dataset.startIndex].time)
+      startPassed(starts[label.dataset.startIndex].time, now)
         ? " · Start passed"
         : "",
     );
@@ -731,8 +774,12 @@ function resultSummary(a) {
   for (const row of a.gaps)
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
   return `<h3>Weekly results across the season</h3>
+  <p id="nextScoreCheck"></p>
+  <details id="scoreChecks" hidden><summary></summary>
+  <p>These weekly games had no score in this file. According to this device’s clock, each game reached six hours past scheduled kickoff after this review was built. Check a newer snapshot for schedule changes or results. Counts and grades here stay fixed.</p>
+  <ol></ol></details>
   <p>${finals ? `${a.verified} of ${finals} weekly finals verified against the archive · ${finals - a.verified} unverified.` : "No finals reported in the weekly files."} Verification checks the matchup, kickoff and score. Verified finals include ties and games without eligible forecasts.</p>
-  <p>${a.overdue} additional weekly games without a reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
+  <p>At build time, ${a.overdue} additional weekly games had no reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
   ${
     a.gaps.length
       ? `<details id="resultGaps"><summary>Review ${a.gaps.length} unverified finals and overdue games</summary>
@@ -1025,8 +1072,8 @@ function scheduleSummary() {
 
 function matchupList() {
   if (page !== "Board" || !d.weeklyListings?.length) return d.games;
-  return [...d.games, ...d.weeklyListings].sort(
-    (a, b) => Date.parse(a.time) - Date.parse(b.time),
+  return [...d.games, ...d.weeklyListings].sort((a, b) =>
+    preciseInstant(a.time).localeCompare(preciseInstant(b.time)),
   );
 }
 
@@ -1503,8 +1550,9 @@ function render() {
         (d.audit.inventory?.unlisted.length || d.audit.inventory?.gaps.length
           ? '<strong class="warning"> · Check weekly file gaps</strong>'
           : "") +
-        " · Late score reports this season " +
+        " · Late score reports at build time " +
         d.audit.overdue +
+        '<span class="warning" id="scoreReminder"></span>' +
         (page === "Board" && d.audit.starts.length
           ? ' · <button id="browseStarts">Check 7-day coverage</button>'
           : ' · <button data-page="Health">Check coverage</button>') +

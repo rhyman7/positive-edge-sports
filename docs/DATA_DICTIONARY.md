@@ -213,3 +213,9 @@ Search matches literal text from the event ID, change type, frozen and weekly te
 The pes-notes-1 format is unchanged. The importer checks edited, start and forecastAt when supplied. It requires edited. Use a four-digit calendar year, month and day, T, hours and minutes, optional seconds with up to nine fractional digits, and Z or a signed HH:MM offset. Calendar rollovers and zone-free values are invalid. Original timestamp strings remain in storage and exports.
 
 Compare instants as fixed-width UTC strings with nine fractional digits. Padding for comparison adds no evidence about device precision. A personal estimate must precede its saved start and the entire instant must match the result kickoff. Equivalent offsets compare equal. An edit timestamp alone cannot cause a backup conflict or redate an estimate.
+
+## Source ages and score reminders
+
+Age labels use the later of the device clock and the review build time. Wind expires strictly after six hours. Schedule, board, weekly file and injury report warnings begin strictly after 24 hours. Hide NFL injury counts when kickoff is at least 168 elapsed hours after the report. Kickoff itself still ends pregame context.
+
+A reminder uses a timed weeklyV1 row with a null result. Its check time is scheduled kickoff plus six elapsed hours. Include the row when build time < check time ≤ device time. The earliest future check supplies the next reminder. Rows at or before the build cutoff belong to the existing overdue count. Unknown kickoffs, unverified finals, verified scores and board-only games cannot generate reminders. No reminder is stored in audit.gaps or used to grade a forecast.
