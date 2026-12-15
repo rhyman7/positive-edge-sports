@@ -466,3 +466,13 @@ All 93 unit and release checks passed, including public-file safety. Six Chromiu
 At 8:58 a.m. Eastern, normalized data matched the parent at the same build time across all four leagues. The 67 frozen games include 13 graded, 53 pending and one unverified. The NFL weekly file still predates kickoff. A matching post-kickoff weekly final is required before grading.
 
 Next, show how minimum score and sample limits narrow verified team histories in the Research lab. Keep the date cutoff fixed and show how filtered margins compare with the full eligible history, including adverse results.
+
+## Team history filter impact · December 15, 2026
+
+Research lab now shows how a minimum score and a recent-game limit change the number of games, losses and mean margin for each team. Show all through date keeps the teams, cutoff and saved filters. Recent results and later football matchup histories use the same comparison when the sample narrows.
+
+All 93 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. An independent calculation checked 565 team histories across four leagues at a fixed date, including 1,505 displayed sample rows. Axe-core found no violations in the expanded Research lab article for one team per league at each width.
+
+At 9:49 a.m. Eastern, all normalized data matched the parent at the same build clock. The 67 frozen games still include 13 graded, 53 pending and one unverified. The remaining NFL weekly file predates kickoff. A matching post-kickoff weekly final is required before grading.
+
+Next, let researchers inspect the individual games left out by the minimum score and sample limit. Distinguish these from unresolved results and keep the same cutoff and team perspective.

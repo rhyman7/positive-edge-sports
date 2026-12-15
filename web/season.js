@@ -1273,15 +1273,18 @@ function teamGaps(t, cutoff) {
     <p>${scope}, before score and sample filters. Only games with both teams identified appear here. Overdue games still lacked a weekly score at least six hours after kickoff. An archive score alone cannot confirm a final. Times are Eastern.</p>
     ${gapTable(rows, t + " result gaps")}</details>`;
 }
-function eligibleHistory(t, cutoff, min) {
+function historyThrough(t, cutoff) {
   return d.history[t]
-    .filter((r) => day(r[0]) <= cutoff && r[2] + r[3] >= min)
+    .filter((r) => day(r[0]) <= cutoff)
     .sort((a, b) => b[0].localeCompare(a[0]));
+}
+function qualifyingHistory(history, min) {
+  return history.filter((r) => r[2] + r[3] >= min);
 }
 function meetingHistory(first, second, cutoff, min = 0) {
   // A verified game has a row in each team's log. Use one perspective
   // throughout so meetings are counted once, even with reversed venues.
-  const meetings = eligibleHistory(first, cutoff, min).filter(
+  const meetings = qualifyingHistory(historyThrough(first, cutoff), min).filter(
     ([, opponent]) => opponent === second,
   );
   return `<div id="meetings"><h3>Verified meetings this season · ${meetings.length}</h3>
@@ -1296,9 +1299,41 @@ function meetingHistory(first, second, cutoff, min = 0) {
         : "<p>No verified meetings match these filters.</p>"
     }</div>`;
 }
+// Each stage starts from the same team and date. Never use a gap or a
+// missing score as a zero-margin observation.
+function filterImpact(t, all, qualifying, shown, min, cutoff) {
+  if (all.length === shown.length) return "";
+  function stage(label, games) {
+    const total = games.reduce((sum, r) => sum + r[2] - r[3], 0);
+    const losses = games.filter((r) => r[2] < r[3]).length;
+    return [
+      label,
+      games.length,
+      losses,
+      games.length ? val(total / games.length, 1) : "—",
+    ];
+  }
+  const scope =
+    cutoff === "9999" ? "Season" : "Through " + dateText(cutoff) + " ET";
+  const stages = [stage(scope, all)];
+  if (min) stages.push(stage("Combined score ≥ " + min, qualifying));
+  if (shown.length < qualifying.length)
+    stages.push(stage("Last " + shown.length + " qualifying", shown));
+  const margin = shown.length
+    ? "Mean margin from " + stages[0][3] + " to " + stages.at(-1)[3]
+    : "No games meet the minimum score";
+  return `<details class="filterImpact">
+    <summary>${name(t)} · Filter impact · ${shown.length} of ${all.length} ${all.length === 1 ? "game" : "games"} · ${margin}</summary>
+    <p>Margin is points scored minus points allowed. ${min ? "The score filter applies before the sample limit. Selecting games by final score can distort the comparison." : "The recent sample can differ from the full history through the same date."}</p>
+    ${table(["Sample", "Games", "Losses", "Mean margin"], stages, t + " filter impact")}
+  </details>`;
+}
+
 function logs(t, n, cutoff = "9999", min = 0) {
-  const heading = `<h3>${name(t)}</h3>${football ? "<p>Only weekly finals confirmed by the archive count.</p>" + teamGaps(t, cutoff) : ""}`;
-  const rows = eligibleHistory(t, cutoff, min).slice(0, n);
+  const all = historyThrough(t, cutoff);
+  const qualifying = qualifyingHistory(all, min);
+  const rows = qualifying.slice(0, n);
+  const heading = `<h3>${name(t)}</h3>${football ? "<p>Only weekly finals confirmed by the archive count.</p>" + teamGaps(t, cutoff) : ""}${filterImpact(t, all, qualifying, rows, min, cutoff)}`;
   if (!rows.length)
     return heading + "<p>No eligible results. Coverage may be incomplete.</p>";
   const avg = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length;
@@ -1316,7 +1351,7 @@ function logs(t, n, cutoff = "9999", min = 0) {
         val(Math.max(...omitted), 1) +
         " points."
       : "One result cannot establish a trend.";
-  return `${heading}<p>${rows.length} ${rows.length === 1 ? "game" : "games"} · ${val(avg(2), 1)} scored · ${val(avg(3), 1)} allowed · Margin ${val(avg(2) - avg(3), 1)} · Range ${Math.min(...margins)} to ${Math.max(...margins)}</p><p>${stability}</p>
+  return `${heading}<p>${rows.length} ${rows.length === 1 ? "game" : "games"} · ${val(avg(2), 1)} scored · ${val(avg(3), 1)} allowed · Margin ${val(total / rows.length, 1)} · Range ${Math.min(...margins)} to ${Math.max(...margins)}</p><p>${stability}</p>
     ${table(
       ["Date", "Opponent", "For", "Against", "Margin"],
       rows.map((r) => [dateText(r[0]), name(r[1]), r[2], r[3], r[2] - r[3]]),
@@ -1331,10 +1366,12 @@ function lab() {
     <label>Through (ET)<input id="cut" type="date" value="${day(data.built)}" max="${day(data.built)}"></label>
     <label>Sample<select id="limit"><option value="5">Last 5</option><option value="10">Last 10</option><option value="999">Season</option></select></label>
     <label>Minimum combined score<input id="minimum" type="number" min="0" max="500" value="0"></label></fieldset>
+    <button id="fullHistory">Show all through date</button>
     <button id="bookmark">Remember these filters</button> <button id="recall">Restore filters</button>
     <span id="labMessage" role="status"></span><div id="log"></div></article>`;
 }
 function updateLab() {
+  $("labMessage").textContent = "";
   const [first, second, cut, limit, minimum] = [
     "first",
     "second",
@@ -1348,13 +1385,14 @@ function updateLab() {
     return;
   }
   const teams = [...new Set([first, second])].filter(Boolean);
+  // Keep the stored Season option compatible without imposing a row cap.
+  const size = limit === "999" ? Infinity : Number(limit);
   const meetings =
     football && teams.length === 2
       ? meetingHistory(first, second, cut, Number(minimum))
       : "";
   $("log").innerHTML =
-    meetings +
-    teams.map((t) => logs(t, Number(limit), cut, Number(minimum))).join("");
+    meetings + teams.map((t) => logs(t, size, cut, Number(minimum))).join("");
 }
 function changedListing(row) {
   if (row.status !== "Schedule changed" || !row.id || !row.weeklyAt) return;
@@ -1744,6 +1782,14 @@ document.addEventListener("click", (e) => {
   }
   if (b.id === "exportBook") {
     if (canMove()) exportBook();
+    return;
+  }
+  if (b.id === "fullHistory") {
+    $("limit").value = "999";
+    $("minimum").value = "0";
+    updateLab();
+    $("labMessage").textContent =
+      "Season selected. Minimum score reset to zero.";
     return;
   }
   if (b.id === "bookmark") {

@@ -26,7 +26,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 18 | Historical player prop charts | Expansion | Pending |
 | 19 | Implied probability education | MVP | Manual American and decimal prices |
 | 20 | Limit and pause controls | MVP | Pause only |
-| 21 | Historical query builder | Advanced | Team, date and score filters |
+| 21 | Historical query builder | Advanced | Team, date and score filters with game counts, losses and mean margins at each filtering step |
 | 22 | Injury scenario comparisons | Advanced | Pending |
 | 23 | Historical odds timeline | Expansion | Pending |
 | 24 | Walk-forward backtesting | Advanced | Recorded forecast replay only |

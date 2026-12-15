@@ -255,3 +255,9 @@ Count each changed ID once. A card appearing on just one side is added or missin
 ## Comparison lookup
 
 Match the full event ID as text, preserving leading zeros and ignoring ASCII letter case, surrounding whitespace and an optional “Event ” prefix. Search weekly changes, board coverage changes, window entries, upcoming board-only changes, earlier weekly and board-only starts, archive changes and overdue games. Hidden matches are a subset of matching tables. These counts describe where to look. A shared ID alone cannot establish that the teams and kickoff agree or that a result is verified.
+
+## Private team history filter impact
+
+Begin with the team's available history through the inclusive date, using Eastern kickoff dates for football and supplied game dates for basketball. Recent matchup results use the entire available season as their baseline. Football eligibility and separate gap counts are unchanged. Apply the minimum combined points inclusively, then take the most recent qualifying games. The season option has no row limit. Head-to-head meetings remain independent of the sample limit.
+
+When the selection removes games, display each applicable stage with its remaining game count, losses and mean margin. A loss means fewer points scored than allowed. A tie contributes a game and zero margin. Divide the sum of signed margins by the game count before rounding to one decimal. An empty stage has no mean. The stages overlap and should never be added together.

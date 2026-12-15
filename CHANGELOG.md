@@ -197,3 +197,7 @@ Data health now shows added, missing and revised college board cards even when b
 ## Trace a game across football comparisons
 
 Search weekly changes and follow-up tables by exact event ID. Jump to a match or its active filters, including when no weekly listing changed. Comparison totals stay visible.
+
+## Team history filter impact
+
+When score or sample filters remove games, team logs show how the selection affects losses and mean margin. Research lab can restore all available games through the selected date without replacing saved filters.

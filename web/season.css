@@ -242,6 +242,7 @@ progress {
 .dist + .dist progress {
   accent-color: var(--mint);
 }
+#fullHistory,
 #bookmark,
 #recall {
   margin-top: 12px;

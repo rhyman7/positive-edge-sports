@@ -382,6 +382,83 @@ def exercise(browser, url, width):
     assert not errors, errors
 
 
+def filter_impact(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    # The last two starts straddle midnight Eastern. One game below the
+    # score floor is recent enough to displace an older qualifying game.
+    scores = [(0, 40), (8, 4), (6, 4), (5, 5), (8, 2), (4, 6), (0, 8), (10, 0), (0, 50)]
+    rows = [
+        [f"2026-09-{i:02}T16:00:00Z", "Hosts", a, b]
+        for i, (a, b) in enumerate(scores, 1)
+    ]
+    rows[-2][0] = "2026-09-09T03:59:59Z"
+    rows[-1][0] = "2026-09-09T04:00:00Z"
+    page.evaluate("""rows => {
+      d.history.Visitors = rows.slice().reverse();
+      d.history.Hosts = rows.map(([time, , a, b]) => [time, "Visitors", b, a]);
+      window.originalHistory=JSON.stringify(d.history);
+    }""", rows)
+    page.click("nav [data-page=Lab]")
+    page.select_option("#first", "Visitors")
+    page.select_option("#second", "Hosts")
+    page.fill("#cut", "2026-09-08")
+
+    def minimum(points):
+        page.fill("#minimum", str(points))
+        page.locator("#minimum").blur()
+
+    minimum(10)
+    summaries = page.locator("#log .filterImpact summary")
+    assert summaries.count() == 2
+    assert "5 of 8 games" in summaries.first.inner_text()
+    assert "Mean margin from -3.5 to 3.2" in summaries.first.inner_text()
+    assert "Mean margin from 3.5 to -3.2" in summaries.last.inner_text()
+    summaries.first.press("Enter")
+    impact = page.get_by_role("region", name="Visitors filter impact")
+    assert [
+        row.locator("td").all_inner_texts() for row in impact.locator("tbody tr").all()
+    ] == [["8", "3", "-3.5"], ["7", "2", "-2.9"], ["5", "1", "3.2"]]
+    assert page.locator("#meetings tbody tr").count() == 7
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert "Through Tue, Sep 8 ET" in impact.inner_text()
+    page.click("#bookmark")
+    saved = page.evaluate("JSON.stringify(notes)")
+    page.locator("#fullHistory").press("Enter")
+    expect(page.locator("#fullHistory")).to_be_focused()
+    assert page.input_value("#cut") == "2026-09-08"
+    assert page.input_value("#limit") == "999" and page.input_value("#minimum") == "0"
+    assert page.locator("#meetings tbody tr").count() == 8
+    assert not summaries.count()
+    page.click("#recall")
+    assert page.input_value("#minimum") == "10"
+    assert "5 of 8 games" in summaries.first.inner_text()
+    minimum(0)
+    assert "5 of 8 games" in summaries.first.inner_text()
+    summaries.first.press("Enter")
+    assert impact.locator("tbody tr").count() == 2
+    assert impact.locator("tbody tr").last.locator("td").all_inner_texts() == [
+        "5", "2", "1.2"
+    ]
+    minimum(10)
+    page.select_option("#limit", "10")
+    assert "7 of 8 games" in summaries.first.inner_text()
+    minimum(40)
+    assert "One result cannot establish a trend" in page.inner_text("#log")
+    minimum(41)
+    assert "0 of 8 games" in summaries.first.inner_text()
+    assert "No eligible results" in page.inner_text("#log")
+    summaries.first.press("Enter")
+    assert impact.locator("tbody tr").last.locator("td").last.inner_text() == "—"
+    page.fill("#cut", "2026-08-31")
+    assert not summaries.count()
+    assert "No eligible results" in page.inner_text("#log")
+    assert page.evaluate("JSON.stringify(notes)") == saved
+    assert page.evaluate("window.originalHistory===JSON.stringify(d.history)")
+    page.close()
+    assert not errors, errors
+
+
 def weekly_only(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -468,6 +545,7 @@ def weekly_only(browser, url, width):
     page.locator("#minimum").blur()
     assert "No verified meetings" in page.inner_text("#meetings")
     assert "No eligible results" in page.inner_text("#log")
+    assert "0 of 1 game" in page.locator(".filterImpact summary").first.inner_text()
     assert "Unverified finals excluded · 1" in page.inner_text("#log")
     page.locator("#log .teamGaps summary").first.click()
     assert "Score conflict" not in page.inner_text("#log")
@@ -821,6 +899,7 @@ if __name__ == "__main__":
             fractional_freshness(browser, path.as_uri(), width)
             score_reminders(browser, path.as_uri(), width)
             exercise(browser, path.as_uri(), width)
+            filter_impact(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)

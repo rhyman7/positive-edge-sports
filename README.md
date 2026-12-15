@@ -119,6 +119,12 @@ If both files lack a score for the same matchup, the comparison can show that sc
 
 The summary counts weekly listings added or removed by event ID. A new listing can still have a different kickoff or team order. Check the two status columns for the weekly report times and reasons. **Weekly schedule revised** identifies a game that still differs from the frozen matchup and moved again or changed teams between reviews. A pending game stays outside scoring until the weekly and archive sources confirm an eligible result.
 
+## Check how filters affect team histories
+
+In **Research lab**, expand **Filter impact** under a team when filters remove games. Compare games, losses and average scoring margin through the same date. The minimum combined score applies first, so **Last 5** selects the five most recent qualifying games. Selecting by final score can change the direction of the average margin.
+
+Choose **Show all through date** to remove the score and sample limits for both teams. The date, teams and saved filters stay in place. To revisit a filtered view, use **Remember these filters** before resetting and **Restore filters** afterward.
+
 ## Football team histories
 
 Recent results and the Research lab use weekly finals confirmed by the archive for two uniquely identified teams. The exclusion count covers mapped unverified finals through the chosen date before score and sample filters. Expand the team’s exclusion summary to see the kickoff, update time, reason and archive status for each unverified final or overdue score. Data health also supports team code and name searches and retains games without reliable team mappings.

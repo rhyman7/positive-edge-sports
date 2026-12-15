@@ -290,3 +290,9 @@ When Node.js is available, unit discovery also syntax-checks the assembled seaso
 Run the weekly Chromium suite. Check IDs 1, 10 and 01, lowercase NFL IDs, pasted Event labels, markup, moved weeks and comparisons with zero weekly changes. Exercise all eight tables. Combine ID lookup with week, frozen matchup, verification and follow-up filters. Check that totals stay fixed and a local filter leaves other tables’ open evidence intact.
 
 Use Enter to reach a closed table or a filter hiding a match. Check dialog focus return, clearing the ID without resetting local filters, a replacement review and an invalid upload. For private replay, follow a known unresolved game across its scheduled kickoff and check displayed IDs against both weekly indexes and the original frozen evidence.
+
+## Team history filter impact
+
+Run the context and season browser suites. The synthetic history spans Eastern midnight. Through the cutoff, eight games include three losses and a total margin of −28. A minimum combined score of 10 removes one eight-point loss. The five most recent qualifying games have one loss and total margin +16. Check the reversed team perspective, a tie, a single result, an empty selection and an empty baseline. Keep unverified finals and overdue scores outside each comparison.
+
+Expand the details by keyboard. Save filters, show all through the date and restore the saved selection. Verify focus, teams, date, head-to-head scope, unchanged source order and no viewport overflow. For private checks, independently recompute retained games, losses and mean margins from each league's normalized histories at a fixed cutoff. Compare the same inputs and build clock against the parent.

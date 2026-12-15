@@ -225,3 +225,7 @@ A new board can revise a game without updating either weekly index. Use the even
 ## Share one event lookup across comparison tables
 
 A game can appear in several tables for different reasons. Count matching tables once each before local filters, identify hidden matches and give keyboard users a direct path to the table or its first active filter. Preserve week totals, independent filters and open evidence in other tables when a local filter changes. Keep the search local to one file comparison.
+
+## Keep the team history cutoff fixed
+
+A minimum combined score selects on the outcome. A recent sample can hide older losses even when no score threshold applies. Compare each team with its own available history through the same date, showing the score threshold before the sample limit. Show the same comparison in recent matchup results and later football history dialogs. Keep unresolved football results outside every stage. The comparison is descriptive and assigns no reliability score.
