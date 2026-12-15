@@ -659,7 +659,25 @@ function archiveDifference(row) {
   return teams ? "Team codes only" : "";
 }
 
+function archiveWeekLabel(row) {
+  if (row.archive !== "No entry") return "";
+  switch (row.archiveWeek) {
+    case "absent":
+      return "Week file absent";
+    case "present":
+      return "Week file present";
+    case "reconstructed":
+      return "Reconstructed week file";
+    case "uncertain":
+      return "Week mapping uncertain";
+    default:
+      return "";
+  }
+}
+
 function archiveDetails(row) {
+  const week = archiveWeekLabel(row);
+  if (week) return `<br><small>${week}</small>`;
   const difference = archiveDifference(row);
   if (!difference) return "";
   const other = row.archiveMatchup;
@@ -690,17 +708,21 @@ function archiveDetails(row) {
 function archiveFilter(id, rows) {
   const counts = new Map();
   const differences = new Map();
+  const weeks = new Map();
   for (const row of rows) {
+    const week = archiveWeekLabel(row);
+    if (week) weeks.set(week, (weeks.get(week) || 0) + 1);
     counts.set(row.archive, (counts.get(row.archive) || 0) + 1);
     const label = archiveDifference(row);
     if (label) differences.set(label, (differences.get(label) || 0) + 1);
   }
   const choices = (items) =>
     Array.from(items, ([label, n]) => [label, label + " (" + n + ")"]);
-  const group = differences.size
-    ? `<optgroup label="Matchup differences">${options(choices(differences))}</optgroup>`
-    : "";
-  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group}</select></label>`;
+  const group = (label, items) =>
+    items.size
+      ? `<optgroup label="${label}">${options(choices(items))}</optgroup>`
+      : "";
+  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group("Matchup differences", differences)}${group("No entry by archive week", weeks)}</select></label>`;
 }
 // Never infer a frozen match from team names, kickoff or an ID prefix.
 function linkedGap(id) {
@@ -749,6 +771,16 @@ function gapButton(id) {
 function gapFollowUp(gap) {
   if (!gap.final)
     return "Check a newer weekly file for a final. The six-hour alert cannot confirm that the game ended.";
+  if (gap.archive === "No entry" && gap.reason === "Archive entry missing") {
+    if (gap.archiveWeek === "absent")
+      return "Check for an original archive file for this week in a newer review.";
+    if (gap.archiveWeek === "present")
+      return "The week file is available. Check the event ID and any schedule revisions across archive weeks.";
+    if (gap.archiveWeek === "reconstructed")
+      return "Only reconstructed entries are in this week file. Check for an original archive record.";
+    if (gap.archiveWeek === "uncertain")
+      return "Check the week numbering across both schedules before investigating the missing event ID.";
+  }
   if (gap.reason === "Score conflict")
     return "Check both sources for a correction. The recorded scores disagree.";
   if (
@@ -873,7 +905,10 @@ function filterGaps() {
       (!week || String(r.week) === week) &&
       matchesGapTiming(r, timing) &&
       (!reason || reason === r.reason) &&
-      (!archive || archive === r.archive || archive === archiveDifference(r)) &&
+      (!archive ||
+        archive === r.archive ||
+        archive === archiveDifference(r) ||
+        archive === archiveWeekLabel(r)) &&
       [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
         String(code || "")
           .toLowerCase()
@@ -901,6 +936,7 @@ function resultSummary(a) {
       ? `<details id="resultGaps"><summary>Review ${a.gaps.length} unverified finals and overdue games</summary>
     <p>Newest starts first, in Eastern time. Games absent from the weekly schedule are outside this list. Check Performance for frozen games without a weekly listing.</p>
     <p>Archive status checks the weekly matchup independently. A recorded score can still disagree with the weekly file.</p>
+    ${a.gaps.some(archiveWeekLabel) ? "<p>No entry means the event ID was absent across all supplied archive files. Week file status refers to the same numbered week in this review. A reconstructed week file contains only reconstructed entries. Uncertain means the schedules could not be aligned reliably. File availability alone cannot verify a result.</p>" : ""}
     ${gapTimingFilter(a)}
     <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
     ${archiveFilter("gapArchive", a.gaps)}

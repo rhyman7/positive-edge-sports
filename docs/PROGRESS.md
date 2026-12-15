@@ -506,3 +506,13 @@ All 95 unit and release checks passed, including public-file safety. Six Chromiu
 At 12:49 p.m. Eastern, normalized data matched the parent at the same clock across four leagues. Both original snapshot hashes matched. The 67 frozen games still include 14 graded and 53 pending. All 16 NFL and 11 college starts in the seven-day weekly audit matched the board. This check covers the supplied listings only.
 
 Next, distinguish an absent weekly archive file from a missing event in the available archive when investigating historical verification gaps. Check how archive weeks map to weekly listings before assigning a cause. Keep uncertain cases excluded.
+
+## Missing archive IDs by week · December 15, 2026
+
+Data health now separates missing IDs by same-week file availability, reconstructed-only files and uncertain mappings. Team history and linked gap reviews share the labels. When a college ID appeared in different weeks across sources, both weeks were treated as uncertain for missing IDs. No grade depends on this classification.
+
+At 1:58 p.m. Eastern, an independent file inventory and season-wide ID lookup confirmed the labels. Of 81 NFL gaps with no archive entry, 79 had no same-week file and two had a file present. Of 127 college gaps with no entry, 122 had reconstructed-only files, one had a file with original records and four had uncertain week alignment. All remain excluded. These counts describe supplied files only.
+
+Removing only archiveWeek reproduced the parent’s normalized data across all four leagues at the same clock. Both frozen hashes matched, with 14 graded and 53 pending among the original 67. All 16 NFL and 12 college weekly starts in the seven-day check matched the board. All 100 unit and release checks passed including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded result gaps for either league at those widths.
+
+Next, expose which archive and weekly week numbers disagree for exact event IDs in Data health. Keep that schedule evidence separate from grades, avoid inferring a reschedule and distinguish duplicate identities from unique links.

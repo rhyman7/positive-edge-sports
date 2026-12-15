@@ -314,3 +314,9 @@ For private replay, independently match each affected ID to the weekly file and 
 Run the weekly Chromium suite. Check a one-microsecond kickoff change, equivalent fractional representations, reversed team order, changes to both teams and timing, simultaneous starts and shuffled gap rows. Include legacy files without IDs or matchup details and a changed weekly identity. Verify an independent weekly score withdrawal, all reason filters, exact ID lookup, keyboard focus, inert team markup and cleanup after invalid input.
 
 For private replay, compare the same archive at two build clocks, then omit the earlier schedule details to simulate an older file. Independently check weekly and original archive IDs, team codes and exact UTC kickoffs. Verify that unresolved scores remain hidden, archive status counts stay fixed and the normalized data matches the parent at the same clock.
+
+## Archive week coverage for missing IDs
+
+Run unit discovery and the season browser suite. Test week zero, absent files, duplicate identities, reconstructed and mixed files, mismatched headers, cross-week IDs and legacy rows. Check that No entry still includes all subsets and that overdue games retain weekly follow-up guidance. Confirm that a week difference alone does not change event verification.
+
+For private replay, inventory filenames, headers and game weeks. Join all archive IDs to weekly listings across the season before checking individual week files. For each missing ID compare the label against the inventory, including disagreements. Remove only archiveWeek and compare normalized leagues with the parent at the same clock. Check the expanded result gaps with keyboard navigation, narrow screens and axe-core.

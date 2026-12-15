@@ -213,3 +213,7 @@ Football result gaps now distinguish kickoff differences, team code differences,
 ## Persistent archive conflicts
 
 Compare archived football schedules even when the weekly listing and archive status stay the same. Filter for revisions, unchanged conflicts or unavailable details. Exact event lookup includes the new table.
+
+## Archive week coverage · December 15, 2026
+
+Added filters for missing football event IDs by archive file availability, reconstructed weeks and uncertain week mappings. Existing grades and archive comparison statuses stay unchanged.

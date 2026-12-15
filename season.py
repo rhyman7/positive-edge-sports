@@ -13,6 +13,7 @@ from pathlib import Path
 
 from build import ROOT, season_page
 from evaluation import (
+    ArchiveWeeks,
     archive_status,
     evaluate,
     finite,
@@ -172,7 +173,9 @@ def archive_code(code):
     return code if isinstance(code, str) and code.strip() and len(code) <= 40 else None
 
 
-def result_gaps(events, verified, checks, now, archive=None, *, pairs=None):
+def result_gaps(
+    events, verified, checks, now, archive=None, *, pairs=None, archive_weeks=None
+):
     """One row per unverified weekly final or overdue start, newest first."""
     rows = []
     for gid, event in events.items():
@@ -197,6 +200,8 @@ def result_gaps(events, verified, checks, now, archive=None, *, pairs=None):
             reason=reason,
             final=event["score"] is not None,
         )
+        if row["archive"] == "No entry" and archive_weeks is not None:
+            row["archiveWeek"] = archive_weeks.status(event["week"])
         # Only a unique original archive entry can carry this status.
         if row["archive"] == "Different kickoff or teams":
             entry = archive[gid]
@@ -508,8 +513,10 @@ def integrate(base, league, now):
     verified = set()
     checks = {}
     archive = {}
+    archive_weeks = ArchiveWeeks()
     evaluation = evaluate(
-        league, root, docs, season, events, now, verified, checks, archive
+        league, root, docs, season, events, now, verified, checks, archive,
+        archive_weeks=archive_weeks,
     )
     history, pairs = football_history(events, names, teams, verified)
     outcomes = {}
@@ -545,7 +552,9 @@ def integrate(base, league, now):
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
     audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
-    audit["gaps"] = result_gaps(events, verified, checks, now, archive, pairs=pairs)
+    audit["gaps"] = result_gaps(
+        events, verified, checks, now, archive, pairs=pairs, archive_weeks=archive_weeks
+    )
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
     return dict(
         history=history,

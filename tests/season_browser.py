@@ -214,6 +214,43 @@ def check_gap_review(t):
     t.evaluate("() => { d=data.leagues[league]=window.previousLeague; configure(); }")
 
 
+def check_archive_weeks(t):
+    """No-entry subsets remain separate from grades and matchup differences."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const time="2026-09-10T18:00:00+00:00", updated="2026-09-11T01:00:00+00:00";
+      const gaps=["present","absent","uncertain","reconstructed",undefined,"<img src=x>","present"]
+        .map((archiveWeek,i)=>({
+          id:"FILE_"+i, week:i, away:"A", home:"B", time, updated, archiveWeek,
+          archive:i===6?"No score":"No entry", final:i!==1,
+          reason:i===1?"Post-kickoff file missing score":
+            i===6?"Archive score missing":"Archive entry missing"
+        }));
+      d=data.leagues[league]={...d,audit:{...d.audit,gaps,overdue:1}};
+      window.beforeFiles=JSON.stringify([d,notes]);
+      render();
+    }""")
+    t.locator("#resultGaps > summary").press("Enter")
+    select = t.locator("#gapArchive")
+    select.select_option("No entry")
+    assert t.inner_text("#gapCount") == "6 of 7 games"
+    assert not t.locator("#gapRows img").count()
+    for i, label in enumerate(["Week file present", "Week file absent", "Week mapping uncertain", "Reconstructed week file"]):
+        select.select_option(label=f"{label} (1)")
+        assert t.inner_text("#gapCount") == "1 of 7 games"
+        assert f"FILE_{i}" in t.inner_text("#gapRows")
+        assert label in t.inner_text("#gapRows")
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.select_option("#gapTiming", "overdue")
+    assert t.inner_text("#gapCount") == "0 of 7 games"
+    select.select_option("Week file absent")
+    assert t.inner_text("#gapCount") == "1 of 7 games"
+    assert t.evaluate("gapFollowUp(d.audit.gaps[1]).includes('newer weekly file')")
+    assert t.evaluate("gapFollowUp(d.audit.gaps[0]).includes('event ID')")
+    assert t.evaluate("window.beforeFiles===JSON.stringify([d,notes])")
+    t.evaluate("() => { d=data.leagues[league]=window.previousLeague; render(); }")
+
+
 def check_archive_differences(t):
     """Separate weekly schedule conflicts without inferring any score."""
     t.evaluate("""() => {
@@ -910,6 +947,7 @@ with sync_playwright() as p:
                     check_gap_review(t)
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:
+                check_archive_weeks(t)
                 check_archive_differences(t)
                 check_gap_timing(t)
                 assert "Seven-day coverage" in t.inner_text("#view")

@@ -6,7 +6,7 @@ import json
 import tempfile
 import unittest
 
-from evaluation import ArchiveEntry
+from evaluation import ArchiveEntry, ArchiveWeeks
 from preflight import inspect, utc
 from season import (
     adjacent_starts,
@@ -523,6 +523,26 @@ class ResultGaps(unittest.TestCase):
         )
         self.assertTrue(all(g["final"] and "score" not in g for g in gaps))
         self.assertEqual(gaps[0]["time"], events["conflict"]["time"].isoformat())
+
+    def test_file_context_only_for_missing_ids(self):
+        weeks = ArchiveWeeks()
+        weeks.register(Path("2026_w03.json"), 2026, 3)
+        weeks.observe(3, {"week": 3}, 3, unique=True)
+        final = self.weekly(-9, [17, 13])
+        events = {
+            "final": final,
+            "late": {**self.weekly(-7), "week": 4},
+            "found": final,
+        }
+        archive = {"found": ArchiveEntry("Reconstructed archive")}
+        gaps = result_gaps(events, set(), {}, NOW, archive, archive_weeks=weeks)
+        self.assertEqual(
+            {g["id"]: g.get("archiveWeek") for g in gaps},
+            {"final": "present", "late": "absent", "found": None},
+        )
+        for row in gaps:
+            row.pop("archiveWeek", None)
+        self.assertEqual(gaps, result_gaps(events, set(), {}, NOW, archive))
 
     def test_archive_conflict_evidence_is_schedule_only(self):
         row = self.weekly(-9, [17, 13])

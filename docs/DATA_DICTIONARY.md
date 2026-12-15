@@ -277,3 +277,14 @@ The browser compares kickoff instants to the microsecond and compares codes by s
 Both reviews must flag Different kickoff or teams for an unresolved game with the same weekly ID, week, ordered distinct teams and kickoff. Ignore weekly placeholders. Compare only archive details linked to a validated gap ID in each file. Kickoff differences use UTC instants at microsecond precision. A team order reversal is a team change. A simultaneous kickoff and team change counts once.
 
 Revised, unchanged and unavailable counts partition the eligible IDs. A missing archive matchup, missing gap ID in a legacy file, untimed archive or unresolved team codes leave the comparison unavailable. Malformed schedule fields and a claimed conflict that exactly matches the weekly listing invalidate the comparison. None of these rows adds an archive status change or a weekly change.
+
+## Archive file context
+
+Private football audit.gaps rows with archive equal to No entry can include archiveWeek. The field describes the supplied archive for the weekly listing's week number. It never contains a result.
+
+- present requires a matching file and a unique, non-reconstructed ID shared with that weekly listing set.
+- reconstructed requires a file containing only reconstructed entries and at least one unique shared ID.
+- absent means no same-numbered file and at least one undisputed week aligned by a unique original ID elsewhere in the season.
+- uncertain covers insufficient evidence, conflicting weeks or malformed metadata. A filename and header mismatch prevents classification across the season. Conflicting game and listing weeks affect the implicated numbers.
+
+An omitted field supplies no file evidence. The archive status remains independent of the week label.

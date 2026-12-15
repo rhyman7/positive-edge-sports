@@ -241,3 +241,7 @@ Use the original archive identity already checked during evaluation. Compare it 
 ## Compare unresolved archive schedules separately
 
 An archive can revise a kickoff and still disagree with the weekly listing. Count that revision separately from a status change. Use the earlier file only for a local comparison after validating its weekly identity, gap membership and archive schedule fields. Never use an imported schedule to establish current evidence or to verify a score. Keep incomplete comparisons visible so lack of evidence cannot look like an unchanged schedule.
+
+## December 15, 2026 · Archive weeks are diagnostic
+
+Look up the event across the entire season first. A college event can appear in different weeks in the two schedules. Mark both weeks uncertain for missing IDs when that happens. A file with only reconstructed entries provides evidence of file availability but cannot establish a grade or prove another week is absent. Keep the original archive status and exclusion reason so comparisons against older reviews do not report status changes from a new label alone.

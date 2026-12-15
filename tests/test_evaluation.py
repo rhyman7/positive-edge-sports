@@ -5,10 +5,52 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evaluation import archive_entry, archive_status, evaluate, sensitivity, summarize
+from evaluation import (
+    ArchiveWeeks, archive_entry, archive_status, evaluate, sensitivity, summarize,
+)
 from preflight import utc
 from build import season_page
 from season import ratings
+
+
+class WeekCoverage(unittest.TestCase):
+    def setUp(self):
+        self.index = ArchiveWeeks()
+        self.record(0, 0)
+
+    def record(self, week, linked, **patch):
+        self.index.register(Path(f"2026_w{week:02}.json"), 2026, week)
+        self.index.observe(
+            week, dict(week=week, **patch), linked, unique=True,
+        )
+
+    def test_numbering_including_zero_and_cross_week_ids(self):
+        self.assertEqual(self.index.status(0), "present")
+        self.assertEqual(self.index.status(1), "absent")
+        self.record(2, 2)
+        self.record(2, 3)
+        self.record(3, 3)
+        for week in (2, 3):
+            self.assertEqual(self.index.status(week), "uncertain")
+        self.assertEqual(self.index.status(0), "present")
+
+    def test_require_reliable_overlap(self):
+        self.index = ArchiveWeeks()
+        self.record(1, None)
+        self.record(2, 2, backfilled=True)
+        self.index.register(Path("2026_w03.json"), 2026, 3)
+        self.index.observe(3, {"week": 3}, 3, unique=False)
+        self.assertEqual(self.index.status(2), "reconstructed")
+        self.record(2, None)
+        for week in (1, 2, 3, 4):
+            self.assertEqual(self.index.status(week), "uncertain")
+
+    def test_inconsistent_metadata(self):
+        for header, game in [(2, 1), (True, 1), (1, True), (1, 2), (1, None)]:
+            index = ArchiveWeeks()
+            index.register(Path("2026_w01.json"), 2026, header)
+            index.observe(header, {"week": game}, 1, unique=True)
+            self.assertEqual(index.status(1), "uncertain")
 
 
 class Scores(unittest.TestCase):
@@ -103,6 +145,7 @@ class Archive(unittest.TestCase):
     def run_eval(self, scores=(21, 17)):
         self.checks = {}
         self.archive = {}
+        self.weeks = ArchiveWeeks()
         self.verified = set()
         (self.log / "known_bad.csv").write_text(self.bad)
         with (self.log / "cfb_2026.csv").open("w", newline="") as f:
@@ -111,6 +154,7 @@ class Archive(unittest.TestCase):
             writer.writerows(self.rows)
         w = dict(
             season=2026,
+            week=1,
             games={"A": self.game},
             results={"A": dict(home_score=scores[0], away_score=scores[1])},
         )
@@ -125,10 +169,23 @@ class Archive(unittest.TestCase):
             self.verified,
             self.checks,
             self.archive,
+            archive_weeks=self.weeks,
         )
 
     def status(self):
         return archive_status(self.archive, "123", utc(self.ko), ["V", "H"])
+
+    def test_week_disagreement_does_not_change_event_matching(self):
+        self.game["week"] = 1
+        self.outcome["123"]["week"] = 1
+        before = self.run_eval()
+        self.assertEqual(self.weeks.status(1), "present")
+        self.assertEqual(self.weeks.status(2), "absent")
+        self.outcome["123"]["week"] = 2
+        self.assertEqual(self.run_eval(), before)
+        self.assertEqual(self.verified, {"123"})
+        for week in (1, 2):
+            self.assertEqual(self.weeks.status(week), "uncertain")
 
     def test_archive_missing_or_malformed_results(self):
         for results, label in [

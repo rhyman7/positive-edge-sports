@@ -3,6 +3,7 @@
 import csv
 import json
 import math
+import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -133,8 +134,55 @@ def archive_status(archive, gid, kickoff, codes):
     return entry.label
 
 
+class ArchiveWeeks:
+    """File context only. Never select an archive entry or change a grade."""
+
+    def __init__(self):
+        self.files = set()
+        self.aligned = set()
+        self.rebuilt = set()
+        self.originals = set()
+        self.disputed = set()
+        self.invalid = False
+
+    def register(self, file, season, header):
+        match = re.fullmatch(rf"{season}_w([0-9]{{2}})\.json", file.name)
+        if not match or type(header) is not int or int(match[1]) != header:
+            # An unidentified file makes claims of absence unsafe.
+            self.invalid = True
+        else:
+            self.files.add(header)
+
+    def observe(self, week, game, linked, *, unique):
+        if not game.get("backfilled"):
+            self.originals.add(week)
+        number = game.get("week")
+        if type(number) is not int or number != week:
+            self.disputed.add(week)
+            if type(number) is int:
+                self.disputed.add(number)
+        if type(linked) is int:
+            if linked != week:
+                self.disputed.update((week, linked))
+            elif unique:
+                if game.get("backfilled"):
+                    self.rebuilt.add(week)
+                else:
+                    self.aligned.add(week)
+
+    def status(self, week):
+        if self.invalid or type(week) is not int or week in self.disputed:
+            return "uncertain"
+        if week in self.files:
+            if week in self.rebuilt and week not in self.originals:
+                return "reconstructed"
+            return "present" if week in self.aligned else "uncertain"
+        return "absent" if self.aligned - self.disputed else "uncertain"
+
+
 def evaluate(
-    league, root, docs, season, events, now, verified=None, checks=None, archive=None
+    league, root, docs, season, events, now, verified=None, checks=None, archive=None,
+    *, archive_weeks=None,
 ):
     if checks is None:
         checks = {}
@@ -184,11 +232,18 @@ def evaluate(
         w = json.loads(file.read_bytes())
         if w["season"] != season:
             raise ValueError("Wrong season")
+        if archive_weeks is not None:
+            archive_weeks.register(file, season, w.get("week"))
         for gid, g in w["games"].items():
             event_id = str(g["game_id"]) if league == "cfb" else gid
             if gid in seen or gid != g["id"]:
                 raise ValueError("Duplicate or inconsistent archive ID")
             seen.add(gid)
+            if archive_weeks is not None and not archive_weeks.invalid:
+                archive_weeks.observe(
+                    w["week"], g, events.get(event_id, {}).get("week"),
+                    unique=counts[event_id] == 1,
+                )
             if counts[event_id] > 1 or g.get("backfilled"):
                 checks[event_id] = (
                     "Ambiguous event identity"
