@@ -1198,6 +1198,124 @@ def frozen_snapshot(results):
     return data
 
 
+def compare_frozen_listings(t, sport):
+    """Only the current roster can identify a frozen game in weekly changes."""
+    def game(n, result=None, start=START):
+        away = chr(65 + n)
+        key = f"2026_01_{away}_Z" if sport == "nfl" else str(n)
+        return fixture(key, result, away=away, home="Z", start=start)
+
+    moved = "2026-01-01T18:00:00.000001+00:00"
+    old = [game(1, [0, 7]), game(2), game(3), game(4, [7, 0]), game(10)]
+    new = [
+        game(1, [7, 0]),
+        game(2, [0, 0], moved),
+        game(4, "unverified"),
+        game(5, [0, 0]),
+        game(10, [7, 0]),
+    ]
+    if sport == "cfb":
+        old[0][1] = 0  # Week alone is not part of the frozen matchup.
+        new[1][2:4] = ["Z", "C"]
+        old[3][2] = "<img src=x onerror=alert(1)>"
+    current = snapshot(new)
+    forward = frozen_snapshot([[7, 0], [0, 0], None, "unverified", [0, 0]])["forward"]
+    audit = forward["audit"]
+    for i, row in enumerate(audit, 1):
+        key, _, away, home, _, _ = game(i)
+        row.update(id=key, away=away, home=home)
+    audit[1].update(status="Schedule changed", reason="Team order or kickoff differs")
+    audit[2].update(weeklyAt=None, reason="No weekly listing")
+    audit[3].update(archive="No score")
+    forward["counts"] = {"Schedule changed": 1, "Unverified": 2, "Tie": 1}
+    forward["audit"].reverse()
+    current["forward"] = forward
+    checks = {
+        game(4)[0]: dict(time=START, updated=EARLIER, overdue=False, archive="No score")
+    }
+    current["notebookChecks"] = checks
+    gaps = gap_rows(new, checks)
+    gaps[0].update(id=game(4)[0], reason="Archive score missing")
+    current["audit"].update(inventory=inventory(new), gaps=gaps)
+    t.evaluate(
+        """current=>{
+          d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+          // Replace the old league's age labels along with its underlying data.
+          document.querySelector("#view").innerHTML=weeklyPanel();
+          document.querySelector("#weeklyChanges").open=true;
+          window.beforeLinks=JSON.stringify([d,notes]);
+        }""",
+        current,
+    )
+    compare(t, old, "6 changed events", index=inventory(old))
+    assert "Changed IDs in the frozen cohort · 5" in t.inner_text("#changeStatus")
+    select = t.get_by_role("combobox", name="Filter by current frozen matchup")
+    ids = t.locator("#changeRows tbody th")
+    select.press("ArrowDown")
+    assert select.input_value() == "all"
+    assert ids.all_inner_texts() == [game(i)[0] for i in range(1, 6)]
+    select.select_option(label="Revised matchup · 1")
+    assert ids.all_inner_texts() == [game(2)[0]]
+    details = t.locator("#changeRows .frozenListing")
+    details.locator("summary").press("Enter")
+    assert "Earlier · Exact matchup" in details.inner_text()
+    assert "Kickoff changed" in details.inner_text()
+    assert "18:00:00.000001 UTC" in t.inner_text("#changeRows")
+    if sport == "cfb":
+        assert "Team order reversed" in details.inner_text()
+    button = details.get_by_role("button", name="Compare schedules", exact=False)
+    button.press("Enter")
+    expect(t.locator("#scheduleReview")).to_be_visible()
+    assert "Frozen matchup" in t.inner_text("#scheduleReview")
+    t.keyboard.press("Escape")
+    expect(t.locator("#scheduleReview")).to_have_count(0)
+    expect(button).to_be_focused()
+    assert select.input_value() == "Revised matchup"
+    select.select_option("No current listing")
+    details.locator("summary").press("Enter")
+    assert ids.all_inner_texts() == [game(3)[0]]
+    assert "Current · No weekly listing" in details.inner_text()
+    assert not details.locator("button").count()
+    select.select_option(label="Exact matchup · 3")
+    assert ids.all_inner_texts() == [game(i)[0] for i in (1, 4, 5)]
+    t.select_option("#changeResult", "Verification lost")
+    assert t.inner_text("#changedCount") == "1 of 6 changed events"
+    details.locator("summary").press("Enter")
+    assert "Current frozen status · Unverified" in details.inner_text()
+    assert not t.locator("#changeRows img").count()
+    trigger = details.locator("[data-gap-event]")
+    trigger.press("Enter")
+    expect(t.locator("#weeklyGap")).to_be_visible()
+    assert "Archive score missing" in t.inner_text("#weeklyGap")
+    t.keyboard.press("Escape")
+    expect(t.locator("#weeklyGap")).to_have_count(0)
+    expect(trigger).to_be_focused()
+    t.select_option("#changeResult", "Verified on new listing")
+    details.locator("summary").press("Enter")
+    assert "Earlier · No weekly listing" in details.inner_text()
+    assert "Current frozen status · Tie" in details.inner_text()
+    t.select_option("#changeClock", "Same")
+    assert ids.all_inner_texts() == [game(5)[0]]
+    select.select_option("Revised matchup")
+    assert t.inner_text("#changedCount") == "0 of 6 changed events"
+    assert t.evaluate(
+        "window.beforeLinks===JSON.stringify([d,notes]) && document.documentElement.scrollWidth<=innerWidth"
+    )
+    # A legacy import cannot supply a replacement roster or invent a grade.
+    compare(t, old, "6 changed events", sources={"forward": {"size": 99}})
+    assert t.locator("#changeRows .frozenListing").count() == 5
+    compare(t, old, "Cannot compare", built=CURRENT)
+    assert not select.count()
+    compare(t, new, "0 changed events")
+    assert not select.count()
+    t.evaluate("d.forward.audit[1].id=d.forward.audit[0].id")
+    compare(t, old, "Frozen roster could not be validated")
+    assert not select.count() and ids.count() == 6
+    t.evaluate("delete d.forward")
+    compare(t, old, "6 changed events", sources={"forward": forward})
+    assert not select.count() and not details.count()
+
+
 def compare_panel(t):
     old = frozen_snapshot([[7, 0], "unverified", [3, 0], [0, 0], [7, 3], "unverified"])
     new = frozen_snapshot(
@@ -1503,6 +1621,7 @@ with sync_playwright() as p:
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)
+            compare_frozen_listings(t, sport)
         old = [
             fixture(1, [0, 0]),
             fixture(2, [7, 3]),

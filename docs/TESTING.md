@@ -228,3 +228,9 @@ For a private replay, independently match unchanged unscored games in two histor
 Run the weekly browser suite with synthetic NFL and college schedules. Include an equal timestamp, a one-microsecond advance and rollback, week zero, a move between flagged weeks, a new and missing week, listing replacements, a verified tie, a score correction and an unverified score withdrawal. Exclude verification-only changes. Check keyboard filtering, opposite week and timestamp selections, verified gains, legacy inventories and clearing on failure.
 
 For a private replay, compare two weekly revisions in both directions using controlled review times. Independently match event IDs and score availability. Verify the older file triggers the expected warnings only when read as the later review. Confirm grades and notes remain intact during each comparison.
+
+## Frozen games in weekly changes
+
+Run the weekly Chromium suite in both football leagues. Include simultaneous starts, overlapping IDs, reversed teams, a one-microsecond move, a week-only move, a missing listing, a newly listed tie and a lost verification. Check the ID counts and combine the frozen, timestamp and result filters. Open both evidence dialogs by keyboard, dismiss with Escape and verify focus and filter retention.
+
+Check a missing or duplicated current roster, a conflicting imported roster, markup in an earlier team code, an unchanged comparison and an invalid import. Verify grades and notes remain intact. For a private replay, independently intersect changed IDs with the original slate after its cutoff and check ordered team codes and kickoff against the current files at each width.

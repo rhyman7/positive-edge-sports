@@ -157,3 +157,7 @@ In private football comparisons, filter games that stayed overdue by whether the
 ## Weekly timestamp warnings
 
 Private football comparisons now flag listing and score changes when the corresponding weekly file has the same or an older timestamp. Filter by warning and week to check both sides of a move. The comparison leaves grades and saved research intact.
+
+## Frozen games in weekly comparisons
+
+Private football reviews now link weekly changes to the original frozen games. Filter for matching, revised or missing listings and open the current schedule or result evidence without leaving the comparison.

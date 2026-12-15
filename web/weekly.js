@@ -1019,6 +1019,62 @@ function timestampWarning(weeks) {
     .join("<br>");
 }
 
+// The selected file contributes weekly listings only. Anchor both sides to
+// the validated roster in this review, including any original exclusions.
+function frozenListings(changes, built) {
+  const links = new Map();
+  if (!changes.length || !d.forward) return links;
+  let roster;
+  try {
+    roster = frozenMap(d, league, built, d.forward);
+    for (const { row } of roster.values())
+      if (unresolvedTeams(row.away, row.home)) return null;
+  } catch {
+    // An invalid local roster cannot supply evidence. Keep weekly review usable.
+    return null;
+  }
+  for (const [id, , earlier, current] of changes) {
+    const original = roster.get(id);
+    if (!original) continue;
+    const { row } = original;
+    const differences = current ? scheduleDifferences(row, current) : null;
+    const label = !current
+      ? "No current listing"
+      : differences.length
+        ? "Revised matchup"
+        : "Exact matchup";
+    links.set(id, { row, label, earlier, current });
+  }
+  return links;
+}
+
+function frozenListingFilter(links) {
+  if (!links?.size) return "";
+  const counts = new Map();
+  for (const { label } of links.values())
+    counts.set(label, (counts.get(label) || 0) + 1);
+  return `<p>Open <strong>Frozen game</strong> to check both listings against the original team order and kickoff. A week change alone preserves the matchup. Use Performance to compare grades.</p>
+    <label>Filter by current frozen matchup<select id="changeFrozen">${options([
+      ["", "All changed events"],
+      ["all", "All frozen IDs · " + links.size],
+      ...Array.from(counts, ([label, n]) => [label, label + " · " + n]),
+    ])}</select></label>`;
+}
+
+function frozenListingDetails(link) {
+  if (!link) return "";
+  const { row, label, earlier, current } = link;
+  const describe = (game) =>
+    game
+      ? scheduleDifferences(row, game).join(" · ") || "Exact matchup"
+      : "No weekly listing";
+  return `<details class="frozenListing"><summary>Frozen game · ${label}</summary>
+    <p>Original · ${schedulePair(row.away, row.home)}<br>${exactKickoff(row.time)}</p>
+    <p>Earlier · ${describe(earlier)}<br>Current · ${describe(current)}</p>
+    <p>Current frozen status · ${esc(row.status)}<br>${esc(row.reason)}</p>
+    ${scheduleButton(row)}${gapButton(row.id)}</details>`;
+}
+
 function compareSchedule(earlier, earlierTime, status, output) {
   const priorBuild = reviewTime(earlierTime);
   const currentBuild = reviewTime(data.built);
@@ -1028,6 +1084,13 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
   const { changes, results, timing } = weeklyDiff(prior, current);
+  const links = frozenListings(changes, currentBuild);
+  const frozenSummary =
+    links === null
+      ? "Frozen roster could not be validated. "
+      : d.forward && changes.length
+        ? `Changed IDs in the frozen cohort · ${links.size}. `
+        : "";
   const reasons = changedFinals(changes, current);
   const unverified = reasons.size
     ? `Changed events currently unverified · ${reasons.size}. `
@@ -1056,7 +1119,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
@@ -1095,12 +1158,14 @@ function compareSchedule(earlier, earlierTime, status, output) {
     <label>Filter by listing change<select id="changeType">${options([["", "All changes"], ...Array.from(kinds, ([label, n]) => [label, label + " · " + n])])}</select></label>`
         : ""
     }
+    ${frozenListingFilter(links)}
     ${timestampFilter(coverage.warnings)}
     ${verificationFilter(results, timing, coverage)}
     ${reasonFilter(reasons)}
     <p id="changedCount" role="status"></p><div id="changeRows"></div>`,
   );
   const select = $("changeWeek");
+  const frozen = $("changeFrozen");
   const clock = $("changeClock");
   const type = $("changeType");
   const result = $("changeResult");
@@ -1108,6 +1173,13 @@ function compareSchedule(earlier, earlierTime, status, output) {
   function show() {
     const rows = changes.filter((change) => {
       const [id, , a, b] = change;
+      if (
+        frozen?.value &&
+        (frozen.value === "all"
+          ? !links.has(id)
+          : links.get(id)?.label !== frozen.value)
+      )
+        return false;
       if (clock?.value) {
         const weeks = coverage.warnings.get(id);
         if (
@@ -1143,12 +1215,15 @@ function compareSchedule(earlier, earlierTime, status, output) {
     $("changeRows").innerHTML = table(
       ["Event ID", "Change", "Weekly report", "Earlier", "Current"],
       rows.map(([id, why, a, b, link]) => {
-        const exact = Boolean(link || (a && b && a.start !== b.start));
+        const exact = Boolean(
+          link || links?.has(id) || (a && b && a.start !== b.start),
+        );
         return [
           esc(id),
           why +
             (link?.details ? "<br>" + link.details : "") +
-            ((!a || !b) && results.has(id) ? "<br>" + results.get(id) : ""),
+            ((!a || !b) && results.has(id) ? "<br>" + results.get(id) : "") +
+            frozenListingDetails(links?.get(id)),
           timestampWarning(coverage.warnings.get(id)) ||
             reportChange(a, b, oldWeeks, newWeeks),
           !a && link
@@ -1165,6 +1240,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     );
   }
   select.addEventListener("change", show);
+  frozen?.addEventListener("change", show);
   clock?.addEventListener("change", show);
   type?.addEventListener("change", show);
   result?.addEventListener("change", show);

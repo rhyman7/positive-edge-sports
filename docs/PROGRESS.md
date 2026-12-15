@@ -366,3 +366,13 @@ At 10:50 p.m. Eastern the original 67 games still included 13 graded, 53 pending
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested weekly comparison with warnings selected at those widths.
 
 Watch for a post-kickoff weekly score and matching original archive evidence. Next, identify which weekly changes concern the frozen cohort and distinguish exact matchups from revised listings. Keep original grades and the separate Performance comparison intact.
+
+## Frozen games in weekly changes · December 14, 2026
+
+Data health now links changed weekly IDs to the current review’s frozen roster. Researchers can filter exact, revised and missing matchups, compare each listing with the original and open the existing schedule or result evidence. Invalid local rosters suppress links. Imported forecast panels cannot supply grades to this view.
+
+A controlled private replay of earlier NFL and college schedules independently matched 13 changed NFL games and 37 added college listings to the original team order and kickoff. All 37 college games remained pending. At 11:53 p.m. Eastern the original 67 games included 13 graded, 53 pending and one unverified. The unresolved NFL game’s weekly file still predated kickoff. Parent and current builds at the same instant produced identical normalized data, including the original exclusions and adverse results.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. The expanded private weekly comparisons had no axe-core violations in either league at the tested widths.
+
+Watch for an updated weekly score and corroborating original archive evidence. Next, make new grades, withdrawals and winner reversals individually searchable in Performance while preserving the full comparison totals and all exclusions.

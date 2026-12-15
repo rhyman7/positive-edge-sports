@@ -185,3 +185,7 @@ Keep the existing Still overdue group and add narrower choices within the reason
 ## Separate file changes from archive verification
 
 Archive evidence can change while the weekly file remains identical. Exclude verification-only gains and losses from weekly timestamp warnings. A newly reported or withdrawn score is observable even if the final lacks verification. Keep unverified score values hidden. A timestamp warning prompts review and has no effect on the frozen sample or grades.
+
+## Anchor weekly comparisons to the current frozen roster
+
+Use the current review’s validated audit to identify frozen games. An earlier file can supply weekly listings without a frozen roster. Ignore its forecast panel in Data health. If the current roster fails validation, keep the weekly comparison available and suppress frozen links. Performance separately requires matching cohorts for grade comparisons. Neither view changes stored grades or notes.

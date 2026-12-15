@@ -195,3 +195,9 @@ Both builds must be at least six hours past scheduled kickoff with no weekly sco
 Compare the same week in both inventories at UTC microsecond precision. A matching or earlier timestamp triggers a warning only for an observable change in membership, ordered teams, kickoff, final availability or two verified scores. Missing inventory or an absent week gives no comparable timestamp. An older timestamp alone remains a separate week-level warning.
 
 Count a moved ID once across the season. Each shared week can contribute one warning for that ID. A move between files with different warning types can appear in both filter counts. Combining week and timestamp filters requires the warning on the selected week.
+
+## Frozen IDs in weekly changes
+
+Count each changed weekly ID once if it belongs to the validated frozen roster in the current review. The current listing determines the filter group. Exact matchup requires the original ordered team codes and scheduled kickoff. The week number can change. A different team, reversed order or changed or pending kickoff gives Revised matchup. An absent weekly ID gives No current listing, even when the board has a card.
+
+Each row compares the earlier and current listings separately against the same original matchup. The status and reason come from the current frozen audit. These filters cover changed weekly IDs only. A clock transition alone does not enter this comparison.
