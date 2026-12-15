@@ -245,3 +245,9 @@ The four groups sum to all eligible earlier starts. They can overlap other weekl
 Use all validated college board-only cards from the earlier review whose original scheduled kickoff is at or before the newer build. Include cards beyond the earlier seven-day audit. Count each event ID once. Board IDs follow the builder’s limit of 1 to 40 uppercase letters, digits or underscores. No earlier week number or weekly file time is available for these cards.
 
 An exact weekly match requires the same ID, known and distinct ordered team codes and identical kickoff. Only these rows show weekly result evidence and the later weekly file time relative to kickoff. Missing scores become overdue at six hours. Verified ties remain outside binary grading. A missing weekly listing, unresolved identity or board conflict contributes only to No exact match. A later board card with the same ID can supply schedule context only. This comparison adds no games to the earlier weekly denominator.
+
+## Upcoming board-only changes
+
+Both reviews need validated boards. Compare the union of timed college board-only IDs across the full boards. Exclude IDs listed in either weekly index. If the earlier kickoff is at or before the newer build, the game belongs to earlier board-only starts even if its current kickoff is later.
+
+Count each changed ID once. A card appearing on just one side is added or missing. For shared IDs compare ordered team codes and exact kickoff instants. All revisions combines team changes, kickoff changes and changes to both. Flag unresolved identities. The timestamp comparison uses board generation times, independent of build times. No row contributes to weekly changes or result verification.

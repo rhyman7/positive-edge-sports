@@ -2,16 +2,24 @@
 
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import unittest
 
-from build import ROOT
+from build import ROOT, season_page
 from evaluation import stamp
 from basketball import basketball
 from refresh import PATTERNS
 
 
 class Boundary(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js unavailable")
+    def test_season_script_syntax(self):
+        # Check the combined script, including declarations shared across files.
+        page = season_page({}, "2026-01-01T00:00:00+00:00")
+        script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+        subprocess.run(["node", "--check"], input=script, text=True, check=True)
+
     def test_allowlist(self):
         blocked = [
             "data/cache/raw.csv",

@@ -446,3 +446,13 @@ All 92 unit and release checks passed, including public-file safety. Six Chromiu
 At 6:56 a.m. Eastern, all normalized fields matched the parent at the same build time across four leagues. The 67 frozen games included 13 graded, 53 pending and one unverified. The unresolved NFL weekly file still predated kickoff. A matching post-kickoff weekly final is required before grading.
 
 Next, check for changes to upcoming college board-only games when neither weekly index lists the event. Separate changed kickoffs and teams from missing cards without inferring cancellation or changing the weekly count.
+
+## Upcoming college board-only changes · December 15, 2026
+
+Data health now separates added, missing and revised upcoming college cards when neither weekly index lists the event. The comparison includes kickoffs beyond seven days and shows the direction of the board timestamp. Games that reached their earlier kickoff stay in the elapsed review.
+
+All 93 unit and release checks passed, including public-file safety and the new check of the assembled season script. Six Chromium suites passed at 360, 768 and 1280 pixels. The current college build had no board-only games. In a separate private replay using a fixed older college index and two board revisions, all three changed IDs and reasons matched the source comparison with zero weekly changes. Keyboard expansion passed and axe-core found no violations in the expanded panel at all three widths.
+
+At 7:59 a.m. Eastern, normalized data matched the parent at the same build time across all four leagues. The original 67 games still include 13 graded, 53 pending and one unverified. A matching post-kickoff NFL weekly final is still required. The archive score alone cannot resolve the gap.
+
+Next, support exact event ID lookup across weekly changes and schedule follow-up tables. Keep existing reason filters and full comparison totals so reviewers can trace a single game without confusing similar IDs.

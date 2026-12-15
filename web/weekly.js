@@ -564,6 +564,48 @@ function boardWindow(snapshot, games, weeks, built) {
   return { rows, end, boardOnly };
 }
 
+// Weekly transitions and elapsed board cards have separate comparisons.
+function upcomingCards(prior, current) {
+  const rows = [];
+  const revisions = new Map();
+  if (!prior.board || !current.board) return { rows, revisions };
+  const before = prior.board.boardOnly,
+    after = current.board.boardOnly;
+  for (const id of new Set([...before.keys(), ...after.keys()])) {
+    if (prior.games.has(id) || current.games.has(id)) continue;
+    const a = before.get(id),
+      b = after.get(id);
+    if (a && reviewTime(a.time) <= current.built) continue;
+    let reason,
+      details = [];
+    if (!a) reason = "Card added";
+    else if (!b) reason = "Card missing";
+    else {
+      const [away, home] = a.codes;
+      const teamsChanged = away !== b.codes[0] || home !== b.codes[1];
+      const moved = reviewTime(a.time) !== reviewTime(b.time);
+      if (!teamsChanged && !moved) continue;
+      if (teamsChanged && moved) reason = "Teams and kickoff changed";
+      else reason = teamsChanged ? "Teams changed" : "Kickoff changed";
+      revisions.set(id, "All revisions");
+      details = scheduleDifferences(
+        { away, home, time: a.time },
+        { away: b.codes[0], home: b.codes[1], start: moved ? b.time : a.time },
+      );
+    }
+    if ([a, b].some((card) => card && unresolvedTeams(...card.codes)))
+      details.push("Unresolved identity");
+    rows.push([
+      esc(id),
+      reason,
+      a ? boardCardCell(a) : "No earlier card",
+      b ? boardCardCell(b) : "No current card",
+      details.join("<br>") || "—",
+    ]);
+  }
+  return { rows, revisions };
+}
+
 function boardDiff(prior, current) {
   const rows = [];
   const entered = [];
@@ -760,8 +802,7 @@ function showReviewRows(
   filterLabel,
   column,
   rows,
-  extraColumns = [],
-  subgroups = new Map(),
+  { columns = ["Weekly report time"], subgroups = new Map() } = {},
 ) {
   const counts = new Map();
   for (const [id, reason] of rows) {
@@ -791,14 +832,7 @@ function showReviewRows(
     $(prefix + "Count").textContent =
       visible.length + " of " + rows.length + " games";
     $(prefix + "Rows").innerHTML = table(
-      [
-        "Event ID",
-        column,
-        "Earlier",
-        "Current",
-        "Weekly report time",
-        ...extraColumns,
-      ],
+      ["Event ID", column, "Earlier", "Current", ...columns],
       visible,
     );
   }
@@ -894,8 +928,7 @@ function showElapsedCards(output, prior, current, reasons) {
     "Filter earlier board-only starts",
     "Follow-up",
     rows,
-    [],
-    groups,
+    { subgroups: groups },
   );
 }
 
@@ -964,8 +997,7 @@ function showElapsed(output, prior, current, reasons) {
     "Filter earlier starts by current status",
     "Follow-up",
     rows,
-    [],
-    groups,
+    { subgroups: groups },
   );
 }
 
@@ -1007,8 +1039,7 @@ function showDelays(output, before, after, oldWeeks, newWeeks) {
     "Filter overdue games by reason",
     "Delay review",
     rows,
-    [],
-    subgroups,
+    { subgroups },
   );
 }
 
@@ -1038,9 +1069,11 @@ function compareSourceTimes(earlier, priorBuild, currentBuild) {
   ];
   if (league === "nfl") sources.push(["reportTime", "Injury report"]);
   const warnings = [];
+  let boardDirection;
   const rows = sources.map(([key, label]) => {
     const a = sourceTime(earlier, key, priorBuild);
     const b = sourceTime(d, key, currentBuild);
+    if (key === "generated") boardDirection = fileDirection(a.time, b.time);
     let change = "Cannot compare";
     if (a.time !== undefined && b.time !== undefined) {
       if (b.time < a.time) {
@@ -1061,6 +1094,7 @@ function compareSourceTimes(earlier, priorBuild, currentBuild) {
     return [label, change, a.cell, b.cell];
   });
   return {
+    boardDirection,
     summary: warnings.join(" "),
     html: `<details id="sourceChanges" ${warnings.length ? "open" : ""}>
       <summary>Source update times</summary>
@@ -1281,6 +1315,13 @@ function compareSchedule(earlier, earlierTime, status, output) {
     : "";
   const evidence = archiveDiff(prior, current);
   const board = boardDiff(prior, current);
+  const upcoming = upcomingCards(prior, current);
+  const boardClock = sources.boardDirection
+    ? sources.boardDirection + " board timestamp"
+    : "Board times unavailable";
+  const cardSummary = upcoming.rows.length
+    ? ` Upcoming board-only changes · ${upcoming.rows.length}. ${boardClock}.`
+    : "";
   const coverage = coverageDiff(
     oldWeeks,
     newWeeks,
@@ -1293,7 +1334,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
@@ -1309,7 +1350,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       "Filter board coverage changes",
       "Board change",
       board.rows,
-      ["Weekly matchup"],
+      { columns: ["Weekly report time", "Weekly matchup"] },
     );
   if (board.entered.length)
     showReviewRows(
@@ -1320,9 +1361,23 @@ function compareSchedule(earlier, earlierTime, status, output) {
       "Filter by current coverage",
       "Current coverage",
       board.entered,
-      ["Weekly matchup"],
-      board.unavailable,
+      {
+        columns: ["Weekly report time", "Weekly matchup"],
+        subgroups: board.unavailable,
+      },
     );
+  if (upcoming.rows.length) {
+    showReviewRows(
+      output,
+      "upcoming",
+      `Upcoming board-only changes · ${upcoming.rows.length} · ${boardClock}`,
+      "Neither weekly index lists these college games. Compare team codes and scheduled kickoffs across the full board using the event ID. An added or missing card can reflect a change in coverage. It cannot confirm a new game or cancellation. Check Source update times before using this schedule. These rows do not add to weekly changes or grades.",
+      "Filter upcoming board-only changes",
+      "Board change",
+      upcoming.rows,
+      { columns: ["Details"], subgroups: upcoming.revisions },
+    );
+  }
   showElapsed(output, prior, current, reasons);
   showElapsedCards(output, prior, current, reasons);
   if (evidence.rows.length)
@@ -1449,7 +1504,7 @@ function weeklyCell(game, exact = false) {
   return `Week ${game.week} · ${esc(game.away || "?")} vs ${esc(game.home || "?")}<br>${exact ? exactKickoff(game.start) : game.start ? stamp(game.start) : "Time pending"}<br>${result}`;
 }
 
-// Compare the frozen identity with the weekly listing, never its result.
+// Compare schedule identity without using a result.
 function scheduleDifferences(row, event) {
   const changes = [];
   if (event.away !== row.away || event.home !== row.home) {

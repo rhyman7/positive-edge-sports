@@ -519,14 +519,14 @@ def compare_elapsed(t):
     assert not panel.count()
 
 
-def add_card(review, key, time, away="V"):
+def add_card(review, key, time, away="V", home="H"):
     card = dict(
         id=str(key),
         time=time,
         weeklyAt=None,
         away="Visitors",
         home="Hosts",
-        codes=[away, "H"],
+        codes=[away, home],
     )
     review["games"].append(dict(**card, matched=False))
     if time <= review["audit"]["end"]:
@@ -539,6 +539,79 @@ def add_card(review, key, time, away="V"):
                 reason="No weekly listing",
             )
         )
+
+
+def compare_upcoming_cards(t):
+    """Board-only changes can happen without a single weekly index change."""
+    early = "2026-01-03T18:00:00.000001+00:00"
+    later = "2026-01-11T18:00:00+00:00"
+    moved = "2026-01-11T18:00:00.000001+00:00"
+    base = [fixture(90, start=None)]
+    prior = board_snapshot(base, {}, EARLIER)
+    current = board_snapshot(base, {}, CURRENT)
+    # The fixture's extra card 99 has the same time in both snapshots here.
+    for row in (current["games"][0], current["audit"]["starts"][0]):
+        row["time"] = prior["audit"]["end"]
+    add_card(prior, 1, early)
+    add_card(current, 10, early)
+    add_card(prior, 2, later)
+    add_card(current, 2, moved)
+    add_card(prior, 3, later)
+    add_card(current, 3, later, away="H", home="V")
+    add_card(prior, 4, later, away="<img src=x>")
+    add_card(current, 4, moved, away="TBD")
+    add_card(prior, 5, CURRENT)
+    add_card(current, 5, later)
+    add_card(prior, 6, later)
+    add_card(current, 6, later)
+    current["games"].reverse()
+    t.evaluate("s=>{d=s;window.oldCards=JSON.stringify([d,notes,query])}", current)
+
+    def upload(source):
+        compare(t, source["weeklyV1"], "0 changed events", sources=source)
+
+    upload(prior)
+    panel = t.locator("#upcomingChanges")
+    assert "Upcoming board-only changes · 5" in t.inner_text("#changeStatus")
+    assert not t.locator("#changeRows, #boardChanges, #elapsedChanges").count()
+    assert t.locator("#cardRows tbody th").all_text_contents() == ["5"]
+    panel.locator(":scope > summary").press("Enter")
+    assert "Same board timestamp" in panel.inner_text()
+    assert "Weekly report time" not in panel.inner_text()
+    assert "<img src=x>" in panel.inner_text() and not panel.locator("img").count()
+    assert "18:00:00.000001 UTC" in panel.inner_text()
+    assert "Team order reversed" in panel.inner_text()
+    assert "Unresolved identity" in panel.inner_text()
+    for reason, ids in [
+        ("Card added", ["10"]), ("Card missing", ["1"]),
+        ("Kickoff changed", ["2"]), ("Teams changed", ["3"]),
+        ("Teams and kickoff changed", ["4"]), ("All revisions", ["2", "3", "4"]),
+    ]:
+        t.select_option("#upcomingFilter", reason)
+        assert sorted(panel.locator("tbody th").all_inner_texts()) == ids
+        assert t.inner_text("#upcomingCount") == f"{len(ids)} of 5 games"
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    prior["generated"] = START
+    upload(prior)
+    assert "Newer board timestamp" in panel.text_content()
+    del prior["generated"]
+    upload(prior)
+    assert "Board times unavailable" in panel.text_content()
+    assert t.evaluate("window.oldCards===JSON.stringify([d,notes,query])")
+    t.evaluate("at=>{d.generated=at}", START)
+    prior["generated"] = EARLIER
+    upload(prior)
+    assert "Older board timestamp" in t.inner_text("#changeStatus")
+    assert "Board update moved backward" in t.inner_text("#changeStatus")
+    # Reusing the current audit with an earlier build clock is invalid.
+    compare(t, base, "Cannot compare", sources=current)
+    assert not panel.count()
+    upload(prior)
+    assert panel.count() == 1
+    for row in prior["audit"]["starts"]:
+        del row["id"]
+    upload(prior)
+    assert not panel.count()
 
 
 def compare_elapsed_board_only(t):
@@ -653,6 +726,7 @@ def compare_board_only(t):
 
     upload(prior)
     assert "Prior board-only games confirmed · 2" in t.inner_text("#changeStatus")
+    assert t.locator("#upcomingRows tbody th").all_text_contents() == ["99"]
     assert "Weekly confirmation · 1" in t.inner_text("#weekChanges")
     assert "New listing · 1" in t.inner_text("#weekChanges")
     assert "1 unchanged weekly matchup" not in t.inner_text("#changeStatus")
@@ -1996,6 +2070,7 @@ with sync_playwright() as p:
         compare_elapsed(t)
         compare_board_only(t)
         compare_elapsed_board_only(t)
+        compare_upcoming_cards(t)
         compare_weeks(t)
         compare_file_warnings(t)
         compare_kickoffs(t)

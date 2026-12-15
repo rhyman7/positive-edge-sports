@@ -189,3 +189,7 @@ Data health now checks the earlier seven-day weekly schedule against the newer r
 ## College board-only follow-up
 
 Data health now follows earlier college board-only games through scheduled kickoff, including games beyond the original seven-day window. Filter exact weekly matches separately from missing listings, conflicts and unresolved identities. The comparison leaves weekly counts and frozen grades unchanged.
+
+## Upcoming college schedule changes
+
+Data health now shows added, missing and revised college board cards even when both weekly schedules are unchanged. Each comparison shows whether the board timestamp advanced. Weekly counts and frozen grades remain separate.

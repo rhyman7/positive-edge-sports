@@ -217,3 +217,7 @@ Starting with changed events misses unchanged games that passed kickoff without 
 ## Keep board-only result checks separate
 
 College games can appear on the board before they enter the weekly schedule. Follow the earlier timed cards through the newer build even when neither weekly index lists the game. Reuse the weekly confirmation checks before displaying any result evidence. Show a later board card separately when the weekly listing is still absent. Never infer a score, cancellation or new forecast from the passage of time.
+
+## Compare college boards independently of weekly listings
+
+A new board can revise a game without updating either weekly index. Use the event ID across the full board so that entering the seven-day window alone never creates a change. Reserve weekly transitions and elapsed starts for their existing reviews. Show timestamp direction even when the board clock is unchanged, older or unavailable. Card presence describes coverage only.
