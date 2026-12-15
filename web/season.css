@@ -321,6 +321,7 @@ progress {
   min-width: 0;
   width: 100%;
 }
+#changeClock,
 #changeResult,
 #changeReason,
 #changeType,
@@ -330,6 +331,7 @@ progress {
 #weeklyChanges {
   margin: 18px 0;
 }
+#changeClock,
 #changeResult,
 #changeReason,
 #changeType,

@@ -255,7 +255,21 @@ function weekCounts(snapshot, games, built) {
   return weeks;
 }
 
+// A change in archive verification alone says nothing about the weekly file.
+// Only two verified scores can establish a correction to an existing final.
+function weeklyContentChanged(a, b) {
+  if (!a || !b || !sameListing(a, b)) return true;
+  if (a.result === null || b.result === null) return a.result !== b.result;
+  return (
+    Array.isArray(a.result) &&
+    Array.isArray(b.result) &&
+    (a.result[0] !== b.result[0] || a.result[1] !== b.result[1])
+  );
+}
+
 function coverageDiff(earlier, current, changes, clocks) {
+  const warnings = new Map();
+  const flaggedWeeks = new Map();
   const affected = new Map();
   const add = (week, label) => {
     if (!affected.has(week)) affected.set(week, new Map());
@@ -272,6 +286,21 @@ function coverageDiff(earlier, current, changes, clocks) {
       add(a.week, "Moved out");
       add(b.week, "Moved in");
     } else add(a.week, "Other change");
+
+    if (!clocks || !weeklyContentChanged(a, b)) continue;
+    // A move changes membership in two files. Check each against its own
+    // earlier version, but keep only one changed event in the season total.
+    for (const week of new Set([a?.week, b?.week])) {
+      if (!earlier.has(week) || !current.has(week)) continue;
+      const direction = fileDirection(
+        earlier.get(week).updated,
+        current.get(week).updated,
+      );
+      if (direction !== "Same" && direction !== "Older") continue;
+      if (!warnings.has(id)) warnings.set(id, new Map());
+      warnings.get(id).set(week, direction);
+      flaggedWeeks.set(week, (flaggedWeeks.get(week) || 0) + 1);
+    }
   }
   const added = [],
     missing = [],
@@ -295,14 +324,21 @@ function coverageDiff(earlier, current, changes, clocks) {
     );
     if (rollback)
       details.push('<span class="warning">Older weekly update</span>');
+    const flagged = flaggedWeeks.get(week);
+    if (flagged)
+      details.push(
+        `<span class="warning">Changed with ${rollback ? "older" : "same"} timestamp · ${flagged}</span>`,
+      );
     const cell = (r) =>
       counts(r) +
-      (rollback ? "<br>" + esc(r.updatedText.replace("+00:00", "Z")) : "");
+      (rollback || flagged
+        ? "<br>" + esc(r.updatedText.replace("+00:00", "Z"))
+        : "");
     rows.push([week, cell(a), cell(b), details.join("<br>")]);
   }
   const list = (values) => values.join(", ") || "none";
   const summary = `Weeks added · ${list(added)}. Weeks missing · ${list(missing)}. ${clocks ? "Older weekly updates · " + list(older) : "Update times unavailable for comparison"}. Newly verified IDs · ${gained.size}. Previously verified results now missing or unverified · ${lost.size}.`;
-  return { summary, rows, filterWeeks, gained, lost };
+  return { summary, rows, filterWeeks, gained, lost, warnings };
 }
 
 function sameListing(a, b) {
@@ -957,6 +993,32 @@ function reasonFilter(reasons) {
   )}</select></label>`;
 }
 
+function timestampFilter(warnings) {
+  if (!warnings.size) return "";
+  const choices = [
+    ["", "All changed events"],
+    ["flagged", "Same or older · " + warnings.size],
+  ];
+  for (const direction of ["Same", "Older"]) {
+    let count = 0;
+    for (const weeks of warnings.values())
+      if ([...weeks.values()].includes(direction)) count++;
+    if (count) choices.push([direction, direction + " timestamp · " + count]);
+  }
+  return `<p>Check the weekly files for changes to listings or scores without a newer timestamp. A move can flag both weeks but counts once overall. A change in archive verification alone is excluded.</p>
+    <label>Filter by weekly timestamp warning<select id="changeClock">${options(choices)}</select></label>`;
+}
+
+function timestampWarning(weeks) {
+  if (!weeks) return "";
+  return [...weeks]
+    .map(
+      ([week, direction]) =>
+        `<span class="warning">Week ${week} · ${direction} weekly timestamp</span>`,
+    )
+    .join("<br>");
+}
+
 function compareSchedule(earlier, earlierTime, status, output) {
   const priorBuild = reviewTime(earlierTime);
   const currentBuild = reviewTime(data.built);
@@ -988,15 +1050,18 @@ function compareSchedule(earlier, earlierTime, status, output) {
     changes,
     Boolean(earlier.audit.inventory && d.audit.inventory),
   );
+  const warningSummary = coverage.warnings.size
+    ? `Changes without a newer weekly timestamp · ${coverage.warnings.size}. `
+    : "";
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
       "beforeend",
-      `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Older file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`,
+      `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Flagged file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`,
     );
   if (board.rows.length)
     showReviewRows(
@@ -1030,17 +1095,31 @@ function compareSchedule(earlier, earlierTime, status, output) {
     <label>Filter by listing change<select id="changeType">${options([["", "All changes"], ...Array.from(kinds, ([label, n]) => [label, label + " · " + n])])}</select></label>`
         : ""
     }
+    ${timestampFilter(coverage.warnings)}
     ${verificationFilter(results, timing, coverage)}
     ${reasonFilter(reasons)}
     <p id="changedCount" role="status"></p><div id="changeRows"></div>`,
   );
   const select = $("changeWeek");
+  const clock = $("changeClock");
   const type = $("changeType");
   const result = $("changeResult");
   const reason = $("changeReason");
   function show() {
     const rows = changes.filter((change) => {
       const [id, , a, b] = change;
+      if (clock?.value) {
+        const weeks = coverage.warnings.get(id);
+        if (
+          !weeks ||
+          ![...weeks].some(
+            ([week, direction]) =>
+              (!select.value || week === Number(select.value)) &&
+              (clock.value === "flagged" || clock.value === direction),
+          )
+        )
+          return false;
+      }
       if (
         reason?.value &&
         (reason.value === "unverified"
@@ -1070,7 +1149,8 @@ function compareSchedule(earlier, earlierTime, status, output) {
           why +
             (link?.details ? "<br>" + link.details : "") +
             ((!a || !b) && results.has(id) ? "<br>" + results.get(id) : ""),
-          reportChange(a, b, oldWeeks, newWeeks),
+          timestampWarning(coverage.warnings.get(id)) ||
+            reportChange(a, b, oldWeeks, newWeeks),
           !a && link
             ? link.cell
             : weeklyCell(a, exact) +
@@ -1085,6 +1165,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     );
   }
   select.addEventListener("change", show);
+  clock?.addEventListener("change", show);
   type?.addEventListener("change", show);
   result?.addEventListener("change", show);
   reason?.addEventListener("change", show);

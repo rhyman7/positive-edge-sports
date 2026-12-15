@@ -222,3 +222,9 @@ For a private replay, independently select timed games without a score at least 
 Run the weekly browser suite for both football leagues. Compare reordered games in week zero, simultaneous starts, a file advancing by one microsecond before kickoff, identical and older updates, an unresolved pairing and a kickoff revision. Check the parent count, individual IDs and exact UTC details by keyboard. Repeat without an earlier inventory and with zero listing changes. Reject a future file time and clear prior output.
 
 For a private replay, independently match unchanged unscored games in two historical weekly files at fixed review times. Compare each filter’s event IDs with the source intersection. Repeat with the same file in both reviews. Check keyboard expansion, narrow-screen layout and accessibility with timing details open.
+
+## Changes without a newer weekly timestamp
+
+Run the weekly browser suite with synthetic NFL and college schedules. Include an equal timestamp, a one-microsecond advance and rollback, week zero, a move between flagged weeks, a new and missing week, listing replacements, a verified tie, a score correction and an unverified score withdrawal. Exclude verification-only changes. Check keyboard filtering, opposite week and timestamp selections, verified gains, legacy inventories and clearing on failure.
+
+For a private replay, compare two weekly revisions in both directions using controlled review times. Independently match event IDs and score availability. Verify the older file triggers the expected warnings only when read as the later review. Confirm grades and notes remain intact during each comparison.

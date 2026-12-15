@@ -163,6 +163,8 @@ def compare_sources(t, sport):
         )
         assert "Kickoff changed" in t.inner_text("#changeRows")
         assert expected in t.inner_text("#changeRows")
+        assert t.locator("#changeClock").count() == int(index is not None)
+        assert t.locator("#changeRows .warning").count() == int(index is not None)
     # Ratings can roll back while the board advances. A legacy review can
     # lack source times entirely, which cannot establish an update order.
     t.evaluate("at=>{d.ratedAt=at}", START)
@@ -467,6 +469,76 @@ def compare_board_only(t):
     assert "Prior board-only games confirmed" not in t.inner_text("#changeStatus")
     assert not t.locator("#changeType").count()
     assert "Weekly confirmation" not in t.inner_text("#changeRows")
+
+
+def compare_file_warnings(t):
+    """Compare membership in each shared week, even across a week move."""
+    old = [
+        fixture(1, week=0),
+        fixture(2, week=0),
+        fixture(3, [0, 0]),
+        fixture(4, "unverified"),
+        fixture(5, [7, 0]),
+        fixture(6, week=2),
+        fixture(7, week=3),
+        fixture(8, week=0),
+        fixture(9, "unverified"),
+    ]
+    new = [
+        fixture(1),
+        fixture(2, [0, 0], week=0),
+        fixture(3, [0, 7]),
+        fixture(4, [3, 0]),
+        fixture(5, "unverified"),
+        fixture(6, "unverified", week=2),
+        fixture(9),
+        fixture(10, week=0),
+        fixture(11, week=4),
+    ]
+    current = snapshot(new[::-1])
+    index = inventory(new)
+    index["weeks"][1]["updated"] = "2026-01-02T17:59:59.999999+00:00"
+    index["weeks"][2]["updated"] = "2026-01-02T18:00:00.000001+00:00"
+    current["audit"]["inventory"] = index
+    t.evaluate(
+        """current=>{
+          d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+          window.beforeWarnings=JSON.stringify([d,notes]);
+        }""",
+        current,
+    )
+    compare(t, old, "11 changed events", index=inventory(old))
+    assert "Changes without a newer weekly timestamp · 6" in t.inner_text("#changeStatus")
+    weeks = t.inner_text("#weekChanges")
+    assert "Changed with same timestamp · 4" in weeks
+    assert "Changed with older timestamp · 3" in weeks
+    assert "17:59:59.999999Z" in weeks
+    clock = t.get_by_role("combobox", name="Filter by weekly timestamp warning")
+    ids = t.locator("#changeRows tbody th")
+    clock.press("ArrowDown")
+    assert clock.input_value() == "flagged"
+    assert ids.all_inner_texts() == ["1", "2", "3", "8", "9", "10"]
+    assert t.inner_text("#changedCount") == "6 of 11 changed events"
+    assert t.locator("#changeRows tbody tr").first.locator(".warning").count() == 2
+    clock.select_option(label="Older timestamp · 3")
+    assert ids.all_inner_texts() == ["1", "3", "9"]
+    t.select_option("#changeWeek", "0")
+    assert t.inner_text("#changedCount") == "0 of 11 changed events"
+    clock.select_option(label="Same timestamp · 4")
+    assert ids.all_inner_texts() == ["1", "2", "8", "10"]
+    t.select_option("#changeResult", "gained")
+    assert ids.all_inner_texts() == ["2"]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("window.beforeWarnings===JSON.stringify([d,notes])")
+    # Legacy reviews, identical content and failed imports leave no warnings.
+    compare(t, old, "11 changed events")
+    assert not clock.count()
+    compare(t, new, "0 changed events", index=inventory(new))
+    assert "Older weekly updates · 1" in t.inner_text("#changeStatus")
+    assert not clock.count()
+    compare(t, old, "11 changed events", index=inventory(old))
+    compare(t, old, "Cannot compare", built=CURRENT)
+    assert not t.locator("#changeClock, #weekChanges, #changeRows").count()
 
 
 def compare_weeks(t):
@@ -1504,6 +1576,7 @@ with sync_playwright() as p:
         compare_board(t)
         compare_board_only(t)
         compare_weeks(t)
+        compare_file_warnings(t)
         compare_kickoffs(t)
         compare_delays(t)
         compare_archive(t)

@@ -181,3 +181,7 @@ A missing score six hours after kickoff can come from a file written before the 
 ## Compare file times for persistent score delays
 
 Keep the existing Still overdue group and add narrower choices within the reason filter. Compare the weekly file times independently of the review clocks. A new timestamp alone gives no evidence of an event change or a completed game. Keep schedule changes, unresolved identities, withdrawals and newly overdue games outside the group. Retain the available timestamp when a legacy review lacks the other one.
+
+## Separate file changes from archive verification
+
+Archive evidence can change while the weekly file remains identical. Exclude verification-only gains and losses from weekly timestamp warnings. A newly reported or withdrawn score is observable even if the final lacks verification. Keep unverified score values hidden. A timestamp warning prompts review and has no effect on the frozen sample or grades.

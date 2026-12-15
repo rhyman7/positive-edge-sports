@@ -354,3 +354,15 @@ The 10:01 p.m. Eastern refresh had no overdue games. The frozen 67 retained 13 g
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested expanded delay panel at those widths.
 
 Watch for an updated weekly score and matching original archive evidence. Next, flag weekly listing or result changes that arrive with an unchanged or older file timestamp, separately from clock-only changes. Keep the comparison independent of scoring.
+
+## Weekly changes without a newer timestamp · December 14, 2026
+
+Data health now flags changed listings and scores in shared weeks with unchanged or older file times. The week table shows exact UTC times. Moved events count once overall and can be filtered by the warning in either week. Archive verification alone cannot trigger the warning.
+
+A controlled replay reversed two historical NFL week files. All 13 changed IDs matched the independent schedule and score availability check. Only the reversed comparison flagged them. The test simulated a source rollback.
+
+At 10:50 p.m. Eastern the original 67 games still included 13 graded, 53 pending and one unverified. The NFL game’s weekly file predated kickoff. Parent and current builds produced identical normalized data at the same clock time, preserving exclusions, grades and adverse evidence.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested weekly comparison with warnings selected at those widths.
+
+Watch for a post-kickoff weekly score and matching original archive evidence. Next, identify which weekly changes concern the frozen cohort and distinguish exact matchups from revised listings. Keep original grades and the separate Performance comparison intact.
