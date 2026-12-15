@@ -181,3 +181,7 @@ The three No score filters partition Verified after no score. An unchanged ID, w
 Compare UTC instants at microsecond precision. Show the earlier weekly inventory timestamp against the same boundaries when present. An unavailable file time leaves the review classification intact.
 
 The frozen audit retains its existing Pending status through the scheduled instant. For an unchanged matchup without a score in both files, a later Unverified status can indicate that scheduled kickoff passed. A score can also become overdue while the status stays Unverified. Neither comparison changes a grade or implies a final.
+
+## Weekly file timing for overdue scores
+
+For each non-final result gap, compare updated with time at UTC microsecond precision. Before kickoff, At kickoff and After kickoff partition overdue games. First six hours for a weekly file means strictly after kickoff and strictly before six hours. The remaining post-kickoff files start at six hours inclusive. The earlier review clock still includes kickoff in its first six hours. Filter counts cover the league before any search or week selection.

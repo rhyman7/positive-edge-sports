@@ -332,3 +332,13 @@ At 8:16 p.m. Eastern the original 67 games included 13 graded, 53 pending and on
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard checks passed and axe-core reported no violations in the tested college comparisons with timing details open.
 
 Watch for a post-kickoff weekly update and matching original archive evidence. Next, separate outstanding overdue games whose latest weekly file predates kickoff from those with a later update still missing the score, with a filter for each in Data health.
+
+## Outstanding scores by weekly file time · December 14, 2026
+
+Data health now separates overdue games by whether the weekly file was generated before, at or after scheduled kickoff. The post-kickoff filters distinguish files from the first six hours and later updates. Expand a row for exact timestamps in Data health or team histories.
+
+The 8:55 p.m. Eastern review contained no overdue games. The frozen 67 still included 13 graded, 53 pending and one unverified. The unresolved NFL game’s weekly file predated kickoff. Replaying the same inputs and clock against the parent reproduced all normalized fields, including exclusions and adverse results. No model or grade changed.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Older private files produced 13 overdue NFL games and one overdue college game, all with pre-kickoff updates. Filtered IDs matched independent weekly file checks at each width. Axe-core found no violations in the tested expanded result panels. Synthetic games covered the remaining timing boundaries.
+
+Watch for a post-kickoff weekly update and matching original archive evidence. Next, let researchers isolate games still overdue across two reviews despite a newer weekly report. Separate unchanged and older timestamps and exclude revised matchups from that comparison.

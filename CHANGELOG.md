@@ -145,3 +145,7 @@ Football reviews now separate finals that lacked confirmation from games that pr
 ## Timing of missing football results
 
 Weekly comparisons now separate verified results by whether the earlier review lacked a score before kickoff, in the first six hours or after the overdue threshold. The frozen comparison identifies when scheduled kickoff passed or a missing score became overdue without a grade change.
+
+## Overdue score filters
+
+Private football reviews now show how many overdue games have a weekly file from before, at or after kickoff. Filter by file time and open the exact timestamps in Data health or a team’s result history.

@@ -6,7 +6,7 @@ The original order is a starting point for prioritization, not an immutable deve
 
 | Rank | Feature | Initial phase | Build scope |
 |---|---|---| --- |
-| 1 | Data freshness and source labels | MVP | Dated snapshots, stale warnings, football source timestamp comparisons and earlier review timing for verified results |
+| 1 | Data freshness and source labels | MVP | Dated snapshots, stale warnings, football source timestamp comparisons, overdue scores by weekly file time and earlier review timing for verified results |
 | 2 | Matchup overview | MVP | Four leagues in private build |
 | 3 | Opponent-adjusted team ratings | MVP | Adapted upstream ratings |
 | 4 | Player role and opportunity statistics | Expansion | Basketball rotation summaries |

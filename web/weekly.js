@@ -860,16 +860,25 @@ function verificationDetails(gap) {
     <p>Archive · ${esc(gap.archive)}</p><p>${gapFollowUp(gap)}</p></details>`;
 }
 
+function reviewUTC(value) {
+  return esc(value.replace("T", " ").replace("+00:00", " UTC"));
+}
+
+function weeklyFileTiming(kickoff, updated) {
+  if (updated === kickoff) return "At kickoff";
+  const phase = scoreWindow(kickoff, updated);
+  return phase === "Overdue" ? "6+ hours after kickoff" : phase;
+}
+
 function earlierTiming(game, built, week) {
-  const utc = (value) => esc(value.replace("T", " ").replace("+00:00", " UTC"));
   let file = "Weekly file time unavailable";
   if (week.updated !== undefined) {
-    const phase = scoreWindow(reviewTime(game.start), week.updated);
-    file = `Weekly file · ${phase === "Overdue" ? "6+ hours after kickoff" : phase}<br>${utc(week.updatedText)}`;
+    const phase = weeklyFileTiming(reviewTime(game.start), week.updated);
+    file = `Weekly file · ${phase}<br>${reviewUTC(week.updatedText)}`;
   }
   return `<details><summary>Earlier review · ${game.missingWindow}</summary>
-    <p>Scheduled kickoff<br>${utc(game.start)}</p>
-    <p>Earlier review<br>${utc(built)}</p>
+    <p>Scheduled kickoff<br>${reviewUTC(game.start)}</p>
+    <p>Earlier review<br>${reviewUTC(built)}</p>
     <p>${file}</p></details>`;
 }
 

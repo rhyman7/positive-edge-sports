@@ -49,6 +49,10 @@ In a private review, choose **Browse beyond 7 days** in Matchups to carry your t
 
 In a private NFL or college football review, open Data health. When a weekly file contains a game without a confirmed kickoff, open **Weekly games without a kickoff time** or choose **Time unknown** in the weekly file table. Search by team name, code or event ID. The timestamp is the weekly file update. These games have no assigned date in the timed schedule.
 
+## Check overdue football scores
+
+In Data health, expand the weekly result gaps. When scores are overdue, use **Status and weekly file timing** to find files generated before kickoff, at kickoff, during the next six hours or later. Open **File** in the Status column to compare the exact kickoff, file and review times. Combine the filter with an archive status, week, reason or team search. A missing score can reflect a postponement.
+
 ## Compare private football reviews
 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.

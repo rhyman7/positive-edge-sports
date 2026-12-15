@@ -618,6 +618,50 @@ function reviewGap(button) {
   showReview(dialog, button);
 }
 
+// Membership comes from the build. A newer device clock cannot supply a score.
+function gapTiming(row) {
+  if (row.final) return "Unverified final";
+  return weeklyFileTiming(reviewTime(row.time), reviewTime(row.updated));
+}
+
+function gapStatus(row) {
+  if (row.final) return "Unverified final";
+  return `Overdue<details class="gapTiming"><summary>File · ${gapTiming(row)}</summary>
+    <p>Scheduled kickoff<br>${reviewUTC(row.time)}</p>
+    <p>Weekly file<br>${reviewUTC(row.updated)}</p>
+    <p>Review built<br>${reviewUTC(data.built)}</p></details>`;
+}
+
+function gapTimingFilter(a) {
+  if (!a.overdue) return "";
+  const counts = new Map();
+  for (const row of a.gaps) {
+    const label = gapTiming(row);
+    counts.set(label, (counts.get(label) || 0) + 1);
+  }
+  const groups = [
+    "Before kickoff",
+    "At kickoff",
+    "First six hours",
+    "6+ hours after kickoff",
+    "Unverified final",
+  ].filter((label) => counts.has(label));
+  const before = counts.get("Before kickoff") || 0;
+  const at = counts.get("At kickoff") || 0;
+  const after = a.overdue - before - at;
+  return `<p><strong>Weekly files for overdue games</strong><br>
+    Before kickoff · ${before} · At kickoff · ${at} · After kickoff · ${after}</p>
+    <p>Open the file timing in the Status column for exact times. A later update alone cannot confirm that play ended.</p>
+    <label>Status and weekly file timing<select id="gapTiming">${options([
+      ["", "All result gaps"],
+      ["overdue", "All overdue (" + a.overdue + ")"],
+      ...(counts.has("First six hours") && counts.has("6+ hours after kickoff")
+        ? [["after", "All after kickoff (" + after + ")"]]
+        : []),
+      ...groups.map((label) => [label, label + " (" + counts.get(label) + ")"]),
+    ])}</select></label>`;
+}
+
 function gapTable(rows, label) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
@@ -639,21 +683,31 @@ function gapTable(rows, label) {
         (r.id ? "<br>Event " + esc(r.id) + gapButton(r.id) : ""),
       stamp(r.time),
       stamp(r.updated),
-      r.final ? "Unverified final" : "Overdue",
+      gapStatus(r),
       esc(r.reason),
       esc(r.archive),
     ]),
     label,
   );
 }
+function matchesGapTiming(row, timing) {
+  if (!timing) return true;
+  if (timing === "overdue") return !row.final;
+  if (timing === "after")
+    return !row.final && reviewTime(row.updated) > reviewTime(row.time);
+  return timing === gapTiming(row);
+}
+
 function filterGaps() {
   const week = $("gapWeek").value;
+  const timing = $("gapTiming")?.value;
   const reason = $("gapReason").value;
   const archive = $("gapArchive").value;
   const q = $("gapTeam").value.trim().toLowerCase();
   const rows = d.audit.gaps.filter(
     (r) =>
       (!week || String(r.week) === week) &&
+      matchesGapTiming(r, timing) &&
       (!reason || reason === r.reason) &&
       (!archive || archive === r.archive) &&
       [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
@@ -679,6 +733,7 @@ function resultSummary(a) {
       ? `<details id="resultGaps"><summary>Review ${a.gaps.length} unverified finals and overdue games</summary>
     <p>Newest starts first, in Eastern time. Games absent from the weekly schedule are outside this list. Check Performance for frozen games without a weekly listing.</p>
     <p>Archive status checks the weekly matchup independently. A recorded score can still disagree with the weekly file.</p>
+    ${gapTimingFilter(a)}
     <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
     ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
@@ -1545,6 +1600,7 @@ document.addEventListener("click", (e) => {
   if (x.reviewWeek !== undefined) {
     $("resultGaps").open = true;
     $("gapReason").value = $("gapArchive").value = $("gapTeam").value = "";
+    if ($("gapTiming")) $("gapTiming").value = "";
     $("gapWeek").value = x.reviewWeek;
     filterGaps();
     $("gapWeek").focus();
@@ -1681,7 +1737,7 @@ document.addEventListener("change", (e) => {
     return filterStarts();
   if (["priorReview", "priorPanel"].includes(e.target.id))
     return compareReview(e.target);
-  if (["gapWeek", "gapReason", "gapArchive"].includes(e.target.id))
+  if (["gapWeek", "gapReason", "gapArchive", "gapTiming"].includes(e.target.id))
     return filterGaps();
   if (
     ["auditFilter", "auditReason", "auditArchive", "auditOutcome"].includes(

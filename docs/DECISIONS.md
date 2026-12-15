@@ -173,3 +173,7 @@ Compare verified ID sets to account for changes in weekly totals. Two snapshots 
 ## Use the earlier review to classify missing scores
 
 An old weekly file can still lack a score when the review is built hours later. Use the review build time for the six-hour threshold and show the file generation time separately. Neither clock establishes game completion or result arrival. Restrict the timing breakdown to verified results with a matching earlier listing and no prior score. Retain separate comparisons for unverified finals, unresolved teams and changed schedules.
+
+## Separate overdue games by weekly file time
+
+A missing score six hours after kickoff can come from a file written before the scheduled start. Keep the build-time overdue flag fixed and use the weekly timestamp to show which files could contain later evidence. Distinguish an update exactly at kickoff from a later update. Keep unverified finals outside every overdue count.

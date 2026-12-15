@@ -205,6 +205,74 @@ def check_gap_review(t):
     t.evaluate("() => { d=data.leagues[league]=window.previousLeague; configure(); }")
 
 
+def check_gap_timing(t):
+    """One file can span every kickoff boundary. Only missing scores count."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const updated="2026-09-10T18:00:00+00:00";
+      const gaps=["18:00:00.000001","18:00:00","17:59:59.999999","12:00:00.000001",
+                  "12:00:00","11:59:59.999999","12:00:00"].map((clock,i)=>({
+        id:"CLOCK_"+i, week:0, time:"2026-09-10T"+clock+"+00:00", updated,
+        away:"A",home:"B",archive:i===2?"No score":"Score recorded",final:i===6,
+        reason:i===0?"Weekly file predates kickoff":i===1?"Kickoff-time file missing score":
+          i===6?"Score conflict":"Post-kickoff file missing score"
+      }));
+      const week={week:0,updated,missing:6,verified:0,unverified:1,overdue:6,
+                  games:7,lastStart:gaps[0].time,undated:0};
+      d=data.leagues[league]={...d,audit:{...d.audit,gaps,overdue:6,
+        inventory:{...d.audit.inventory,weeks:[week]}}};
+      window.beforeTiming=JSON.stringify([d,notes]);
+      render();
+    }""")
+    t.locator("#resultGaps > summary").press("Enter")
+    timing = t.get_by_role("combobox", name="Status and weekly file timing")
+    timing.press("ArrowDown")
+    assert timing.input_value() == "overdue"
+    assert t.inner_text("#gapCount") == "6 of 7 games"
+    assert "Before kickoff · 1 · At kickoff · 1 · After kickoff · 4" in t.inner_text(
+        "#resultGaps"
+    )
+    for label, ids in [
+        ("All after kickoff", [2, 3, 4, 5]),
+        ("Before kickoff", [0]),
+        ("At kickoff", [1]),
+        ("First six hours", [2, 3]),
+        ("6+ hours after kickoff", [4, 5]),
+        ("Unverified final", [6]),
+    ]:
+        timing.select_option(label=f"{label} ({len(ids)})")
+        rows = t.locator("#gapRows tbody tr")
+        assert rows.count() == len(ids)
+        for index, event in enumerate(ids):
+            assert f"CLOCK_{event}" in rows.nth(index).inner_text()
+        assert t.locator("#gapRows details").count() == (0 if ids == [6] else len(ids))
+    timing.select_option("First six hours")
+    t.select_option("#gapWeek", "0")
+    t.select_option("#gapReason", "Post-kickoff file missing score")
+    t.select_option("#gapArchive", "No score")
+    t.fill("#gapTeam", "clock_2")
+    assert t.inner_text("#gapCount") == "1 of 7 games"
+    t.locator("#gapRows summary").press("Enter")
+    detail = t.inner_text("#gapRows details")
+    assert "17:59:59.999999 UTC" in detail and "18:00:00 UTC" in detail
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.fill("#gapTeam", "clock_3")
+    assert t.inner_text("#gapCount") == "0 of 7 games"
+    t.locator("#weekInventory > summary").press("Enter")
+    t.locator('[data-review-week="0"]').press("Enter")
+    assert t.evaluate("document.activeElement.id==='gapWeek'")
+    assert timing.input_value() == ""
+    assert t.inner_text("#gapCount") == "7 of 7 games"
+    assert t.evaluate("window.beforeTiming===JSON.stringify([d,notes])")
+    t.evaluate("""() => {
+      d.audit.gaps=d.audit.gaps.filter(g=>g.final);
+      d.audit.overdue=0;
+      render();
+    }""")
+    assert not t.locator("#gapTiming").count()
+    t.evaluate("() => { d=data.leagues[league]=window.previousLeague; configure(); }")
+
+
 def check_delayed_scores(t):
     """Exercise overdue and absent listings even before real results arrive."""
     t.evaluate("""() => {
@@ -694,6 +762,7 @@ with sync_playwright() as p:
                     check_gap_review(t)
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:
+                check_gap_timing(t)
                 assert "Seven-day coverage" in t.inner_text("#view")
                 assert "six hours" in t.inner_text("#view")
                 assert t.evaluate("""() => {

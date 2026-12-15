@@ -210,3 +210,9 @@ For a private replay, hold the board fixed and compare earlier weekly files. Che
 Run the weekly browser suite for both football leagues. Test kickoff, the six-hour boundary and instants one microsecond to either side. Confirm the three timing groups sum to Verified after no score. Exclude revised listings, unresolved opponents and previously unverified finals. Intersect with week, open Earlier review by keyboard and compare UTC timestamps. Repeat without an inventory and reject an inconsistent overdue count.
 
 Compare frozen snapshots that straddle kickoff and six hours while the weekly source remains unchanged. Check both the direct transition from Pending to overdue and the later delay flag on an ungraded game. Confirm no grades change. For private replay, recompute timing from the source files and fixed review timestamps independently.
+
+## Outstanding scores by weekly file time
+
+Run the season browser suite for both football leagues. A single week-zero file spans starts exactly at kickoff and six hours earlier, plus one microsecond on either side of both boundaries. Check the four groups, combined post-kickoff count and separate unverified final. Open exact times by keyboard. Intersect all filters, then use the weekly shortcut to clear them. Check that grades and notes survive and the timing control disappears without overdue scores.
+
+For a private replay, independently select timed games without a score at least six hours after kickoff at build time. Compare the IDs in each filter with the weekly files and confirm that the parent produces identical normalized data at the same clock time.

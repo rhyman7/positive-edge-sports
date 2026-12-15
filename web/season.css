@@ -339,13 +339,16 @@ progress {
   width: 100%;
   min-width: 0;
 }
+.gapTiming,
 #changeRows details {
   border: 0;
   padding: 0;
 }
+.gapTiming summary,
 #changeRows summary {
   padding: 12px 0;
 }
+.gapTiming p,
 #changeRows details p {
   max-width: 16rem;
   white-space: normal;
