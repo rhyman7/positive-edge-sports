@@ -169,3 +169,15 @@ Earlier verified IDs plus gains minus losses equals current verified IDs. Each I
 - A verified score change requires matching week, ordered teams and exact kickoff. If codes agree but the matchup cannot be confirmed, differing scores are flagged separately. Never compare scores across different team codes.
 
 The verification filter intersects the week, listing and current reason filters. Option counts cover the whole comparison. The visible row count reflects all selected filters.
+
+## Earlier timing for verified results
+
+The three No score filters partition Verified after no score. An unchanged ID, week, distinct ordered team codes and exact kickoff are required. The earlier weekly result must be null and the current result verified. Each qualifying event contributes once to the parent count.
+
+- Before kickoff means the earlier build preceded the scheduled start.
+- First six hours includes kickoff and ends immediately before six elapsed hours.
+- Overdue begins exactly six hours after scheduled kickoff.
+
+Compare UTC instants at microsecond precision. Show the earlier weekly inventory timestamp against the same boundaries when present. An unavailable file time leaves the review classification intact.
+
+The frozen audit retains its existing Pending status through the scheduled instant. For an unchanged matchup without a score in both files, a later Unverified status can indicate that scheduled kickoff passed. A score can also become overdue while the status stays Unverified. Neither comparison changes a grade or implies a final.

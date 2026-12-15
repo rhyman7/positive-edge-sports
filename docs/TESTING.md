@@ -204,3 +204,9 @@ Check that imported explanations, unexpected markup and unconfirmed score values
 In the weekly browser suite, reconcile earlier verified IDs plus gains minus losses with the current total. Test a scoreless tie after an unverified final, a missing score, a new listing, missing and repeated team codes, reversed teams, a week move and a one-microsecond kickoff change. Check loss categories and distinguish corrections from differing scores on revised listings. Intersect filters, including an empty result, then confirm invalid and unchanged comparisons clear prior controls.
 
 For a private replay, hold the board fixed and compare earlier weekly files. Check matching event IDs, ordered teams, kickoffs and scores directly against unique original archive entries. Check frozen listing changes separately from grades. Repeat with a different board revision while holding weekly files fixed.
+
+## Earlier review and weekly file clocks
+
+Run the weekly browser suite for both football leagues. Test kickoff, the six-hour boundary and instants one microsecond to either side. Confirm the three timing groups sum to Verified after no score. Exclude revised listings, unresolved opponents and previously unverified finals. Intersect with week, open Earlier review by keyboard and compare UTC timestamps. Repeat without an inventory and reject an inconsistent overdue count.
+
+Compare frozen snapshots that straddle kickoff and six hours while the weekly source remains unchanged. Check both the direct transition from Pending to overdue and the later delay flag on an ungraded game. Confirm no grades change. For private replay, recompute timing from the source files and fixed review timestamps independently.

@@ -320,3 +320,15 @@ A private replay of the earlier college index matched every gain to a prior list
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard filtering worked at each width and axe-core reported no violations in the tested filtered college comparisons.
 
 Watch for new finals and archive corrections. Next, let researchers isolate verified results that followed an overdue score and distinguish them from games still inside the six-hour window at the earlier review. Retain the exact matchup checks.
+
+## Earlier review timing and frozen kickoff changes · December 14, 2026
+
+Data health now separates verified results that previously lacked a score by the earlier review time. Open the timing to compare kickoff, build and weekly file timestamps. The overdue comparison also excludes unresolved identities from matched results. Performance distinguishes passing scheduled kickoff from becoming overdue when both files lack a score.
+
+A private college replay independently matched all timing groups against weekly files and unique archive entries. An overdue review included a weekly file from before kickoff. The ambiguous archive entry remains excluded. Replaying the same inputs at the same instant preserved normalized football data, models, exclusions and adverse results.
+
+At 8:16 p.m. Eastern the original 67 games included 13 graded, 53 pending and one unverified. Across scheduled kickoff one NFL game moved from Pending to Unverified with unchanged weekly data. Its weekly file predated kickoff and the score was not overdue. No grade was added, withdrawn or reversed.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Keyboard checks passed and axe-core reported no violations in the tested college comparisons with timing details open.
+
+Watch for a post-kickoff weekly update and matching original archive evidence. Next, separate outstanding overdue games whose latest weekly file predates kickoff from those with a later update still missing the score, with a filter for each in Data health.

@@ -141,3 +141,7 @@ Private football comparisons now explain why a changed weekly final remains unve
 ## Weekly verification changes
 
 Football reviews now separate finals that lacked confirmation from games that previously had no score. The verification filter also isolates new and revised listings, missing results, withdrawals and changed verified scores. Weekly result totals remain separate from frozen grades.
+
+## Timing of missing football results
+
+Weekly comparisons now separate verified results by whether the earlier review lacked a score before kickoff, in the first six hours or after the overdue threshold. The frozen comparison identifies when scheduled kickoff passed or a missing score became overdue without a grade change.

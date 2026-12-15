@@ -23,6 +23,13 @@ function reviewTime(value) {
   return micros;
 }
 
+// Both clocks use the same inclusive boundary, but only the review clock
+// decides whether a missing score counts as overdue.
+function scoreWindow(kickoff, clock) {
+  if (clock < kickoff) return "Before kickoff";
+  return clock - kickoff < 6 * 3600 * 1_000_000 ? "First six hours" : "Overdue";
+}
+
 function weeklyMap(snapshot, sport, built) {
   const rows = snapshot.weeklyV1;
   if (!Array.isArray(rows) || !rows.length || rows.length > 5000) throw Error();
@@ -75,12 +82,11 @@ function weeklyMap(snapshot, sport, built) {
         verified++;
       }
     }
-    const overdue =
-      result === null &&
-      kickoff !== null &&
-      built - kickoff >= 6 * 3600 * 1_000_000;
+    const missingWindow =
+      result === null && kickoff !== null ? scoreWindow(kickoff, built) : null;
+    const overdue = missingWindow === "Overdue";
     if (overdue) delays++;
-    games.set(id, { week, away, home, start, result, overdue });
+    games.set(id, { week, away, home, start, result, overdue, missingWindow });
   }
   if (
     snapshot.audit.weeklyCount !== games.size ||
@@ -124,6 +130,8 @@ function boardTransition(card, game, added) {
   };
 }
 
+const verifiedAfterMissing = "Verified after no score";
+
 // These are differences between two weekly indexes, independent of frozen grades.
 // A reused ID alone cannot show that a previously unverified final was resolved.
 function verificationChange(a, b) {
@@ -151,11 +159,12 @@ function verificationChange(a, b) {
     return "Verified with unresolved identity";
   return a.result === "unverified"
     ? "Verified after unverified final"
-    : "Verified after no score";
+    : verifiedAfterMissing;
 }
 
 function weeklyDiff(prior, current) {
   const results = new Map();
+  const timing = new Map();
   const before = prior.games,
     after = current.games;
   const changes = [];
@@ -164,6 +173,8 @@ function weeklyDiff(prior, current) {
       b = after.get(id);
     const result = verificationChange(a, b);
     if (result) results.set(id, result);
+    if (result === verifiedAfterMissing)
+      timing.set(id, "No score · " + a.missingWindow.toLowerCase());
     const reasons = [];
     if (!a || !b) {
       const card =
@@ -191,7 +202,7 @@ function weeklyDiff(prior, current) {
     }
     if (reasons.length) changes.push([id, reasons.join(" · "), a, b]);
   }
-  return { changes, results };
+  return { changes, results, timing };
 }
 
 // Derive membership from checked event IDs, including reviews made before
@@ -309,6 +320,7 @@ function delayReason(a, b) {
   if (!a) return "New listing";
   if (!b) return "Listing missing";
   if (!sameListing(a, b)) return "Schedule changed";
+  if (unresolvedTeams(a.away, a.home)) return "Unresolved identity";
   if (a.result !== null) return "Score withdrawn";
   if (Array.isArray(b.result)) return "Verified result";
   if (b.result === "unverified") return "Unverified score";
@@ -848,10 +860,25 @@ function verificationDetails(gap) {
     <p>Archive · ${esc(gap.archive)}</p><p>${gapFollowUp(gap)}</p></details>`;
 }
 
-function verificationFilter(results, { gained, lost }) {
+function earlierTiming(game, built, week) {
+  const utc = (value) => esc(value.replace("T", " ").replace("+00:00", " UTC"));
+  let file = "Weekly file time unavailable";
+  if (week.updated !== undefined) {
+    const phase = scoreWindow(reviewTime(game.start), week.updated);
+    file = `Weekly file · ${phase === "Overdue" ? "6+ hours after kickoff" : phase}<br>${utc(week.updatedText)}`;
+  }
+  return `<details><summary>Earlier review · ${game.missingWindow}</summary>
+    <p>Scheduled kickoff<br>${utc(game.start)}</p>
+    <p>Earlier review<br>${utc(built)}</p>
+    <p>${file}</p></details>`;
+}
+
+function verificationFilter(results, timing, { gained, lost }) {
   if (!results.size) return "";
   const counts = new Map();
   for (const label of results.values())
+    counts.set(label, (counts.get(label) || 0) + 1);
+  for (const label of timing.values())
     counts.set(label, (counts.get(label) || 0) + 1);
   const groups = [];
   if (gained.size)
@@ -862,6 +889,7 @@ function verificationFilter(results, { gained, lost }) {
       "All previously verified IDs now missing or unverified · " + lost.size,
     ]);
   return `<p>For unchanged matchups, check whether the earlier file had an unverified final or no score. A different week, team order or kickoff counts as a revised listing. Check Performance for changes to frozen grades.</p>
+    ${timing.size ? "<p>The <strong>No score</strong> filters show when the earlier review was built. A missing score becomes overdue six hours after scheduled kickoff. Open <strong>Earlier review</strong> to check the weekly file time. Neither timestamp tells you when the score arrived.</p>" : ""}
     <label>Filter by verification change<select id="changeResult">${options([
       ["", "All changed events"],
       ...groups,
@@ -891,7 +919,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const current = scheduleSnapshot(d, currentBuild);
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
-  const { changes, results } = weeklyDiff(prior, current);
+  const { changes, results, timing } = weeklyDiff(prior, current);
   const reasons = changedFinals(changes, current);
   const unverified = reasons.size
     ? `Changed events currently unverified · ${reasons.size}. `
@@ -956,7 +984,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     <label>Filter by listing change<select id="changeType">${options([["", "All changes"], ...Array.from(kinds, ([label, n]) => [label, label + " · " + n])])}</select></label>`
         : ""
     }
-    ${verificationFilter(results, coverage)}
+    ${verificationFilter(results, timing, coverage)}
     ${reasonFilter(reasons)}
     <p id="changedCount" role="status"></p><div id="changeRows"></div>`,
   );
@@ -977,6 +1005,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       return (
         (!result?.value ||
           result.value === results.get(id) ||
+          result.value === timing.get(id) ||
           (result.value === "gained" && coverage.gained.has(id)) ||
           (result.value === "lost" && coverage.lost.has(id))) &&
         (!type?.value || type.value === listingChange(change)) &&
@@ -996,7 +1025,12 @@ function compareSchedule(earlier, earlierTime, status, output) {
             (link?.details ? "<br>" + link.details : "") +
             ((!a || !b) && results.has(id) ? "<br>" + results.get(id) : ""),
           reportChange(a, b, oldWeeks, newWeeks),
-          !a && link ? link.cell : weeklyCell(a, exact),
+          !a && link
+            ? link.cell
+            : weeklyCell(a, exact) +
+              (timing.has(id)
+                ? earlierTiming(a, earlierTime, oldWeeks.get(a.week))
+                : ""),
           !b && link
             ? link.cell
             : weeklyCell(b, exact) + verificationDetails(reasons.get(id)),
@@ -1155,6 +1189,22 @@ function frozenChange(a, b) {
   const awayWon = ({ event }) => event.result[0] > event.result[1];
   if (oldGrade && newGrade && awayWon(a) !== awayWon(b))
     return "Winner reversed";
+  // A build clock can pass the scheduled start or six-hour mark without
+  // a new score. Only compare missing scores on the same frozen matchup.
+  if (
+    b.row.status === "Unverified" &&
+    a.event?.result === null &&
+    b.event?.result === null &&
+    sameListing(a.event, b.event) &&
+    !unresolvedTeams(a.event.away, a.event.home)
+  ) {
+    if (a.row.status === "Pending")
+      return b.row.overdue
+        ? "Scheduled kickoff passed · score overdue"
+        : "Scheduled kickoff passed · no score";
+    if (a.row.status === "Unverified" && !a.row.overdue && b.row.overdue)
+      return "Score became overdue";
+  }
   if (a.row.status !== b.row.status) return "Status changed";
   if (!a.row.weeklyAt && b.row.weeklyAt) return "Weekly listing added";
   if (a.row.weeklyAt && !b.row.weeklyAt) return "Weekly listing removed";

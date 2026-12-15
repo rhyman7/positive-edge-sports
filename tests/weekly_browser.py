@@ -564,6 +564,89 @@ def compare_kickoffs(t):
     assert t.evaluate("window.baseline === JSON.stringify(d)")
 
 
+def compare_missing_timing(t, sport):
+    # Use the earlier review clock even when the weekly file predates kickoff.
+    due = "2026-01-02T12:00:00+00:00"
+    inside = "2026-01-02T12:00:00.000001+00:00"
+    future = "2026-01-02T18:00:00.000001+00:00"
+    old = []
+    for i, start in enumerate(
+        [due, inside, EARLIER, future, START, due, due, START], 1
+    ):
+        week = 2 if i == 5 else 1
+        away = chr(64 + i)
+        key = f"2026_{week:02}_{away}_Z" if sport == "nfl" else i
+        old.append(
+            fixture(
+                key,
+                "unverified" if i == 8 else None,
+                away=away,
+                home="Z",
+                week=week,
+                start=start,
+            )
+        )
+    new = deepcopy(old)
+    for row in new:
+        row[-1] = [0, 0]
+    new[5][4] = inside
+    new[6][-1] = "unverified"
+    if sport == "cfb":
+        old.append(fixture(9, away=None, start=due))
+        new.append(fixture(9, [3, 7], away=None, start=due))
+    current = snapshot(new)
+    current["audit"]["inventory"] = inventory(new, CURRENT)
+    t.evaluate(
+        """current=>{
+        d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+        window.beforeTiming=JSON.stringify([d,notes]);
+    }""",
+        current,
+    )
+    index = inventory(old)
+    index["weeks"][0]["updated"] = "2026-01-02T11:59:59.999999+00:00"
+    compare(t, old, f"{len(old)} changed events", index=index)
+    choices = t.inner_text("#changeResult")
+    assert "Verified after no score · 5" in choices
+    ids = t.locator("#changeRows tbody th")
+    for label, positions in [
+        ("No score · overdue", [0, 4]),
+        ("No score · first six hours", [1, 2]),
+        ("No score · before kickoff", [3]),
+    ]:
+        assert f"{label} · {len(positions)}" in choices
+        t.select_option("#changeResult", label)
+        assert ids.all_inner_texts() == [old[i][0] for i in positions]
+    t.select_option("#changeResult", "No score · overdue")
+    t.select_option("#changeWeek", "1")
+    assert t.inner_text("#changedCount") == f"1 of {len(old)} changed events"
+    t.focus("#changeRows summary")
+    t.keyboard.press("Enter")
+    text = t.inner_text("#changeRows")
+    assert "Weekly file · Before kickoff" in text
+    assert "11:59:59.999999 UTC" in text
+    assert "2026-01-02 18:00:00 UTC" in text
+    assert "2026-01-02 12:00:00 UTC" in text
+    t.select_option("#changeWeek", "2")
+    t.click("#changeRows summary")
+    assert "Weekly file · 6+ hours after kickoff" in t.inner_text("#changeRows")
+    assert t.evaluate(
+        "window.beforeTiming===JSON.stringify([d,notes]) && document.documentElement.scrollWidth<=innerWidth"
+    )
+    t.click("#delayChanges summary")
+    t.select_option("#delayFilter", "Verified result")
+    assert t.locator("#delayRows tbody th").all_inner_texts() == [
+        old[i][0] for i in (0, 4)
+    ]
+    compare(t, old, "Verified weekly results")
+    t.select_option("#changeResult", "No score · first six hours")
+    t.locator("#changeRows summary").first.click()
+    assert "Weekly file time unavailable" in t.inner_text("#changeRows")
+    assert "12:00:00.000001 UTC" in t.inner_text("#changeRows")
+    compare(t, old, "Cannot compare", overdue=0)
+    assert not t.locator("#changeResult").count()
+
+
 def compare_delays(t):
     # One microsecond separates a due game from one still inside six hours.
     exact = "2026-01-03T12:00:00+00:00"
@@ -1004,6 +1087,50 @@ def compare_panel(t):
         expect(t.locator("#priorPanel")).to_have_value("")
         expect(t.locator("#panelStatus")).to_contain_text(expected)
 
+    # The build clock can pass kickoff without any change to the weekly file.
+    def clock_snapshot(pending):
+        data = frozen_snapshot([None, None, None, None])
+        starts = [
+            "2026-01-03T12:00:00.000001+00:00",
+            "2026-01-03T12:00:00+00:00",
+            EARLIER,
+            "2026-01-02T17:59:59+00:00",
+        ]
+        for i, start in enumerate(starts):
+            data["weeklyV1"][i][4] = start
+            row = data["forward"]["audit"][i]
+            waiting = pending and i != 3
+            row.update(
+                time=start,
+                weeklyAt=START,
+                status="Pending" if waiting else "Unverified",
+                reason=(
+                    "Awaiting kickoff" if waiting else "Weekly file predates kickoff"
+                ),
+                overdue=not pending and i != 0,
+            )
+        data["forward"]["counts"] = (
+            {"Pending": 3, "Unverified": 1} if pending else {"Unverified": 4}
+        )
+        return data
+
+    t.evaluate(
+        "current=>{d=current;window.clockState=JSON.stringify(d)}",
+        clock_snapshot(False),
+    )
+    upload(clock_snapshot(True), "4 of 4 games changed")
+    assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in t.inner_text(
+        "#panelStatus"
+    )
+    assert t.locator("#panelRows tbody td:first-of-type").all_inner_texts() == [
+        "Scheduled kickoff passed · no score",
+        "Scheduled kickoff passed · score overdue",
+        "Scheduled kickoff passed · score overdue",
+        "Score became overdue",
+    ]
+    assert t.evaluate("window.clockState===JSON.stringify(d)")
+    t.evaluate("d=JSON.parse(window.baseline)")
+
     upload(old, "5 of 6 games changed")
     assert "Jan 2" in t.inner_text("#panelStatus")
     assert t.locator("#panelRows tbody tr").count() == 5
@@ -1234,6 +1361,7 @@ with sync_playwright() as p:
             t.click("nav [data-page=Health]")
             t.click("#weeklyChanges summary")
             compare_sources(t, sport)
+            compare_missing_timing(t, sport)
         old = [
             fixture(1, [0, 0]),
             fixture(2, [7, 3]),

@@ -169,3 +169,7 @@ Use the current result gap for an exact event ID after validating the weekly lis
 ## Reconcile weekly verification by event ID
 
 Compare verified ID sets to account for changes in weekly totals. Two snapshots can establish what changed between them, but cannot establish a game's entire verification history. Require an unchanged week, distinct ordered team codes and exact kickoff before describing a missing or unverified result as resolved. Keep revised listings visible and show exact UTC times when a kickoff moves. Preserve the separate grade comparison for the original sample.
+
+## Use the earlier review to classify missing scores
+
+An old weekly file can still lack a score when the review is built hours later. Use the review build time for the six-hour threshold and show the file generation time separately. Neither clock establishes game completion or result arrival. Restrict the timing breakdown to verified results with a matching earlier listing and no prior score. Retain separate comparisons for unverified finals, unresolved teams and changed schedules.

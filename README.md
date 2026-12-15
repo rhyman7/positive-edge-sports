@@ -59,6 +59,8 @@ The summary flags whole weeks added or missing and counts previously verified re
 
 Use **Filter by verification change** to see which IDs gained or lost verification. For the same matchup, **Verified after no score** means the earlier file had no final. **Verified after unverified final** means it had a final that lacked confirmation. New and revised listings appear separately. A changed kickoff shows both UTC times. Check **Performance** for changes to the frozen sample.
 
+To narrow **Verified after no score**, choose a **No score** option for the earlier review. It may have been built before kickoff, during the first six hours or when the score was overdue. Open **Earlier review** in the table to compare the scheduled kickoff, review time and weekly file time in UTC. A review can be overdue even with a file from before kickoff. These times cannot establish when a score arrived.
+
 When a changed game has an unverified final, choose **Filter by current verification reason**. Combine it with the week and listing filters. Open the reason in the **Current** column to see the archive status and what to check next. **Reason unavailable** means the review cannot safely match the explanation. Unconfirmed scores stay hidden.
 
 For college games, **Weekly confirmation** means a newly listed weekly event matches an earlier board-only card by ID, ordered team codes and exact kickoff. **Now board only** marks the reverse. Use **Filter by listing change** with the week selector to separate these from new listings, conflicts, unresolved matchups and other weekly changes. A schedule match alone cannot verify a score.
@@ -78,6 +80,8 @@ For **Schedule changed**, choose **Compare schedules** to check the original tea
 Choose **Review gap** on an unverified game to see which report needs checking. The dialog shows the weekly file time, its age and the archive status. Close it with Escape to keep your filters. You can also search by event ID in Data health under unverified finals and overdue games. Changed schedules and missing listings stay separate.
 
 In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.
+
+If both files lack a score for the same matchup, the comparison can show that scheduled kickoff passed or that the score became overdue. Neither change awards a grade. A score is overdue at six hours after the scheduled start.
 
 The summary counts weekly listings added or removed by event ID. A new listing can still have a different kickoff or team order. Check the two status columns for the weekly report times and reasons. **Weekly schedule revised** identifies a game that still differs from the frozen matchup and moved again or changed teams between reviews. A pending game stays outside scoring until the weekly and archive sources confirm an eligible result.
 
