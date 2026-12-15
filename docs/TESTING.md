@@ -234,3 +234,9 @@ For a private replay, compare two weekly revisions in both directions using cont
 Run the weekly Chromium suite in both football leagues. Include simultaneous starts, overlapping IDs, reversed teams, a one-microsecond move, a week-only move, a missing listing, a newly listed tie and a lost verification. Check the ID counts and combine the frozen, timestamp and result filters. Open both evidence dialogs by keyboard, dismiss with Escape and verify focus and filter retention.
 
 Check a missing or duplicated current roster, a conflicting imported roster, markup in an earlier team code, an unchanged comparison and an invalid import. Verify grades and notes remain intact. For a private replay, independently intersect changed IDs with the original slate after its cutoff and check ordered team codes and kickoff against the current files at each width.
+
+## Searching frozen grade changes
+
+Run the weekly browser suite at all three widths. Combine a withdrawal, a new grade and a reversed winner with unchanged total grades. Check both winning sides on a legacy review, a tie, a schedule revision and overlapping IDs. Intersect the type filter with text search and an exact ID. Check the empty state, summary retention, keyboard reset, focus after closing evidence, inert markup and rejection of raw score searches. Replacing the file with an invalid or unchanged review must clear stale controls.
+
+For private replay, compare an earlier weekly index against the current one at controlled build times. Independently match the original schedule, a post-kickoff weekly result and a unique original archive score for each new grade. Verify every visible ID and winning side. Check pending additions separately and confirm the full summary and notebook remain intact.

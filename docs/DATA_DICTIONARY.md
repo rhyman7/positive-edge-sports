@@ -201,3 +201,9 @@ Count a moved ID once across the season. Each shared week can contribute one war
 Count each changed weekly ID once if it belongs to the validated frozen roster in the current review. The current listing determines the filter group. Exact matchup requires the original ordered team codes and scheduled kickoff. The week number can change. A different team, reversed order or changed or pending kickoff gives Revised matchup. An absent weekly ID gives No current listing, even when the board has a card.
 
 Each row compares the earlier and current listings separately against the same original matchup. The status and reason come from the current frozen audit. These filters cover changed weekly IDs only. A clock transition alone does not enter this comparison.
+
+## Frozen comparison filters
+
+All grade changes includes New grade, Grade withdrawn and Winner reversed. Each changed ID has one primary change type. The visible count uses all changed games as its denominator. The summary uses the complete frozen cohort. A grade withdrawn and a new grade can offset one another in the total graded count.
+
+Search matches literal text from the event ID, change type, frozen and weekly team codes, status, reason, archive label and validated outcome in either review. Matching ignores case and surrounding spaces. Event followed by a space and an ID requires the full ID. Raw scores and rendered markup are excluded from the search fields.

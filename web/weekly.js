@@ -1375,7 +1375,7 @@ function frozenMap(snapshot, sport, built, reference) {
     const overdue = status === "Unverified" && event?.overdue === true;
     if (status !== r.status || overdue !== r.overdue) throw Error();
     counts.set(status, (counts.get(status) || 0) + 1);
-    byId.set(r.id, { row: r, event });
+    byId.set(r.id, { row: r, event, outcome });
   }
   if ((counts.get("Graded") || 0) !== f.graded) throw Error();
   counts.delete("Graded");
@@ -1389,9 +1389,7 @@ function frozenChange(a, b) {
     newGrade = b.row.status === "Graded";
   if (oldGrade && !newGrade) return "Grade withdrawn";
   if (!oldGrade && newGrade) return "New grade";
-  const awayWon = ({ event }) => event.result[0] > event.result[1];
-  if (oldGrade && newGrade && awayWon(a) !== awayWon(b))
-    return "Winner reversed";
+  if (oldGrade && newGrade && a.outcome !== b.outcome) return "Winner reversed";
   // A build clock can pass the scheduled start or six-hour mark without
   // a new score. Only compare missing scores on the same frozen matchup.
   if (
@@ -1420,9 +1418,10 @@ function frozenChange(a, b) {
   return "";
 }
 
-function disposition({ row, event }) {
+function disposition({ row, event, outcome }) {
   return (
     esc(row.status) +
+    (row.status === "Graded" ? " · " + esc(outcome) : "") +
     "<br>" +
     esc(row.reason) +
     (row.status === "Schedule changed"
@@ -1450,26 +1449,87 @@ function compareFrozen(earlier, earlierTime, status, output) {
     if (a.row.weeklyAt && !b.row.weeklyAt) removed++;
     const change = frozenChange(a, b);
     if (!change) continue;
-    changes.push([
-      schedulePair(b.row.away, b.row.home) +
-        "<br>" +
-        exactKickoff(b.row.time) +
-        "<br>Event " +
-        esc(id) +
-        gapButton(id) +
-        scheduleButton(b.row),
-      change,
-      disposition(a),
-      disposition(b),
-    ]);
+    changes.push({ id, change, a, b });
   }
-  const count = (kind) => changes.filter((row) => row[1] === kind).length;
+  const counts = new Map();
+  for (const { change } of changes)
+    counts.set(change, (counts.get(change) || 0) + 1);
+  const count = (kind) => counts.get(kind) || 0;
   status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed. Weekly listings added ${added} · Removed ${removed}. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
-  if (changes.length)
-    output.innerHTML = table(
-      ["Frozen matchup", "Change", "Earlier status", "Current status"],
-      changes,
-    );
+  if (!changes.length) return;
+  const grades = new Set(["New grade", "Grade withdrawn", "Winner reversed"]);
+  const gradeCount = changes.filter(({ change }) => grades.has(change)).length;
+  const choices = [["", "All changes"]];
+  if (gradeCount) choices.push(["grades", "All grade changes · " + gradeCount]);
+  for (const [kind, n] of counts) choices.push([kind, kind + " · " + n]);
+
+  output.innerHTML = `<p>Totals above cover the full comparison. Search either review by team code, event ID, outcome or reason. Type “Event” followed by a space and the ID for an exact match.</p>
+    <div class="startFilters">
+      <label>Search frozen changes<input type="search" id="panelQuery" maxlength="120"></label>
+      <label>Change type<select id="panelFilter">${options(choices)}</select></label>
+      <button type="button" id="clearPanel">Clear comparison filters</button>
+    </div>
+    <p id="panelCount" role="status"></p><div id="panelTable"></div>`;
+  const query = $("panelQuery"),
+    filter = $("panelFilter");
+  function show() {
+    const q = query.value.trim().toLowerCase();
+    const rows = changes.filter(({ id, change, a, b }) => {
+      if (
+        filter.value === "grades"
+          ? !grades.has(change)
+          : filter.value && filter.value !== change
+      )
+        return false;
+      if (!q) return true;
+      if (q.startsWith("event ")) return id.toLowerCase() === q.slice(6).trim();
+      // Search literal fields only. Neither HTML nor raw scores are search keys.
+      return (
+        id.toLowerCase().includes(q) ||
+        change.toLowerCase().includes(q) ||
+        [a, b].some(({ row, event, outcome }) =>
+          [
+            row.away,
+            row.home,
+            row.reason,
+            row.status,
+            row.archive,
+            outcome,
+            event?.away,
+            event?.home,
+          ].some((value) => value?.toLowerCase().includes(q)),
+        )
+      );
+    });
+    $("panelCount").textContent =
+      rows.length + " of " + changes.length + " changed games shown";
+    $("panelTable").innerHTML = rows.length
+      ? table(
+          ["Frozen matchup", "Change", "Earlier status", "Current status"],
+          rows.map(({ id, change, a, b }) => [
+            schedulePair(b.row.away, b.row.home) +
+              "<br>" +
+              exactKickoff(b.row.time) +
+              "<br>Event " +
+              esc(id) +
+              gapButton(id) +
+              scheduleButton(b.row),
+            change,
+            disposition(a),
+            disposition(b),
+          ]),
+          "Changes to frozen football games",
+        )
+      : "<p>No changed games match these filters.</p>";
+  }
+  query.addEventListener("input", show);
+  filter.addEventListener("change", show);
+  $("clearPanel").addEventListener("click", () => {
+    query.value = filter.value = "";
+    show();
+    query.focus();
+  });
+  show();
 }
 
 async function compareReview(input) {

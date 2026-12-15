@@ -376,3 +376,13 @@ A controlled private replay of earlier NFL and college schedules independently m
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. The expanded private weekly comparisons had no axe-core violations in either league at the tested widths.
 
 Watch for an updated weekly score and corroborating original archive evidence. Next, make new grades, withdrawals and winner reversals individually searchable in Performance while preserving the full comparison totals and all exclusions.
+
+## Searchable frozen grade changes · December 15, 2026
+
+Performance now filters new grades, withdrawals, winner reversals and other changes. Search both reviews by team code, event ID, outcome or reason. Graded entries show the winning side from the checked weekly result. Filtering leaves the comparison summary and full evaluation intact.
+
+In a controlled historical replay, all 13 newly graded NFL IDs and winning sides matched the original matchups, post-kickoff weekly results and unique original archive scores. All 37 added college listings remained pending. These were historical differences. At 12:55 a.m. Eastern the current 67 games still included 13 graded, 53 pending and one unverified. The unresolved NFL game’s weekly file predated kickoff. A same-clock parent replay matched every normalized field, including exclusions and adverse evidence.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested filtered comparisons for either league.
+
+Watch for an updated weekly score and matching original archive evidence. Next, check the personal notebook’s cutoff, matchup and backup comparisons for timestamps that differ by less than a millisecond. Keep personal estimates separate from the frozen cohort.

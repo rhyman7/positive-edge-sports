@@ -91,6 +91,8 @@ Choose **Review gap** on an unverified game to see which report needs checking. 
 
 In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.
 
+Choose **All grade changes** to isolate new grades, withdrawals and reversed winners. Choose a single change type for a narrower view. Search both reviews by team code, outcome, reason or event ID. For an exact ID, type **Event** followed by a space and the full ID. Graded rows show which side won in each review. The summary always covers the full comparison. **Clear comparison filters** restores every changed game.
+
 If both files lack a score for the same matchup, the comparison can show that scheduled kickoff passed or that the score became overdue. Neither change awards a grade. A score is overdue at six hours after the scheduled start.
 
 The summary counts weekly listings added or removed by event ID. A new listing can still have a different kickoff or team order. Check the two status columns for the weekly report times and reasons. **Weekly schedule revised** identifies a game that still differs from the frozen matchup and moved again or changed teams between reviews. A pending game stays outside scoring until the weekly and archive sources confirm an eligible result.

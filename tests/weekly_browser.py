@@ -1407,8 +1407,63 @@ def compare_panel(t):
     assert t.evaluate(
         "!window.executed && document.documentElement.scrollWidth <= innerWidth"
     )
+    # Two wins in opposite directions can only be read from the validated
+    # weekly results. This fixture predates explicit outcome labels.
+    summary = t.inner_text("#panelStatus")
+    select = t.get_by_role("combobox", name="Change type")
+    query = t.get_by_role("searchbox", name="Search frozen changes")
+    table = t.get_by_role("region", name="Changes to frozen football games")
+    rows = table.locator("tbody tr")
+    select.press("ArrowDown")
+    assert select.input_value() == "grades"
+    assert t.inner_text("#panelCount") == "3 of 5 changed games shown"
+    assert rows.locator("td:first-of-type").all_inner_texts() == [
+        "Grade withdrawn",
+        "New grade",
+        "Winner reversed",
+    ]
+    for label, event in [
+        ("New grade", 1),
+        ("Grade withdrawn", 0),
+        ("Winner reversed", 2),
+    ]:
+        select.select_option(label=f"{label} · 1")
+        assert rows.count() == 1 and f"Event {event}" in rows.inner_text()
+        assert t.inner_text("#panelStatus") == summary
+    earlier, current = rows.locator("td").all_inner_texts()[-2:]
+    assert "Away win" in earlier and "Home win" in current
+    query.fill("  HoMe Win  ")
+    assert rows.count() == 1
+    query.fill("event 1")
+    assert t.inner_text("#panelCount") == "0 of 5 changed games shown"
+    assert "No changed games" in t.inner_text("#panelRows")
+    assert t.inner_text("#panelStatus") == summary
+    query.fill("  EVENT   2 ")
+    assert rows.count() == 1
+    t.get_by_role("button", name="Clear comparison filters").press("Enter")
+    expect(query).to_be_focused()
+    assert query.input_value() == select.input_value() == ""
+    assert rows.count() == 5
+    for text, expected in [("v3", 1), ("<img", 1), ("archive score missing", 4)]:
+        query.fill(text)
+        assert rows.count() == expected
+        assert not t.locator("#panelRows img").count()
+    assert t.evaluate("window.baseline===JSON.stringify(d)")
     upload(new, "0 of 6 games changed")
-    assert not t.locator("#panelRows table").count()
+    assert not t.locator("#panelRows table, #panelFilter, #panelQuery").count()
+    # Exact IDs distinguish simultaneous games with overlapping identifiers.
+    prior = frozen_snapshot([[0, 7]] * 11)
+    later = frozen_snapshot([[7, 0]] * 11)
+    t.evaluate("current=>{d=current}", later)
+    upload(prior, "11 of 11 games changed")
+    select.select_option("Winner reversed")
+    query.fill("1")
+    assert rows.count() == 2
+    query.fill("Event 1")
+    assert rows.count() == 1 and "V1 vs H" in rows.inner_text()
+    query.fill("Event 10")
+    assert rows.count() == 1 and "V10 vs H" in rows.inner_text()
+    t.evaluate("d=JSON.parse(window.baseline)")
     prior = json.loads(json.dumps(new))
     del prior["forward"]["audit"][-1]["archive"]
     upload(prior, "0 of 6 games changed")
@@ -1420,7 +1475,7 @@ def compare_panel(t):
     )
     prior["forward"]["audit"][-1]["archive"] = "<img src=x onerror=alert(1)>"
     upload(prior, "Cannot compare")
-    assert not t.locator("#panelRows img").count()
+    assert not t.locator("#panelRows img, #panelFilter, #panelQuery, #panelCount").count()
     for patch in [
         {"snapshotDigest": "b" * 64},
         {"cutoff": START},
@@ -1510,6 +1565,8 @@ def compare_panel(t):
         identified,
     )
     upload(old, "5 of 6 games changed")
+    select.select_option("Grade withdrawn")
+    query.fill("event 0")
     row = t.locator("#panelRows tr").filter(has_text="Grade withdrawn")
     assert "Event 0" in row.inner_text()
     row.get_by_role("button", name="Review gap for week 1, event 0").click()
@@ -1517,6 +1574,8 @@ def compare_panel(t):
     assert not t.locator("#weeklyGap img").count()
     t.keyboard.press("Escape")
     t.wait_for_selector("#weeklyGap", state="detached")
+    expect(row.get_by_role("button")).to_be_focused()
+    assert select.input_value() == "Grade withdrawn" and query.input_value() == "event 0"
     t.evaluate("()=>{d=window.savedLeague}")
     identified["audit"]["gaps"][0]["id"] = "5"
     upload(identified, "Cannot compare")
@@ -1573,6 +1632,12 @@ def compare_panel(t):
         "<img" in t.inner_text("#panelRows") and not t.locator("#panelRows img").count()
     )
     assert "42" not in t.inner_text("#panelRows")
+    query.fill("<img")
+    assert rows.count() == 1
+    query.fill("42")
+    assert not rows.count()
+    query.fill("Away win")
+    assert not rows.count()
     moved_again["forward"]["audit"][-1]["outcome"] = "Away win"
     upload(moved_again, "Cannot compare")
     assert not t.locator("#panelRows table").count()

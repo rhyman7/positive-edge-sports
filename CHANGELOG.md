@@ -161,3 +161,7 @@ Private football comparisons now flag listing and score changes when the corresp
 ## Frozen games in weekly comparisons
 
 Private football reviews now link weekly changes to the original frozen games. Filter for matching, revised or missing listings and open the current schedule or result evidence without leaving the comparison.
+
+## Searchable frozen grade changes
+
+Performance now shows the winning side for each graded matchup in both reviews. Search changed games or isolate new grades, withdrawals and winner reversals. Filtering preserves the complete summary and the original sample.

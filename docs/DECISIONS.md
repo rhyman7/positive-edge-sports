@@ -189,3 +189,7 @@ Archive evidence can change while the weekly file remains identical. Exclude ver
 ## Anchor weekly comparisons to the current frozen roster
 
 Use the current review’s validated audit to identify frozen games. An earlier file can supply weekly listings without a frozen roster. Ignore its forecast panel in Data health. If the current roster fails validation, keep the weekly comparison available and suppress frozen links. Performance separately requires matching cohorts for grade comparisons. Neither view changes stored grades or notes.
+
+## Show the direction of a frozen winner reversal
+
+Use the outcome already checked against each review’s weekly result for both the reversal test and the displayed winning side. This also covers older files that omit explicit outcome labels. Keep changed schedules, ties and missing results outside binary grades. Compute totals before filtering and discard controls with the previous comparison when another file is selected.
