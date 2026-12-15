@@ -409,7 +409,7 @@ def filter_impact(browser, url, width):
         page.locator("#minimum").blur()
 
     minimum(10)
-    summaries = page.locator("#log .filterImpact summary")
+    summaries = page.locator("#log .filterImpact > summary")
     assert summaries.count() == 2
     assert "5 of 8 games" in summaries.first.inner_text()
     assert "Mean margin from -3.5 to 3.2" in summaries.first.inner_text()
@@ -422,6 +422,25 @@ def filter_impact(browser, url, width):
     assert page.locator("#meetings tbody tr").count() == 7
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert "Through Tue, Sep 8 ET" in impact.inner_text()
+    groups = page.locator("#log .filterImpact").first.locator(".leftOut")
+    assert groups.count() == 2
+    assert "Below 10 combined points · 1 game · 1 loss" in groups.first.inner_text()
+    assert "Outside last 5 qualifying games · 2 games · 1 loss" in groups.last.inner_text()
+    for group in groups.all():
+        group.locator("summary").press("Enter")
+    low = page.get_by_role("region", name="Visitors below minimum score")
+    older = page.get_by_role("region", name="Visitors outside sample limit")
+    assert low.locator("tbody td").all_inner_texts() == ["Hosts", "0", "8", "8", "-8"]
+    assert older.locator("tbody td").all_inner_texts() == [
+        "Hosts", "8", "4", "12", "4", "Hosts", "0", "40", "40", "-40"
+    ]
+    older.focus()
+    expect(older).to_be_focused()
+    summaries.last.press("Enter")
+    page.locator("#log .filterImpact").last.locator(".leftOut summary").last.press("Enter")
+    reverse = page.get_by_role("region", name="Hosts outside sample limit")
+    assert reverse.locator("tbody td:last-child").all_inner_texts() == ["-4", "40"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.click("#bookmark")
     saved = page.evaluate("JSON.stringify(notes)")
     page.locator("#fullHistory").press("Enter")
@@ -429,13 +448,14 @@ def filter_impact(browser, url, width):
     assert page.input_value("#cut") == "2026-09-08"
     assert page.input_value("#limit") == "999" and page.input_value("#minimum") == "0"
     assert page.locator("#meetings tbody tr").count() == 8
-    assert not summaries.count()
+    assert not summaries.count() and not groups.count()
     page.click("#recall")
     assert page.input_value("#minimum") == "10"
     assert "5 of 8 games" in summaries.first.inner_text()
     minimum(0)
     assert "5 of 8 games" in summaries.first.inner_text()
     summaries.first.press("Enter")
+    assert groups.count() == 1 and "Outside last 5" in groups.first.inner_text()
     assert impact.locator("tbody tr").count() == 2
     assert impact.locator("tbody tr").last.locator("td").all_inner_texts() == [
         "5", "2", "1.2"
@@ -443,6 +463,7 @@ def filter_impact(browser, url, width):
     minimum(10)
     page.select_option("#limit", "10")
     assert "7 of 8 games" in summaries.first.inner_text()
+    assert groups.count() == 1 and "Below 10" in groups.first.text_content()
     minimum(40)
     assert "One result cannot establish a trend" in page.inner_text("#log")
     minimum(41)
@@ -450,11 +471,28 @@ def filter_impact(browser, url, width):
     assert "No eligible results" in page.inner_text("#log")
     summaries.first.press("Enter")
     assert impact.locator("tbody tr").last.locator("td").last.inner_text() == "—"
+    assert groups.count() == 1
+    groups.first.locator("summary").press("Enter")
+    assert low.locator("tbody tr").count() == 8
+    assert low.locator("tbody th").first.inner_text() == "Tue, Sep 8"
+    assert "50" not in low.inner_text()
     page.fill("#cut", "2026-08-31")
     assert not summaries.count()
     assert "No eligible results" in page.inner_text("#log")
     assert page.evaluate("JSON.stringify(notes)") == saved
     assert page.evaluate("window.originalHistory===JSON.stringify(d.history)")
+    # Identical dates and opponents must not collapse separate results.
+    page.evaluate("""() => {
+      d.history.Visitors = [[0,0],[0,3],[3,3]].map(([a,b]) =>
+        ["2026-08-31", "<img src=x>", a, b]);
+      updateLab();
+    }""")
+    summaries.first.press("Enter")
+    groups.first.locator("summary").press("Enter")
+    assert "3 games · 1 loss" in groups.first.inner_text()
+    assert low.locator("tbody td:last-child").all_inner_texts() == ["0", "-3", "0"]
+    assert low.inner_text().count("<img src=x>") == 3
+    assert not low.locator("img").count()
     page.close()
     assert not errors, errors
 
@@ -545,7 +583,13 @@ def weekly_only(browser, url, width):
     page.locator("#minimum").blur()
     assert "No verified meetings" in page.inner_text("#meetings")
     assert "No eligible results" in page.inner_text("#log")
-    assert "0 of 1 game" in page.locator(".filterImpact summary").first.inner_text()
+    excluded = page.locator(".filterImpact").first
+    assert "0 of 1 game" in excluded.locator(":scope > summary").inner_text()
+    excluded.locator(":scope > summary").press("Enter")
+    excluded.locator(".leftOut summary").press("Enter")
+    assert excluded.locator(".leftOut tbody td").all_inner_texts() == [
+        "Visitors", "3", "7", "10", "-4"
+    ]
     assert "Unverified finals excluded · 1" in page.inner_text("#log")
     page.locator("#log .teamGaps summary").first.click()
     assert "Score conflict" not in page.inner_text("#log")

@@ -229,3 +229,7 @@ A game can appear in several tables for different reasons. Count matching tables
 ## Keep the team history cutoff fixed
 
 A minimum combined score selects on the outcome. A recent sample can hide older losses even when no score threshold applies. Compare each team with its own available history through the same date, showing the score threshold before the sample limit. Show the same comparison in recent matchup results and later football history dialogs. Keep unresolved football results outside every stage. The comparison is descriptive and assigns no reliability score.
+
+## Explain sample exclusions one game at a time
+
+Count a below-minimum result once, even if it would also fall outside a recent sample. Take older games from the qualifying list after the sample ends. Grouping by the first filter that removed a result lets researchers reconcile the counts without hiding losses or inferring a score for a gap. Keep repeated dates and opponents as separate observations.

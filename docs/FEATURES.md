@@ -32,7 +32,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 24 | Walk-forward backtesting | Advanced | Recorded forecast replay only |
 | 25 | Player on/off splits | Advanced | Pending |
 | 26 | Statistical glossary | MVP | Inline scoring definitions |
-| 27 | Team game logs | MVP | Supported opponents only |
+| 27 | Team game logs | MVP | Supported opponents, with individual results omitted by the score threshold or recent-game limit |
 | 28 | Search and league filters | MVP | Local search, exact event ID lookup across football comparisons, seven-day audit filters and matchup navigation |
 | 29 | Model comparison views | Advanced | Paired football benchmarks |
 | 30 | Weather and venue conditions | MVP | Limited wind and neutral-site flag |

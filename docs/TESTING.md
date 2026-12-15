@@ -296,3 +296,9 @@ Use Enter to reach a closed table or a filter hiding a match. Check dialog focus
 Run the context and season browser suites. The synthetic history spans Eastern midnight. Through the cutoff, eight games include three losses and a total margin of −28. A minimum combined score of 10 removes one eight-point loss. The five most recent qualifying games have one loss and total margin +16. Check the reversed team perspective, a tie, a single result, an empty selection and an empty baseline. Keep unverified finals and overdue scores outside each comparison.
 
 Expand the details by keyboard. Save filters, show all through the date and restore the saved selection. Verify focus, teams, date, head-to-head scope, unchanged source order and no viewport overflow. For private checks, independently recompute retained games, losses and mean margins from each league's normalized histories at a fixed cutoff. Compare the same inputs and build clock against the parent.
+
+## Games left out by each history filter
+
+Run the context and season browser suites. In the eight-game synthetic sample, verify the below-minimum loss and both older qualifying games, including the shutout loss. Reverse the teams and check the signed margins. Test repeated dates, inert opponent markup, ties, an empty selection, a date before the first game and a weekly gap. Use Enter to open each group and check focus and viewport width. Reset filters or increase the sample and confirm stale groups disappear.
+
+For private replay, independently partition each normalized team history by date, minimum score and sample size. Compare every omitted row in order. When a pending or unverified game gains a grade, verify the frozen identity, weekly timestamp and unique original archive final before checking both comparison views.

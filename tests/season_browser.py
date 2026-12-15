@@ -344,7 +344,14 @@ def compare_histories(t):
     assert first.locator("tbody tr").count() == 5
     assert second.locator("tbody tr").count() == 2
     assert "Unverified finals excluded · 1" in modal.inner_text()
+    modal.locator(".filterImpact > summary").press("Enter")
+    modal.locator(".leftOut summary").press("Enter")
+    excluded = modal.get_by_role("region", name="Alpha outside sample limit")
+    assert excluded.locator("tbody td").all_inner_texts() == ["Beta", "0", "0", "0", "0"]
+    assert "1 game · 0 losses" in modal.locator(".leftOut summary").inner_text()
+    assert modal.evaluate("el=>el.scrollWidth<=el.clientWidth")
     t.select_option("#historySample", "10")
+    assert not modal.locator(".leftOut").count()
     assert first.locator("tbody tr").count() == 6
     assert second.locator("tbody tr").count() == 2
     t.select_option("#historySample", "season")

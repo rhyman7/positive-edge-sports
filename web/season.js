@@ -1278,8 +1278,11 @@ function historyThrough(t, cutoff) {
     .filter((r) => day(r[0]) <= cutoff)
     .sort((a, b) => b[0].localeCompare(a[0]));
 }
+function combinedPoints(row) {
+  return row[2] + row[3];
+}
 function qualifyingHistory(history, min) {
-  return history.filter((r) => r[2] + r[3] >= min);
+  return history.filter((r) => combinedPoints(r) >= min);
 }
 function meetingHistory(first, second, cutoff, min = 0) {
   // A verified game has a row in each team's log. Use one perspective
@@ -1299,17 +1302,41 @@ function meetingHistory(first, second, cutoff, min = 0) {
         : "<p>No verified meetings match these filters.</p>"
     }</div>`;
 }
+function historyLosses(games) {
+  return games.filter((r) => r[2] < r[3]).length;
+}
+
+// Preserve individual results, even when dates or opponents repeat.
+function leftOutGames(t, title, label, games) {
+  if (!games.length) return "";
+  const losses = historyLosses(games);
+  return `<details class="leftOut">
+    <summary>${esc(title)} · ${games.length} ${games.length === 1 ? "game" : "games"} · ${losses} ${losses === 1 ? "loss" : "losses"}</summary>
+    ${table(
+      ["Date", "Opponent", "For", "Against", "Total", "Margin"],
+      games.map(([time, opponent, scored, allowed]) => [
+        dateText(time),
+        name(opponent),
+        scored,
+        allowed,
+        scored + allowed,
+        scored - allowed,
+      ]),
+      t + " " + label,
+    )}
+  </details>`;
+}
+
 // Each stage starts from the same team and date. Never use a gap or a
 // missing score as a zero-margin observation.
 function filterImpact(t, all, qualifying, shown, min, cutoff) {
   if (all.length === shown.length) return "";
   function stage(label, games) {
     const total = games.reduce((sum, r) => sum + r[2] - r[3], 0);
-    const losses = games.filter((r) => r[2] < r[3]).length;
     return [
       label,
       games.length,
-      losses,
+      historyLosses(games),
       games.length ? val(total / games.length, 1) : "—",
     ];
   }
@@ -1326,6 +1353,14 @@ function filterImpact(t, all, qualifying, shown, min, cutoff) {
     <summary>${name(t)} · Filter impact · ${shown.length} of ${all.length} ${all.length === 1 ? "game" : "games"} · ${margin}</summary>
     <p>Margin is points scored minus points allowed. ${min ? "The score filter applies before the sample limit. Selecting games by final score can distort the comparison." : "The recent sample can differ from the full history through the same date."}</p>
     ${table(["Sample", "Games", "Losses", "Mean margin"], stages, t + " filter impact")}
+    <h4>Games left out of this sample</h4>
+    ${leftOutGames(
+      t,
+      "Below " + min + " combined points",
+      "below minimum score",
+      all.filter((row) => combinedPoints(row) < min),
+    )}
+    ${leftOutGames(t, "Outside last " + shown.length + " qualifying games", "outside sample limit", qualifying.slice(shown.length))}
   </details>`;
 }
 

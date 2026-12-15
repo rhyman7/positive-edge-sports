@@ -476,3 +476,13 @@ All 93 unit and release checks passed, including public-file safety. Six Chromiu
 At 9:49 a.m. Eastern, all normalized data matched the parent at the same build clock. The 67 frozen games still include 13 graded, 53 pending and one unverified. The remaining NFL weekly file predates kickoff. A matching post-kickoff weekly final is required before grading.
 
 Next, let researchers inspect the individual games left out by the minimum score and sample limit. Distinguish these from unresolved results and keep the same cutoff and team perspective.
+
+## Reconciled NFL final and inspectable history exclusions · December 15, 2026
+
+At 10:57 a.m. Eastern, a post-kickoff NFL weekly final matched the frozen matchup and a unique original archive entry by event ID, team order, kickoff and score. Replaying the prior weekly files against the same archive confirmed one new grade, no withdrawals and no winner reversals. The original 67 games now include 14 graded and 53 pending. No frozen game remains unverified. Both frozen hashes, all graded outcomes, Brier scores and log losses passed independent checks. Other historical verification gaps remain excluded.
+
+Filter impact now lists the individual games removed by each filter, with losses visible and football result gaps kept separate. Independent checks matched 2,821 omitted team rows across 565 histories at a fixed cutoff. These are team perspectives and can include the same game twice. All four leagues’ normalized data matched the parent at the same clock.
+
+All 93 unit and release checks passed, including public-file safety. Six Chromium suites and the private weekly and frozen grade comparisons passed at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded Research lab article for one team per league at each width.
+
+Next, distinguish kickoff discrepancies from team mismatches in historical archive conflicts. Keep disputed scores hidden and excluded. Future frozen grades still require matching weekly and original archive evidence.

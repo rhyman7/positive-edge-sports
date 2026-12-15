@@ -123,6 +123,8 @@ The summary counts weekly listings added or removed by event ID. A new listing c
 
 In **Research lab**, expand **Filter impact** under a team when filters remove games. Compare games, losses and average scoring margin through the same date. The minimum combined score applies first, so **Last 5** selects the five most recent qualifying games. Selecting by final score can change the direction of the average margin.
 
+Under **Games left out of this sample**, open either reason to inspect the dates, opponents, scores, totals and margins from the selected team’s perspective. Games below the minimum appear only in the first group. The sample limit leaves out older games that met the minimum. Each group shows its loss count. Unverified football results and overdue scores stay in the separate result gap review.
+
 Choose **Show all through date** to remove the score and sample limits for both teams. The date, teams and saved filters stay in place. To revisit a filtered view, use **Remember these filters** before resetting and **Restore filters** afterward.
 
 ## Football team histories

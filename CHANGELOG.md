@@ -201,3 +201,7 @@ Search weekly changes and follow-up tables by exact event ID. Jump to a match or
 ## Team history filter impact
 
 When score or sample filters remove games, team logs show how the selection affects losses and mean margin. Research lab can restore all available games through the selected date without replacing saved filters.
+
+## Inspect games removed by filters
+
+Expand Filter impact in team histories to see the games and losses left out by each filter. Each list shows both teams’ points, the combined score and the margin from the selected team’s perspective.

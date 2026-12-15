@@ -261,3 +261,7 @@ Match the full event ID as text, preserving leading zeros and ignoring ASCII let
 Begin with the team's available history through the inclusive date, using Eastern kickoff dates for football and supplied game dates for basketball. Recent matchup results use the entire available season as their baseline. Football eligibility and separate gap counts are unchanged. Apply the minimum combined points inclusively, then take the most recent qualifying games. The season option has no row limit. Head-to-head meetings remain independent of the sample limit.
 
 When the selection removes games, display each applicable stage with its remaining game count, losses and mean margin. A loss means fewer points scored than allowed. A tie contributes a game and zero margin. Divide the sum of signed margins by the game count before rounding to one decimal. An empty stage has no mean. The stages overlap and should never be added together.
+
+## Games left out of a team sample
+
+For one team through the cutoff, the baseline equals the displayed games plus two disjoint groups. The first contains games with combined points strictly below the selected minimum. The second contains qualifying games beyond the most recent requested count. Each group retains newest-first order and lists points for, points against, their sum and their signed difference. Loss counts exclude ties. Games after the cutoff and unresolved football results belong to neither group.
