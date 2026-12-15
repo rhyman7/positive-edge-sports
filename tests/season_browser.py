@@ -254,6 +254,85 @@ def check_duplicate_schedules(t):
     t.evaluate("() => { d=data.leagues[league]=window.previousLeague; render(); }")
 
 
+def check_duplicate_links(t):
+    """Match the exact weekly gap and keep the caller's filters and focus."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const time="2026-09-10T18:00:00+00:00", updated="2026-09-11T02:00:00+00:00";
+      const weekly={week:0,away:"A",home:"B",time};
+      const archive="Ambiguous event identity";
+      const gaps=["E1","E10"].map((id,i)=>({...weekly,id,updated,archive,final:i===0,
+        reason:i===0?archive:"Post-kickoff file missing score"}));
+      const archiveDuplicates=gaps.map(({id},i)=>({id,weekly,entries:[
+        {...weekly,reconstructed:false},
+        {...weekly,week:2,away:i?"Z":"<img src=x>",reconstructed:true}]})).reverse();
+      const frozen={...weekly,id:"E1",weeklyAt:updated,archive,reason:archive,
+                    status:"Unverified",overdue:false};
+      d=data.leagues[league]={...d,forward:{...d.forward,audit:[frozen]},
+        weeklyV1:gaps.map(g=>[g.id,0,"A","B",time,g.final?"unverified":null]),
+        audit:{...d.audit,gaps,overdue:1,archiveDuplicates,inventory:{...d.audit.inventory,
+          weeks:[{week:0,updated,missing:1,verified:0,unverified:1,overdue:1,games:2,lastStart:time,undated:0}]}}};
+      window.beforeLinks=JSON.stringify([d,notes]);
+      render();
+    }""")
+    t.locator("#resultGaps > summary").press("Enter")
+    t.select_option("#gapArchive", "Ambiguous event identity")
+    t.select_option("#gapWeek", "0")
+    t.fill("#gapTeam", "e1")
+    assert t.locator("#gapRows [data-duplicate-event]").count() == 2
+    for key in ("E1", "E10"):
+        button = t.locator(f'#gapRows [data-duplicate-event="{key}"]')
+        button.press("Enter")
+        modal = t.get_by_role("dialog", name=f"Duplicate schedules for event {key}", exact=True)
+        assert modal.locator("tbody tr").count() == 2
+        assert all(label.splitlines()[0] == key for label in modal.locator("tbody th").all_inner_texts())
+        assert ("<img src=x>" in modal.inner_text()) == (key == "E1")
+        assert not modal.locator("img").count()
+        assert modal.evaluate("el=>el.scrollWidth<=el.clientWidth")
+        t.keyboard.press("Tab")
+        assert modal.get_by_role("region").evaluate("el=>el===document.activeElement")
+        if key == "E1":
+            t.keyboard.press("Escape")
+        else:
+            modal.get_by_role("button", name="Close").click()
+        modal.wait_for(state="detached")
+        assert button.evaluate("el=>el===document.activeElement")
+        assert t.input_value("#gapTeam") == "e1"
+        assert t.input_value("#gapWeek") == "0"
+        assert t.input_value("#gapArchive") == "Ambiguous event identity"
+    gap_button = t.locator('#gapRows [data-gap-event="E1"]')
+    gap_button.press("Enter")
+    nested = t.locator("#weeklyGap [data-duplicate-event]")
+    nested.press("Enter")
+    t.locator("#duplicateReview").wait_for()
+    t.keyboard.press("Escape")
+    t.locator("#duplicateReview").wait_for(state="detached")
+    assert nested.evaluate("el=>el===document.activeElement")
+    t.keyboard.press("Escape")
+    t.locator("#weeklyGap").wait_for(state="detached")
+    assert gap_button.evaluate("el=>el===document.activeElement")
+    assert t.evaluate("""() => {
+      const saved=d, {archiveDuplicates:groups,gaps}=d.audit;
+      const group=groups[1], listing=d.weeklyV1[0], gap=gaps[0];
+      const rejects=(patch, weeklyV1=saved.weeklyV1)=>{
+        d={...saved,weeklyV1,audit:{...saved.audit,...patch}};
+        return !linkedDuplicate("E1");
+      };
+      const ok=rejects({archiveDuplicates:null}) &&
+        rejects({archiveDuplicates:[groups[0]]}) &&
+        rejects({archiveDuplicates:[group,group]}) &&
+        rejects({archiveDuplicates:[{...group,entries:group.entries.slice(1)}]}) &&
+        rejects({gaps:[gap,gap]}) && rejects({},[listing,listing]) &&
+        rejects({},[[...listing.slice(0,5),[3,0]]]) &&
+        rejects({gaps:[{...gap,archive:"No entry"}]}) &&
+        [{week:1},{away:"B",home:"A"},{time:"2026-09-10T18:00:00.000001+00:00"}]
+          .every(change=>rejects({archiveDuplicates:[{...group,weekly:{...group.weekly,...change}}]}));
+      d=saved;
+      return ok && window.beforeLinks===JSON.stringify([d,notes]);
+    }""")
+    t.evaluate("() => { d=data.leagues[league]=window.previousLeague; render(); }")
+
+
 def check_archive_weeks(t):
     """No-entry subsets remain separate from grades and matchup differences."""
     t.evaluate("""() => {
@@ -1019,6 +1098,7 @@ with sync_playwright() as p:
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:
                 check_duplicate_schedules(t)
+                check_duplicate_links(t)
                 check_archive_weeks(t)
                 check_archive_differences(t)
                 check_gap_timing(t)

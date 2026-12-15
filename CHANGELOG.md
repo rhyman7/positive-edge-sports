@@ -225,3 +225,7 @@ Data health lists conflicting week numbers by event ID, flags duplicates and lin
 ## Duplicate archive schedules · December 15, 2026
 
 Added a private Data health comparison of each duplicate entry with its weekly teams and kickoff. Duplicate IDs remain excluded even when schedules agree.
+
+## Direct duplicate review · December 15, 2026
+
+Ambiguous football results now open a comparison of the selected event’s archive entries. Closing the dialog restores focus without clearing filters.

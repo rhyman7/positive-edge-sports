@@ -113,6 +113,8 @@ Open the full sample under Performance to find an event ID or filter by verified
 
 For **Schedule changed**, choose **Compare schedules** to check the original team order and kickoff against the current weekly file. Search by either team's original or replacement code, or by a change such as “kickoff pending.” Exact UTC times distinguish kickoffs that look the same in Eastern time. Missing listings stay separate. A different matchup cannot supply a grade.
 
+For an ambiguous result, choose **Compare duplicates** to see only that event’s archive schedules. Press Tab to reach the table and use the arrow keys to scroll. Escape returns to the same row with your filters intact. If the weekly listing, result gap and duplicate group cannot be linked uniquely, the comparison is unavailable.
+
 In Data health, open **Compare duplicate archive entries** when available. Read across each row to compare team order and kickoff with the weekly listing. The table includes repeated IDs within one week and across weeks. A matching row cannot confirm a result. Entry numbers indicate display order only.
 
 Open **Archive week differences** in Data health when a weekly ID appears in another archive week. Check every listed occurrence, including entries in the expected week. Duplicate IDs stay excluded. Use **Review uncertain gaps** to inspect other events missing from the archive in the selected week.

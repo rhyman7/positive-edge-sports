@@ -334,3 +334,9 @@ Run unit discovery and the season browser suite. Include duplicates within one f
 Group archive entries independently by the league-specific ID and compare every repeated ID to the weekly listing. Check visible team order, exact UTC timestamps, keyboard access and axe-core in the expanded table. Remove only archiveDuplicates before comparing normalized data with the parent at the same clock.
 
 When replacing a league with a partial weekly comparison fixture, detach the old schedule inventory first. Its age labels refer to the previous week indexes. Keep the comparison controls and exercise updateTimes explicitly so a fast test also covers the 30-second refresh. The season suite covers the complete inventory.
+
+## Duplicate schedule links
+
+Run the season browser suite. Filter ambiguous gaps and open Compare duplicates by keyboard. Cover IDs with a common prefix, shuffled groups, unverified finals, overdue starts, week zero, inert markup and one-microsecond discrepancies. Reject absent, repeated and inconsistent links or a verified weekly result. Close with Escape and the Close button. Check keyboard focus, including both levels of a nested weekly gap review, and preserve filters, notes and grades.
+
+In the private replay, independently group archive occurrences by weekly ID and compare the rows with each dialog. Check team order, exact UTC kickoff, entry count, accessible name, keyboard scrolling and axe-core at all three widths. Compare normalized data with the same inputs and build clock at the parent revision.

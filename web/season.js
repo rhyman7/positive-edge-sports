@@ -675,7 +675,59 @@ function archiveWeekLabel(row) {
   }
 }
 
+// Only the active review can supply duplicate evidence. Recheck on activation.
+function linkedDuplicate(id) {
+  if (typeof id !== "string" || !id.trim()) return;
+  const groups = d.audit?.archiveDuplicates?.filter((row) => row.id === id);
+  const gaps = d.audit?.gaps?.filter((row) => row.id === id);
+  const listings = d.weeklyV1?.filter(([key]) => key === id);
+  if (groups?.length !== 1 || gaps?.length !== 1 || listings?.length !== 1)
+    return;
+  const group = groups[0];
+  const gap = gaps[0];
+  const [, week, away, home, time, result] = listings[0];
+  if (
+    gap.archive !== "Ambiguous event identity" ||
+    typeof gap.final !== "boolean" ||
+    (gap.final && gap.reason !== gap.archive) ||
+    result !== (gap.final ? "unverified" : null) ||
+    !time ||
+    ![gap, group.weekly].every(
+      (row) =>
+        row &&
+        row.week === week &&
+        row.away === away &&
+        row.home === home &&
+        row.time === time,
+    ) ||
+    !Array.isArray(group.entries) ||
+    group.entries.length < 2
+  )
+    return;
+  return group;
+}
+
+function reviewDuplicate(button) {
+  const group = linkedDuplicate(button.dataset.duplicateEvent);
+  if (!group) return;
+  const dialog = document.createElement("dialog");
+  dialog.id = "duplicateReview";
+  dialog.setAttribute("aria-labelledby", "duplicateTitle");
+  dialog.innerHTML = `
+    <div class="row"><h2 id="duplicateTitle">Duplicate schedules for event ${esc(group.id)}</h2>
+    <button autofocus>Close</button></div>
+    <p>All entries remain excluded. A matching schedule alone cannot verify a result.</p>
+    ${duplicateScheduleTable([group])}`;
+  document.body.append(dialog);
+  showReview(dialog, button);
+}
+
 function archiveDetails(row) {
+  if (row.archive === "Ambiguous event identity") {
+    if (!linkedDuplicate(row.id))
+      return "<br><small>Duplicate comparison unavailable</small>";
+    return `<br><button aria-haspopup="dialog" data-duplicate-event="${esc(row.id)}" aria-label="Compare duplicates for event ${esc(row.id)}">Compare duplicates</button>`;
+  }
   const week = archiveWeekLabel(row);
   if (week) return `<br><small>${week}</small>`;
   const difference = archiveDifference(row);
@@ -1169,6 +1221,14 @@ function duplicateScheduleReview(rows) {
   if (rows === null)
     return '<p class="warning">Duplicate schedule comparison unavailable. Check archive filenames and week headers.</p>';
   if (!rows?.length) return "";
+  const count = rows.reduce((total, row) => total + row.entries.length, 0);
+  return `<details id="duplicateSchedules"><summary>Compare duplicate archive entries · IDs ${rows.length} · Entries ${count}</summary>
+    <p>Each row compares one archive entry with the weekly listing for the same ID. Entries can repeat within a week. All remain excluded even when the team order and kickoff match. Entry numbers indicate display order only.</p>
+    ${duplicateScheduleTable(rows)}
+  </details>`;
+}
+
+function duplicateScheduleTable(rows) {
   const kickoff = (game) => {
     try {
       return reviewTime(game.time);
@@ -1207,10 +1267,11 @@ function duplicateScheduleReview(rows) {
       ];
     }),
   );
-  return `<details id="duplicateSchedules"><summary>Compare duplicate archive entries · IDs ${rows.length} · Entries ${body.length}</summary>
-    <p>Each row compares one archive entry with the weekly listing for the same ID. Entries can repeat within a week. All remain excluded even when the team order and kickoff match. Entry numbers indicate display order only.</p>
-    ${table(["Event ID", "Weekly listing", "Archive entry", "Schedule comparison"], body, "Duplicate archive schedules by event ID")}
-  </details>`;
+  return table(
+    ["Event ID", "Weekly listing", "Archive entry", "Schedule comparison"],
+    body,
+    "Duplicate archive schedules by event ID",
+  );
 }
 
 function archiveWeekReview(a) {
@@ -1989,6 +2050,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const x = b.dataset;
   if (x.scheduleEvent !== undefined) return reviewSchedule(b);
+  if (x.duplicateEvent !== undefined) return reviewDuplicate(b);
   if (x.gapEvent !== undefined) return reviewGap(b);
   if (x.historyEvent !== undefined) return compareListing(b);
   if (x.pendingWeek !== undefined)

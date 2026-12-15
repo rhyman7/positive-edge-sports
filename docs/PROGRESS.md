@@ -538,3 +538,15 @@ Removing only archiveDuplicates reproduced the parent’s normalized data across
 All 103 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. The weekly suite initially hit a refresh error after swapping in a smaller synthetic schedule. Reproduced in both leagues, then isolated the comparison controls from stale fixture labels and checked the refresh explicitly.
 
 Next, connect ambiguous results directly to their duplicate schedule evidence by exact event ID. Preserve filters and keyboard focus on return. Keep missing or non-unique links unavailable.
+
+## Direct review of ambiguous football results · December 15, 2026
+
+Compare duplicates now opens only the selected event’s schedule entries. The link requires one exact group, weekly listing and ambiguous gap, with matching weekly week number, team order, kickoff and result status. Closing the dialog keeps filters and returns keyboard focus to the trigger. Scores and model inputs stay outside this comparison.
+
+At 4:47 p.m. Eastern, an independent count of the supplied archive files confirmed two college IDs with four entries and no linked NFL duplicates. Both college IDs remained excluded. Keyboard checks opened both dialogs from filtered results at 360, 768 and 1280 pixels. All displayed team orders and exact UTC kickoffs matched the evidence. Axe-core reported no violations in those dialogs. Both mapped team histories retained their research filters on mobile.
+
+Normalized data matched the parent at the same clock across four leagues. Both frozen hashes matched. The original 67 games retained 14 grades and 53 pending. All 16 NFL and 12 college starts supplied for the seven-day window matched the board.
+
+All 103 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. Two earlier season runs timed out at the existing 3.5-second limit during page load and a week filter reset. The full rerun passed without changing that limit.
+
+Next, profile large football result lists during filtering and reset. Check the cost of repeated schedule lookups and table rendering before changing the interface. Preserve full counts, exclusions and keyboard navigation.

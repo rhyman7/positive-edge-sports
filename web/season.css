@@ -157,6 +157,7 @@ th {
 table {
   margin-bottom: 12px;
 }
+#duplicateReview .scroll:focus,
 #view .scroll:focus {
   outline-offset: -3px;
 }
@@ -401,6 +402,7 @@ progress {
   height: 20px;
 }
 
+#duplicateReview,
 #scheduleReview,
 #weeklyGap,
 #listingHistory {
@@ -424,6 +426,7 @@ progress {
 .schedulePair section {
   border-top: 1px solid var(--edge);
 }
+#duplicateReview > .row,
 #scheduleReview > .row,
 #weeklyGap > .row,
 #listingHistory > .row {

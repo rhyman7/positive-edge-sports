@@ -253,3 +253,7 @@ Compare indexed weekly IDs with every archive file in the season. If one file di
 ## December 15, 2026 · Duplicate schedule evidence
 
 Retain every archive occurrence for an exact weekly ID appearing more than once. Include repeats within one file even when there is no week disagreement. Compare each occurrence with the weekly listing independently. A matching schedule cannot break a tie between records. Preserve the ambiguity exclusion and keep scores, forecast fields and entry ranking out of the comparison.
+
+## December 15, 2026 · Link ambiguous results to one duplicate group
+
+Use the active review's exact event ID to require one gap, one weekly listing and one group containing at least two archive entries. Check week, team order, kickoff and weekly result status at display time and again when opening. Missing or conflicting links stay unavailable. Earlier uploads cannot provide evidence for the dialog. Reuse the schedule table so each occurrence stays visible without choosing an entry or exposing a score.
