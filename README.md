@@ -27,6 +27,10 @@ Open **index.html** for the separate, fixed 2024 football playoff archive. Rebui
 
 The notebook supports portable JSON backup, import and personal scoring. Export under Notebook → Move notes to another snapshot before switching to another file. A later review can grade your self-reported probabilities when it has matching, verified results. Do not put backups in Git. Both builds include Odds math for two-outcome probability calculations using manual input.
 
+Notebook estimates must be saved strictly before kickoff. Expand an entry to compare its saved times in UTC. A different start, even within the same millisecond, keeps an estimate out of scoring. Leave the probability field blank when editing a note on a revised matchup to preserve the original estimate.
+
+Backups created by the notebook include time zones. If you prepare a backup elsewhere, use ISO timestamps with `Z` or a numeric offset such as `-05:00`. The importer accepts up to nine fractional digits and rejects a batch with an invalid or ambiguous timestamp. Equivalent offsets for the same instant do not create a conflict.
+
 Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.
 
 ## Find a missing football game

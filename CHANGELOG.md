@@ -165,3 +165,7 @@ Private football reviews now link weekly changes to the original frozen games. F
 ## Searchable frozen grade changes
 
 Performance now shows the winning side for each graded matchup in both reviews. Search changed games or isolate new grades, withdrawals and winner reversals. Filtering preserves the complete summary and the original sample.
+
+## Personal estimate timing
+
+The notebook preserves fractional seconds when grading, reviewing moved starts and checking backups. Expanded entries and schedule warnings show exact UTC times. Imports require a time zone, and a malformed timestamp stops the entire import before any saved entries change.

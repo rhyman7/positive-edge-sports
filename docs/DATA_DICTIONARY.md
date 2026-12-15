@@ -207,3 +207,9 @@ Each row compares the earlier and current listings separately against the same o
 All grade changes includes New grade, Grade withdrawn and Winner reversed. Each changed ID has one primary change type. The visible count uses all changed games as its denominator. The summary uses the complete frozen cohort. A grade withdrawn and a new grade can offset one another in the total graded count.
 
 Search matches literal text from the event ID, change type, frozen and weekly team codes, status, reason, archive label and validated outcome in either review. Matching ignores case and surrounding spaces. Event followed by a space and an ID requires the full ID. Raw scores and rendered markup are excluded from the search fields.
+
+## Notebook timestamp precision
+
+The pes-notes-1 format is unchanged. The importer checks edited, start and forecastAt when supplied. It requires edited. Use a four-digit calendar year, month and day, T, hours and minutes, optional seconds with up to nine fractional digits, and Z or a signed HH:MM offset. Calendar rollovers and zone-free values are invalid. Original timestamp strings remain in storage and exports.
+
+Compare instants as fixed-width UTC strings with nine fractional digits. Padding for comparison adds no evidence about device precision. A personal estimate must precede its saved start and the entire instant must match the result kickoff. Equivalent offsets compare equal. An edit timestamp alone cannot cause a backup conflict or redate an estimate.

@@ -516,6 +516,69 @@ def notebook_schedule_change(browser, url, width):
     assert not errors, errors
 
 
+def notebook_precision(browser, url, width):
+    """Cutoffs, result identity, editing and backup checks share one clock."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const start="2026-10-01T00:00:00.123456+00:00";
+      const forecastAt="2026-09-30T20:00:00.123455-04:00";
+      const record={start,forecastAt,edited:start,away:"Visitors",home:"Hosts",
+        note:"Original",chance:"0"};
+      const moved="2026-10-01T00:00:00.123457Z";
+      const equivalent="2026-10-01T05:30:00.123456000+05:30";
+      const final=[equivalent,"Visitors","Hosts",0,7];
+      d.outcomes={LOSS:final,MOVED:[moved,...final.slice(1)],EXACT:final,LATE:final};
+      d.notebookChecks={GAP:{time:moved,pair:["Visitors","Hosts"]}};
+      notes={
+        "nfl/2026/LOSS":record,
+        "nfl/2026/MOVED":{...record},
+        "nfl/2026/GAP":{...record},
+        "nfl/2026/EXACT":{...record,forecastAt:equivalent},
+        "nfl/2026/LATE":{...record,forecastAt:moved},
+        "nfl/2026/FIRST":{...record,start:"2026-10-02T18:00:00.000001Z"}
+      };
+      d.games[0].time="2026-10-02T18:00:00+00:00";
+      d.notebookChecks.FIRST={time:d.games[0].time,pair:["Visitors","Hosts"]};
+      persist();
+    }""")
+    assert page.evaluate("""() => {
+      const a=notes["nfl/2026/LOSS"];
+      const b={...a,start:d.outcomes.LOSS[0],forecastAt:"2026-10-01T00:00:00.1234550Z"};
+      return !bookDifferences(a,b).length &&
+        grade({...a,forecastAt:"2026-10-01T00:00:00.123455999Z"},d.outcomes.LOSS).score===1 &&
+        grade({...a,forecastAt:"2026-10-01T00:00:00.123456001Z"},d.outcomes.LOSS).label==="After cutoff" &&
+        bookUTC("2024-02-29T23:59Z")==="2024-02-29 23:59:00 UTC" &&
+        !startPassed("2026-10-01T12:00:00.000001Z") &&
+        startPassed("2026-10-01T12:00:00Z");
+    }""")
+    page.click("nav [data-page=Saved]")
+    assert "6 saved · 1 graded" in page.inner_text(".record")
+    assert "Mean Brier score 1.0000" in page.inner_text(".record")
+    assert page.input_value("#chance") == ""
+    warning = page.inner_text("#originalEstimate")
+    assert "18:00:00.000001 UTC" in warning and "18:00:00 UTC" in warning
+    page.fill("#note", "Keep the estimate")
+    page.click("#write")
+    saved = page.evaluate("JSON.parse(localStorage.getItem(storage))")
+    assert saved["nfl/2026/FIRST"]["start"].endswith(".000001Z")
+    assert saved["nfl/2026/FIRST"]["forecastAt"] == "2026-09-30T20:00:00.123455-04:00"
+    page.select_option("#bookFilter", "After cutoff")
+    assert page.inner_text("#bookCount") == "2 of 6 entries"
+    page.select_option("#bookFilter", "Schedule changed")
+    assert page.inner_text("#bookCount") == "3 of 6 entries"
+    rows = page.locator("#bookRows tbody tr:visible")
+    assert "Result start · 2026-10-01 00:00:00.123457 UTC" in rows.first.inner_text()
+    assert "Weekly start · 2026-10-01 00:00:00.123457 UTC" in rows.nth(1).inner_text()
+    page.select_option("#bookFilter", "Graded")
+    rows.locator("summary").press("Enter")
+    assert "00:00:00.123455 UTC" in rows.inner_text()
+    assert "00:00:00.123456 UTC" in rows.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+    assert not errors, errors
+
+
 def notebook_conflicts(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -595,6 +658,18 @@ def notebook_conflicts(browser, url, width):
     assert "Second team" in page.inner_text("#conflictRows")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("notes") == {**original, added: saved}
+    precise = dict(
+        saved,
+        start="2026-10-01T05:00:00.000001-04:00",
+        forecastAt="2026-10-01T08:00:00.000002Z",
+    )
+    upload([[loss, precise]], "Conflicts 1")
+    page.locator("#bookConflicts summary").press("Enter")
+    assert page.locator("#conflictRows tbody tr").count() == 2
+    assert "09:00:00.000001 UTC" in page.inner_text("#conflictRows")
+    assert "08:00:00.000002 UTC" in page.inner_text("#conflictRows")
+    assert page.evaluate("notes") == {**original, added: saved}
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     # A different estimate time matters even when probability and note match.
     undated = dict(saved)
     del undated["forecastAt"]
@@ -605,6 +680,16 @@ def notebook_conflicts(browser, url, width):
     upload([["nfl/2026/BAD", saved], [loss, changed], [loss, saved]], "Could not")
     assert not page.locator("#bookConflicts").count()
     assert page.input_value("#importBook") == ""
+    for bad in [
+        "2026-02-29T08:00:00Z",
+        "2026-10-01T08:00:00",
+        "2026-10-01T08:00:00.1234567891Z",
+        "2026-10-01T08:00:00+25:00",
+    ]:
+        invalid = dict(saved, forecastAt=bad)
+        upload([["nfl/2026/OK", saved], ["nfl/2026/BAD", invalid]], "Could not")
+        assert page.evaluate("notes") == {**original, added: saved}
+        assert page.evaluate("r=>grade(r,d.outcomes.LOSS).label", invalid) == "Unverified time"
     # A read completed after leaving and returning must not affect the new view.
     page.evaluate("""() => {
         File.prototype.text = () => new Promise(resolve => { window.finish = resolve; });
@@ -639,6 +724,7 @@ if __name__ == "__main__":
             weekly_only(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)
+            notebook_precision(browser, path.as_uri(), width)
             notebook_conflicts(browser, path.as_uri(), width)
             print(width, "passed")
         browser.close()

@@ -192,7 +192,7 @@ function details(g) {
   const original = notes[id];
   const changed =
     original?.chance &&
-    (Date.parse(original.start) !== Date.parse(g.time) ||
+    (!sameBookStart(original.start, g.time) ||
       original.home !== g.home ||
       original.away !== g.away);
   const pairing = [g.away, g.home];
@@ -237,7 +237,7 @@ function details(g) {
     ${adjacentStarts(g.id, g.away, g.home)}
     <details><summary>Recent results</summary>${pairing.map((t) => logs(t, 5)).join("")}</details>
     <details id="entry" ${saved ? "open" : ""}><summary>Research notes and paper forecast</summary>
-    ${changed ? `<p id="originalEstimate" class="warning">The saved estimate belongs to a different or unconfirmed schedule. ${original.start ? esc(original.away) + " vs " + esc(original.home) + " · " + stamp(original.start) + ". " : ""}Leave the field blank to keep the original estimate when editing notes. Enter a probability to replace it for this matchup.</p>` : ""}
+    ${changed ? `<p id="originalEstimate" class="warning">The saved estimate belongs to a different or unconfirmed schedule. ${original.start ? esc(original.away) + " vs " + esc(original.home) + " · " + (bookUTC(original.start) ?? "Unverified time") + ". Current start · " + (bookUTC(g.time) ?? "Unverified time") + ". " : ""}Leave the field blank to keep the original estimate when editing notes. Enter a probability to replace it for this matchup.</p>` : ""}
     <label>Estimated chance that ${name(g.home)} wins (%)<input type="number" id="chance" ${changed ? 'aria-describedby="originalEstimate"' : ""} min="0" max="100" step="0.1" placeholder="Optional"></label>
     <textarea id="note" aria-label="Research note" maxlength="1500" placeholder="What could change this comparison?"></textarea>
     <button id="write">Save entry</button><span role="status" id="message"></span>
@@ -245,7 +245,12 @@ function details(g) {
     <p class="tiny">Ratings generated ${stamp(d.ratedAt)} · <button data-page="Health">Sources and limits ↗</button></p></article>`;
 }
 function startPassed(time) {
-  return Date.parse(time) <= Math.max(Date.now(), Date.parse(data.built));
+  const start = preciseInstant(time);
+  return (
+    !start ||
+    start <= preciseInstant(data.built) ||
+    start <= preciseInstant(new Date(Date.now()).toISOString())
+  );
 }
 function scheduleLabel(g) {
   if (g.scheduleOnly) {

@@ -2,19 +2,62 @@
 function identity(g) {
   return { away: g.away, home: g.home, start: g.time };
 }
+// Fixed-width UTC keys sort chronologically. Convert only whole seconds
+// with Date so the browser cannot truncate a fractional kickoff or estimate.
+function preciseInstant(value) {
+  if (typeof value !== "string" || value.length > 40) return null;
+  const parts =
+    /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::(\d\d)(?:\.(\d{1,9}))?)?(Z|[+-]\d\d:\d\d)$/.exec(
+      value,
+    );
+  if (!parts) return null;
+  const [, minute, second = "00", fraction = "", zone] = parts;
+  const local = minute + ":" + second;
+  const calendar = Date.parse(local + "Z");
+  const utc = Date.parse(local + zone);
+  if (
+    !Number.isFinite(calendar) ||
+    !Number.isFinite(utc) ||
+    new Date(calendar).toISOString().slice(0, 19) !== local
+  )
+    return null;
+  const iso = new Date(utc).toISOString();
+  if (iso.length !== 24) return null;
+  return iso.slice(0, 19) + "." + fraction.padEnd(9, "0") + "Z";
+}
+
+function bookUTC(value) {
+  const instant = preciseInstant(value);
+  return (
+    instant
+      ?.replace(/0+Z$/, "Z")
+      .replace(".Z", "Z")
+      .replace("T", " ")
+      .replace("Z", " UTC") ?? null
+  );
+}
+
+function sameBookStart(saved, current) {
+  const start = preciseInstant(saved);
+  return start !== null && start === preciseInstant(current);
+}
+
 function grade(record, final) {
   if (record.chance === "") return { label: "Note only" };
-  if (!record.forecastAt || !record.start) return { label: "Unverified time" };
-  if (!(Date.parse(record.forecastAt) < Date.parse(record.start)))
-    return { label: "After cutoff" };
+  const forecast = preciseInstant(record.forecastAt);
+  const start = preciseInstant(record.start);
+  if (!forecast || !start) return { label: "Unverified time" };
+  if (forecast >= start) return { label: "After cutoff" };
   if (!final) return { label: "Awaiting result" };
   const [when, away, home, x, y] = final;
-  if (
-    record.away !== away ||
-    record.home !== home ||
-    Date.parse(record.start) !== Date.parse(when)
-  )
-    return { label: "Schedule changed" };
+  const moved = start !== preciseInstant(when);
+  if (record.away !== away || record.home !== home || moved)
+    return {
+      label: "Schedule changed",
+      detail: moved
+        ? "Result start · " + (bookUTC(when) ?? "Unverified time")
+        : "Teams or order differ",
+    };
   if (x === y) return { label: "Tie excluded" };
   const p = Number(record.chance) / 100;
   if (!Number.isFinite(p) || p < 0 || p > 1)
@@ -30,8 +73,8 @@ function notebookVerdict(game, record) {
   if (!check) return { label: "No weekly listing" };
   const { time, pair, reason, archive, updated, overdue } = check;
   const differences = [];
-  if (time && Date.parse(record.start) !== Date.parse(time))
-    differences.push("Weekly start · " + stamp(time));
+  if (time && !sameBookStart(record.start, time))
+    differences.push("Weekly start · " + (bookUTC(time) ?? "Unverified time"));
   if (pair && (record.away !== pair[0] || record.home !== pair[1]))
     differences.push("Weekly teams or order differ");
   if (differences.length)
@@ -74,8 +117,8 @@ function notebook() {
     const match = info ? esc(info.away) + " vs " + esc(info.home) : esc(game);
     rows.push([
       `<details data-verdict="${esc(status)}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
-      <p>${r.forecastAt && r.chance !== "" ? "Estimate saved " + stamp(r.forecastAt) : "No dated estimate"}</p>
-      ${r.start ? `<p>Saved start · ${stamp(r.start)}</p>` : ""}
+      <p>${r.forecastAt && r.chance !== "" ? "Estimate saved " + (bookUTC(r.forecastAt) ?? "Unverified time") : "No dated estimate"}</p>
+      ${r.start ? `<p>Saved start · ${bookUTC(r.start) ?? "Unverified time"}</p>` : ""}
       <button data-remove="${esc(id)}">Remove entry</button></details>`,
       r.chance === "" ? "—" : esc(r.chance) + "%",
       esc(verdict.label) +
@@ -245,7 +288,7 @@ function collectBookEntries(doc, batch = new Map()) {
   )
     throw Error();
   const textOk = (s, n) => typeof s === "string" && s.length <= n;
-  const timestamp = (s) => textOk(s, 40) && Number.isFinite(Date.parse(s));
+  const timestamp = (s) => preciseInstant(s) !== null;
   for (const row of doc.entries) {
     if (!Array.isArray(row) || row.length !== 2) throw Error();
     const [k, r] = row;
@@ -280,14 +323,12 @@ function bookDifferences(saved, incoming) {
   function compare(label, a, b) {
     if (a !== b) changes.push([label, a, b]);
   }
-  const instant = (s) =>
-    s && Number.isFinite(Date.parse(s)) ? new Date(s).toISOString() : null;
   const chance = (r) =>
     r.chance === "" ? "No estimate" : Number(r.chance) + "%";
-  const estimateTime = (r) => (r.chance === "" ? null : instant(r.forecastAt));
+  const estimateTime = (r) => (r.chance === "" ? null : bookUTC(r.forecastAt));
   compare("First team", saved.away, incoming.away);
   compare("Second team", saved.home, incoming.home);
-  compare("Scheduled start", instant(saved.start), instant(incoming.start));
+  compare("Scheduled start", bookUTC(saved.start), bookUTC(incoming.start));
   compare("Second team wins", chance(saved), chance(incoming));
   compare("Estimate time", estimateTime(saved), estimateTime(incoming));
   compare("Note", saved.note, incoming.note);
@@ -344,7 +385,7 @@ async function importBook(input) {
   } catch {
     if (input.isConnected)
       $("bookStatus").textContent =
-        "Could not read this backup. Select one valid notebook or all parts of the same export. Each file must contain at most 5,000 entries and 10 MiB.";
+        "Could not read this backup. Select one valid notebook or all parts of the same export. Each file must contain at most 5,000 entries and 10 MiB. Use ISO timestamps with Z or a numeric time zone offset.";
     return;
   } finally {
     input.value = "";

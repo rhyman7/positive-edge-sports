@@ -240,3 +240,9 @@ Check a missing or duplicated current roster, a conflicting imported roster, mar
 Run the weekly browser suite at all three widths. Combine a withdrawal, a new grade and a reversed winner with unchanged total grades. Check both winning sides on a legacy review, a tie, a schedule revision and overlapping IDs. Intersect the type filter with text search and an exact ID. Check the empty state, summary retention, keyboard reset, focus after closing evidence, inert markup and rejection of raw score searches. Replacing the file with an invalid or unchanged review must clear stale controls.
 
 For private replay, compare an earlier weekly index against the current one at controlled build times. Independently match the original schedule, a post-kickoff weekly result and a unique original archive score for each new grade. Verify every visible ID and winning side. Check pending additions separately and confirm the full summary and notebook remain intact.
+
+## Personal estimate precision
+
+Run the context, notebook and research Chromium suites. Test a one-microsecond schedule revision with identical teams, a zero-percent adverse estimate, equality at kickoff and estimates one nanosecond on either side. Check UTC day rollover, equivalent offsets, padded fractions, a valid leap day, an invalid calendar date, a missing zone, an invalid offset and excess precision.
+
+Check manual note saving against local storage, exact UTC detail text, conflicts in the saved start and forecast time, and rejection of an invalid entry following a valid one. Confirm the saved notebook and full mean survive filtering and failed imports. Compare UTC conversions against an independent clock and replay both builds with identical inputs and review time.

@@ -386,3 +386,13 @@ In a controlled historical replay, all 13 newly graded NFL IDs and winning sides
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the tested filtered comparisons for either league.
 
 Watch for an updated weekly score and matching original archive evidence. Next, check the personal notebook’s cutoff, matchup and backup comparisons for timestamps that differ by less than a millisecond. Keep personal estimates separate from the frozen cohort.
+
+## Notebook cutoff and schedule precision · December 15, 2026
+
+The private notebook now distinguishes estimates and kickoffs within one millisecond. A revised start prevents grading and reuse of a prior estimate in the editor. Exact UTC times explain differences in result checks and backups. Imports accept equivalent offsets and reject ambiguous or invalid timestamps before adding any entries.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. In three browser time zones, UTC conversion matched Python for 1,000 synthetic timestamps and all 397 board starts in the review. Axe-core found no violations in the tested expanded notebook entries.
+
+At 1:49 a.m. Eastern, the 67 frozen games still included 13 graded, 53 pending and one unverified. The unresolved NFL game’s weekly file predated kickoff. Replaying the parent at the same instant produced identical normalized fields across all four leagues, including exclusions and adverse evidence.
+
+Watch for a post-kickoff weekly score and matching original archive evidence. Next, check the six-hour wind, 24-hour source freshness and seven-day injury report thresholds for the same loss of fractional precision. Preserve the existing inclusive and exclusive boundaries.

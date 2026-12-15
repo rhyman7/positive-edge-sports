@@ -193,3 +193,7 @@ Use the current review’s validated audit to identify frozen games. An earlier 
 ## Show the direction of a frozen winner reversal
 
 Use the outcome already checked against each review’s weekly result for both the reversal test and the displayed winning side. This also covers older files that omit explicit outcome labels. Keep changed schedules, ties and missing results outside binary grades. Compute totals before filtering and discard controls with the previous comparison when another file is selected.
+
+## Preserve submillisecond differences in paper estimates
+
+Browser date parsing can collapse two different kickoffs into one millisecond. Convert calendar seconds and offsets to UTC, then compare the supplied fractions without rounding. Use the same rule for kickoff labels, the estimate editor, personal scoring, weekly checks and backup conflicts. Reject ambiguous backup times before inserting records. Personal timestamps remain self-reported and independent of the prospective model evaluation.
