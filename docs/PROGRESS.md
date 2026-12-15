@@ -496,3 +496,13 @@ At 11:52 a.m. Eastern, independent checks of the weekly files and original archi
 All 95 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Private replay matched the five IDs and both timestamps at each width. Axe-core found no violations in either expanded result gap panel. An older build with identical football inputs produced no false weekly or archive status changes.
 
 Next, distinguish a revised archive matchup from an unchanged conflict across two reviews when the weekly identity stays fixed. Preserve the original exclusion and treat missing detail in older files as unavailable evidence.
+
+## Persistent archive conflicts · December 15, 2026
+
+Data health now compares archive schedules when both reviews flag the same weekly matchup as conflicting. Exact event lookup and reason filters separate revised schedules, unchanged conflicts and unavailable evidence. The earlier review cannot supply a score or change a grade.
+
+All 95 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. At each width, two NFL and three college conflicts matched the original archive and weekly files by ID and displayed time. All five were unchanged across the private replay. Removing earlier matchup details made all five unavailable. Synthetic tests exercised actual revisions. Axe-core found no violations in the expanded comparison in either replay.
+
+At 12:49 p.m. Eastern, normalized data matched the parent at the same clock across four leagues. Both original snapshot hashes matched. The 67 frozen games still include 14 graded and 53 pending. All 16 NFL and 11 college starts in the seven-day weekly audit matched the board. This check covers the supplied listings only.
+
+Next, distinguish an absent weekly archive file from a missing event in the available archive when investigating historical verification gaps. Check how archive weeks map to weekly listings before assigning a cause. Keep uncertain cases excluded.

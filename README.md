@@ -103,6 +103,8 @@ When either file has overdue games, open **Overdue at build time**. Choose **Cro
 
 Choose **Still overdue** for games missing a score beyond the threshold in both reviews. The options beneath it separate newer, identical, older and unavailable file times. Open a weekly timestamp in the table to compare both files against scheduled kickoff. A newer report can still predate kickoff.
 
+Open **Persistent archive conflicts** when both reviews flag an archive mismatch for the same weekly game. Choose **All revisions** to see archived kickoffs or team codes that changed. The weekly matchup stays alongside both archive schedules. **Details unavailable** means the comparison lacks enough information to tell whether the conflict changed. These games remain excluded.
+
 Open **Review archive changes** when it appears to inspect unresolved games whose archive status changed. Filter for a score now recorded, a score no longer recorded or another change in status. An archive score alone cannot confirm a weekly final. Earlier reviews without per-game archive checks still support schedule comparisons.
 
 ## Review changes to frozen grades

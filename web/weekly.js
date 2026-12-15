@@ -685,11 +685,13 @@ function boardDiff(prior, current) {
 function scheduleSnapshot(snapshot, built) {
   const games = weeklyMap(snapshot, league, built);
   const weeks = weekCounts(snapshot, games, built);
+  const labels = gapLabels(snapshot, games, weeks, built);
   return {
     built,
     games,
     weeks,
-    labels: gapLabels(snapshot, games, weeks, built),
+    labels,
+    conflicts: conflictIndex(snapshot.audit.gaps, labels),
     board: boardWindow(snapshot, games, weeks, built),
   };
 }
@@ -750,11 +752,97 @@ function gapLabels(snapshot, games, weeks, built) {
   return labels;
 }
 
+// Only use schedule fields attached to an ID already checked by gapLabels.
+// Legacy files can establish the exclusion without identifying its cause.
+function conflictIndex(gaps, labels) {
+  const index = new Map();
+  if (!labels) return index;
+  for (const gap of gaps) {
+    if (labels.get(gap.id) !== "Different kickoff or teams") continue;
+    const detail = gap.archiveMatchup;
+    if (detail === undefined) continue;
+    if (
+      !detail ||
+      typeof detail !== "object" ||
+      Array.isArray(detail) ||
+      Object.keys(detail).length !== 3
+    )
+      throw Error();
+    const { away, home, time } = detail;
+    for (const code of [away, home])
+      if (
+        code !== null &&
+        (typeof code !== "string" || !code.trim() || code.length > 40)
+      )
+        throw Error();
+    const kickoff = time === null ? null : reviewTime(time);
+    if (
+      kickoff === reviewTime(gap.time) &&
+      away === gap.away &&
+      home === gap.home
+    )
+      throw Error();
+    if (kickoff !== null && !unresolvedTeams(away, home))
+      index.set(gap.id, { away, home, time, kickoff });
+  }
+  return index;
+}
+
+function persistentConflicts(ids, earlier, current) {
+  const rows = [];
+  const revisions = new Map();
+  let unavailable = 0;
+  const cell = (game) =>
+    game
+      ? schedulePair(game.away, game.home) + "<br>" + exactKickoff(game.time)
+      : "Details unavailable";
+  for (const id of ids) {
+    const a = earlier.conflicts.get(id);
+    const b = current.conflicts.get(id);
+    const game = current.games.get(id);
+    let reason = "Details unavailable";
+    const changes = [];
+    if (!a || !b) unavailable++;
+    else {
+      changes.push(...teamDifferences(a, b));
+      const moved = a.kickoff !== b.kickoff;
+      if (changes.length && moved) reason = "Teams and kickoff changed";
+      else if (moved) reason = "Kickoff changed";
+      else if (changes.length) reason = "Team codes changed";
+      else reason = "Unchanged conflict";
+      if (moved)
+        changes.push(
+          a.kickoff < b.kickoff ? "Later kickoff" : "Earlier kickoff",
+        );
+      if (changes.length) revisions.set(id, "All revisions");
+    }
+    rows.push([
+      esc(id),
+      reason,
+      cell(a),
+      cell(b),
+      "Week " +
+        game.week +
+        "<br>" +
+        schedulePair(game.away, game.home) +
+        "<br>" +
+        exactKickoff(game.start),
+      changes.join("<br>") || "—",
+    ]);
+  }
+  const summary = rows.length
+    ? `Persistent archive conflicts · ${rows.length}. Revised · ${revisions.size} · Unchanged · ${rows.length - revisions.size - unavailable} · Unavailable · ${unavailable}.`
+    : "";
+  return { rows, revisions, summary };
+}
+
 function archiveDiff(earlier, current) {
   const rows = [];
+  const persistent = [];
   if (!earlier.labels || !current.labels)
     return {
       rows,
+      persistent,
       summary: "Archive comparison unavailable for this pair of reviews.",
     };
   let matched = 0;
@@ -771,7 +859,14 @@ function archiveDiff(earlier, current) {
     )
       continue;
     matched++;
-    if (oldLabel === newLabel) continue;
+    if (oldLabel === newLabel) {
+      if (
+        newLabel === "Different kickoff or teams" &&
+        !unresolvedTeams(b.away, b.home)
+      )
+        persistent.push(id);
+      continue;
+    }
     const reason =
       newLabel === "Score recorded"
         ? "Now recorded"
@@ -788,6 +883,7 @@ function archiveDiff(earlier, current) {
   }
   return {
     rows,
+    persistent,
     summary: matched
       ? `Archive status changes · ${rows.length} of ${matched} matched unresolved games.`
       : "No matching unresolved games for archive comparison.",
@@ -816,6 +912,7 @@ function scheduleLookup(output) {
     elapsed: "Earlier starts",
     card: "Earlier board-only starts",
     evidence: "Archive changes",
+    archiveConflict: "Archive conflicts",
     delay: "Overdue games",
   };
   const tables = [];
@@ -1395,6 +1492,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     ? `Prior board-only games confirmed · ${kinds.get("Weekly confirmation") || 0}. `
     : "";
   const evidence = archiveDiff(prior, current);
+  const conflicts = persistentConflicts(evidence.persistent, prior, current);
   const board = boardDiff(prior, current);
   const upcoming = upcomingCards(prior, current);
   const boardClock = sources.boardDirection
@@ -1415,7 +1513,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary} ${evidence.summary} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary} ${evidence.summary}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
@@ -1471,6 +1569,20 @@ function compareSchedule(earlier, earlierTime, status, output) {
       "Filter archive changes by reason",
       "Archive change",
       evidence.rows,
+    );
+  if (conflicts.rows.length)
+    showReviewRows(
+      lookup,
+      "archiveConflict",
+      conflicts.summary,
+      "Both archives disagree with the same weekly matchup. Earlier and Current show the archive schedules in the two reviews, away team first. The earlier file is user supplied. Missing or incomplete details cannot establish a revision. These games stay excluded. This comparison does not change weekly or archive status counts.",
+      "Filter persistent archive conflicts",
+      "Archive comparison",
+      conflicts.rows,
+      {
+        columns: ["Weekly matchup", "Details"],
+        subgroups: conflicts.revisions,
+      },
     );
   showDelays(lookup, before, after, oldWeeks, newWeeks);
   if (!changes.length) return;

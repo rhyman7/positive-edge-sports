@@ -209,3 +209,7 @@ Expand Filter impact in team histories to see the games and losses left out by e
 ## Archive matchup discrepancies
 
 Football result gaps now distinguish kickoff differences, team code differences, both and incomplete matchups. Expand the comparison to check exact times and team order. Disputed scores remain excluded.
+
+## Persistent archive conflicts
+
+Compare archived football schedules even when the weekly listing and archive status stay the same. Filter for revisions, unchanged conflicts or unavailable details. Exact event lookup includes the new table.

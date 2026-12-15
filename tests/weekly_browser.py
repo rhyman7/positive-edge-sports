@@ -1447,6 +1447,103 @@ def compare_verification_reasons(t):
     assert not t.locator("#changeReason").count()
 
 
+def compare_archive_conflicts(t):
+    """A conflict can persist while its archived kickoff or team order changes."""
+    games = [fixture(i, "unverified") for i in (1, 10, 2, 3, 4, 5, 6, 7)]
+    games[1][-1] = None
+    checks = {
+        row[0]: dict(time=START, updated=EARLIER, overdue=row[-1] is None,
+                     archive="Different kickoff or teams")
+        for row in games
+    }
+    old = [
+        dict(row, id=key, archiveMatchup=dict(away="V", home="H", time=EARLIER))
+        for key, row in zip(checks, gap_rows(games, checks))
+    ]
+    now = deepcopy(old)
+    now[0]["archiveMatchup"]["time"] = "2026-01-02T18:00:00.000001+00:00"
+    now[1]["archiveMatchup"].update(away="H", home="V")
+    old[2]["archiveMatchup"]["away"] = "<img src=x>"
+    now[2]["archiveMatchup"]["time"] = "2026-01-01T18:00:00.000001+00:00"
+    old[3]["archiveMatchup"]["time"] = "2026-01-02T18:00:00.000000+00:00"
+    del old[4]["archiveMatchup"]
+    old[5]["archiveMatchup"]["time"] = None
+    now[6]["archiveMatchup"]["away"] = "TBD"
+    old[7]["archive"] = "No entry"
+    del old[7]["archiveMatchup"]
+    prior = deepcopy(checks)
+    prior["7"]["archive"] = "No entry"
+    current = snapshot(games)
+    current["audit"].update(inventory=inventory(games), gaps=now[::-1])
+    current["notebookChecks"] = checks
+    t.evaluate("""s=>{
+      d={...s,games:[],generated:data.built,audit:{...s.audit,starts:[],expected:0}};
+      window.beforeConflict=JSON.stringify([d,notes,query]);
+    }""", current)
+
+    def upload(gaps, expected="0 changed events", rows=games):
+        compare(t, rows, expected, index=inventory(rows), checks=prior, gaps=gaps)
+
+    upload(old[::-1])
+    status = t.inner_text("#changeStatus")
+    assert "Archive status changes · 1 of 8" in status
+    assert "Persistent archive conflicts · 7" in status
+    assert "Revised · 3 · Unchanged · 1 · Unavailable · 3" in status
+    assert t.locator("#evidenceRows tbody th").all_text_contents() == ["7"]
+    assert not t.locator("#changeRows").count()
+    panel = t.locator("#archiveConflictChanges")
+    panel.locator(":scope > summary").press("Enter")
+    assert "18:00:00.000001 UTC" in panel.inner_text()
+    assert "Later kickoff" in panel.inner_text() and "Earlier kickoff" in panel.inner_text()
+    assert "Team order reversed" in panel.inner_text()
+    assert "<img src=x>" in panel.inner_text() and not panel.locator("img").count()
+    for label, ids in [
+        ("Kickoff changed", ["1"]), ("Team codes changed", ["10"]),
+        ("Teams and kickoff changed", ["2"]), ("Unchanged conflict", ["3"]),
+        ("Details unavailable", ["4", "5", "6"]), ("All revisions", ["1", "10", "2"]),
+    ]:
+        t.select_option("#archiveConflictFilter", label)
+        assert sorted(panel.locator("tbody th").all_inner_texts()) == ids
+        assert t.inner_text("#archiveConflictCount") == f"{len(ids)} of 7 games"
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.fill("#eventLookup", "10")
+    t.get_by_role("button", name="Archive conflicts", exact=True).press("Enter")
+    expect(t.locator("#archiveConflictRows .scroll")).to_be_focused()
+    assert panel.locator("tbody th").all_inner_texts() == ["10"]
+    assert t.inner_text("#changeStatus") == status
+    # No older IDs means no trustworthy attachment of matchup details.
+    legacy = deepcopy(old)
+    for gap in legacy:
+        del gap["id"]
+    upload(legacy)
+    assert "Revised · 0 · Unchanged · 0 · Unavailable · 7" in t.inner_text("#changeStatus")
+    moved = deepcopy(games)
+    moved[0][1] = 2
+    shifted = deepcopy(old)
+    shifted[0]["week"] = 2
+    upload(shifted, "1 changed event", moved)
+    assert "1" not in panel.locator("tbody th").all_text_contents()
+    # A loss of the weekly score is independent of the archive revision.
+    changed = deepcopy(games)
+    changed[1][-1] = "unverified"
+    earlier_checks = deepcopy(prior)
+    earlier_checks["10"]["overdue"] = False
+    earlier_gaps = deepcopy(old)
+    earlier_gaps[1]["final"] = True
+    compare(t, changed, "1 changed event", index=inventory(changed),
+            checks=earlier_checks, gaps=earlier_gaps)
+    assert "Revised · 3" in t.inner_text("#changeStatus")
+    assert t.locator("#changeRows tbody th").all_inner_texts() == ["10"]
+    assert panel.locator("tbody tr").count() == 7
+    for patch in [dict(time="invalid"), dict(time=START), dict(away=3),
+                  dict(home="X" * 41), dict(away=" "), dict(score=99)]:
+        bad = deepcopy(old)
+        bad[0]["archiveMatchup"].update(patch)
+        upload(bad, "Cannot compare")
+        assert not t.locator("#scheduleComparison *").count()
+    assert t.evaluate("window.beforeConflict===JSON.stringify([d,notes,query])")
+
+
 def compare_archive(t):
     # Simultaneous starts must stay distinct even if rows change order.
     games = [
@@ -2166,6 +2263,7 @@ with sync_playwright() as p:
         compare_kickoffs(t)
         compare_delays(t)
         compare_archive(t)
+        compare_archive_conflicts(t)
         compare_result_changes(t)
         compare_verification_reasons(t)
         compare_panel(t)

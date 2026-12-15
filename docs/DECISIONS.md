@@ -237,3 +237,7 @@ Count a below-minimum result once, even if it would also fall outside a recent s
 ## Preserve the archive exclusion while explaining the mismatch
 
 Use the original archive identity already checked during evaluation. Compare it only with the current weekly listing for the same event ID. A changed kickoff can reflect a schedule revision or a source error. Do not choose a winner between sources, infer a score, or attach evidence from ambiguous or reconstructed entries. Keep the existing archive label for compatibility and ignore schedule details from uploaded comparisons. Frozen and notebook checks retain their own status.
+
+## Compare unresolved archive schedules separately
+
+An archive can revise a kickoff and still disagree with the weekly listing. Count that revision separately from a status change. Use the earlier file only for a local comparison after validating its weekly identity, gap membership and archive schedule fields. Never use an imported schedule to establish current evidence or to verify a score. Keep incomplete comparisons visible so lack of evidence cannot look like an unchanged schedule.

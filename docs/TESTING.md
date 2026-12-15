@@ -308,3 +308,9 @@ For private replay, independently partition each normalized team history by date
 Run coverage unit tests and the season and weekly Chromium suites. Check the combined archive status and each subgroup, reversed teams, one microsecond in both directions, missing times, placeholder and malformed codes, inert markup, overdue games and older reviews without details. Combine the filter with week, file timing, reason and ID. Check the week shortcut clears filters. Open the archive details by keyboard in the gap table, the frozen gap dialog and the changed weekly final. Confirm that imported schedule details cannot replace current evidence.
 
 For private replay, independently match each affected ID to the weekly file and exactly one original archive entry. Compare codes and exact UTC kickoffs in the expanded rows. Confirm no disputed score enters outcomes. Remove only archiveMatchup from gaps and compare all normalized data with the parent at the same build clock.
+
+## Persistent archive conflicts
+
+Run the weekly Chromium suite. Check a one-microsecond kickoff change, equivalent fractional representations, reversed team order, changes to both teams and timing, simultaneous starts and shuffled gap rows. Include legacy files without IDs or matchup details and a changed weekly identity. Verify an independent weekly score withdrawal, all reason filters, exact ID lookup, keyboard focus, inert team markup and cleanup after invalid input.
+
+For private replay, compare the same archive at two build clocks, then omit the earlier schedule details to simulate an older file. Independently check weekly and original archive IDs, team codes and exact UTC kickoffs. Verify that unresolved scores remain hidden, archive status counts stay fixed and the normalized data matches the parent at the same clock.

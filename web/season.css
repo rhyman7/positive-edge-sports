@@ -344,6 +344,7 @@ progress {
 #elapsedFilter,
 #cardFilter,
 #upcomingFilter,
+#archiveConflictFilter,
 #delayFilter,
 #priorPanel,
 #priorReview {
@@ -385,6 +386,7 @@ progress {
 #panelRows .scroll,
 #delayRows .scroll,
 #evidenceRows .scroll,
+#archiveConflictRows .scroll,
 #changeRows .scroll {
   max-height: 55vh;
   overflow: auto;

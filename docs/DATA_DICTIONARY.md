@@ -254,7 +254,7 @@ Count each changed ID once. A card appearing on just one side is added or missin
 
 ## Comparison lookup
 
-Match the full event ID as text, preserving leading zeros and ignoring ASCII letter case, surrounding whitespace and an optional “Event ” prefix. Search weekly changes, board coverage changes, window entries, upcoming board-only changes, earlier weekly and board-only starts, archive changes and overdue games. Hidden matches are a subset of matching tables. These counts describe where to look. A shared ID alone cannot establish that the teams and kickoff agree or that a result is verified.
+Match the full event ID as text, preserving leading zeros and ignoring ASCII letter case, surrounding whitespace and an optional “Event ” prefix. Search weekly changes, board coverage changes, window entries, upcoming board-only changes, earlier weekly and board-only starts, archive changes, persistent archive conflicts and overdue games. Hidden matches are a subset of matching tables. These counts describe where to look. A shared ID alone cannot establish that the teams and kickoff agree or that a result is verified.
 
 ## Private team history filter impact
 
@@ -271,3 +271,9 @@ For one team through the cutoff, the baseline equals the displayed games plus tw
 Only a private football gap with the archive label Different kickoff or teams gets an optional `archiveMatchup` object. It contains the original archive kickoff in UTC and the ordered away and home codes. A missing kickoff or a blank, non-string or oversized code is null. The maximum code length is 40 characters. No archive result accompanies these fields.
 
 The browser compares kickoff instants to the microsecond and compares codes by side. Missing times, unresolved codes or repeated teams take precedence as Incomplete matchup. Otherwise the groups are Kickoff only, Team codes only and Kickoff and team codes. These groups subdivide the existing archive status. They cannot be added to its count. Earlier files lacking the details retain the original status.
+
+## Persistent archive conflicts
+
+Both reviews must flag Different kickoff or teams for an unresolved game with the same weekly ID, week, ordered distinct teams and kickoff. Ignore weekly placeholders. Compare only archive details linked to a validated gap ID in each file. Kickoff differences use UTC instants at microsecond precision. A team order reversal is a team change. A simultaneous kickoff and team change counts once.
+
+Revised, unchanged and unavailable counts partition the eligible IDs. A missing archive matchup, missing gap ID in a legacy file, untimed archive or unresolved team codes leave the comparison unavailable. Malformed schedule fields and a claimed conflict that exactly matches the weekly listing invalidate the comparison. None of these rows adds an archive status change or a weekly change.
