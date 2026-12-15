@@ -79,7 +79,7 @@ def coverage_navigation(browser, url, width):
       ];
       d.notebookChecks=Object.fromEntries(starts.slice(0,3).map(r=>[r.id,{time,pair:["Visitors","Hosts"]}]));
       d.audit={starts,expected:4,matched:2,absent:1,withheld:1,onlyBoard:1,hidden:1,
-               overdue:0,end:time,undated:0,gaps:[]};
+               overdue:0,end:"2026-10-08T12:00:00+00:00",undated:0,gaps:[]};
       d.evaluation.finals=0;
       window.beforeCoverage=JSON.stringify([d,notes,query]);
       configure();
@@ -113,11 +113,24 @@ def coverage_navigation(browser, url, width):
         assert page.input_value("#startStatus") == status
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert page.evaluate("window.beforeCoverage===JSON.stringify([d,notes,query])")
+    # The last listed kickoff can pass before the coverage window ends.
+    page.clock.fast_forward(168 * HOUR - 1)
+    assert "Start passed" in page.inner_text("#scheduleStarts")
+    assert not page.text_content("#windowAge")
+    page.clock.fast_forward(1)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert "window expired" in page.inner_text("#windowAge")
+    assert page.input_value("#startQuery") == "viSItors"
+    assert page.input_value("#startStatus") == "Board only"
+    assert page.input_value("#startDate") == "2026-10-02"
+    assert page.inner_text("#startCount") == "1 of 5 starts shown"
+    assert page.evaluate("window.beforeCoverage===JSON.stringify([d,notes,query])")
     page.click("#clearStarts")
     page.click('[data-open-start="1"]')
     page.click("#entry summary")
     page.fill("#note", "Second only")
     page.fill("#chance", "110")
+    assert "window expired" in page.inner_text("#windowAge")
     page.click("#returnStarts")
     assert page.input_value("#note") == "Second only"
     page.fill("#chance", "40")

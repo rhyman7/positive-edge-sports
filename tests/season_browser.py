@@ -407,6 +407,37 @@ def check_later(t):
     assert t.input_value("#laterQuery") == "aLpHa"
     assert t.inner_text("#laterCount") == "2 of 3 games"
     rows = t.locator("#laterRows tbody tr")
+    visible = t.locator("#laterRows tbody tr:visible")
+    assert not t.text_content("#windowAge")
+    t.select_option("#laterTiming", "soon")
+    assert not visible.count()
+    assert "0 of 3 games" in t.inner_text("#laterCount")
+    # First start is one microsecond beyond the original window.
+    t.evaluate("""() => {
+      Date.now=()=>Date.parse(data.built)+1;
+      window.dispatchEvent(new Event("pageshow"));
+    }""")
+    assert "1 weekly start" in t.inner_text("#windowAge")
+    assert visible.count() == 1 and "103" in visible.first.inner_text()
+    assert "Within 7 days" in visible.first.inner_text()
+    assert t.input_value("#laterQuery") == "aLpHa"
+    # At exactly seven days, both simultaneous games enter, including the
+    # unmapped one. The explicit shortcut clears the later listing search.
+    t.evaluate("() => { Date.now=()=>Date.parse(data.built)+60000; updateTimes(); }")
+    assert "3 weekly starts" in t.inner_text("#windowAge")
+    assert visible.count() == 2
+    t.locator("#browseSoon").press("Enter")
+    assert t.evaluate("document.activeElement.id==='laterTiming'")
+    assert t.input_value("#laterQuery") == ""
+    assert t.input_value("#laterTiming") == "soon"
+    assert visible.count() == 3
+    assert not t.locator("#laterRows img").count()
+    t.fill("#laterQuery", "aLpHa")
+    t.evaluate("() => { Date.now=()=>Date.parse(data.built)+1; updateTimes(); }")
+    t.select_option("#laterTiming", "later")
+    assert visible.count() == 1 and "105" in visible.first.inner_text()
+    t.evaluate("() => { Date.now=()=>Date.parse(data.built); updateTimes(); }")
+    t.select_option("#laterTiming", "")
     assert "103" in rows.first.inner_text()
     assert "Within 24 hours" in rows.first.inner_text()
     assert "Over 24 hours" in rows.last.inner_text()
@@ -428,7 +459,7 @@ def check_later(t):
     assert "Missing weekly team key" in rows.first.inner_text()
     assert not t.locator("#laterRows img, #laterRows button").count()
     t.select_option("#laterWeek", "0")
-    assert t.inner_text("#laterCount") == "0 of 3 games"
+    assert t.inner_text("#laterCount") == "0 of 3 games. No games match these filters."
     t.click("#weekInventory summary")
     t.focus('[data-later-week="0"]')
     t.keyboard.press("Enter")
@@ -442,9 +473,30 @@ def check_later(t):
         "104",
         "105",
     ]
+    t.evaluate("""()=>{Date.now=()=>Date.parse(d.audit.end)-1; updateTimes()}""")
+    assert "expired" not in t.inner_text("#windowAge")
+    assert "3 weekly starts" in t.inner_text("#windowAge")
     t.evaluate("""()=>{Date.now=()=>Date.parse(d.audit.end); updateTimes()}""")
+    assert "window expired" in t.inner_text("#windowAge")
+    assert "3 weekly starts" in t.inner_text("#windowAge")
     assert "Start passed" not in rows.first.inner_text()
+    t.select_option("#laterTiming", "soon")
+    t.click('[data-history-event="103"]')
+    assert "Within 7 days" in t.inner_text("#listingHistory")
     t.evaluate("""()=>{Date.now=()=>Date.parse(d.audit.end)+1; updateTimes()}""")
+    assert "Start passed" in t.inner_text("#listingHistory")
+    t.keyboard.press("Escape")
+    t.locator("#listingHistory").wait_for(state="detached")
+    assert t.evaluate("document.activeElement.id==='laterTiming'")
+    assert visible.count() == 2 and "2 weekly starts" in t.inner_text("#windowAge")
+    assert "2 of 3 games" in t.inner_text("#laterCount")
+    t.click("nav [data-page=Board]")
+    t.locator("#browseSoon").press("Enter")
+    assert t.evaluate("document.activeElement.id==='laterTiming'")
+    assert t.input_value("#laterTiming") == "soon"
+    assert visible.count() == 2
+    t.select_option("#laterTiming", "passed")
+    assert visible.count() == 1
     assert "Start passed" in rows.first.inner_text()
     assert "Start passed" not in rows.last.inner_text()
     assert "Over 24 hours" in rows.first.inner_text()
@@ -453,6 +505,14 @@ def check_later(t):
     assert "Over 24 hours" in t.inner_text("#listingHistory")
     t.click("#closeHistory")
     t.locator("#listingHistory").wait_for(state="detached")
+    t.select_option("#laterTiming", "soon")
+    t.focus("#laterRows .scroll")
+    t.evaluate("""()=>{Date.now=()=>Date.parse(d.audit.inventory.lastStart); updateTimes()}""")
+    assert t.evaluate("document.activeElement.id==='laterTiming'")
+    assert t.locator("#browseSoon").is_hidden()
+    assert visible.count() == 0
+    assert "window expired" in t.inner_text("#windowAge")
+    assert "weekly starts" not in t.inner_text("#windowAge")
     assert t.evaluate("window.savedData===JSON.stringify(d)")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     t.evaluate("""() => {

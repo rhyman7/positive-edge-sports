@@ -201,3 +201,7 @@ Browser date parsing can collapse two different kickoffs into one millisecond. C
 ## Distinguish score reminders from recorded gaps
 
 A saved file can age past a score check without receiving new evidence. Give readers a list of weekly games to recheck and the next check time. Keep the recorded gaps, research samples and frozen grades tied to the build. Reuse the existing local timer and page return events. Add elapsed hours in UTC before restoring the fractional seconds so offsets, daylight saving changes and browser millisecond truncation cannot move a boundary.
+
+## Separate elapsed coverage from newly approaching games
+
+The board comparison used the available files at build time. Moving its endpoints would give a misleading impression of current coverage. Keep its original filters and counts, warn at the recorded endpoint and offer a separate view of later weekly listings. Use elapsed UTC hours and the existing page timer and return events. Update the visibility of existing rows so the timer leaves the search, open history and keyboard focus intact. If a focused row leaves the selection, return focus to the timing control.

@@ -219,3 +219,9 @@ Compare instants as fixed-width UTC strings with nine fractional digits. Padding
 Age labels use the later of the device clock and the review build time. Wind expires strictly after six hours. Schedule, board, weekly file and injury report warnings begin strictly after 24 hours. Hide NFL injury counts when kickoff is at least 168 elapsed hours after the report. Kickoff itself still ends pregame context.
 
 A reminder uses a timed weeklyV1 row with a null result. Its check time is scheduled kickoff plus six elapsed hours. Include the row when build time < check time ≤ device time. The earliest future check supplies the next reminder. Rows at or before the build cutoff belong to the existing overdue count. Unknown kickoffs, unverified finals, verified scores and board-only games cannot generate reminders. No reminder is stored in audit.gaps or used to grade a forecast.
+
+## Weekly starts outside the original window
+
+The coverage window expires when the later of device time and build time reaches audit.end. Its original membership and match counts remain fixed. For each weeklyV1 row with a null result and a known kickoff strictly after audit.end, classify the start using that same clock. A kickoff at or before the clock has passed. A future kickoff at most 168 hours away is within seven days. All others are farther away.
+
+The alert counts the within-seven-days group before filtering. Unmapped teams remain eligible. Board-only games, undated rows and reported scores cannot enter the alert. The later games table keeps all eligible later starts as its denominator. No new coverage, cancellation, result or forecast is inferred.

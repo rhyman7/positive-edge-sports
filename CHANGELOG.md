@@ -173,3 +173,7 @@ The notebook preserves fractional seconds when grading, reviewing moved starts a
 ## Football score reminders and source ages
 
 Private reviews now show the next six-hour score check and identify weekly games that reach that point after the build. Source age warnings, injury cutoffs and mixed board and weekly listings preserve fractional seconds. Recorded results and grades stay fixed.
+
+## Aging football coverage
+
+Private reviews warn when the original seven-day window expires. Matchups and Data health link to weekly starts outside that window that are now within seven days. Filter later games by time remaining without changing the original coverage or grades.

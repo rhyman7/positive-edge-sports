@@ -68,9 +68,9 @@ function persist() {
     local = false;
   }
 }
-function reviewClock() {
+function reviewClock(deviceTime = Date.now()) {
   const built = preciseInstant(data.built);
-  const device = preciseInstant(new Date(Date.now()).toISOString());
+  const device = preciseInstant(new Date(deviceTime).toISOString());
   return built > device ? built : device;
 }
 function stale(at, hours = 24, now = reviewClock()) {
@@ -360,8 +360,78 @@ function updateScoreChecks(now) {
   );
 }
 
+// The weekly index stays fixed. Only the device's view of kickoff times moves.
+function updateCoverage(now) {
+  const end = d.audit.end ? reviewTime(d.audit.end) : null;
+  const horizon = now + 7 * 86400 * 1_000_000;
+  const phase = (start) =>
+    start <= now ? "passed" : start <= horizon ? "soon" : "later";
+  const expired = end !== null && now >= end;
+  let entering = 0;
+  if (end !== null && horizon > end) {
+    for (const [, , , , start, result] of d.weeklyV1 || []) {
+      if (!start || result !== null) continue;
+      const kickoff = reviewTime(start);
+      if (kickoff > end && phase(kickoff) === "soon") entering++;
+    }
+  }
+  const notices = [];
+  if (expired)
+    notices.push(
+      "Coverage window expired. Build a new review to check the schedule.",
+    );
+  if (entering)
+    notices.push(
+      `${entering} weekly start${entering === 1 ? "" : "s"} now within 7 days but outside the original window`,
+    );
+  setTiming($("windowAge"), notices.length ? " · " + notices.join(" · ") : "");
+  const shortcut = $("browseSoon");
+  if (shortcut) {
+    if (!entering && shortcut === document.activeElement)
+      (
+        $("browseLater") || document.querySelector("#laterStarts summary")
+      )?.focus();
+    shortcut.hidden = !entering;
+  }
+
+  const timing = $("laterTiming");
+  let shown = 0;
+  for (const label of document.querySelectorAll("[data-later-start]")) {
+    const kickoff = Number(label.dataset.laterStart);
+    const state = phase(kickoff);
+    setTiming(
+      label,
+      state === "passed"
+        ? " · Start passed · result unknown"
+        : state === "soon" && end !== null && kickoff > end
+          ? " · Within 7 days · outside original window"
+          : "",
+    );
+    const row = label.closest("#laterRows tr");
+    if (!row) continue;
+    const hide = Boolean(timing.value && timing.value !== state);
+    if (hide && row.contains(document.activeElement)) timing.focus();
+    row.hidden = hide;
+    if (!hide) shown++;
+  }
+  if (timing && $("laterStarts").open) {
+    const count = $("laterCount");
+    setTiming(
+      count,
+      `${shown} of ${count.dataset.total} games` +
+        (shown ? "" : ". No games match these filters."),
+    );
+    const table = $("laterRows").querySelector(".scroll");
+    if (table) {
+      if (!shown && table === document.activeElement) timing.focus();
+      table.hidden = !shown;
+    }
+  }
+}
+
 function updateTimes() {
-  const now = reviewClock();
+  const deviceTime = Date.now();
+  const now = reviewClock(deviceTime);
   const lookup = new Map(matchupList().map((g) => [g.id, g]));
   if ($("windStatus")) updateContext(lookup.get(selected), now);
   for (const label of document.querySelectorAll("[data-timing]")) {
@@ -407,15 +477,7 @@ function updateTimes() {
     setTiming(label, age);
     label.classList.toggle("warning", !row.weeklyAt || delayed);
   }
-  const reviewNow = Math.max(Date.now() * 1000, reviewTime(data.built));
-  for (const label of document.querySelectorAll("[data-later-start]")) {
-    setTiming(
-      label,
-      reviewNow >= Number(label.dataset.laterStart)
-        ? " · Start passed · result unknown"
-        : "",
-    );
-  }
+  updateCoverage(Math.max(deviceTime * 1000, reviewTime(data.built)));
   for (const label of document.querySelectorAll("[data-start-index]")) {
     setTiming(
       label,
@@ -836,9 +898,19 @@ function listingPanel(kind, rows, counts) {
   return `<details id="${kind}Starts"><summary>${title} · ${rows.length}</summary>
     <p>${later ? "These weekly starts fell after the seven-day window when the review was built. Check for schedule changes before using them. This list does not establish board coverage or provide forecasts." : "These listings span the season. They stay outside the seven-day window and overdue counts until a weekly file supplies a kickoff."} File updates are shown in ET.</p>
     <label>Week<select id="${kind}Week">${options([["", "All weeks"], ...choices])}</select></label>
-    ${later ? `<label>Kickoff date (ET)<select id="laterDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>` : ""}
+    ${
+      later
+        ? `<label>Kickoff date (ET)<select id="laterDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
+    <label>Kickoff timing on this device<select id="laterTiming">${options([
+      ["", "All starts"],
+      ["soon", "Within 7 days"],
+      ["later", "More than 7 days away"],
+      ["passed", "Start passed"],
+    ])}</select></label>`
+        : ""
+    }
     <label>Find a team or event ID<input type="search" id="${kind}Query" maxlength="60"></label>
-    <p role="status" id="${kind}Count"></p><div id="${kind}Rows"></div></details>`;
+    <p role="status" id="${kind}Count" data-total="${rows.length}"></p><div id="${kind}Rows"></div></details>`;
 }
 
 function filterListings(kind) {
@@ -889,8 +961,9 @@ function filterListings(kind) {
       stamp(weeks[i].updated) + `<br><span data-file-age="${i}"></span>`,
     ]);
   }
-  $(kind + "Count").textContent =
-    rows.length + " of " + listings.length + " games";
+  if (!later)
+    $("pendingCount").textContent =
+      rows.length + " of " + listings.length + " games";
   $(kind + "Rows").innerHTML = rows.length
     ? table(
         [
@@ -906,7 +979,9 @@ function filterListings(kind) {
           ? "Weekly games beyond seven days"
           : "Weekly games without a kickoff time",
       )
-    : "<p>No games match these filters.</p>";
+    : later
+      ? ""
+      : "<p>No games match these filters.</p>";
   updateTimes();
 }
 
@@ -979,7 +1054,8 @@ function showReview(dialog, button) {
     "close",
     () => {
       dialog.remove();
-      button.focus({ preventScroll: true });
+      if (button.closest("#laterRows tr[hidden]")) $("laterTiming").focus();
+      else button.focus({ preventScroll: true });
     },
     { once: true },
   );
@@ -987,13 +1063,16 @@ function showReview(dialog, button) {
   dialog.showModal();
 }
 
-function openListings(kind, week, query = "") {
+function openListings(kind, week, query = "", timing = "") {
   $(kind + "Starts").open = true;
   $(kind + "Week").value = week;
   $(kind + "Query").value = query;
-  if (kind === "later") $("laterDate").value = "";
+  if (kind === "later") {
+    $("laterDate").value = "";
+    $("laterTiming").value = timing;
+  }
   filterListings(kind);
-  $(kind + (week ? "Week" : "Query")).focus();
+  $(kind + (timing ? "Timing" : week ? "Week" : "Query")).focus();
 }
 
 function weekInventory(inventory, laterCounts) {
@@ -1547,6 +1626,10 @@ function render() {
         " · Board-only games " +
         d.audit.onlyBoard +
         '<span id="weeklyAge"></span>' +
+        '<strong id="windowAge"></strong>' +
+        (["Board", "Health"].includes(page) && d.audit.inventory?.lastStart
+          ? ' <button id="browseSoon" aria-describedby="windowAge" hidden>Review these starts</button>'
+          : "") +
         (d.audit.inventory?.unlisted.length || d.audit.inventory?.gaps.length
           ? '<strong class="warning"> · Check weekly file gaps</strong>'
           : "") +
@@ -1725,6 +1808,14 @@ document.addEventListener("click", (e) => {
   if (x.openStart !== undefined) return openStart(Number(x.openStart));
   if (b.id === "returnStarts" && auditReturn) return returnToStarts();
   if (b.id === "clearStarts") return showStarts();
+  if (b.id === "browseSoon") {
+    if (page !== "Health") {
+      page = "Health";
+      configure();
+    }
+    openListings("later", "", "", "soon");
+    return;
+  }
   if (b.id === "browseStarts" || b.id === "browseLater") {
     const search = $("search").value,
       date = $("date").value;
@@ -1784,6 +1875,7 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", (e) => {
   if (e.target.id === "pendingWeek") return filterListings("pending");
+  if (e.target.id === "laterTiming") return updateTimes();
   if (["laterWeek", "laterDate"].includes(e.target.id))
     return filterListings("later");
   if (["onlyMissing", "startStatus", "startDate"].includes(e.target.id))

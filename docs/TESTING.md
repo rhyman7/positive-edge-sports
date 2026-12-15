@@ -252,3 +252,9 @@ Check manual note saving against local storage, exact UTC detail text, conflicts
 Run the context and season browser suites. Place the build a few microseconds ahead of the device. Test exact expiry and one microsecond beyond for the six-hour wind and 24-hour source limits. Check a kickoff just short of seven days and exactly seven days after the injury report. Confirm chronological order when a schedule-only game precedes a board game within the same millisecond.
 
 Use a weekly score check exactly at build time, one microsecond later and one hour later. Check the next time, timer and page return updates, keyboard focus, inert team text and league switching. Unknown starts, unverified finals and a verified tie must stay out. Verify that the overdue count, notebook and source fields stay fixed. Compare a build immediately before the threshold with a new one at the threshold using identical inputs.
+
+## Expiring coverage and upcoming weekly games
+
+Run the context and season Chromium suites. Check expiry independently of the last original kickoff, even with an empty original window. Use a game exactly at the original endpoint, one microsecond beyond it, simultaneous starts at the moving seven-day boundary, an unmapped team and an unknown kickoff. Confirm each timed game leaves the upcoming selection at kickoff. Check the alert before filtering and combine timing with team search, week and Eastern date.
+
+Use both keyboard shortcuts. Preserve the original coverage filters across expiry. Check focus after a history dialog's trigger leaves the selection and when the last visible row disappears. Confirm that the data, notebook and original denominators remain intact. Independently compare the visible event IDs with UTC calculations for both leagues at earlier and later device times.

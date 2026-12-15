@@ -406,3 +406,13 @@ At 2:57 a.m. Eastern, the 67 frozen games included 13 graded, 53 pending and one
 All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. In three browser time zones, 1,000 synthetic elapsed-hour calculations matched Python. The pre-threshold file showed the reminder when the clock advanced, while the rebuilt file counted the gap once. Axe-core found no violations in the expanded reminder in those checks.
 
 Reconciliation still needs a post-kickoff weekly score and matching original archive evidence. Next, warn readers when the entire seven-day coverage window has elapsed while an offline review remains open. Preserve the original window, denominators and start filters.
+
+## Expiring football coverage and later weekly starts · December 15, 2026
+
+Private reviews now warn when the original seven-day coverage window expires. Matchups and Data health offer a shortcut for later weekly games now within seven days. The timing filter updates in place, preserves the original audit and returns keyboard focus to the filter if the selected game leaves the list.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Independent UTC calculations matched the visible event IDs and alert counts in 72 checks across both leagues, 12 clock positions and three time zones. Axe-core found no violations in the tested status and later games panels.
+
+At 3:51 a.m. Eastern, the parent and updated builds produced identical normalized data across all four leagues at the same instant. The 67 frozen games included 13 graded, 53 pending and one unverified. The archive recorded a score for the overdue NFL matchup, but its weekly file still predated kickoff. Leave it ungraded until a post-kickoff weekly result agrees with the original archive.
+
+Next, compare two builds to identify unchanged weekly games that entered the newer seven-day window and show which matched the board, remained schedule-only or were withheld. Keep them separate from changes to coverage in the overlapping window.
