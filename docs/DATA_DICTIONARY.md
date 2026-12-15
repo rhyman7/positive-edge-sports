@@ -231,3 +231,11 @@ The alert counts the within-seven-days group before filtering. Unmapped teams re
 Use the current audit’s weekly rows, which start strictly after its build time and at or before its endpoint. Count only kickoffs strictly after the earlier endpoint with the same weekly event ID, week, ordered team codes and exact kickoff in both files. Apply the same team exclusions as for shared coverage. Both audits must support event IDs. The windows may be disjoint.
 
 A Shown row is a board match. An Absent row is schedule only when visible, or absent and hidden otherwise. A Withheld row failed a board check. Unavailable in Matchups groups the last two hidden categories without adding a second row. Weekly file ages use each file’s own review build time. Exactly 24 hours is within the limit. When the weekly inventory timestamp is missing, show the time as unavailable.
+
+## Earlier scheduled starts at the newer build
+
+Begin with every validated weekly row in the earlier seven-day audit whose original kickoff is at or before the current build. Include schedule-only and hidden games. Exclude board-only cards and undated games. Membership depends on the two build clocks. Opening a file later cannot change the sample.
+
+Match each earlier event ID once to the current weekly index. Check listing includes a missing ID, a change in week, ordered team codes or exact kickoff, or unresolved team identity. These rows cannot inherit results. The other three groups are verified results including ties, unverified finals and no weekly score. The last group divides at exactly six hours after the original kickoff. A recorded archive score alone does not establish a verified result.
+
+The four groups sum to all eligible earlier starts. They can overlap other weekly comparison panels and must not be added to weekly change counts or frozen grades.

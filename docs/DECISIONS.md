@@ -209,3 +209,7 @@ The board comparison used the available files at build time. Moving its endpoint
 ## Separate entry into coverage from changes to board matches
 
 Advancing the build clock can move a game into the audited window while every weekly listing stays unchanged. Compare the earlier weekly index with the newer validated audit, even when the windows do not overlap. A missing earlier audit row for a later kickoff says nothing about earlier board visibility. Use the earlier endpoint and preserve the shared window for gains and losses. Apply the same checks for unresolved teams to both groups.
+
+## Reconcile from the earlier weekly schedule
+
+Starting with changed events misses unchanged games that passed kickoff without a weekly update. Starting with the current schedule drops missing IDs. Use the earlier validated coverage rows and classify each against the newer index. Show schedule differences before considering results. Reuse exact weekly file timing and the existing frozen gap checks. Earlier files without identifiable coverage rows cannot establish this list.

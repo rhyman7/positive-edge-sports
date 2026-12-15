@@ -801,8 +801,8 @@ function showReviewRows(
   show();
 }
 
-// Compare file clocks only after matching the same overdue game in both reviews.
-function overdueReport(start, earlier, current, change) {
+// Compare file clocks only after matching the same game in both reviews.
+function kickoffReport(start, earlier, current, change) {
   const kickoff = reviewTime(start);
   const file = (week) =>
     week.updated === undefined
@@ -814,6 +814,88 @@ function overdueReport(start, earlier, current, change) {
     <p>Scheduled kickoff<br>${reviewUTC(start)}</p>
     <p>Earlier file · ${file(earlier)}</p>
     <p>Current file · ${file(current)}</p></details>`;
+}
+
+// Start from the earlier audit so an unchanged or missing listing cannot
+// disappear from follow-up. The device clock never moves this cutoff.
+function showElapsed(output, prior, current, reasons) {
+  if (!prior.board) return;
+  const rows = [];
+  const groups = new Map();
+  let missing = 0;
+  let verified = 0;
+  let unverified = 0;
+  for (const [id, row] of prior.board.rows) {
+    if (reviewTime(row.time) > current.built) continue;
+    const a = prior.games.get(id);
+    const b = current.games.get(id);
+    let reason, detail;
+    let report = reportChange(a, b, prior.weeks, current.weeks);
+    if (!b) {
+      groups.set(id, "Check listing");
+      reason = "Listing missing";
+      detail = "No weekly listing";
+    } else if (!sameListing(a, b)) {
+      groups.set(id, "Check listing");
+      reason = "Schedule changed";
+      const differences = scheduleDifferences(row, b);
+      if (a.week !== b.week) differences.unshift("Week changed");
+      detail =
+        differences.join(" · ") +
+        "<br>" +
+        `Week ${b.week} · ${schedulePair(b.away, b.home)}<br>${exactKickoff(b.start)}`;
+    } else if (unresolvedTeams(a.away, a.home)) {
+      groups.set(id, "Check listing");
+      reason = "Unresolved identity";
+      detail = "Check team codes";
+    } else {
+      report = kickoffReport(
+        a.start,
+        prior.weeks.get(a.week),
+        current.weeks.get(b.week),
+        report,
+      );
+      if (Array.isArray(b.result)) {
+        reason = "Verified result";
+        detail =
+          b.result[0] === b.result[1]
+            ? "Verified tie"
+            : "Weekly and archive scores agree";
+        verified++;
+      } else if (b.result === "unverified") {
+        reason = "Unverified final";
+        detail = verificationDetails(reasons.get(id)) + gapButton(id);
+        unverified++;
+      } else {
+        reason = b.overdue ? "Score overdue" : "First six hours";
+        groups.set(id, "No score");
+        missing++;
+        detail = "No weekly score";
+        const label = current.labels?.get(id);
+        if (label) detail += "<br>Archive · " + esc(label) + gapButton(id);
+      }
+    }
+    rows.push([
+      esc(id),
+      reason,
+      weeklyCell(a, true) + "<br>" + esc(row.status) + " · " + esc(row.reason),
+      detail,
+      report,
+    ]);
+  }
+  if (!rows.length) return;
+  const check = rows.length - verified - unverified - missing;
+  showReviewRows(
+    output,
+    "elapsed",
+    `Review ${rows.length} earlier ${rows.length === 1 ? "start" : "starts"} · Verified ${verified} · Unverified finals ${unverified} · No score ${missing} · Check listing ${check}`,
+    "These games from the earlier seven-day window reached scheduled kickoff by the current build. Check listing covers revised or missing schedules and unresolved teams. Only unchanged matchups with distinct team codes count toward results or missing scores. Scores become overdue six hours after kickoff. A missing listing cannot confirm cancellation. This check does not change grades.",
+    "Filter earlier starts by current status",
+    "Follow-up",
+    rows,
+    [],
+    groups,
+  );
 }
 
 function showDelays(output, before, after, oldWeeks, newWeeks) {
@@ -841,7 +923,7 @@ function showDelays(output, before, after, oldWeeks, newWeeks) {
           " · " +
           (direction ? direction + " timestamp" : "Time unknown"),
       );
-      report = overdueReport(a.start, prior, latest, report);
+      report = kickoffReport(a.start, prior, latest, report);
     }
     rows.push([esc(id), reason, weeklyCell(a), weeklyCell(b), report]);
   }
@@ -1170,6 +1252,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       ["Weekly matchup"],
       board.unavailable,
     );
+  showElapsed(output, prior, current, reasons);
   if (evidence.rows.length)
     showReviewRows(
       output,

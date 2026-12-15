@@ -288,6 +288,7 @@ def compare_board(t):
     upload(old)
     status = t.inner_text("#changeStatus")
     assert "6 unchanged weekly matchups" in status
+    assert t.locator("#elapsedRows tbody th").all_text_contents() == ["6"]
     assert "Board matches lost · 2" in status and "Gained · 1" in status
     assert "Entered the seven-day window · 1." in status
     assert t.locator("#entryRows tbody th").all_text_contents() == ["8"]
@@ -338,6 +339,7 @@ def compare_board(t):
         del start["id"]
     upload(legacy)
     assert "Board comparison unavailable" in t.inner_text("#changeStatus")
+    assert not t.locator("#elapsedChanges").count()
     assert not t.locator("#entryChanges").count()
     assert not t.locator("#boardChanges").count()
     for change in [
@@ -444,6 +446,77 @@ def compare_window_entries(t):
     upload(rows + [rows[0]], "Cannot compare")
     assert not t.locator("#scheduleComparison *").count()
     assert t.evaluate("window.beforeEntries===JSON.stringify([d,notes,query])")
+
+
+def compare_elapsed(t):
+    """Reconcile the earlier audit by ID, independently of changed-event counts."""
+    six = "2026-01-03T12:00:00+00:00"
+    recent = "2026-01-03T12:00:00.000001+00:00"
+    future = "2026-01-03T18:00:00.000001+00:00"
+    old = [
+        fixture(1, start=six), fixture(10, start=six), fixture(11, start=six),
+        fixture(2, start=six), fixture(3, start=recent), fixture(4, start=CURRENT),
+        fixture(5, start=six), fixture(6, start=six), fixture(7, start=six),
+        fixture(8, start=six), fixture(9, start=six, away="TBD"),
+        fixture(12, start=future, week=2), fixture(13, start=None),
+    ]
+    states = {r[0]: "Shown" for r in old if r[4]}
+    states.update({"10": "Hidden", "11": "Withheld", "4": "Absent", "9": "Hidden"})
+    prior = board_snapshot(old, states, EARLIER)
+    new = [
+        fixture(1, [0, 0], start=six), fixture(10, [7, 3], start=six),
+        fixture(11, "unverified", start=six), *old[3:6],
+        fixture(5, [42, 13], start=recent),
+        fixture(6, [42, 13], start=six, away="H", home="V"),
+        fixture(7, start=six, week=3), *old[10:],
+    ]
+    current = board_snapshot(new[::-1], {"12": "Shown"}, CURRENT)
+    current["audit"]["inventory"]["weeks"][0]["updated"] = CURRENT
+    checks = {
+        "11": dict(time=six, updated=CURRENT, overdue=False, archive="No score"),
+        "2": dict(time=six, updated=CURRENT, overdue=True, archive="Score recorded"),
+        "7": dict(time=six, updated=EARLIER, overdue=True, archive="No entry"),
+        "9": dict(time=six, updated=CURRENT, overdue=True, archive="No entry"),
+    }
+    current["notebookChecks"] = checks
+    current["audit"]["gaps"] = [
+        dict(row, id=key, reason="Archive score missing" if key == "11" else "No final")
+        for key, row in zip(checks, gap_rows(new, checks))
+    ]
+    t.evaluate("s=>{d=s;window.beforeElapsed=JSON.stringify([d,notes,query])}", current)
+    compare(t, old, "7 changed events", sources=prior)
+    panel = t.locator("#elapsedChanges")
+    panel.locator(":scope > summary").press("Enter")
+    assert "11 earlier starts" in panel.inner_text()
+    assert "Verified 2 · Unverified finals 1 · No score 3 · Check listing 5" in panel.inner_text()
+    for reason, ids in [
+        ("Verified result", ["1", "10"]), ("Unverified final", ["11"]),
+        ("Score overdue", ["2"]), ("First six hours", ["3", "4"]),
+        ("No score", ["2", "3", "4"]), ("Listing missing", ["8"]),
+        ("Unresolved identity", ["9"]),
+        ("Check listing", ["5", "6", "7", "8", "9"]),
+        ("Schedule changed", ["5", "6", "7"]),
+    ]:
+        t.select_option("#elapsedFilter", reason)
+        assert sorted(panel.locator("tbody th").all_inner_texts()) == ids
+        assert t.inner_text("#elapsedCount") == f"{len(ids)} of 11 games"
+        if reason == "Verified result":
+            assert "Verified tie" in panel.inner_text()
+        if reason == "Unverified final":
+            assert "Archive score missing" in panel.inner_text()
+        if reason == "Score overdue":
+            assert "Score recorded" in panel.inner_text()
+            panel.locator(".gapTiming summary").press("Enter")
+            assert "6+ hours after kickoff" in panel.inner_text()
+    for label in ["Team order reversed", "Week changed", "Kickoff changed", "12:00:00.000001 UTC"]:
+        assert label in panel.inner_text()
+    assert "Verified" not in t.inner_text("#elapsedRows")
+    assert "42" not in t.inner_text("#elapsedRows")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("window.beforeElapsed===JSON.stringify([d,notes,query])")
+    prior["audit"]["starts"].pop(0)
+    compare(t, old, "Cannot compare", sources=prior)
+    assert not panel.count()
 
 
 def compare_board_only(t):
@@ -1840,6 +1913,7 @@ with sync_playwright() as p:
         assert t.evaluate("window.baseline === JSON.stringify(d)")
         compare_board(t)
         compare_window_entries(t)
+        compare_elapsed(t)
         compare_board_only(t)
         compare_weeks(t)
         compare_file_warnings(t)

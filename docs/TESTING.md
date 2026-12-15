@@ -264,3 +264,9 @@ Use both keyboard shortcuts. Preserve the original coverage filters across expir
 Run the weekly Chromium suite. Compare the exact earlier endpoint, one microsecond later, the current endpoint and one microsecond beyond. Include a game already shown beyond the earlier audit, simultaneous games, windows that just touch, a pending time, placeholders and an unmapped team. Check that a changed week, kickoff, team order or new ID stays in ordinary weekly changes.
 
 Filter each current coverage category and the combined unavailable group. Confirm keyboard expansion, literal markup, 24-hour equality and an older file one microsecond past the limit. Verify that a legacy audit leaves weekly comparison available and a bad upload clears stale rows. For a private replay, advance only the build clock, independently compare event IDs and coverage categories, and verify the weekly change count remains zero.
+
+## Earlier starts and later evidence
+
+Run the weekly Chromium suite at all three widths. Include a scoreless tie, a verified decision, an unverified score, simultaneous kickoffs, a missing ID, a week change, reversed teams and a one-microsecond revision. Check kickoff equality, the exact six-hour limit, one microsecond short of that limit and a start just after the newer build. Confirm that a revised matchup cannot display its score as evidence for the earlier game.
+
+Check all filters and both combined groups, the weekly file timing details, legacy audit handling and cleanup after invalid input. Replay a pre-kickoff private snapshot against a later build. Check eligible IDs against both weekly sources and the original archive. For an exact frozen gap, use the keyboard to open and close the dialog and verify focus returns to the trigger.

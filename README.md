@@ -87,6 +87,10 @@ Open **Review games entering the seven-day window** for unchanged weekly matchup
 
 Check **Review board coverage changes** when a game disappears from the board or returns. The summary compares unchanged weekly matchups inside both seven-day windows. A lost match can still have a schedule-only card. Filter by change to see the earlier and current reasons, weekly report timing and exact kickoff. Older files without event IDs in the coverage audit still support weekly comparisons.
 
+To check what happened to the earlier seven-day schedule, expand the **earlier starts** summary when it appears. It includes weekly games that reached their original kickoff by the newer build, including hidden games. Choose **No score** for the first six hours and overdue games together. Use **Check listing** for missing events, revised schedules and unresolved teams. A score for a revised matchup cannot settle the earlier listing.
+
+Open a weekly timestamp on an unchanged matchup to compare both update times with kickoff. **Review gap** opens the current evidence when the unresolved game also matches an unverified frozen forecast. A verified weekly tie stays outside binary grading.
+
 When either file has overdue games, open **Overdue at build time**. Choose **Crossed six hours** to see which unchanged matchups passed the delay threshold without a score. The last column shows whether the weekly report time also changed.
 
 Choose **Still overdue** for games missing a score beyond the threshold in both reviews. The options beneath it separate newer, identical, older and unavailable file times. Open a weekly timestamp in the table to compare both files against scheduled kickoff. A newer report can still predate kickoff.

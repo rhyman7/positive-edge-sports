@@ -181,3 +181,7 @@ Private reviews warn when the original seven-day window expires. Matchups and Da
 ## Football games entering coverage
 
 Compare private snapshots to see which unchanged weekly games entered the newer seven-day window. Filter by board match, schedule-only visibility or exclusion. Each row shows the weekly file ages at both build times. The weekly change and board gain counts stay separate.
+
+## Follow-up for earlier football starts
+
+Data health now checks the earlier seven-day weekly schedule against the newer review after kickoff. Find missing scores, verified results, unverified finals and schedule changes even when the weekly change count is zero. Frozen grades stay separate.

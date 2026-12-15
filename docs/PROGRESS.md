@@ -426,3 +426,13 @@ All 92 unit and release checks passed, including public-file safety. Six Chromiu
 At 4:58 a.m. Eastern, normalized fields matched the parent across all four leagues at the same build time. The original 67 games included 13 graded, 53 pending and one unverified. The overdue NFL matchup still requires a post-kickoff weekly result agreeing with the original archive. The weekly file predates kickoff.
 
 Next, reconcile games from the earlier seven-day audit whose scheduled starts have passed by the newer build. Keep revised or missing listings separate from unchanged matchups with verified, unverified or missing results. Preserve the frozen grades.
+
+## Following up earlier scheduled games · December 15, 2026
+
+Data health checks earlier weekly starts against the newer build even if the weekly listing did not change. It separates verified results, unverified finals and missing scores from revised, missing or unresolved listings. Exact matches show both weekly file times relative to kickoff. A confirmed link to an unresolved frozen game opens the existing gap review.
+
+All 92 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. A private replay from December 14 at 6 p.m. Eastern to December 15 at 5:59 a.m. Eastern found one eligible NFL start and no eligible college starts. The NFL event ID, file timing, gap dialog and keyboard focus return passed at all three widths. Axe-core reported no violations in the expanded panel.
+
+Both weekly snapshots lacked the score and predated kickoff. The original archive had one matching entry with a score. The 67 frozen games still include 13 graded, 53 pending and one unverified. Normalized data matched the parent at the same build clock for all four leagues. The remaining game needs a matching post-kickoff weekly final.
+
+Next, distinguish earlier college board-only starts from weekly starts after kickoff. Check later weekly evidence only for an exact ID, ordered team codes and kickoff. Keep absent or revised listings outside the weekly denominator and the frozen grades.
