@@ -233,3 +233,7 @@ A minimum combined score selects on the outcome. A recent sample can hide older 
 ## Explain sample exclusions one game at a time
 
 Count a below-minimum result once, even if it would also fall outside a recent sample. Take older games from the qualifying list after the sample ends. Grouping by the first filter that removed a result lets researchers reconcile the counts without hiding losses or inferring a score for a gap. Keep repeated dates and opponents as separate observations.
+
+## Preserve the archive exclusion while explaining the mismatch
+
+Use the original archive identity already checked during evaluation. Compare it only with the current weekly listing for the same event ID. A changed kickoff can reflect a schedule revision or a source error. Do not choose a winner between sources, infer a score, or attach evidence from ambiguous or reconstructed entries. Keep the existing archive label for compatibility and ignore schedule details from uploaded comparisons. Frozen and notebook checks retain their own status.

@@ -350,15 +350,18 @@ progress {
   width: 100%;
   min-width: 0;
 }
+.archiveDifference,
 .gapTiming,
 #changeRows details {
   border: 0;
   padding: 0;
 }
+.archiveDifference summary,
 .gapTiming summary,
 #changeRows summary {
   padding: 12px 0;
 }
+.archiveDifference p,
 .gapTiming p,
 #changeRows details p {
   max-width: 16rem;

@@ -486,3 +486,13 @@ Filter impact now lists the individual games removed by each filter, with losses
 All 93 unit and release checks passed, including public-file safety. Six Chromium suites and the private weekly and frozen grade comparisons passed at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded Research lab article for one team per league at each width.
 
 Next, distinguish kickoff discrepancies from team mismatches in historical archive conflicts. Keep disputed scores hidden and excluded. Future frozen grades still require matching weekly and original archive evidence.
+
+## Historical archive matchup discrepancies · December 15, 2026
+
+Data health now separates kickoff differences, team code differences, both and incomplete matchups under Archive status. Expand a mismatch to inspect team order and both kickoff times in Eastern time and exact UTC. Team history gaps, changed weekly finals and linked frozen gap dialogs share the comparison. Earlier uploads cannot supply this evidence.
+
+At 11:52 a.m. Eastern, independent checks of the weekly files and original archive found two NFL and three college conflicts. All five had matching team order and different kickoffs. All remain excluded and their scores stay hidden. The original 67 games still include 14 graded and 53 pending. Both frozen hashes matched. Removing only the new gap schedule details reproduced all normalized fields from the parent at the same clock across four leagues.
+
+All 95 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Private replay matched the five IDs and both timestamps at each width. Axe-core found no violations in either expanded result gap panel. An older build with identical football inputs produced no false weekly or archive status changes.
+
+Next, distinguish a revised archive matchup from an unchanged conflict across two reviews when the weekly identity stays fixed. Preserve the original exclusion and treat missing detail in older files as unavailable evidence.

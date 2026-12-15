@@ -146,6 +146,8 @@ def check_gap_review(t):
         reason:["Archive score missing","Post-kickoff file missing score","Score conflict"][i],
         archive:i===0?"No score":"Score recorded"
       }));
+      gaps[1].archive="Different kickoff or teams";
+      gaps[1].archiveMatchup={time,away:"B",home:"A"};
       const audit=gaps.map(({id,away,home,reason,archive,final})=>({
         id,time,away,home,reason,archive,weeklyAt:updated,status:"Unverified",overdue:!final
       }));
@@ -198,10 +200,76 @@ def check_gap_review(t):
         trigger = t.locator("#gapRows [data-gap-event]")
         trigger.click()
         assert hint in modal.inner_text() and event in modal.inner_text()
+        if event == "E10":
+            modal.locator(".archiveDifference summary").press("Enter")
+            assert "Team order reversed" in modal.inner_text()
+            assert "Overdue score" in modal.inner_text()
+            assert modal.evaluate("el=>el.scrollWidth<=el.clientWidth")
+        else:
+            assert not modal.locator(".archiveDifference").count()
         modal.get_by_role("button", name="Close").click()
         modal.wait_for(state="detached")
         assert trigger.evaluate("b=>b===document.activeElement")
     assert t.evaluate("window.beforeGap===JSON.stringify([d,notes])")
+    t.evaluate("() => { d=data.leagues[league]=window.previousLeague; configure(); }")
+
+
+def check_archive_differences(t):
+    """Separate weekly schedule conflicts without inferring any score."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const time="2026-09-10T18:00:00+00:00", updated="2026-09-11T01:00:00+00:00";
+      const earlier="2026-09-10T17:59:59.999999+00:00";
+      const gaps=[
+        {away:"A", home:"B", time:earlier},
+        {away:"B", home:"A", time},
+        {away:"<img src=x>", home:"B", time:"2026-09-10T18:00:00.000001+00:00"},
+        {away:"A", home:"TBD", time:null},
+        undefined
+      ].map((archiveMatchup,i)=>({
+        id:"DIFF_"+i,week:0,away:"A",home:"B",time,updated,archiveMatchup,
+        archive:"Different kickoff or teams",final:i!==3,
+        reason:i===3?"Post-kickoff file missing score":"Kickoff or identity conflict"
+      }));
+      const week={week:0,updated,missing:1,verified:0,unverified:4,overdue:1,
+                  games:5,lastStart:time,undated:0};
+      d=data.leagues[league]={...d,audit:{...d.audit,gaps,overdue:1,
+        inventory:{...d.audit.inventory,weeks:[week]}}};
+      window.beforeDiff=JSON.stringify([d,notes]);
+      render();
+    }""")
+    t.locator("#resultGaps > summary").press("Enter")
+    select = t.locator("#gapArchive")
+    select.select_option("Different kickoff or teams")
+    assert t.inner_text("#gapCount") == "5 of 5 games"
+    assert t.locator("#gapRows .archiveDifference").count() == 4
+    for i, (label, messages) in enumerate([
+        ("Kickoff only", ["Archive kickoff earlier", "17:59:59.999999 UTC"]),
+        ("Team codes only", ["Team order reversed", "B vs A"]),
+        ("Kickoff and team codes", ["Away team differs", "Archive kickoff later",
+                                   "18:00:00.000001 UTC", "<img src=x>"]),
+        ("Incomplete matchup", ["Team identity unresolved", "Archive kickoff unavailable"]),
+    ]):
+        select.select_option(label=f"{label} (1)")
+        assert t.inner_text("#gapCount") == "1 of 5 games"
+        assert f"DIFF_{i}" in t.inner_text("#gapRows")
+        detail = t.locator("#gapRows .archiveDifference")
+        detail.locator("summary").press("Enter")
+        assert "18:00:00 UTC" in detail.inner_text()
+        assert all(message in detail.inner_text() for message in messages)
+        assert not detail.locator("img").count()
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.select_option("#gapTiming", "overdue")
+    t.select_option("#gapWeek", "0")
+    t.fill("#gapTeam", "diff_3")
+    assert t.inner_text("#gapCount") == "1 of 5 games"
+    t.select_option("#gapReason", "Kickoff or identity conflict")
+    assert t.inner_text("#gapCount") == "0 of 5 games"
+    t.locator("#weekInventory > summary").press("Enter")
+    t.locator('[data-review-week="0"]').press("Enter")
+    assert select.input_value() == ""
+    assert t.inner_text("#gapCount") == "5 of 5 games"
+    assert t.evaluate("window.beforeDiff===JSON.stringify([d,notes])")
     t.evaluate("() => { d=data.leagues[league]=window.previousLeague; configure(); }")
 
 
@@ -842,6 +910,7 @@ with sync_playwright() as p:
                     check_gap_review(t)
             t.click("nav [data-page=Health]")
             if lg in ["nfl", "cfb"]:
+                check_archive_differences(t)
                 check_gap_timing(t)
                 assert "Seven-day coverage" in t.inner_text("#view")
                 assert "six hours" in t.inner_text("#view")

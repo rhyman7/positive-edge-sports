@@ -642,11 +642,65 @@ function startTable({ starts, hidden }) {
       }),
     )}</details>`;
 }
+// Only the current private build supplies archive schedule evidence.
+// Earlier uploads and the frozen roster keep their independent status labels.
+function archiveDifference(row) {
+  const other = row.archiveMatchup;
+  if (row.archive !== "Different kickoff or teams" || !other) return "";
+  if (
+    !other.time ||
+    unresolvedTeams(row.away, row.home) ||
+    unresolvedTeams(other.away, other.home)
+  )
+    return "Incomplete matchup";
+  const moved = reviewTime(row.time) !== reviewTime(other.time);
+  const teams = row.away !== other.away || row.home !== other.home;
+  if (moved) return teams ? "Kickoff and team codes" : "Kickoff only";
+  return teams ? "Team codes only" : "";
+}
+
+function archiveDetails(row) {
+  const difference = archiveDifference(row);
+  if (!difference) return "";
+  const other = row.archiveMatchup;
+  const notes = [];
+  if (
+    unresolvedTeams(row.away, row.home) ||
+    unresolvedTeams(other.away, other.home)
+  )
+    notes.push("Team identity unresolved");
+  else notes.push(...teamDifferences(row, other));
+  if (!other.time) notes.push("Archive kickoff unavailable");
+  else {
+    const delta = reviewTime(other.time) - reviewTime(row.time);
+    if (delta)
+      notes.push(
+        delta < 0 ? "Archive kickoff earlier" : "Archive kickoff later",
+      );
+  }
+  const matchup = (game) =>
+    schedulePair(game.away, game.home) + "<br>" + exactKickoff(game.time);
+  return `<details class="archiveDifference"><summary>${difference}</summary>
+    <p>${notes.join(" · ")}</p>
+    <p>Weekly · ${matchup(row)}</p>
+    <p>Archive · ${matchup(other)}</p>
+    <p>A shared ID cannot confirm this result. Check both schedules for a correction.</p></details>`;
+}
+
 function archiveFilter(id, rows) {
   const counts = new Map();
-  for (const { archive } of rows)
-    counts.set(archive, (counts.get(archive) || 0) + 1);
-  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...Array.from(counts, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>`;
+  const differences = new Map();
+  for (const row of rows) {
+    counts.set(row.archive, (counts.get(row.archive) || 0) + 1);
+    const label = archiveDifference(row);
+    if (label) differences.set(label, (differences.get(label) || 0) + 1);
+  }
+  const choices = (items) =>
+    Array.from(items, ([label, n]) => [label, label + " (" + n + ")"]);
+  const group = differences.size
+    ? `<optgroup label="Matchup differences">${options(choices(differences))}</optgroup>`
+    : "";
+  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group}</select></label>`;
 }
 // Never infer a frozen match from team names, kickoff or an ID prefix.
 function linkedGap(id) {
@@ -720,7 +774,7 @@ function reviewGap(button) {
     <p>Scheduled kickoff · ${stamp(g.time)}</p>
     <p><strong>Weekly report</strong> · ${g.final ? "Unverified final" : "Overdue score"}<br>
     Updated ${stamp(g.updated)} · <span data-file-age="${index}"></span></p>
-    <p><strong>Archive</strong> · ${esc(g.archive)}</p>
+    <p><strong>Archive</strong> · ${esc(g.archive)}</p>${archiveDetails(g)}
     <p class="warning">${esc(g.reason)}</p>
     <p>${gapFollowUp(g)}</p>
     <p>This game stays in the frozen sample without a grade. Refresh the review to check for new evidence.</p>`;
@@ -795,7 +849,7 @@ function gapTable(rows, label) {
       stamp(r.updated),
       gapStatus(r),
       esc(r.reason),
-      esc(r.archive),
+      esc(r.archive) + archiveDetails(r),
     ]),
     label,
   );
@@ -819,7 +873,7 @@ function filterGaps() {
       (!week || String(r.week) === week) &&
       matchesGapTiming(r, timing) &&
       (!reason || reason === r.reason) &&
-      (!archive || archive === r.archive) &&
+      (!archive || archive === r.archive || archive === archiveDifference(r)) &&
       [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
         String(code || "")
           .toLowerCase()

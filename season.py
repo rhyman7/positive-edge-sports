@@ -167,6 +167,11 @@ def weekly_index(events, verified):
     return rows
 
 
+def archive_code(code):
+    """Keep a bounded schedule key without coercing malformed fields."""
+    return code if isinstance(code, str) and code.strip() and len(code) <= 40 else None
+
+
 def result_gaps(events, verified, checks, now, archive=None, *, pairs=None):
     """One row per unverified weekly final or overdue start, newest first."""
     rows = []
@@ -180,20 +185,27 @@ def result_gaps(events, verified, checks, now, archive=None, *, pairs=None):
             continue
         else:
             reason = checks.get(gid, "Archive entry missing")
-        rows.append(
-            dict(
-                id=gid,
-                week=event["week"],
-                pair=pairs.get(gid) if pairs is not None else None,
-                time=start.isoformat(),
-                away=event["codes"][0],
-                home=event["codes"][1],
-                archive=archive_status(archive, gid, start, event["codes"]),
-                updated=event["generated"].isoformat(),
-                reason=reason,
-                final=event["score"] is not None,
-            )
+        row = dict(
+            id=gid,
+            week=event["week"],
+            pair=pairs.get(gid) if pairs is not None else None,
+            time=start.isoformat(),
+            away=event["codes"][0],
+            home=event["codes"][1],
+            archive=archive_status(archive, gid, start, event["codes"]),
+            updated=event["generated"].isoformat(),
+            reason=reason,
+            final=event["score"] is not None,
         )
+        # Only a unique original archive entry can carry this status.
+        if row["archive"] == "Different kickoff or teams":
+            entry = archive[gid]
+            row["archiveMatchup"] = dict(
+                time=entry.kickoff.isoformat() if entry.kickoff else None,
+                away=archive_code(entry.away),
+                home=archive_code(entry.home),
+            )
+        rows.append(row)
     return sorted(rows, key=lambda row: row["time"], reverse=True)
 
 

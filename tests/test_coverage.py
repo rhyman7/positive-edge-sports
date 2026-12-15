@@ -524,6 +524,46 @@ class ResultGaps(unittest.TestCase):
         self.assertTrue(all(g["final"] and "score" not in g for g in gaps))
         self.assertEqual(gaps[0]["time"], events["conflict"]["time"].isoformat())
 
+    def test_archive_conflict_evidence_is_schedule_only(self):
+        row = self.weekly(-9, [17, 13])
+        moved = row["time"] + timedelta(microseconds=1)
+        archive = {
+            "time": ArchiveEntry("Score recorded", moved, "V", "H"),
+            "teams": ArchiveEntry("No score", row["time"], "H", "V"),
+            "both": ArchiveEntry("Score recorded", moved, "A", "B"),
+            "missing": ArchiveEntry("Invalid score", None, None, "H"),
+            "invalid": ArchiveEntry("No score", moved, ["V"], "X" * 41),
+        }
+        events = dict.fromkeys(archive, row)
+        checks = dict.fromkeys(events, "Kickoff or identity conflict")
+        gaps = result_gaps(events, set(), checks, NOW, archive)
+        self.assertEqual(len(gaps), len(events))
+        for gap in gaps:
+            entry = archive[gap["id"]]
+            self.assertEqual(gap["reason"], "Kickoff or identity conflict")
+            self.assertEqual(gap["archive"], "Different kickoff or teams")
+            self.assertNotIn("score", gap)
+            self.assertEqual(
+                gap["archiveMatchup"],
+                dict(
+                    time=entry.kickoff.isoformat() if entry.kickoff else None,
+                    away=None if gap["id"] == "invalid" else entry.away,
+                    home=None if gap["id"] == "invalid" else entry.home,
+                ),
+            )
+
+    def test_no_matchup_for_ambiguous_reconstructed_or_same_schedule(self):
+        row = self.weekly(-8, [0, 7])
+        archive = {
+            "same": ArchiveEntry("Score recorded", row["time"], "V", "H"),
+            "duplicate": ArchiveEntry("Ambiguous event identity"),
+            "replay": ArchiveEntry("Reconstructed archive"),
+        }
+        events = dict.fromkeys([*archive, "absent"], row)
+        gaps = result_gaps(events, set(), {}, NOW, archive)
+        self.assertEqual(len(gaps), 4)
+        self.assertFalse(any("archiveMatchup" in gap for gap in gaps))
+
     def test_overdue_archive_does_not_supply_a_final(self):
         events = {"old": self.weekly(-7, age=8), "conflict": self.weekly(-6)}
         archive = dict.fromkeys(

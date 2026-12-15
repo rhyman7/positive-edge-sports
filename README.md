@@ -63,6 +63,8 @@ Open **Data health → Weekly results across the season** for the next score che
 
 For games already overdue at build time, expand the weekly result gaps. When scores are overdue, use **Status and weekly file timing** to find files generated before kickoff, at kickoff, during the next six hours or later. Open **File** in the Status column to compare the exact kickoff, file and review times. Combine the filter with an archive status, week, reason or team search. A missing score can reflect a postponement.
 
+When **Archive status** includes **Different kickoff or teams**, select it to see all affected games. Under **Matchup differences**, narrow the list to kickoff, team codes, both or incomplete information. Expand the label in the Archive column to compare the weekly and archived teams in away–home order and the two kickoffs in Eastern time and exact UTC. The comparison cannot establish which schedule was correct. Disputed scores stay hidden.
+
 ## Compare private football reviews
 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.

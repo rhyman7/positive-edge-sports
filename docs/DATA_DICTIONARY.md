@@ -265,3 +265,9 @@ When the selection removes games, display each applicable stage with its remaini
 ## Games left out of a team sample
 
 For one team through the cutoff, the baseline equals the displayed games plus two disjoint groups. The first contains games with combined points strictly below the selected minimum. The second contains qualifying games beyond the most recent requested count. Each group retains newest-first order and lists points for, points against, their sum and their signed difference. Loss counts exclude ties. Games after the cutoff and unresolved football results belong to neither group.
+
+## Archive matchup differences
+
+Only a private football gap with the archive label Different kickoff or teams gets an optional `archiveMatchup` object. It contains the original archive kickoff in UTC and the ordered away and home codes. A missing kickoff or a blank, non-string or oversized code is null. The maximum code length is 40 characters. No archive result accompanies these fields.
+
+The browser compares kickoff instants to the microsecond and compares codes by side. Missing times, unresolved codes or repeated teams take precedence as Incomplete matchup. Otherwise the groups are Kickoff only, Team codes only and Kickoff and team codes. These groups subdivide the existing archive status. They cannot be added to its count. Earlier files lacking the details retain the original status.

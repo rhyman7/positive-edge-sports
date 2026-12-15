@@ -1219,7 +1219,7 @@ function verificationDetails(gap) {
   if (!gap) return "";
   if (!gap.final) return "<br>Reason unavailable";
   return `<details><summary>${esc(gap.reason)}</summary>
-    <p>Archive · ${esc(gap.archive)}</p><p>${gapFollowUp(gap)}</p></details>`;
+    <p>Archive · ${esc(gap.archive)}</p>${archiveDetails(gap)}<p>${gapFollowUp(gap)}</p></details>`;
 }
 
 function reviewUTC(value) {
@@ -1587,7 +1587,7 @@ function weeklyCell(game, exact = false) {
 }
 
 // Compare schedule identity without using a result.
-function scheduleDifferences(row, event) {
+function teamDifferences(row, event) {
   const changes = [];
   if (event.away !== row.away || event.home !== row.home) {
     if (event.away === row.home && event.home === row.away)
@@ -1597,6 +1597,11 @@ function scheduleDifferences(row, event) {
       if (event.home !== row.home) changes.push("Home team differs");
     }
   }
+  return changes;
+}
+
+function scheduleDifferences(row, event) {
+  const changes = teamDifferences(row, event);
   if (event.start !== row.time)
     changes.push(event.start ? "Kickoff changed" : "Kickoff pending");
   return changes;

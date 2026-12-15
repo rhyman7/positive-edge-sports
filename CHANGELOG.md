@@ -205,3 +205,7 @@ When score or sample filters remove games, team logs show how the selection affe
 ## Inspect games removed by filters
 
 Expand Filter impact in team histories to see the games and losses left out by each filter. Each list shows both teams’ points, the combined score and the margin from the selected team’s perspective.
+
+## Archive matchup discrepancies
+
+Football result gaps now distinguish kickoff differences, team code differences, both and incomplete matchups. Expand the comparison to check exact times and team order. Disputed scores remain excluded.

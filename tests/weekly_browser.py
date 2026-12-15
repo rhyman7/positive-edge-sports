@@ -1425,6 +1425,21 @@ def compare_verification_reasons(t):
     )
     compare(t, old, "Cannot compare", built=CURRENT)
     assert not t.locator("#changeReason").count()
+    # Only the current review can supply these schedule details.
+    imported[0]["archiveMatchup"] = dict(away="UNTRUSTED", home="X", time=START)
+    t.evaluate("""() => {
+      const gap = d.audit.gaps.find(g=>g.id==="10");
+      gap.archive = d.notebookChecks["10"].archive = "Different kickoff or teams";
+      gap.reason = "Kickoff or identity conflict";
+      gap.archiveMatchup = {away:"H",home:"V",time:gap.time};
+    }""")
+    compare(t, old, "5 changed events", checks=prior, gaps=imported)
+    t.select_option("#changeReason", "Kickoff or identity conflict")
+    assert ids.all_inner_texts() == ["10"]
+    t.locator("#changeRows summary").first.press("Enter")
+    t.locator("#changeRows .archiveDifference summary").press("Enter")
+    assert "Team order reversed" in t.inner_text("#changeRows")
+    assert "UNTRUSTED" not in t.text_content("#scheduleComparison")
     t.evaluate("d.audit.gaps.forEach(row=>delete row.id)")
     compare(t, old, "5 changed events")
     assert "Reason unavailable · 4" in t.inner_text("#changeReason")

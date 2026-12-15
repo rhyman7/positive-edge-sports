@@ -302,3 +302,9 @@ Expand the details by keyboard. Save filters, show all through the date and rest
 Run the context and season browser suites. In the eight-game synthetic sample, verify the below-minimum loss and both older qualifying games, including the shutout loss. Reverse the teams and check the signed margins. Test repeated dates, inert opponent markup, ties, an empty selection, a date before the first game and a weekly gap. Use Enter to open each group and check focus and viewport width. Reset filters or increase the sample and confirm stale groups disappear.
 
 For private replay, independently partition each normalized team history by date, minimum score and sample size. Compare every omitted row in order. When a pending or unverified game gains a grade, verify the frozen identity, weekly timestamp and unique original archive final before checking both comparison views.
+
+## Archive matchup discrepancies
+
+Run coverage unit tests and the season and weekly Chromium suites. Check the combined archive status and each subgroup, reversed teams, one microsecond in both directions, missing times, placeholder and malformed codes, inert markup, overdue games and older reviews without details. Combine the filter with week, file timing, reason and ID. Check the week shortcut clears filters. Open the archive details by keyboard in the gap table, the frozen gap dialog and the changed weekly final. Confirm that imported schedule details cannot replace current evidence.
+
+For private replay, independently match each affected ID to the weekly file and exactly one original archive entry. Compare codes and exact UTC kickoffs in the expanded rows. Confirm no disputed score enters outcomes. Remove only archiveMatchup from gaps and compare all normalized data with the parent at the same build clock.
