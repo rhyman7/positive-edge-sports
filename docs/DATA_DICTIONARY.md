@@ -288,3 +288,9 @@ Private football audit.gaps rows with archive equal to No entry can include arch
 - uncertain covers insufficient evidence, conflicting weeks or malformed metadata. A filename and header mismatch prevents classification across the season. Conflicting game and listing weeks affect the implicated numbers.
 
 An omitted field supplies no file evidence. The archive status remains independent of the week label.
+
+## Archive week differences
+
+Private football audit.archiveWeekDifferences contains one row per weekly id found in a differently numbered archive file. The row's week comes from the weekly listing. Each item in files includes the archive file week, the entry's gameWeek (null if missing or outside integer 0–99) and the reconstructed flag. Repeated file numbers are possible when several entries share an ID. More than one occurrence is ambiguous.
+
+An empty list means no observed cross-week IDs among supplied listings. Null indicates invalid archive filenames or headers. Older reviews omit this field. An ID absent from every archive file belongs in the separate missing-entry review when overdue or reported final.

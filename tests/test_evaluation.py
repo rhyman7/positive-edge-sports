@@ -181,11 +181,46 @@ class Archive(unittest.TestCase):
         before = self.run_eval()
         self.assertEqual(self.weeks.status(1), "present")
         self.assertEqual(self.weeks.status(2), "absent")
+        self.assertEqual(self.weeks.differences(), [])
         self.outcome["123"]["week"] = 2
         self.assertEqual(self.run_eval(), before)
         self.assertEqual(self.verified, {"123"})
+        self.assertEqual(self.weeks.differences(), [
+            dict(id="123", week=2, files=[dict(week=1, gameWeek=1, reconstructed=False)])
+        ])
         for week in (1, 2):
             self.assertEqual(self.weeks.status(week), "uncertain")
+
+    def test_duplicate_week_evidence_keeps_all_occurrences_without_grading(self):
+        self.outcome["123"]["week"] = 1
+        self.game["week"] = 1
+        other = dict(self.game, id="B", week=2, backfilled=True)
+        path = self.docs / "archive/2026_w02.json"
+        path.write_text(json.dumps(dict(season=2026, week=2, games={"B": other})))
+        self.run_eval()
+        self.assertFalse(self.verified)
+        self.assertEqual(self.status(), "Ambiguous event identity")
+        self.assertEqual(self.weeks.differences(), [
+            dict(id="123", week=1, files=[
+                dict(week=1, gameWeek=1, reconstructed=False),
+                dict(week=2, gameWeek=2, reconstructed=True),
+            ])
+        ])
+        path.write_text(json.dumps(dict(season=2026, week=7, games={"B": other})))
+        self.run_eval()
+        self.assertIsNone(self.weeks.differences())
+
+    def test_week_evidence_requires_exact_id_and_separates_game_metadata(self):
+        self.outcome["123"]["week"] = 0
+        self.game.update(week=True, backfilled=True, game_id=1230)
+        self.run_eval()
+        self.assertEqual(self.weeks.differences(), [])
+        self.game["game_id"] = 123
+        self.run_eval()
+        self.assertEqual(self.weeks.differences(), [
+            dict(id="123", week=0, files=[dict(week=1, gameWeek=None, reconstructed=True)])
+        ])
+        self.assertFalse(self.verified)
 
     def test_archive_missing_or_malformed_results(self):
         for results, label in [

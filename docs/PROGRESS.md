@@ -516,3 +516,13 @@ At 1:58 p.m. Eastern, an independent file inventory and season-wide ID lookup co
 Removing only archiveWeek reproduced the parent’s normalized data across all four leagues at the same clock. Both frozen hashes matched, with 14 graded and 53 pending among the original 67. All 16 NFL and 12 college weekly starts in the seven-day check matched the board. All 100 unit and release checks passed including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded result gaps for either league at those widths.
 
 Next, expose which archive and weekly week numbers disagree for exact event IDs in Data health. Keep that schedule evidence separate from grades, avoid inferring a reschedule and distinguish duplicate identities from unique links.
+
+## Cross-week football archive IDs · December 15, 2026
+
+Data health shows every archive occurrence for weekly IDs that appear in another week. Reviewers can open uncertain gaps for the affected weeks by keyboard. The comparison contains no scores and does not infer a reschedule.
+
+At 2:52 p.m. Eastern, independent grouping of the supplied weekly and archive files found one college week 11 ID in both week 11 and week 12 archives. It remains excluded as ambiguous. The week 12 shortcut opened four other missing IDs with uncertain mappings. No NFL ID crossed weeks. The seven-day board matched all 16 NFL and 12 college starts in the supplied weekly listings. Both frozen hashes matched and the original 67 games retained 14 grades and 53 pending.
+
+Removing only archiveWeekDifferences reproduced the parent’s normalized fields in all four leagues at the same clock. All 102 unit and release checks passed including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded week comparison and result gaps at those widths.
+
+Next, compare kickoff and team order for duplicate archive occurrences against the weekly schedule. Keep every duplicate excluded, hide scores and mark incomplete evidence explicitly.

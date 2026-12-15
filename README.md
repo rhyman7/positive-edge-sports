@@ -113,6 +113,8 @@ Open the full sample under Performance to find an event ID or filter by verified
 
 For **Schedule changed**, choose **Compare schedules** to check the original team order and kickoff against the current weekly file. Search by either team's original or replacement code, or by a change such as “kickoff pending.” Exact UTC times distinguish kickoffs that look the same in Eastern time. Missing listings stay separate. A different matchup cannot supply a grade.
 
+Open **Archive week differences** in Data health when a weekly ID appears in another archive week. Check every listed occurrence, including entries in the expected week. Duplicate IDs stay excluded. Use **Review uncertain gaps** to inspect other events missing from the archive in the selected week.
+
 In Data health, expand unverified finals and overdue games. Choose **No entry** under Archive status to see all weekly IDs missing from the supplied archive. Narrow the list to **Week file absent**, **Week file present**, **Reconstructed week file** or **Week mapping uncertain**. Check the week numbering before investigating individual IDs when sources disagree. A file can exist without covering every game.
 
 Choose **Review gap** on an unverified game to see which report needs checking. The dialog shows the weekly file time, its age and the archive status. Close it with Escape to keep your filters. You can also search by event ID in Data health under unverified finals and overdue games. Changed schedules and missing listings stay separate.

@@ -550,6 +550,7 @@ def integrate(base, league, now):
         league, board, events, names, teams, now
     )
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
+    audit["archiveWeekDifferences"] = archive_weeks.differences()
     audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
     audit["gaps"] = result_gaps(

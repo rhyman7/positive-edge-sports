@@ -226,7 +226,14 @@ def check_archive_weeks(t):
           reason:i===1?"Post-kickoff file missing score":
             i===6?"Archive score missing":"Archive entry missing"
         }));
-      d=data.leagues[league]={...d,audit:{...d.audit,gaps,overdue:1}};
+      const archiveWeekDifferences=[
+        {id:"<img src=x>",week:0,files:[
+          {week:0,gameWeek:0,reconstructed:false},
+          {week:2,gameWeek:2,reconstructed:true}]},
+        {id:"OTHER",week:1,files:[{week:3,gameWeek:4,reconstructed:false}]},
+        {id:"UNKNOWN",week:5,files:[{week:4,gameWeek:null,reconstructed:true}]}
+      ];
+      d=data.leagues[league]={...d,audit:{...d.audit,gaps,overdue:1,archiveWeekDifferences}};
       window.beforeFiles=JSON.stringify([d,notes]);
       render();
     }""")
@@ -247,6 +254,30 @@ def check_archive_weeks(t):
     assert t.inner_text("#gapCount") == "1 of 7 games"
     assert t.evaluate("gapFollowUp(d.audit.gaps[1]).includes('newer weekly file')")
     assert t.evaluate("gapFollowUp(d.audit.gaps[0]).includes('event ID')")
+    panel = t.locator("#archiveWeekReview")
+    panel.locator("summary").press("Enter")
+    assert "Event IDs 3 · Duplicate IDs 1" in panel.inner_text()
+    rows = panel.locator("tbody tr")
+    assert rows.count() == 3
+    assert "<img src=x>" in rows.first.inner_text() and not panel.locator("img").count()
+    assert "Week 0 · Original" in rows.first.inner_text()
+    assert "Week 2 · Reconstructed" in rows.first.inner_text()
+    assert "Duplicate ID · Ambiguous" in rows.first.inner_text()
+    assert "Single entry" in rows.nth(1).inner_text()
+    assert "Game says week 4" in rows.nth(1).inner_text()
+    assert "Game week unavailable" in rows.last.inner_text()
+    assert panel.get_by_role("button").count() == 1
+    t.fill("#gapTeam", "no match")
+    panel.get_by_role("button", name="Week 2 · Review uncertain gaps (1)").press("Enter")
+    assert t.evaluate("document.activeElement.id==='gapWeek'")
+    assert t.input_value("#gapWeek") == "2"
+    assert select.input_value() == "Week mapping uncertain"
+    assert t.inner_text("#gapCount") == "1 of 7 games"
+    assert "FILE_2" in t.inner_text("#gapRows")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("""() => !archiveWeekReview({}) &&
+        !archiveWeekReview({archiveWeekDifferences:[]}) &&
+        archiveWeekReview({archiveWeekDifferences:null}).includes("unavailable")""")
     assert t.evaluate("window.beforeFiles===JSON.stringify([d,notes])")
     t.evaluate("() => { d=data.leagues[league]=window.previousLeague; render(); }")
 

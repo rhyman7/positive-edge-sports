@@ -320,3 +320,9 @@ For private replay, compare the same archive at two build clocks, then omit the 
 Run unit discovery and the season browser suite. Test week zero, absent files, duplicate identities, reconstructed and mixed files, mismatched headers, cross-week IDs and legacy rows. Check that No entry still includes all subsets and that overdue games retain weekly follow-up guidance. Confirm that a week difference alone does not change event verification.
 
 For private replay, inventory filenames, headers and game weeks. Join all archive IDs to weekly listings across the season before checking individual week files. For each missing ID compare the label against the inventory, including disagreements. Remove only archiveWeek and compare normalized leagues with the parent at the same clock. Check the expanded result gaps with keyboard navigation, narrow screens and axe-core.
+
+## Archive week differences
+
+Run unit discovery and the season browser suite. Include an exact ID and a similar ID, week zero, a unique verified event, duplicate archive entries spanning the expected and another week, reconstructed entries, malformed game weeks and conflicting headers. Confirm inert markup, keyboard navigation to uncertain gaps, removal of stale filters and unchanged data.
+
+For private replay, independently group all archive occurrences by weekly ID. Compare the complete file list for each discrepancy and confirm duplicate exclusions. Remove only archiveWeekDifferences before comparing normalized leagues against the parent with identical inputs and clock. Check both expanded panels with axe-core.

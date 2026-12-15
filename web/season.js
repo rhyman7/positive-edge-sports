@@ -1165,6 +1165,54 @@ function openListings(kind, week, query = "", timing = "") {
   $(kind + (timing ? "Timing" : week ? "Week" : "Query")).focus();
 }
 
+function archiveWeekReview(a) {
+  const rows = a.archiveWeekDifferences;
+  if (rows === null)
+    return '<p class="warning">Archive week comparison unavailable. Check archive filenames and week headers.</p>';
+  if (!rows?.length) return "";
+  const weeks = new Set();
+  const duplicates = rows.filter((row) => row.files.length > 1).length;
+  const body = rows.map((row) => {
+    weeks.add(row.week);
+    const entries = row.files.map((file) => {
+      weeks.add(file.week);
+      const source = file.reconstructed ? "Reconstructed" : "Original";
+      const detail =
+        file.gameWeek === file.week
+          ? ""
+          : file.gameWeek === null
+            ? " · Game week unavailable"
+            : " · Game says week " + esc(file.gameWeek);
+      return "Week " + esc(file.week) + " · " + source + detail;
+    });
+    return [
+      esc(row.id),
+      esc(row.week),
+      entries.join("<br>"),
+      entries.length > 1 ? "Duplicate ID · Ambiguous" : "Single entry",
+    ];
+  });
+  const counts = new Map();
+  for (const gap of a.gaps) {
+    if (
+      weeks.has(gap.week) &&
+      archiveWeekLabel(gap) === "Week mapping uncertain"
+    )
+      counts.set(gap.week, (counts.get(gap.week) || 0) + 1);
+  }
+  const links = [...counts]
+    .sort(([a], [b]) => a - b)
+    .map(
+      ([week, n]) =>
+        `<button data-uncertain-week="${esc(week)}">Week ${esc(week)} · Review uncertain gaps (${n})</button>`,
+    );
+  return `<details id="archiveWeekReview"><summary>Archive week differences · Event IDs ${rows.length} · Duplicate IDs ${duplicates}</summary>
+    <p>Each weekly ID below appears in at least one differently numbered archive file. All occurrences are shown. Duplicate IDs remain excluded. Week numbers alone cannot establish a reschedule or change a grade.</p>
+    ${table(["Event ID", "Weekly listing week", "Archive files", "Identity"], body, "Weekly listings and archive file weeks")}
+    ${links.length ? "<p>Other IDs missing from the archive have uncertain week mappings in these weeks.</p>" + links.join(" ") : ""}
+  </details>`;
+}
+
 function weekInventory(inventory, laterCounts) {
   if (!inventory) return "";
   const { weeks, gaps, unlisted, lastStart, nextStart } = inventory;
@@ -1232,6 +1280,7 @@ function scheduleSummary() {
   ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
   ${startTable(a)}
   ${weekInventory(a.inventory, laterCounts)}
+  ${archiveWeekReview(a)}
   ${listingPanel("later", later, laterCounts)}
   ${listingPanel("pending", listingRows("pending"), pendingCounts)}
   ${weeklyPanel()}
@@ -1896,11 +1945,13 @@ document.addEventListener("click", (e) => {
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);
   if (x.laterWeek !== undefined) return openListings("later", x.laterWeek);
-  if (x.reviewWeek !== undefined) {
+  if (x.reviewWeek !== undefined || x.uncertainWeek !== undefined) {
     $("resultGaps").open = true;
     $("gapReason").value = $("gapArchive").value = $("gapTeam").value = "";
     if ($("gapTiming")) $("gapTiming").value = "";
-    $("gapWeek").value = x.reviewWeek;
+    if (x.uncertainWeek !== undefined)
+      $("gapArchive").value = "Week mapping uncertain";
+    $("gapWeek").value = x.uncertainWeek ?? x.reviewWeek;
     filterGaps();
     $("gapWeek").focus();
     return;

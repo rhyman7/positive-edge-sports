@@ -135,7 +135,7 @@ def archive_status(archive, gid, kickoff, codes):
 
 
 class ArchiveWeeks:
-    """File context only. Never select an archive entry or change a grade."""
+    """Week diagnostics only. Never select an archive entry or change a grade."""
 
     def __init__(self):
         self.files = set()
@@ -144,6 +144,7 @@ class ArchiveWeeks:
         self.originals = set()
         self.disputed = set()
         self.invalid = False
+        self.links = {}
 
     def register(self, file, season, header):
         match = re.fullmatch(rf"{season}_w([0-9]{{2}})\.json", file.name)
@@ -153,7 +154,7 @@ class ArchiveWeeks:
         else:
             self.files.add(header)
 
-    def observe(self, week, game, linked, *, unique):
+    def observe(self, week, game, linked, *, unique, event_id=None):
         if not game.get("backfilled"):
             self.originals.add(week)
         number = game.get("week")
@@ -162,6 +163,17 @@ class ArchiveWeeks:
             if type(number) is int:
                 self.disputed.add(number)
         if type(linked) is int:
+            # Keep every duplicate occurrence, including an aligned one.
+            if event_id is not None and (linked != week or not unique):
+                row = self.links.setdefault(
+                    event_id, dict(id=event_id, week=linked, files=[])
+                )
+                valid = type(number) is int and 0 <= number <= 99
+                row["files"].append(dict(
+                    week=week,
+                    gameWeek=number if valid else None,
+                    reconstructed=bool(game.get("backfilled")),
+                ))
             if linked != week:
                 self.disputed.update((week, linked))
             elif unique:
@@ -169,6 +181,16 @@ class ArchiveWeeks:
                     self.rebuilt.add(week)
                 else:
                     self.aligned.add(week)
+
+    def differences(self):
+        """One row per shared ID with a different archive file week."""
+        if self.invalid:
+            return None
+        return sorted(
+            (row for row in self.links.values()
+             if any(f["week"] != row["week"] for f in row["files"])),
+            key=lambda row: (row["week"], row["id"]),
+        )
 
     def status(self, week):
         if self.invalid or type(week) is not int or week in self.disputed:
@@ -242,7 +264,7 @@ def evaluate(
             if archive_weeks is not None and not archive_weeks.invalid:
                 archive_weeks.observe(
                     w["week"], g, events.get(event_id, {}).get("week"),
-                    unique=counts[event_id] == 1,
+                    unique=counts[event_id] == 1, event_id=event_id,
                 )
             if counts[event_id] > 1 or g.get("backfilled"):
                 checks[event_id] = (

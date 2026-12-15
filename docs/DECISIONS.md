@@ -245,3 +245,7 @@ An archive can revise a kickoff and still disagree with the weekly listing. Coun
 ## December 15, 2026 · Archive weeks are diagnostic
 
 Look up the event across the entire season first. A college event can appear in different weeks in the two schedules. Mark both weeks uncertain for missing IDs when that happens. A file with only reconstructed entries provides evidence of file availability but cannot establish a grade or prove another week is absent. Keep the original archive status and exclusion reason so comparisons against older reviews do not report status changes from a new label alone.
+
+## December 15, 2026 · Show all archive occurrences for a week difference
+
+Compare indexed weekly IDs with every archive file in the season. If one file disagrees with the weekly number, retain all occurrences for that ID, including any in the expected week. Choosing the expected week could hide a duplicate and suggest an unjustified grade. File numbers do not establish why schedules differ. Keep scores and forecast fields out of this diagnostic.

@@ -217,3 +217,7 @@ Compare archived football schedules even when the weekly listing and archive sta
 ## Archive week coverage · December 15, 2026
 
 Added filters for missing football event IDs by archive file availability, reconstructed weeks and uncertain week mappings. Existing grades and archive comparison statuses stay unchanged.
+
+## Football week differences · December 15, 2026
+
+Data health lists conflicting week numbers by event ID, flags duplicates and links to missing events with uncertain week mappings.
