@@ -756,3 +756,15 @@ At 8:49 a.m. Eastern the supplied seven-day schedule matched 16 of 16 NFL and 12
 Advancing a private copy through the last scheduled reminder produced 51 exact matches and 58 other weekly games. These were simulated reminders only. The 120 selections across two leagues, five clock settings and three widths matched the independently calculated ordered IDs. The underlying data and notes stayed unchanged. Synthetic tests covered a team reversal, a one-microsecond revision, simultaneous games, duplicate IDs in either source and clock rollback. Axe-core found no violations in the expanded reminder panel at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, recheck both outstanding games for post-kickoff weekly finals and original archive scores. Extend frozen matchup filtering to the build-time result gaps so reviewers can isolate affected forecasts among historical gaps while retaining week, archive and timing filters.
+
+## Frozen forecasts in weekly result gaps · December 16, 2026
+
+Data health now filters build-time result gaps by exact frozen matchup, revised matchup or outside sample. Validation and matching cover the full season before pagination. The new filter works with timing, week, reason, archive and search. Missing or duplicate IDs leave gaps available without assigning a matchup group.
+
+At 9:51 a.m. Eastern both previously overdue college games had post-kickoff weekly finals. Neither matching original archive entry contained a score. Both remain unverified and excluded from grading. Both frozen hashes matched. The original 67 retained 14 grades confirmed by both sources and 51 pending games alongside those two exclusions. All four normalized leagues matched the parent at the same build time, including adverse results.
+
+All 16 NFL and 12 college starts in the supplied seven-day window matched ordered teams, event IDs and kickoffs. Both boards and the corresponding weekly files were within 24 hours. The board repository advanced during checks without changing any approved input file. The replay changed only the source revision and coverage window end.
+
+The private check compared all 605 gap IDs with the frozen sources. Both exact matches were among 522 college gaps. All 83 NFL gaps were outside the sample. Ordered IDs, counts, combined filters and keyboard return passed at 360, 768 and 1280 pixels. Axe-core found no violations in the filtered result panel. Synthetic tests covered later pages, reversed teams, a one-microsecond change, duplicate IDs, legacy rows and reset. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, check for original archive scores matching both college finals. For revised matchups in the gaps table, let reviewers compare the weekly and frozen schedules directly while retaining the current search, filters and range. Keep these games excluded.

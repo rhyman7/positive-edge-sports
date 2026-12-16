@@ -770,6 +770,103 @@ def weekly_only(browser, url, width):
     assert not errors, errors
 
 
+def frozen_gaps(browser, url, width):
+    """Search the whole season for frozen matchups, including later pages."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const time="2026-10-01T06:00:00+00:00";
+      const cutoff="2026-09-29T12:00:00+00:00";
+      const updated=data.built;
+      const gaps=Array.from({length:56}, (_,i)=>({
+        id:String(i+1), week:0, away:"V", home:"H", time, updated,
+        final:i===55, archive:"No score", reason:"Archive score missing"
+      }));
+      d.weeklyV1=gaps.map(g=>[g.id,g.week,g.away,g.home,time,g.final?"unverified":null]);
+      d.notebookChecks=Object.fromEntries(gaps.map(g=>[g.id,{
+        time,updated,overdue:!g.final,archive:g.archive
+      }]));
+      const weeks=[{week:0,updated,games:56,missing:55,overdue:55,
+        lastStart:time,verified:0,unverified:1,undated:0}];
+      d.audit={starts:[],weeklyCount:56,verified:0,expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:data.built,overdue:55,undated:0,
+        gaps,inventory:{weeks,gaps:[],unlisted:[],lastStart:time}};
+      d.evaluation.finals=1;
+      const audit=gaps.slice(52).map((g,i)=>({
+        ...g, weeklyAt:updated, overdue:i===2,
+        status:i<2?"Schedule changed":"Unverified",
+        away:i===0?"H":"V", home:i===0?"V":"H",
+        time:i===1?"2026-10-01T06:00:00.000001+00:00":time
+      }));
+      d.forward={generated:cutoff,cutoff,snapshotDigest:"b".repeat(64),audit,
+        size:4,graded:0,counts:{Unverified:2,"Schedule changed":2}};
+      window.savedGapData=JSON.stringify([d,notes]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    page.locator("#resultGaps > summary").press("Enter")
+    select = page.get_by_role("combobox", name="Frozen matchup in result gaps")
+    rows = page.locator("#gapRows tbody tr")
+    expect(rows).to_have_count(50)
+    assert select.locator("option").all_text_contents() == [
+        "All gaps (56)",
+        "Exact matchup (2)",
+        "Revised matchup (2)",
+        "Outside sample (52)",
+    ]
+    page.select_option("#gapPage", "50")
+    select.select_option("revised")
+    assert rows.count() == 2 and page.is_hidden("#gapPage")
+    assert "Event 53" in rows.first.inner_text() and "Event 54" in rows.last.inner_text()
+    assert not rows.locator("[data-gap-event]").count()
+    select.select_option("exact")
+    assert rows.count() == 2 and rows.locator("[data-gap-event]").count() == 2
+    page.select_option("#gapWeek", "0")
+    page.select_option("#gapTiming", "overdue")
+    page.select_option("#gapReason", "Archive score missing")
+    page.select_option("#gapArchive", "No score")
+    page.fill("#gapTeam", "Event 55")
+    assert "Event 55" in rows.inner_text()
+    assert "6 active filters" in page.inner_text("#gapActive")
+    assert "Frozen sample · Exact matchup" in rows.inner_text()
+    trigger = rows.locator("[data-gap-event]")
+    trigger.press("Enter")
+    modal = page.get_by_role("dialog", name="Weekly result gap")
+    expect(modal).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(trigger).to_be_focused()
+    assert select.input_value() == "exact" and page.input_value("#gapTeam") == "Event 55"
+    select.select_option("outside")
+    assert not rows.count()
+    page.locator("#clearGaps").press("Enter")
+    assert select.input_value() == "" and rows.count() == 50
+    select.select_option("outside")
+    page.select_option("#gapPage", "50")
+    assert rows.count() == 2 and "Event 52" in rows.last.inner_text()
+    page.click("#weekInventory summary")
+    page.locator('[data-review-week="0"]').press("Enter")
+    assert select.input_value() == "" and page.input_value("#gapPage") == "0"
+    assert page.evaluate("window.savedGapData===JSON.stringify([d,notes])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for invalid in ("duplicate", "weekly", "gap", "legacy", "missing"):
+        page.evaluate("""mode => {
+          d=JSON.parse(window.savedGapData)[0];
+          if (mode==="duplicate") d.forward.audit[1].id="53";
+          if (mode==="weekly") d.weeklyV1[1][0]="1";
+          if (mode==="gap") d.audit.gaps[1].id="1";
+          if (mode==="legacy") d.audit.gaps.forEach(g=>delete g.id);
+          if (mode==="missing") delete d.forward;
+          render();
+        }""", invalid)
+        page.locator("#resultGaps > summary").press("Enter")
+        expect(rows).to_have_count(50)
+        assert not select.count()
+        assert "56 of 56" in page.inner_text("#gapCount")
+    page.close()
+    assert not errors, errors
+
+
 def large_gap_filters(browser, url, width):
     """Bound formatting work without setting machine-specific timing limits."""
     errors = []
@@ -1462,6 +1559,7 @@ if __name__ == "__main__":
             filter_impact(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
             large_gap_filters(browser, path.as_uri(), width)
+            frozen_gaps(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)
             notebook_lookup(browser, path.as_uri(), width)
             notebook_evidence(browser, path.as_uri(), width)

@@ -355,3 +355,9 @@ Watch the selected group when the clock changes. The kickoff group can grow whil
 Use the current review’s validated roster and the same matchup rules as weekly comparisons. An ID identifies a candidate. Only matching ordered teams and an exact kickoff establish the original matchup. Keep a revised listing separate even if it differs by just one microsecond. With an invalid roster, suppress all classifications and retain the full weekly list.
 
 The device clock controls which reminders appear. The filter narrows only that list. A game already overdue at build time stays in the result gaps. A later reminder cannot update the build, confirm a final or enter the scoring sample.
+
+## December 16, 2026 · Frozen matchups in weekly result gaps
+
+Use one matchup rule for reminders and build-time gaps. Validate the roster and the complete weekly index the first time the gap panel opens. Keep the resulting groups with that panel so searching across the season does not repeat validation or carry classifications across leagues.
+
+Classify before pagination. The menu counts all gaps, while the result count includes every active filter. Keep gaps without reliable IDs available for review without assigning a group. An exact matchup identifies the original forecast. It cannot supply an archive score or change a grade.

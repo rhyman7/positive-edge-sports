@@ -293,3 +293,7 @@ Performance now separates pending games by kickoff, stale weekly file and missin
 ## Six-hour score reminders · December 16, 2026
 
 In Data health, reviewers can now separate exact frozen matchups, revised listings and other games when checking for missing scores. The filter stays selected as new reminders appear.
+
+## Frozen forecasts in result gaps · December 16, 2026
+
+Data health can now isolate unverified finals and overdue games that match the original forecasts. Reviewers can separate revised schedules and combine the matchup filter with archive status, week, timing, reason and search.

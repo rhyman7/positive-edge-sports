@@ -35,6 +35,10 @@ The expanded private file contains verified score lookup data and may exceed the
 
 In each football Data health view, verify that unverified weekly finals plus overdue starts equal the unfiltered review count. Filter by reason and team code together, clear the query and check the count again. Synthetic tests include absent and ambiguous archives, a verified scoreless tie, the six-hour boundary and a weekly update before kickoff. Compare the same inputs and build clock against the previous revision to check scoring stability.
 
+In the context suite, put frozen IDs beyond the first 50 gaps. Check reversed teams, a one-microsecond kickoff change, an overdue game and an unverified final. Combine frozen matchup, timing, week, reason, archive and exact event search. Close the evidence dialog with Escape. Check focus and selection, clear by keyboard and open a week from the inventory. Verify missing IDs, duplicate IDs in each source and a missing roster leave the full list usable without matchup classifications.
+
+In a private replay, independently compare each gap to the original forecast by ID, ordered teams and exact kickoff. Check the complete ordered ID lists for all three groups and combine the selections with week, archive and timing when available. Confirm the underlying data, notes and grades remain unchanged.
+
 ## Comparing two reviews
 
 Run `python tests/weekly_browser.py /path/to/private-review.html` with the same Chromium setup. This suite uses synthetic events in disposable tabs. It covers multiple changes per event, distinct added and missing IDs, a verified tie, withdrawn scores, lost verification, duplicate IDs, incorrect counts, incompatible seasons, timestamps and inert markup. Also compare two freshly built files in both football leagues. Confirm that a same-file selection fails and no evaluation or notebook data changes.

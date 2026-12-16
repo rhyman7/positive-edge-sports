@@ -339,6 +339,12 @@ const scoreGroups = {
   outside: "Outside sample",
 };
 
+function frozenGroup(roster, id, event) {
+  const entry = roster.get(id);
+  if (!entry) return "outside";
+  return scheduleDifferences(entry.row, event).length ? "revised" : "exact";
+}
+
 function filterScoreChecks() {
   const group = $("scoreFrozen").value;
   const items = $("scoreChecks").querySelectorAll("li");
@@ -397,12 +403,7 @@ function updateScoreChecks(now) {
       const item = document.createElement("li");
       item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
       if (roster) {
-        const entry = roster.get(id);
-        const group = !entry
-          ? "outside"
-          : scheduleDifferences(entry.row, { away, home, start }).length
-            ? "revised"
-            : "exact";
+        const group = frozenGroup(roster, id, { away, home, start });
         totals[group]++;
         item.dataset.group = group;
         item.append(" · " + scoreGroups[group]);
@@ -1062,7 +1063,7 @@ function gapTimingFilter(a) {
     ])}</select></label>`;
 }
 
-function gapTable(rows, label) {
+function gapTable(rows, label, groups) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
     [
@@ -1080,6 +1081,9 @@ function gapTable(rows, label) {
         " vs " +
         esc(r.home || "?") +
         (r.pair ? "<br>" + r.pair.map(name).join(" vs ") : "") +
+        (groups && groups.get(r.id) !== "outside"
+          ? "<br>Frozen sample · " + scoreGroups[groups.get(r.id)]
+          : "") +
         (r.id ? "<br>Event " + esc(r.id) + gapButton(r.id) : ""),
       stamp(r.time),
       stamp(r.updated),
@@ -1101,7 +1105,44 @@ function matchesGapTiming(row, timing) {
 // The review is immutable. Scope the last selection to this mounted panel
 // so switching leagues or reopening Data health always starts fresh.
 const displayedGaps = new WeakMap();
+const frozenGapGroups = new WeakMap();
 const gapPageSize = 50;
+
+// Validate once when the panel opens. Legacy gaps without IDs cannot be
+// linked by team or time alone, even when the rest of the review is valid.
+function gapGroups(panel) {
+  if (!d.forward) return null;
+  if (frozenGapGroups.has(panel)) return frozenGapGroups.get(panel);
+  const gaps = d.audit.gaps;
+  const roster =
+    gaps.every((r) => r.id) && currentFrozenRoster(reviewTime(data.built));
+  const controls = $("gapFrozenControls");
+  if (!roster) {
+    controls.textContent =
+      "Frozen matchup unavailable. The roster or gap IDs could not be validated.";
+    frozenGapGroups.set(panel, null);
+    return null;
+  }
+  const groups = new Map();
+  const counts = { exact: 0, revised: 0, outside: 0 };
+  for (const { id, away, home, time } of gaps) {
+    const group = frozenGroup(roster, id, { away, home, start: time });
+    groups.set(id, group);
+    counts[group]++;
+  }
+  controls.innerHTML = `<label>Frozen matchup in result gaps<select id="gapFrozen" aria-describedby="gapFrozenHelp">${options(
+    [
+      ["", `All gaps (${gaps.length})`],
+      ...Object.entries(counts).map(([key, count]) => [
+        key,
+        `${scoreGroups[key]} (${count})`,
+      ]),
+    ],
+  )}</select></label>
+  <p id="gapFrozenHelp">An exact matchup shares the original event ID, team order and kickoff. A revised matchup shares the ID but differs in teams or kickoff. Neither confirms a score.</p>`;
+  frozenGapGroups.set(panel, groups);
+  return groups;
+}
 
 function gapRange(start, count) {
   if (start + 1 === count) return String(count);
@@ -1119,6 +1160,8 @@ function renderGapPage() {
     rows.length > gapPageSize ? " · Showing " + range : "";
   panel.innerHTML = gapTable(
     all ? rows : rows.slice(start, start + gapPageSize),
+    "Weekly result gaps",
+    frozenGapGroups.get(panel),
   );
 }
 
@@ -1128,6 +1171,7 @@ function showGaps(week = "", archive = "") {
   $("gapArchive").value = archive;
   $("gapReason").value = $("gapTeam").value = "";
   if ($("gapTiming")) $("gapTiming").value = "";
+  if ($("gapFrozen")) $("gapFrozen").value = "";
   filterGaps(true);
 }
 
@@ -1137,6 +1181,9 @@ function exactEventId(query) {
 }
 
 function filterGaps(resetRange = false) {
+  const panel = $("gapRows");
+  const groups = gapGroups(panel);
+  const frozen = $("gapFrozen")?.value;
   const week = $("gapWeek").value;
   const timing = $("gapTiming")?.value;
   const reason = $("gapReason").value;
@@ -1145,6 +1192,7 @@ function filterGaps(resetRange = false) {
   const exactId = exactEventId(q);
   const rows = d.audit.gaps.filter(
     (r) =>
+      (!frozen || groups.get(r.id) === frozen) &&
       (!week || String(r.week) === week) &&
       matchesGapTiming(r, timing) &&
       (!reason || reason === r.reason) &&
@@ -1162,12 +1210,13 @@ function filterGaps(resetRange = false) {
             ))),
   );
   // A filter can match every row. Update its status even if the table stays put.
-  const active = [week, timing, reason, archive, q].filter(Boolean).length;
+  const active = [week, timing, frozen, reason, archive, q].filter(
+    Boolean,
+  ).length;
   const hint = active
     ? `${active} active filter${active === 1 ? "" : "s"}`
     : "No active filters";
   if ($("gapActive").textContent !== hint) $("gapActive").textContent = hint;
-  const panel = $("gapRows");
   const previous = displayedGaps.get(panel);
   if (
     previous?.length === rows.length &&
@@ -1218,6 +1267,7 @@ function resultSummary(a) {
     <p>Newest starts first, in Eastern time. Games absent from the weekly schedule are outside this list. Check Performance for frozen games without a weekly listing.</p>
     <p>Archive status checks the weekly matchup independently. A recorded score can still disagree with the weekly file.</p>
     ${a.gaps.some(archiveWeekLabel) ? "<p>No entry means the event ID was absent across all supplied archive files. Week file status refers to the same numbered week in this review. A reconstructed week file contains only reconstructed entries. Uncertain means the schedules could not be aligned reliably. File availability alone cannot verify a result.</p>" : ""}
+    ${d.forward ? '<div id="gapFrozenControls"></div>' : ""}
     ${gapTimingFilter(a)}
     <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
     ${archiveFilter("gapArchive", a.gaps)}
@@ -2637,7 +2687,11 @@ document.addEventListener("change", (e) => {
   if (["priorReview", "priorPanel"].includes(e.target.id))
     return compareReview(e.target);
   if (e.target.id === "gapPage") return renderGapPage();
-  if (["gapWeek", "gapReason", "gapArchive", "gapTiming"].includes(e.target.id))
+  if (
+    ["gapWeek", "gapReason", "gapArchive", "gapTiming", "gapFrozen"].includes(
+      e.target.id,
+    )
+  )
     return filterGaps();
   if (
     [
