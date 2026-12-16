@@ -366,3 +366,9 @@ Run the season, weekly and context Chromium suites. Under Performance, compare t
 Verify that the overdue option disappears without flagged rows. When a weekly report lacks a score after six hours and another game lacks a listing, only the first belongs in the overdue subset. Keep both under Unverified. Use Space to clear the subset while searching for a different game and Enter to open its gap dialog.
 
 For a private replay, look up every frozen ID in each league using the displayed Event label. Compare each visible row with its original text and position in the unfiltered list. Apply a conflicting outcome when available and clear it. Compare the complete ordered table, underlying league and notes after removing the search. Check the expanded panel with axe-core at all three widths.
+
+## Pending forecast reminders
+
+Run the forward unit tests and season Chromium suite. Check mixed grades, ties, pending and unverified rows at kickoff and one microsecond later. In the browser, start behind the build clock. Compare a missing listing, a weekly file exactly 24 hours old and one a microsecond older. Advance to a scheduled kickoff with an exact event search active. Check keyboard focus, overlapping reminders, clock rollback and unchanged notes and grades. Without pending games the reminder and filter should be absent.
+
+On a private replay, count each rendered disposition and compare with the audit totals. Report Pending directly from that count. Independently collect pending IDs needing rechecks at build time and after 12, 24, 48 and 168 hours. Compare the ordered union with the status filter at each clock. Confirm that both underlying leagues and notebook entries stay unchanged.

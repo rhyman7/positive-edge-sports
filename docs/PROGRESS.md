@@ -557,7 +557,7 @@ The private review now reuses Eastern date and time formatters. Searches that ke
 
 In local Chromium at 360 pixels, two 520-game synthetic runs per build measured median resets from week 2 to all games at 556 and 577 ms on the parent and 122 and 189 ms after the change. Each median covers five measured resets after one warmup, including layout. Repeating the unchanged selection took at most 0.1 ms by the same median measure on the revised build. Device load affects timing. These observations do not establish a production latency target.
 
-At 5:58 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched, with 14 graded and 53 pending among the original 67 games. All 16 NFL and 12 college starts in the supplied seven-day listings matched the board. Independent checks of every week filter and reset preserved IDs, order and Eastern kickoff text for 83 NFL and 520 college gaps. Axe-core found no violations in the tested filtered panels at 360, 768 and 1280 pixels.
+At 5:58 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched, with 14 graded and 53 ungraded among the original 67 games. All 16 NFL and 12 college starts in the supplied seven-day listings matched the board. Independent checks of every week filter and reset preserved IDs, order and Eastern kickoff text for 83 NFL and 520 college gaps. Axe-core found no violations in the tested filtered panels at 360, 768 and 1280 pixels.
 
 All 103 unit and release checks passed including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. The new synthetic case failed against the parent on unnecessary table replacement and passed on this revision. It also checks both daylight saving transitions and equal-count week changes.
 
@@ -567,7 +567,7 @@ Next, add a single keyboard-accessible reset for the result filters. Restore the
 
 Data health shows the number of active result filters even when every row matches. Clear result filters restores all unverified finals and overdue starts while keeping the weekly comparison open. Week shortcuts use the same defaults. Enter and Space leave focus on the button so Tab reaches the table.
 
-At 6:56 p.m. Eastern, normalized data matched the parent at the same clock for all four leagues. Both frozen hashes matched. The original 67 games retained 14 grades and 53 pending. All 16 NFL and 12 college starts in the supplied seven-day listings matched the board.
+At 6:56 p.m. Eastern, normalized data matched the parent at the same clock for all four leagues. Both frozen hashes matched. The original 67 games retained 14 grades and 53 ungraded. All 16 NFL and 12 college starts in the supplied seven-day listings matched the board.
 
 With an earlier private review loaded, clearing a zero-match search and combined filters restored 83 NFL and 520 college gaps in the original order. Both leagues retained the comparison, notes and grades at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded result panels at those widths.
 
@@ -579,7 +579,7 @@ Next, measure the cost of opening the full college gap table under load. Check w
 
 Data health now opens the first 50 matching unverified finals and overdue games. Result range offers every subsequent group and Show all. Filters search the entire list. A pasted Event label finds the exact ID, while a partial ID can find multiple games. Changing ranges leaves the filters in place. Clear result filters returns to the first range.
 
-At 8:02 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched. The 67 original games retained 14 grades and 53 pending. The supplied seven-day listings matched the board for 16 NFL and 12 college starts. This checks agreement between snapshots and cannot establish live coverage.
+At 8:02 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched. The 67 original games retained 14 grades and 53 ungraded. The supplied seven-day listings matched the board for 16 NFL and 12 college starts. This checks agreement between snapshots and cannot establish live coverage.
 
 At 360, 768 and 1280 pixels, the ranges and Show all reproduced the original 83 NFL and 520 college gaps in order. Exact lookup returned the matching row for every ID. League data and notebook contents stayed unchanged. Axe-core found no violations in the expanded result panels.
 
@@ -593,7 +593,7 @@ Next, align the full frozen forecast table with exact ID search in the compariso
 
 Performance accepts the same Event label as result gaps and grade changes. An exact search checks the full league sample first. It distinguishes a hidden game from an unknown ID. Clearing the four filters keeps the query and keyboard focus. The status selector can isolate games that still lacked scores six hours after scheduled kickoff. Games without weekly listings stay separate.
 
-At 8:59 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched. The original 67 games retained 14 grades and 53 pending. The 83 NFL and 520 college result gaps remained unchanged. Neither league had an overdue score in this replay, so overdue filtering used synthetic cases.
+At 8:59 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched. The original 67 games retained 14 grades and 53 ungraded. The 83 NFL and 520 college result gaps remained unchanged. Neither league had an overdue score in this replay, so overdue filtering used synthetic cases.
 
 The supplied seven-day listings matched board IDs, team order and kickoff for 16 NFL and 13 college games. Both boards and all corresponding weekly files were within 24 hours of the build. Applying the previous review’s clock to the same listings gave 12 college starts. One kickoff entered the window. These checks establish agreement within the snapshots only.
 
@@ -602,3 +602,17 @@ At 360, 768 and 1280 pixels, all 67 exact lookups matched the original rows. Cle
 All 103 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. The weekly suite initially failed when a periodic age refresh ran during a synthetic snapshot swap. Reproduced the failure with an explicit refresh, supplied the missing schedule fields in the active fixtures and ran the refresh on every replacement. The full weekly suite then passed.
 
 Next, identify pending frozen games whose weekly listing needs rechecking as a private review ages. Distinguish a stale file from an absent listing and keep historical grades fixed. New grades require verified outcomes.
+
+## Pending forecast reminders and disposition correction · December 15, 2026
+
+The private Performance view counts pending games needing a newer review. Recheck pending games filters for missing weekly listings, weekly files over 24 hours old and scheduled kickoffs reached on this device. Multiple reasons count once. Search and keyboard focus survive clock updates. The original status and reason at build remain visible.
+
+Correction to the four entries from 5:58 through 8:59 p.m. Eastern today. The 53 ungraded games were incorrectly described as pending. Checking the frozen kickoffs against those clocks and the current weekly listings gives 52 pending and one unverified at each clock. The season suite now counts the displayed dispositions separately and checks them against the audit.
+
+At 10 p.m. Eastern the original 67 games included 14 graded, 51 pending and two unverified. Both unverified college games had weekly files from before kickoff and no archive score. Neither earned a grade. Both frozen hashes matched and all four normalized leagues matched the parent at the same clock, including exclusions and adverse results.
+
+The seven-day weekly listings matched board IDs, team order and kickoffs for 16 NFL and 12 college games. Both boards and all corresponding weekly files were within 24 hours of the build. These checks cover the supplied snapshots only.
+
+All 104 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Independent pending ID lists matched at build time and after 12, 24, 48 and 168 simulated hours in both leagues. No pending games needed rechecking at build time. All 51 did after 24 simulated hours. Grades and notes stayed fixed. Axe-core found no violations in the expanded frozen tables at those widths.
+
+Next, check the two unverified college games against newer weekly files and original archive records. Require matching identity, scheduled kickoff and verified final evidence before grading. While evidence is missing, make it easier to identify which unresolved frozen listings still rely on a pre-kickoff weekly file.

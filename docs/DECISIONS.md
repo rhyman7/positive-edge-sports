@@ -283,3 +283,9 @@ Use the same Event prefix for the frozen table, result gaps and grade changes. K
 Check the full frozen list before applying outcome, status, reason and archive filters. Announce whether a zero-match exact search found a hidden game or an ID outside this league’s sample. Leave filters in place until the reviewer clears them. Clearing keeps the search and keyboard focus. The table only reads existing grades and exclusions.
 
 Offer the overdue subset when at least one frozen game carries the existing six-hour flag. Keep those games under Unverified too. A missing weekly listing has no such flag. Device time and filter changes cannot move a game into this subset.
+
+## December 15, 2026 · Pending games in an aging review
+
+Use the later of the build and device clocks. A listed file becomes stale strictly after 24 hours. Scheduled kickoff triggers a reminder at the instant it is reached. Keep a missing listing distinct from an old file. Show both reasons when a kickoff and a file check apply, counting the game once.
+
+Restrict reminders to the original Pending rows. Keep the full pending count separate from filtered matches. The review can prompt another check while offline. Only a new build can move an event to Unverified or award a grade. Count each status from the audit rows before reporting, since the ungraded total can include ties, revised schedules and unverified games.

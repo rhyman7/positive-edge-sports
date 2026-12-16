@@ -100,6 +100,26 @@ class ForwardTests(unittest.TestCase):
         v = review("nfl", self.data, {}, set(), self.now)
         self.assertEqual(v["counts"], {"Unverified": 1})
 
+    def test_elapsed_game_leaves_pending_without_earning_a_grade(self):
+        later = self.now + timedelta(days=1)
+        self.data["slate"]["games"].extend([
+            dict(self.game, id="B", kickoff=self.now.isoformat()),
+            dict(self.game, id="C", kickoff=later.isoformat()),
+            dict(self.game, id="D"),
+        ])
+        events = {
+            "A": self.event,
+            "B": dict(self.event, time=self.now, score=None),
+            "D": dict(self.event, score=[7, 7]),
+        }
+        at = review("nfl", self.data, events, {"A", "D"}, self.now)
+        after = review("nfl", self.data, events, {"A", "D"}, self.now + timedelta(microseconds=1))
+        self.assertEqual(at["counts"], {"Pending": 2, "Tie": 1})
+        self.assertEqual(after["counts"], {"Pending": 1, "Unverified": 1, "Tie": 1})
+        self.assertEqual(after["graded"], 1)
+        self.assertEqual(after["results"], at["results"])
+        self.assertEqual(after["size"], 4)
+
     def test_private_status_rows(self):
         v = self.score()
         self.assertEqual(v["audit"][0]["status"], "Graded")

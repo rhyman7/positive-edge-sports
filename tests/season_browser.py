@@ -1,5 +1,6 @@
 """Exercise a private build. Pass its path on the command line."""
 
+from collections import Counter
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os
@@ -28,6 +29,8 @@ def check_verified_outcomes(t):
     panel = t.locator("article").filter(has=t.locator("#forwardAudit"))
     assert "partial sample" in panel.inner_text()
     assert not t.locator('#auditFilter option[value="overdue"]').count()
+    assert not t.locator("#pendingRecheck").count()
+    assert not t.locator('#auditFilter option[value="recheck"]').count()
     for sample in ["Frozen prospective", "Retrospective"]:
         assert (
             t.get_by_role("region", name=sample + " Brier score and log loss").count()
@@ -585,6 +588,76 @@ def check_gap_timing(t):
     t.evaluate("() => { d=data.leagues[league]=window.previousLeague; configure(); }")
 
 
+def check_pending_files(t):
+    """Age a frozen review without changing its dispositions or exclusions."""
+    t.evaluate("""() => {
+      window.originalClock = {league:d, built:data.built, now:Date.now};
+      data.built="2026-12-15T12:00:00.000001+00:00";
+      Date.now=()=>Date.parse("2026-12-14T11:00:00Z");
+      const times=["2026-12-14T12:00:00Z", "2026-12-14T07:00:00.000001-05:00",
+                   null, "2026-12-15T11:59:59Z", null, null];
+      const audit=times.map((weeklyAt,i)=>({
+        id:"P"+i, away:"V", home:"H", weeklyAt,
+        time:i===3?"2026-12-15T12:00:00.001Z":"2026-12-17T12:00:00Z",
+        status:i<4?"Pending":i===4?"Schedule changed":"Unverified",
+        archive:"No score",reason:weeklyAt?"Awaiting kickoff":"No weekly listing yet"
+      }));
+      d={...d,forward:{generated:data.built,cutoff:data.built,size:6,graded:0,audit,
+        counts:{Pending:4,"Schedule changed":1,Unverified:1}}};
+      window.frozenBefore=JSON.stringify([d,notes]);
+      render();
+    }""")
+    t.locator("#forwardAudit summary").press("Enter")
+    rows = t.locator("#auditRows tbody tr")
+    summary = t.locator("#pendingRecheck")
+    assert summary.count() == 1
+    assert "2 of 4 pending" in summary.inner_text()
+    assert "Weekly file over 24 hours old" in rows.nth(0).inner_text()
+    assert "over 24 hours" not in rows.nth(1).inner_text()
+    assert "No weekly listing" in rows.nth(2).inner_text()
+    assert "Kickoff reached" not in rows.nth(3).inner_text()
+    t.select_option("#auditFilter", "recheck")
+    assert rows.count() == 2
+    assert "Event P0" in rows.first.inner_text() and "Event P2" in rows.last.inner_text()
+    t.fill("#auditQuery", "Event P1")
+    assert "hidden by filters" in t.inner_text("#auditCount")
+    t.evaluate("""() => {
+      Date.now=()=>Date.parse("2026-12-15T12:00:00.001Z");
+      updateTimes();
+    }""")
+    assert "4 of 4 pending" in summary.inner_text()
+    assert t.inner_text("#auditCount") == "1 of 6 games"
+    assert "Event P1" in rows.inner_text()
+    assert t.evaluate("document.activeElement.id==='auditQuery'")
+    t.fill("#auditQuery", "")
+    assert rows.count() == 4 and "Kickoff reached" in rows.last.inner_text()
+    assert "Pending" in rows.last.inner_text()
+    t.locator("#auditRows .scroll").focus()
+    t.evaluate("""() => {
+      Date.now=()=>Date.parse("2026-12-18T12:00:00Z");
+      updateTimes();
+    }""")
+    assert t.evaluate("document.activeElement.matches('#auditRows .scroll')")
+    assert rows.count() == 4 and "Kickoff reached" in rows.first.inner_text()
+    assert "Weekly file over 24 hours old" in rows.first.inner_text()
+    assert "No weekly listing" in rows.nth(2).inner_text()
+    # Rolling the device clock back cannot make the file newer than at build.
+    t.evaluate("""() => {
+      Date.now=()=>Date.parse("2026-12-01T00:00:00Z");
+      updateTimes();
+    }""")
+    assert rows.count() == 2
+    assert t.evaluate("document.activeElement.matches('#auditRows .scroll')")
+    assert t.evaluate("window.frozenBefore===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("""() => {
+      d=originalClock.league;
+      data.built=originalClock.built;
+      Date.now=originalClock.now;
+      render();
+    }""")
+
+
 def check_delayed_scores(t):
     """Exercise overdue and absent listings even before real results arrive."""
     t.evaluate("""() => {
@@ -1127,6 +1200,16 @@ with sync_playwright() as p:
                     t.click("#forwardAudit summary")
                     count = t.evaluate("d.forward.size")
                     assert t.locator("#auditRows tbody tr").count() == count
+                    # Ungraded includes more than just games awaiting kickoff.
+                    statuses = Counter(t.locator("#auditRows tbody td:first-of-type").evaluate_all(
+                        "cells=>cells.map(cell=>cell.firstChild.textContent)"
+                    ))
+                    assert statuses["Graded"] == t.evaluate("d.forward.graded")
+                    assert {k: v for k, v in statuses.items() if k != "Graded"} == t.evaluate(
+                        "d.forward.counts"
+                    )
+                    if width == 360:
+                        print(lg, "frozen dispositions", dict(statuses))
                     t.fill("#auditQuery", "impossible search term")
                     assert t.locator("#auditRows tbody tr").count() == 0
                     t.fill("#auditQuery", "")
@@ -1143,7 +1226,8 @@ with sync_playwright() as p:
                     t.select_option("#auditFilter", "")
                     t.select_option("#auditReason", "")
                     assert t.locator("#auditRows tbody tr").count() == count
-                    assert t.locator("#auditRows .warning").count() == t.evaluate(
+                    warnings = t.locator("#auditRows .warning").filter(has_text="Score missing")
+                    assert warnings.count() == t.evaluate(
                         "d.forward.audit.filter(r => r.overdue).length"
                     )
                     assert t.locator("#auditRows tbody tr").first.locator(
@@ -1154,6 +1238,7 @@ with sync_playwright() as p:
                 fits()
                 if lg == "nfl":
                     check_verified_outcomes(t)
+                    check_pending_files(t)
                     check_delayed_scores(t)
                     check_schedule_review(t)
                     check_gap_review(t)

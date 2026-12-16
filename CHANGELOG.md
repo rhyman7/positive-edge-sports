@@ -245,3 +245,7 @@ Large lists of unverified finals and overdue games now open with 50 rows. Search
 ## Frozen forecast search · December 15, 2026
 
 The private Performance table accepts pasted Event labels. It distinguishes a game hidden by filters from an ID outside the frozen sample. Clearing the four filters keeps the search in place. A new status option isolates weekly listings missing scores six or more hours after scheduled kickoff.
+
+## Pending football forecasts · December 15, 2026
+
+The private Performance view identifies pending games that need a newer review. It flags missing weekly listings, files over 24 hours old and scheduled kickoffs reached while offline. Corrected four progress entries that described all ungraded games as pending.

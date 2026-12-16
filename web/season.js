@@ -453,6 +453,7 @@ function updateTimes() {
         : "Schedule over 24 hours old · "
       : "",
   );
+  if ($("pendingRecheck")) updatePending(now);
   if (!d.audit) return;
   updateScoreChecks(now);
   const { starts, expected } = d.audit;
@@ -1809,14 +1810,65 @@ function reviewSchedule(button) {
   showReview(dialog, button);
 }
 
-function auditTable(rows) {
+// Device time can prompt a new review. Only a new build can change a disposition.
+function refreshPendingChecks(now) {
+  const summary = $("pendingRecheck");
+  const checks = new Map();
+  if (!summary) return checks;
+  for (const row of d.forward.audit) {
+    if (row.status !== "Pending") continue;
+    const reasons = [];
+    if (!row.weeklyAt) reasons.push("No weekly listing");
+    else if (stale(row.weeklyAt, 24, now))
+      reasons.push("Weekly file over 24 hours old");
+    if (startPassed(row.time, now))
+      reasons.push("Kickoff reached · result unknown");
+    if (reasons.length) checks.set(row.id, reasons.join(" · "));
+  }
+  const total = d.forward.counts.Pending;
+  const noun = total === 1 ? "game" : "games";
+  setTiming(
+    summary,
+    `${checks.size} of ${total} pending ${noun} to recheck in a newer review.`,
+  );
+  summary.classList.toggle("warning", checks.size > 0);
+  return checks;
+}
+
+function updatePending(now) {
+  const summary = $("pendingRecheck");
+  const previous = summary.textContent;
+  const checks = refreshPendingChecks(now);
+  // The subset grows as the review ages. Keep unrelated tables and dialogs mounted.
+  if (
+    previous !== summary.textContent &&
+    $("auditFilter").value === "recheck"
+  ) {
+    const scroll = $("auditRows").querySelector(".scroll");
+    const focused = scroll && scroll === document.activeElement;
+    const left = scroll?.scrollLeft;
+    auditFilter(checks);
+    const next = $("auditRows").querySelector(".scroll");
+    if (focused) (next || $("auditFilter")).focus({ preventScroll: true });
+    if (scroll && next) next.scrollLeft = left;
+    return;
+  }
+  for (const label of document.querySelectorAll(
+    "#auditRows [data-pending-id]",
+  )) {
+    const reason = checks.get(label.dataset.pendingId);
+    setTiming(label, reason ? " · " + reason : "");
+  }
+}
+
+function auditTable(rows, checks = new Map()) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
     [
       "Teams and event ID",
       "Status and outcome",
       "Scheduled start (ET)",
-      "Reason",
+      "Reason at build",
       "Archive",
       "Weekly update (ET)",
     ],
@@ -1828,6 +1880,9 @@ function auditTable(rows) {
           ? "<br>Event " + esc(r.id) + gapButton(r.id) + scheduleButton(r)
           : ""),
       esc(r.status) +
+        (r.status === "Pending"
+          ? `<span class="warning" data-pending-id="${esc(r.id)}">${checks.has(r.id) ? " · " + checks.get(r.id) : ""}</span>`
+          : "") +
         (r.outcome && r.status === "Graded" ? "<br>" + esc(r.outcome) : "") +
         (r.overdue
           ? '<br><span class="warning">Score missing after 6+ hours</span>'
@@ -1847,7 +1902,7 @@ function scheduleMatches(row, query) {
     x?.toLowerCase().includes(query),
   );
 }
-function auditFilter() {
+function auditFilter(checks = refreshPendingChecks(reviewClock())) {
   const filter = $("auditFilter").value;
   const reason = $("auditReason").value;
   const archive = $("auditArchive").value;
@@ -1864,9 +1919,14 @@ function auditFilter() {
       ) || scheduleMatches(row, q)
     );
   });
+  function matchesStatus(row) {
+    if (filter === "recheck") return checks.has(row.id);
+    if (filter === "overdue") return row.overdue;
+    return !filter || row.status === filter;
+  }
   const rows = matches.filter(
     (r) =>
-      (!filter || (filter === "overdue" ? r.overdue : r.status === filter)) &&
+      matchesStatus(r) &&
       (!reason || r.reason === reason) &&
       (!archive || r.archive === archive) &&
       (!outcome || (r.outcome || "Unconfirmed") === outcome),
@@ -1877,7 +1937,7 @@ function auditFilter() {
       ? " · This event is hidden by filters."
       : " · This ID is outside this frozen sample.";
   $("auditCount").textContent = status;
-  $("auditRows").innerHTML = auditTable(rows);
+  $("auditRows").innerHTML = auditTable(rows, checks);
 }
 function forwardPanel(f) {
   if (!f)
@@ -1900,6 +1960,7 @@ function forwardPanel(f) {
     v,
     v,
   ]);
+  if (f.counts.Pending) statuses.push(["recheck", "Recheck pending games"]);
   if (late)
     statuses.push(["overdue", `Score missing after 6+ hours (${late})`]);
   return `<article><small>FORWARD TEST · FIXED DEC 13, 2026 SAMPLE</small>
@@ -1933,8 +1994,10 @@ function forwardPanel(f) {
     <p id="panelStatus" role="status"></p><div id="panelRows"></div></details>`
         : ""
     }
+    ${f.counts.Pending ? '<p id="pendingRecheck" role="status" aria-atomic="true"></p>' : ""}
     <details id="forwardAudit"><summary>Review all ${f.size} games</summary>
     <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
+    ${f.counts.Pending ? "<p>Choose Recheck pending games under Filter by status for missing listings, weekly files over 24 hours old or kickoffs reached on this device. These reminders cannot confirm a result.</p>" : ""}
     <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Filter counts cover the full sample.</p>
     <p>Archive status checks the original teams and kickoff independently. A recorded score alone cannot confirm a final. The board update does not tell us when a score was added.</p>
     <p>Teams appear away first. Only verified outcomes are shown. Ties stay outside binary scoring. Filters leave the scores above unchanged.</p>
