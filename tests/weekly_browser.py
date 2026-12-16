@@ -1819,15 +1819,25 @@ def compare_panel(t):
     old["forward"]["audit"][-1]["reason"] = "<img src=x onerror=alert(1)>"
     new["forward"]["audit"][-1]["archive"] = "Score recorded"
     old["forward"]["audit"].reverse()
-    t.evaluate(
-        """([current,built]) => {
-      d = {...current, games: [], generated: built, audit: {...current.audit, starts: [], expected: 0}};
-      data.built = built;
+
+    def install_current(snapshot):
+        # The 30-second age refresh reads the active schedule even when the
+        # comparison only uses frozen games. Exercise it on every swap.
+        t.evaluate(
+            """([current, built]) => {
+              data.built = built;
+              d = {...current, games: [], generated: built,
+                   audit: {...current.audit, starts: [], expected: 0}};
+              updateTimes();
+            }""",
+            [snapshot, CURRENT],
+        )
+
+    install_current(new)
+    t.evaluate("""() => {
       window.baseline = JSON.stringify(d);
       document.querySelector("#view").innerHTML = forwardPanel(d.forward);
-    }""",
-        [new, CURRENT],
-    )
+    }""")
     t.click("#panelChanges summary")
 
     def upload(snapshot, expected):
@@ -1867,10 +1877,8 @@ def compare_panel(t):
         )
         return data
 
-    t.evaluate(
-        "current=>{d=current;window.clockState=JSON.stringify(d)}",
-        clock_snapshot(False),
-    )
+    install_current(clock_snapshot(False))
+    t.evaluate("window.clockState=JSON.stringify(d)")
     upload(clock_snapshot(True), "4 of 4 games changed")
     assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in t.inner_text(
         "#panelStatus"
@@ -1949,15 +1957,17 @@ def compare_panel(t):
     # Exact IDs distinguish simultaneous games with overlapping identifiers.
     prior = frozen_snapshot([[0, 7]] * 11)
     later = frozen_snapshot([[7, 0]] * 11)
-    t.evaluate("current=>{d=current}", later)
+    install_current(later)
     upload(prior, "11 of 11 games changed")
     select.select_option("Winner reversed")
     query.fill("1")
     assert rows.count() == 2
     query.fill("Event 1")
     assert rows.count() == 1 and "V1 vs H" in rows.inner_text()
-    query.fill("Event 10")
+    query.fill(" eVeNt   10 ")
     assert rows.count() == 1 and "V10 vs H" in rows.inner_text()
+    query.fill("Event V10")
+    assert not rows.count()
     t.evaluate("d=JSON.parse(window.baseline)")
     prior = json.loads(json.dumps(new))
     del prior["forward"]["audit"][-1]["archive"]
@@ -2154,7 +2164,7 @@ def compare_panel(t):
 
     # Reverse the transition. Losing a weekly listing is distinct from
     # withdrawing a grade that was never awarded.
-    t.evaluate("prior => { d=prior; }", missing)
+    install_current(missing)
     upload(new, "Weekly listings added 0 · Removed 1")
     assert "Weekly listing removed" in t.inner_text("#panelRows")
     assert "Withdrawn 0" in t.inner_text("#panelStatus")

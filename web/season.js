@@ -986,14 +986,18 @@ function showGaps(week = "", archive = "") {
   filterGaps(true);
 }
 
+// Pasted table labels use "Event ID". Bare IDs still support partial searches.
+function exactEventId(query) {
+  return query.match(/^event\s+(.+)$/)?.[1];
+}
+
 function filterGaps(resetRange = false) {
   const week = $("gapWeek").value;
   const timing = $("gapTiming")?.value;
   const reason = $("gapReason").value;
   const archive = $("gapArchive").value;
   const q = $("gapTeam").value.trim().toLowerCase();
-  // A pasted table label requests the same exact lookup as a grade comparison.
-  const exactId = q.match(/^event\s+(.+)$/)?.[1];
+  const exactId = exactEventId(q);
   const rows = d.audit.gaps.filter(
     (r) =>
       (!week || String(r.week) === week) &&
@@ -1849,20 +1853,30 @@ function auditFilter() {
   const archive = $("auditArchive").value;
   const outcome = $("auditOutcome").value;
   const q = $("auditQuery").value.trim().toLowerCase();
-  const rows = d.forward.audit.filter(
+  const exactId = exactEventId(q);
+  // Check membership before applying dropdowns. A hidden game is still in the sample.
+  const matches = d.forward.audit.filter((row) => {
+    if (!q) return true;
+    if (exactId) return row.id?.toLowerCase() === exactId;
+    return (
+      [row.away, row.home, row.id, row.reason].some((x) =>
+        x?.toLowerCase().includes(q),
+      ) || scheduleMatches(row, q)
+    );
+  });
+  const rows = matches.filter(
     (r) =>
-      (!filter || r.status === filter) &&
+      (!filter || (filter === "overdue" ? r.overdue : r.status === filter)) &&
       (!reason || r.reason === reason) &&
       (!archive || r.archive === archive) &&
-      (!outcome || (r.outcome || "Unconfirmed") === outcome) &&
-      (!q ||
-        [r.away, r.home, r.id, r.reason].some((x) =>
-          x?.toLowerCase().includes(q),
-        ) ||
-        scheduleMatches(r, q)),
+      (!outcome || (r.outcome || "Unconfirmed") === outcome),
   );
-  $("auditCount").textContent =
-    rows.length + " of " + d.forward.size + " games";
+  let status = rows.length + " of " + d.forward.size + " games";
+  if (exactId && !rows.length)
+    status += matches.length
+      ? " · This event is hidden by filters."
+      : " · This ID is outside this frozen sample.";
+  $("auditCount").textContent = status;
   $("auditRows").innerHTML = auditTable(rows);
 }
 function forwardPanel(f) {
@@ -1882,6 +1896,12 @@ function forwardPanel(f) {
     (r) => r.archive === "Score recorded",
   ).length;
   const late = f.audit.filter((r) => r.overdue).length;
+  const statuses = [...new Set(f.audit.map((r) => r.status))].map((v) => [
+    v,
+    v,
+  ]);
+  if (late)
+    statuses.push(["overdue", `Score missing after 6+ hours (${late})`]);
   return `<article><small>FORWARD TEST · FIXED DEC 13, 2026 SAMPLE</small>
     <h2>${f.graded} of ${f.size} games graded</h2>
     <p>Forecast snapshot ${stamp(f.generated)} · Selected ${stamp(f.cutoff)}. Frozen prices and forecasts remain together even if the market moves.</p>
@@ -1919,12 +1939,14 @@ function forwardPanel(f) {
     <p>Archive status checks the original teams and kickoff independently. A recorded score alone cannot confirm a final. The board update does not tell us when a score was added.</p>
     <p>Teams appear away first. Only verified outcomes are shown. Ties stay outside binary scoring. Filters leave the scores above unchanged.</p>
     ${f.counts["Schedule changed"] ? "<p>Choose <strong>Compare schedules</strong> to check the frozen matchup against the weekly report. Search either set of team codes or a change such as kickoff pending.</p>" : ""}
-    <label>Find a team code, event ID or reason<input id="auditQuery" type="search" maxlength="64"></label>
+    <label>Find a team code, event ID or reason<input id="auditQuery" type="search" aria-describedby="auditSearchHelp"></label>
+    <p id="auditSearchHelp">For an exact match, enter Event followed by a space and the full ID.</p>
     <label>Verified outcome<select id="auditOutcome">${options([["", "All outcomes"], ...Array.from(outcomes, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>
-    <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...[...new Set(f.audit.map((r) => r.status))].map((v) => [v, v])])}</select></label>
+    <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...statuses])}</select></label>
     <label>Filter by reason<select id="auditReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     ${archiveFilter("auditArchive", f.audit)}
-    <p id="auditCount" role="status">${f.size} of ${f.size} games</p>
+    <button type="button" id="clearAuditFilters" aria-controls="auditRows" aria-describedby="auditCount">Clear forecast filters and keep search</button>
+    <p id="auditCount" role="status" aria-atomic="true">${f.size} of ${f.size} games</p>
     <div id="auditRows">${auditTable(f.audit)}</div></details>
     <p>Refresh the file to check new finals. Missing results, changes in kickoff or team identity and ties are excluded. Small samples cannot demonstrate a lasting advantage.</p></article>`;
 }
@@ -2132,6 +2154,11 @@ document.addEventListener("click", (e) => {
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);
   if (x.laterWeek !== undefined) return openListings("later", x.laterWeek);
+  if (b.id === "clearAuditFilters") {
+    for (const select of $("forwardAudit").querySelectorAll("select"))
+      select.value = "";
+    return auditFilter();
+  }
   if (b.id === "clearGaps") return showGaps();
   if (x.reviewWeek !== undefined || x.uncertainWeek !== undefined) {
     showGaps(

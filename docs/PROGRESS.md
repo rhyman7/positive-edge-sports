@@ -588,3 +588,17 @@ On a local 360-pixel synthetic review with 520 games, median opening times were 
 All 103 unit and release tests passed, including public-file safety. Six Chromium suites passed at all three widths for the range change. The context and season suites passed again with exact ID search. One concurrent context run timed out during page load and passed alone with the same 3.5-second timeout.
 
 Next, align the full frozen forecast table with exact ID search in the comparison and result lists. Check overlapping IDs, revised schedules and excluded games without changing the graded sample. Additional grades still require verified outcomes.
+
+## Exact frozen forecast lookup and overdue scores · December 15, 2026
+
+Performance accepts the same Event label as result gaps and grade changes. An exact search checks the full league sample first. It distinguishes a hidden game from an unknown ID. Clearing the four filters keeps the query and keyboard focus. The status selector can isolate games that still lacked scores six hours after scheduled kickoff. Games without weekly listings stay separate.
+
+At 8:59 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched. The original 67 games retained 14 grades and 53 pending. The 83 NFL and 520 college result gaps remained unchanged. Neither league had an overdue score in this replay, so overdue filtering used synthetic cases.
+
+The supplied seven-day listings matched board IDs, team order and kickoff for 16 NFL and 13 college games. Both boards and all corresponding weekly files were within 24 hours of the build. Applying the previous review’s clock to the same listings gave 12 college starts. One kickoff entered the window. These checks establish agreement within the snapshots only.
+
+At 360, 768 and 1280 pixels, all 67 exact lookups matched the original rows. Clearing the search restored their order without changing league or notebook data. Axe-core found no violations in the expanded frozen tables.
+
+All 103 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. The weekly suite initially failed when a periodic age refresh ran during a synthetic snapshot swap. Reproduced the failure with an explicit refresh, supplied the missing schedule fields in the active fixtures and ran the refresh on every replacement. The full weekly suite then passed.
+
+Next, identify pending frozen games whose weekly listing needs rechecking as a private review ages. Distinguish a stale file from an absent listing and keep historical grades fixed. New grades require verified outcomes.

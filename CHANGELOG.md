@@ -241,3 +241,7 @@ Data health now shows active filter counts and a Clear result filters button. Re
 ## Football result ranges · December 15, 2026
 
 Large lists of unverified finals and overdue games now open with 50 rows. Search covers all entries and accepts a pasted Event label for an exact match. Keyboard users can select any range or show all matches together.
+
+## Frozen forecast search · December 15, 2026
+
+The private Performance table accepts pasted Event labels. It distinguishes a game hidden by filters from an ID outside the frozen sample. Clearing the four filters keeps the search in place. A new status option isolates weekly listings missing scores six or more hours after scheduled kickoff.

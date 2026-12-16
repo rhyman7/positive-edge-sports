@@ -1916,6 +1916,7 @@ function compareFrozen(earlier, earlierTime, status, output) {
     filter = $("panelFilter");
   function show() {
     const q = query.value.trim().toLowerCase();
+    const exactId = exactEventId(q);
     const rows = changes.filter(({ id, change, a, b }) => {
       if (
         filter.value === "grades"
@@ -1924,7 +1925,7 @@ function compareFrozen(earlier, earlierTime, status, output) {
       )
         return false;
       if (!q) return true;
-      if (q.startsWith("event ")) return id.toLowerCase() === q.slice(6).trim();
+      if (exactId) return id.toLowerCase() === exactId;
       // Search literal fields only. Neither HTML nor raw scores are search keys.
       return (
         id.toLowerCase().includes(q) ||

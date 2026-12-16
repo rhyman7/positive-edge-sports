@@ -27,6 +27,7 @@ def check_verified_outcomes(t):
     t.click("#forwardAudit summary")
     panel = t.locator("article").filter(has=t.locator("#forwardAudit"))
     assert "partial sample" in panel.inner_text()
+    assert not t.locator('#auditFilter option[value="overdue"]').count()
     for sample in ["Frozen prospective", "Retrospective"]:
         assert (
             t.get_by_role("region", name=sample + " Brier score and log loss").count()
@@ -54,6 +55,28 @@ def check_verified_outcomes(t):
     assert rows.locator("td").first.evaluate(
         "c=>c.getBoundingClientRect().right<=innerWidth"
     )
+    # A tie can be hidden by all four dropdowns without leaving the cohort.
+    t.select_option("#auditOutcome", "Away win")
+    t.select_option("#auditReason", "Scores agree")
+    t.select_option("#auditArchive", "No score")
+    query = t.locator("#auditQuery")
+    query.fill("Event EVENT_2")
+    assert not rows.count()
+    assert "hidden by filters" in t.inner_text("#auditCount")
+    query.fill("Event EVENT_20")
+    assert "outside this frozen sample" in t.inner_text("#auditCount")
+    query.fill("  eVeNt   event_2  ")
+    reset = t.get_by_role("button", name="Clear forecast filters and keep search")
+    reset.press("Enter")
+    assert reset.evaluate("el=>el===document.activeElement")
+    assert query.input_value() == "  eVeNt   event_2  "
+    assert t.inner_text("#auditCount") == "1 of 4 games"
+    assert "Excluded from binary scoring" in rows.inner_text()
+    assert "0.6000" in panel.inner_text()
+    t.keyboard.press("Tab")
+    assert t.evaluate("document.activeElement.matches('#auditRows .scroll')")
+    query.fill("")
+    assert rows.count() == 4
     assert t.evaluate("window.beforeGrades===JSON.stringify(d.forward)")
     t.evaluate("() => { d = window.previousLeague; render(); }")
 
@@ -84,6 +107,14 @@ def check_schedule_review(t):
     assert not t.locator("#auditRows [data-gap-event]").count()
     t.select_option("#auditFilter", "Schedule changed")
     t.select_option("#auditOutcome", "Unconfirmed")
+    t.fill("#auditQuery", "1")
+    assert t.inner_text("#auditCount") == "3 of 4 games"
+    t.fill("#auditQuery", "Event 1")
+    assert t.inner_text("#auditCount") == "1 of 4 games"
+    schedule = t.locator("#auditRows [data-schedule-event]")
+    assert schedule.get_attribute("data-schedule-event") == "1"
+    t.fill("#auditQuery", "Event REPLACEMENT")
+    assert not t.locator("#auditRows tbody tr").count()
     t.fill("#auditQuery", "REVERSED")
     assert t.inner_text("#auditCount") == "1 of 4 games"
     assert "Team order reversed" in t.inner_text("#auditRows")
@@ -162,8 +193,16 @@ def check_gap_review(t):
     }""")
     t.click("#forwardAudit summary")
     assert t.locator("#auditRows [data-gap-event]").count() == 3
+    t.select_option("#auditFilter", "overdue")
+    assert t.inner_text("#auditCount") == "1 of 3 games"
+    trigger = t.locator("#auditRows [data-gap-event]")
+    assert trigger.get_attribute("data-gap-event") == "E10"
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.fill("#auditQuery", "Event E1")
+    assert "hidden by filters" in t.inner_text("#auditCount")
+    t.locator("#clearAuditFilters").press("Space")
+    assert t.inner_text("#auditCount") == "1 of 3 games"
     t.select_option("#auditArchive", "No score")
-    t.fill("#auditQuery", "e1")
     button = t.get_by_role("button", name="Review gap for week 1, event E1", exact=True)
     button.press("Enter")
     modal = t.get_by_role("dialog", name="Weekly result gap")
@@ -174,7 +213,7 @@ def check_gap_review(t):
     t.keyboard.press("Escape")
     modal.wait_for(state="detached")
     assert button.evaluate("b=>b===document.activeElement")
-    assert t.input_value("#auditQuery") == "e1"
+    assert t.input_value("#auditQuery") == "Event E1"
     assert t.inner_text("#auditCount") == "1 of 3 games"
     assert t.evaluate("""() => {
       const original=d, first=d.audit.gaps[0];
@@ -564,7 +603,12 @@ def check_delayed_scores(t):
     t.click("#forwardAudit summary")
     assert "1 weekly listing still lacked a score" in t.inner_text("#view")
     assert "1 of 2 unverified games" in t.inner_text("#view")
+    t.select_option("#auditFilter", "overdue")
+    assert t.inner_text("#auditCount") == "1 of 2 games"
+    assert "No listing" not in t.inner_text("#auditRows")
+    assert "Score missing after 6+ hours" in t.inner_text("#auditRows")
     t.select_option("#auditFilter", "Unverified")
+    assert t.inner_text("#auditCount") == "2 of 2 games"
     t.select_option("#auditArchive", "Score recorded")
     t.select_option("#auditReason", "Weekly file predates kickoff")
     assert t.inner_text("#auditCount") == "1 of 2 games"

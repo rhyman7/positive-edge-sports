@@ -275,3 +275,11 @@ Count active filters separately from matching games. The count can change even w
 Search and count the full list before rendering groups of 50. Treat a pasted Event label as an exact ID as in grade comparisons. Keep unprefixed searches partial so a reviewer can still find related listings. A native range selector lets reviewers jump straight to the last group. Browser Find can only see rendered rows, so keep Show all available for a continuous table. Showing all still incurs the full rendering cost.
 
 Keep the selected range for identical ordered matches. Start at the first range when matches change, when clearing filters or when following a week shortcut. The range belongs to the open panel and has no effect on the comparison, notebook, exclusions or grading.
+
+## December 15, 2026 · Find a frozen event through active filters
+
+Use the same Event prefix for the frozen table, result gaps and grade changes. Keep partial searches available for team codes, ID fragments, reasons and schedule changes. For a pasted label, match only the original ID. A replacement team cannot establish identity.
+
+Check the full frozen list before applying outcome, status, reason and archive filters. Announce whether a zero-match exact search found a hidden game or an ID outside this league’s sample. Leave filters in place until the reviewer clears them. Clearing keeps the search and keyboard focus. The table only reads existing grades and exclusions.
+
+Offer the overdue subset when at least one frozen game carries the existing six-hour flag. Keep those games under Unverified too. A missing weekly listing has no such flag. Device time and filter changes cannot move a game into this subset.

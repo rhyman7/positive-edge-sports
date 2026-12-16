@@ -109,7 +109,11 @@ Open **Review archive changes** when it appears to inspect unresolved games whos
 
 ## Review changes to frozen grades
 
-Open the full sample under Performance to find an event ID or filter by verified outcome. Each matchup lists the away team first. **Unconfirmed** groups pending, unverified and changed schedules. Ties are confirmed but excluded from binary scores. The three paired summaries always use the complete graded subset, regardless of filters.
+Open the full sample under **Performance** to find an event ID or filter by verified outcome. A partial ID can match several rows. Paste **Event** followed by a space and the full ID to check one game. If a filter hides it, choose **Clear forecast filters and keep search** to reveal it without retyping. An ID outside this league’s frozen sample gets a separate message.
+
+When a listed game still lacks a score six hours after scheduled kickoff, choose **Score missing after 6+ hours** under **Filter by status**. The flag reflects the review’s build time. A game without a weekly listing cannot trigger it.
+
+Each matchup lists the away team first. **Unconfirmed** groups pending, unverified and changed schedules. Ties are confirmed but excluded from binary scores. The three paired summaries always use the complete graded subset, regardless of filters.
 
 For **Schedule changed**, choose **Compare schedules** to check the original team order and kickoff against the current weekly file. Search by either team's original or replacement code, or by a change such as “kickoff pending.” Exact UTC times distinguish kickoffs that look the same in Eastern time. Missing listings stay separate. A different matchup cannot supply a grade.
 

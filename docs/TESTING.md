@@ -358,3 +358,11 @@ In a private replay, load an earlier compatible review in Data health for each f
 Run the context and season suites. In the 520-game synthetic case, concatenate the eleven ranges and compare all IDs in order. Test exactly 50 matches, 51 with a single last row, a search for the final event from another range and a reset from the second range. Verify that EVENT_5 matches 31 games, Event EVENT_5 matches only one and an incompatible week hides that game. Check the active filter count, range announcement, keyboard focus and Show all. Repeat with private reviews outside the repository and compare the concatenated IDs with the original gap sequence.
 
 For opening cost, use the 360-pixel synthetic case with a running clock. Mount a fresh collapsed result summary and read its height. Time opening the panel, calling filterGaps and reading the resulting table container’s offsetHeight together. Discard the first run and take the median of five more. Reverse build order and repeat in the same browser. Record the initial row count alongside local times.
+
+## Exact lookup in the frozen forecast table
+
+Run the season, weekly and context Chromium suites. Under Performance, compare the partial search 1 with Event 1 among revised schedules with overlapping IDs. Search for a replacement code with and without the prefix. Check the result gap dialog and focus return. In the outcome fixture, hide a tie with all four filters. Compare the live status with an unknown ID, then clear filters by keyboard. Verify the retained query, Tab to the table, tie exclusion, unchanged aggregate scores and restored rows.
+
+Verify that the overdue option disappears without flagged rows. When a weekly report lacks a score after six hours and another game lacks a listing, only the first belongs in the overdue subset. Keep both under Unverified. Use Space to clear the subset while searching for a different game and Enter to open its gap dialog.
+
+For a private replay, look up every frozen ID in each league using the displayed Event label. Compare each visible row with its original text and position in the unfiltered list. Apply a conflicting outcome when available and clear it. Compare the complete ordered table, underlying league and notes after removing the search. Check the expanded panel with axe-core at all three widths.
