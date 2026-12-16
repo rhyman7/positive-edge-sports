@@ -295,3 +295,9 @@ Restrict reminders to the original Pending rows. Keep the full pending count sep
 Use the frozen scheduled kickoff and the weekly file timestamp recorded in the review. Compare the full timestamps in UTC because two updates in the same displayed minute can fall on opposite sides of kickoff. Keep an update exactly at kickoff separate from later evidence.
 
 Limit timing categories to unverified games. Keep missing listings, unusable times and files dated after the build separate. A later device clock cannot make a future file valid. Keep the six-hour delay flag independent so a reviewer can combine it with timing and archive status. No timing label awards a grade.
+
+## December 15, 2026 · Compare file times independently of frozen grade changes
+
+A weekly file can cover several games. Count each matching unverified game once and compare its validated file times at full precision. Require the same event ID, week, known team order and kickoff in both reviews. Omit games missing either weekly listing.
+
+The timestamp filter operates independently of the change table. A clock alone cannot establish whether a score changed. Preserve existing grade, schedule, reason and overdue checks even when the timestamps agree. Only the current review can supply a link to a uniquely matched result gap.

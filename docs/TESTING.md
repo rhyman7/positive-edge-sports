@@ -378,3 +378,9 @@ On a private replay, count each rendered disposition and compare with the audit 
 Run the season Chromium suite. Check files one microsecond before and after kickoff, an equal instant in another offset, a missing listing, an invalid timestamp and both sides of the review build cutoff. Exclude revised schedules. Check option counts, expand the UTC timestamps by keyboard and combine the timing, overdue and archive filters with an exact ID search. Clearing filters should preserve the query and all underlying data.
 
 For private replay, match each unverified ID, team order and kickoff to the frozen schedule, weekly listing and unique original archive entry when present. Confirm the weekly file time against the source. Check the ordered IDs, exact UTC labels and keyboard expansion at all three widths. Verify the filter is absent in a league with no unverified games.
+
+## Compare weekly files across frozen reviews
+
+Run the weekly Chromium suite. Compare identical unverified matchups with earlier audit rows in reverse order. Check one-microsecond advances and regressions, an exact kickoff timestamp and several games sharing one file. Expand each game by keyboard and verify both UTC times. Confirm timing alone leaves all game and grade change counts at zero.
+
+Exclude missing listings, week changes, placeholders, revised schedules and grade transitions. Reject a future clock and clear the previous results. Replay the same files across the six-hour threshold and check that the overdue change appears alongside an unchanged weekly timestamp. Confirm neither league data nor notebook entries change. Open a matching current gap by keyboard. Check that Escape returns focus to the button without clearing the timestamp filter. An earlier review alone must never supply a gap link.

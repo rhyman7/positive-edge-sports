@@ -1850,6 +1850,63 @@ def compare_panel(t):
         expect(t.locator("#priorPanel")).to_have_value("")
         expect(t.locator("#panelStatus")).to_contain_text(expected)
 
+    # Three identical weekly matchups have newer, identical and older files.
+    # A week reassignment and a placeholder must stay out of that comparison.
+    def file_snapshot(current):
+        sample = frozen_snapshot([None] * 5)
+        tick = timedelta(microseconds=1 if current else 2)
+        kickoff = datetime.fromisoformat(START)
+        clocks = [kickoff - tick, kickoff, kickoff + tick, kickoff, kickoff]
+        for i, (event, row) in enumerate(
+            zip(sample["weeklyV1"], sample["forward"]["audit"])
+        ):
+            event[1] = 9 if current and i == 3 else i
+            if i == 4:
+                event[2] = row["away"] = "TBD"
+            row.update(
+                weeklyAt=clocks[i].isoformat(),
+                overdue=True,
+                reason="No verified score",
+            )
+        return sample
+
+    prior = file_snapshot(False)
+    prior["forward"]["audit"].reverse()
+    install_current(file_snapshot(True))
+    t.evaluate("window.beforeFiles=JSON.stringify([d,notes])")
+    upload(prior, "0 of 5 games changed")
+    files = t.locator("#frozenFiles")
+    assert files.count() == 1
+    assert not t.locator("#panelFilter").count()
+    assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in t.inner_text(
+        "#panelStatus"
+    )
+    files.locator(":scope > summary").press("Enter")
+    direction = files.get_by_role("combobox", name="Compare weekly timestamps")
+    entries = files.locator("li:visible")
+    assert entries.count() == 3
+    assert not files.locator("button").count()
+    cases = [
+        ("Newer", "Before kickoff", "17:59:59.999998", "17:59:59.999999"),
+        ("Same", "At kickoff", "18:00:00", "18:00:00"),
+        ("Older", "First six hours", "18:00:00.000002", "18:00:00.000001"),
+    ]
+    for i, (label, phase, earlier, current) in enumerate(cases):
+        direction.select_option(label=f"{label} (1)")
+        assert entries.count() == 1 and f"Event {i}" in entries.inner_text()
+        entries.locator("summary").press("Enter")
+        assert f"Earlier file · {phase}\n2026-01-01 {earlier} UTC" in entries.inner_text()
+        assert f"Current file · {phase}\n2026-01-01 {current} UTC" in entries.inner_text()
+    direction.select_option("")
+    assert entries.count() == 3
+    assert t.evaluate("window.beforeFiles===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    invalid = deepcopy(prior)
+    invalid["forward"]["audit"][0]["weeklyAt"] = CURRENT
+    upload(invalid, "Cannot compare")
+    assert not files.count()
+    t.evaluate("d=JSON.parse(window.baseline)")
+
     # The build clock can pass kickoff without any change to the weekly file.
     def clock_snapshot(pending):
         data = frozen_snapshot([None, None, None, None])
@@ -1880,6 +1937,8 @@ def compare_panel(t):
     install_current(clock_snapshot(False))
     t.evaluate("window.clockState=JSON.stringify(d)")
     upload(clock_snapshot(True), "4 of 4 games changed")
+    assert files.locator("li").count() == 1
+    assert "Event 3 · Same weekly timestamp" in files.locator("li summary").text_content()
     assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in t.inner_text(
         "#panelStatus"
     )
@@ -1893,6 +1952,8 @@ def compare_panel(t):
     t.evaluate("d=JSON.parse(window.baseline)")
 
     upload(old, "5 of 6 games changed")
+    assert files.locator("li").count() == 1
+    assert "Event 5" in files.locator("li summary").text_content()
     assert "Jan 2" in t.inner_text("#panelStatus")
     assert t.locator("#panelRows tbody tr").count() == 5
     assert "New grades 1 · Withdrawn 1 · Reversed winners 1" in t.inner_text(
@@ -1959,6 +2020,7 @@ def compare_panel(t):
     later = frozen_snapshot([[7, 0]] * 11)
     install_current(later)
     upload(prior, "11 of 11 games changed")
+    assert not files.count()
     select.select_option("Winner reversed")
     query.fill("1")
     assert rows.count() == 2
@@ -2031,6 +2093,9 @@ def compare_panel(t):
     upload(bad, "Cannot compare")
     bad["audit"]["inventory"]["weeks"][0]["updated"] = earlier_tick
     upload(bad, "0 of 6 games changed")
+    # Three unconfirmed finals share one weekly file. Count games, not weeks.
+    assert files.locator("li").count() == 3
+    assert "Newer (3)" in files.locator("select").text_content()
     bad["forward"]["audit"][1]["archive"] = "No score"
     upload(bad, "Cannot compare")
     assert not t.locator("#panelRows table").count()
@@ -2070,6 +2135,19 @@ def compare_panel(t):
         identified,
     )
     upload(old, "5 of 6 games changed")
+    files.locator(":scope > summary").press("Enter")
+    direction.select_option("Same")
+    entries.locator("summary").press("Enter")
+    button = entries.get_by_role("button", name="Review gap for week 1, event 5")
+    button.press("Enter")
+    assert "Archive score missing" in t.inner_text("#weeklyGap")
+    assert "Event 5" in t.inner_text("#weeklyGap")
+    assert not t.locator("#weeklyGap img").count()
+    t.keyboard.press("Escape")
+    t.wait_for_selector("#weeklyGap", state="detached")
+    expect(button).to_be_focused()
+    assert direction.input_value() == "Same"
+    files.locator(":scope > summary").press("Enter")
     select.select_option("Grade withdrawn")
     query.fill("event 0")
     row = t.locator("#panelRows tr").filter(has_text="Grade withdrawn")
@@ -2127,6 +2205,8 @@ def compare_panel(t):
     assert "Grade withdrawn" in t.inner_text("#panelRows")
     assert "H vs V5" in t.inner_text("#panelRows")
     upload(revised, "0 of 6 games changed")
+    assert files.locator("li").count() == 2
+    assert "Event 5" not in files.text_content()
     moved_again = json.loads(json.dumps(revised))
     moved_again["weeklyV1"][-1][2] = "<img src=x onerror=alert(1)>"
     moved_again["weeklyV1"][-1][-1] = [42, 13]
@@ -2155,6 +2235,8 @@ def compare_panel(t):
     missing["evaluation"]["finals"] -= 1
     missing["forward"]["audit"][-1].update(weeklyAt=None, reason="No weekly listing")
     upload(missing, "1 of 6 games changed")
+    assert files.locator("li").count() == 2
+    assert "Event 5" not in files.text_content()
     assert "Weekly listings added 1 · Removed 0" in t.inner_text("#panelStatus")
     assert "New grades 0" in t.inner_text("#panelStatus")
     assert "Weekly listing added" in t.inner_text("#panelRows")
@@ -2166,6 +2248,8 @@ def compare_panel(t):
     # withdrawing a grade that was never awarded.
     install_current(missing)
     upload(new, "Weekly listings added 0 · Removed 1")
+    assert files.locator("li").count() == 2
+    assert "Event 5" not in files.text_content()
     assert "Weekly listing removed" in t.inner_text("#panelRows")
     assert "Withdrawn 0" in t.inner_text("#panelStatus")
     t.evaluate("d=JSON.parse(window.baseline)")

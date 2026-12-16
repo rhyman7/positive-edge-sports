@@ -253,3 +253,7 @@ The private Performance view identifies pending games that need a newer review. 
 ## Weekly file timing for unverified forecasts · December 15, 2026
 
 The private Performance view now groups unverified games by when the weekly file was issued relative to kickoff. Open a row’s timing to compare the exact kickoff, weekly file and review build times in UTC.
+
+## Weekly updates across frozen reviews · December 15, 2026
+
+Performance now compares weekly timestamps for games still unverified in both private reviews. Reviewers can see when a score became overdue while the weekly file stayed unchanged.

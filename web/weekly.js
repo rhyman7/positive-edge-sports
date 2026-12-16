@@ -1027,12 +1027,12 @@ function kickoffFile(kickoff, week) {
 }
 
 // Compare file clocks only after matching the same game in both reviews.
-function kickoffReport(start, earlier, current, change) {
+function kickoffReport(start, earlier, current, change, action = "") {
   const kickoff = reviewTime(start);
   return `<details class="gapTiming"><summary>${change}</summary>
     <p>Scheduled kickoff<br>${reviewUTC(start)}</p>
     <p>Earlier file · ${kickoffFile(kickoff, earlier)}</p>
-    <p>Current file · ${kickoffFile(kickoff, current)}</p></details>`;
+    <p>Current file · ${kickoffFile(kickoff, current)}${action}</p></details>`;
 }
 
 // Call only after validating the original matchup against the current weekly row.
@@ -1877,10 +1877,43 @@ function disposition({ row, event, outcome }) {
   );
 }
 
+function showFrozenFiles(output, files) {
+  if (!files.length) return;
+  const choices = [["", "All timestamps"]];
+  for (const label of ["Newer", "Same", "Older"]) {
+    const n = files.filter(({ direction }) => direction === label).length;
+    if (n) choices.push([label, label + " (" + n + ")"]);
+  }
+  const entries = files.map(({ id, event, earlier, current, direction }) => {
+    const title = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp`;
+    return `<li>${kickoffReport(event.start, earlier, current, title, gapButton(id))}</li>`;
+  });
+  output.insertAdjacentHTML(
+    "beforeend",
+    `<details id="frozenFiles">
+    <summary>Weekly files for games still unverified · ${files.length}</summary>
+    <p>These games were unverified in both reviews with the same week, teams and kickoff. Counts are by game. A newer file alone cannot confirm a result or change a grade.</p>
+    <label>Compare weekly timestamps<select id="frozenDirection">${options(choices)}</select></label>
+    <ol>${entries.join("")}</ol></details>`,
+  );
+  const filter = $("frozenDirection");
+  const items = $("frozenFiles").querySelectorAll("li");
+  filter.addEventListener("change", () => {
+    items.forEach((item, i) => {
+      item.hidden = !!filter.value && files[i].direction !== filter.value;
+    });
+  });
+}
+
 function compareFrozen(earlier, earlierTime, status, output) {
   const before = frozenMap(earlier, league, reviewTime(earlierTime), d.forward);
   const after = frozenMap(d, league, reviewTime(data.built), d.forward);
-  const changes = [];
+  const changes = [],
+    files = [];
+  const clock = ({ weeklyAt }) => ({
+    updated: reviewTime(weeklyAt),
+    updatedText: weeklyAt,
+  });
   let added = 0,
     removed = 0;
   for (const [id, b] of after) {
@@ -1889,6 +1922,25 @@ function compareFrozen(earlier, earlierTime, status, output) {
       throw Error();
     if (!a.row.weeklyAt && b.row.weeklyAt) added++;
     if (a.row.weeklyAt && !b.row.weeklyAt) removed++;
+    // File clocks can move in either direction without a disposition change.
+    if (
+      a.row.status === "Unverified" &&
+      b.row.status === "Unverified" &&
+      a.event &&
+      b.event &&
+      sameListing(a.event, b.event) &&
+      !unresolvedTeams(b.event.away, b.event.home)
+    ) {
+      const earlier = clock(a.row),
+        current = clock(b.row);
+      files.push({
+        id,
+        event: b.event,
+        earlier,
+        current,
+        direction: fileDirection(earlier.updated, current.updated),
+      });
+    }
     const change = frozenChange(a, b);
     if (!change) continue;
     changes.push({ id, change, a, b });
@@ -1898,7 +1950,11 @@ function compareFrozen(earlier, earlierTime, status, output) {
     counts.set(change, (counts.get(change) || 0) + 1);
   const count = (kind) => counts.get(kind) || 0;
   status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed. Weekly listings added ${added} · Removed ${removed}. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
-  if (!changes.length) return;
+  if (changes.length) showFrozenChanges(output, changes, counts);
+  showFrozenFiles(output, files);
+}
+
+function showFrozenChanges(output, changes, counts) {
   const grades = new Set(["New grade", "Grade withdrawn", "Winner reversed"]);
   const gradeCount = changes.filter(({ change }) => grades.has(change)).length;
   const choices = [["", "All changes"]];
