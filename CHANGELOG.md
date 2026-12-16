@@ -313,3 +313,7 @@ Performance now lists score differences between graded games even when the weekl
 ## Withdrawn football grades · December 16, 2026
 
 The private Performance comparison shows why a game stopped counting alongside the earlier winner. Reviewers can filter withdrawals by reason and search for an event without changing the grade totals.
+
+## Earlier evidence for new football grades · December 16, 2026
+
+Performance now shows what the earlier review recorded before a game began counting. Reviewers can filter new grades by six earlier states, search by event and open the current grade evidence.

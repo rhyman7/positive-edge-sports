@@ -1927,9 +1927,10 @@ function weeklyStatus(row, event) {
     : "Weekly · Unverified final";
 }
 
-function disposition({ row, event, outcome }, direction) {
+function disposition({ row, event, outcome }, detail, direction) {
   const weekly = weeklyStatus(row, event);
   return (
+    (detail ? `<strong>${esc(detail)}</strong><br>` : "") +
     esc(row.status) +
     (row.status === "Graded" ? " · " + esc(outcome) : "") +
     "<br>" +
@@ -2041,8 +2042,10 @@ function compareFrozen(earlier, earlierTime, status, output) {
         label: warning + " · " + (change || "Frozen status unchanged"),
       });
     if (!change) continue;
-    const withdrawal = change === "Grade withdrawn" ? withdrawalReason(b) : "";
-    changes.push({ id, change, a, b, withdrawal, direction: times?.direction });
+    let detail = "";
+    if (change === "New grade") detail = earlierGradeEvidence(a);
+    if (change === "Grade withdrawn") detail = withdrawalReason(b);
+    changes.push({ id, change, a, b, detail, direction: times?.direction });
   }
   const counts = new Map();
   for (const { change } of changes)
@@ -2082,6 +2085,18 @@ function compareFrozen(earlier, earlierTime, status, output) {
   });
 }
 
+// The imported review describes an earlier state, not when a score arrived.
+// Missing listings can precede kickoff. Keep the pending status alongside them.
+function earlierGradeEvidence({ row, event }) {
+  if (!event) return "No earlier listing";
+  if (row.status === "Schedule changed") return "Earlier schedule differed";
+  if (row.status === "Pending") return "Previously pending";
+  if (row.status === "Tie") return "Earlier tie";
+  return event.result === null
+    ? "Earlier final missing"
+    : "Earlier final unverified";
+}
+
 // Use the current validated listing, never a reason from the imported file.
 // A missing final takes priority over a simultaneous archive gap.
 function withdrawalReason({ row, event }) {
@@ -2096,25 +2111,39 @@ function withdrawalReason({ row, event }) {
   return "Final unverified";
 }
 
+function gradeDetailOptions(changes, type, label) {
+  const counts = new Map();
+  for (const { change, detail } of changes)
+    if (change === type) counts.set(detail, (counts.get(detail) || 0) + 1);
+  if (!counts.size) return "";
+  const items = Array.from(counts, ([detail, n]) => [
+    detail,
+    detail + " · " + n,
+  ]);
+  return `<optgroup label="${esc(label)}">${options(items)}</optgroup>`;
+}
+
 function showFrozenChanges(output, changes, counts) {
   const grades = new Set(["New grade", "Grade withdrawn", "Winner reversed"]);
   const gradeCount = changes.filter(({ change }) => grades.has(change)).length;
   const choices = [["", "All changes"]];
   if (gradeCount) choices.push(["grades", "All grade changes · " + gradeCount]);
   for (const [kind, n] of counts) choices.push([kind, kind + " · " + n]);
-  const reasons = new Map();
-  for (const { withdrawal } of changes)
-    if (withdrawal) reasons.set(withdrawal, (reasons.get(withdrawal) || 0) + 1);
-  const withdrawals = reasons.size
-    ? `<optgroup label="Reasons for withdrawal">${options(
-        Array.from(reasons, ([reason, n]) => [reason, reason + " · " + n]),
-      )}</optgroup>`
-    : "";
+  const additions = gradeDetailOptions(
+    changes,
+    "New grade",
+    "Earlier evidence for new grades",
+  );
+  const withdrawals = gradeDetailOptions(
+    changes,
+    "Grade withdrawn",
+    "Reasons for withdrawal",
+  );
 
   output.innerHTML = `<p>Totals above cover the full comparison. Search either review by team code, event ID, weekly status, outcome or reason. Type “Event” followed by a space and the ID for an exact match.</p>
     <div class="startFilters">
       <label>Search frozen changes<input type="search" id="panelQuery" maxlength="120"></label>
-      <label>Change type<select id="panelFilter">${options(choices)}${withdrawals}</select></label>
+      <label>Change type<select id="panelFilter">${options(choices)}${additions}${withdrawals}</select></label>
       <button type="button" id="clearPanel">Clear comparison filters</button>
     </div>
     <p id="panelCount" role="status"></p><div id="panelTable"></div>`;
@@ -2123,13 +2152,11 @@ function showFrozenChanges(output, changes, counts) {
   function show() {
     const q = query.value.trim().toLowerCase();
     const exactId = exactEventId(q);
-    const rows = changes.filter(({ id, change, a, b, withdrawal }) => {
+    const rows = changes.filter(({ id, change, a, b, detail }) => {
       if (
         filter.value === "grades"
           ? !grades.has(change)
-          : filter.value &&
-            filter.value !== change &&
-            filter.value !== withdrawal
+          : filter.value && filter.value !== change && filter.value !== detail
       )
         return false;
       if (!q) return true;
@@ -2138,7 +2165,7 @@ function showFrozenChanges(output, changes, counts) {
       return (
         id.toLowerCase().includes(q) ||
         change.toLowerCase().includes(q) ||
-        withdrawal.toLowerCase().includes(q) ||
+        detail.toLowerCase().includes(q) ||
         [a, b].some(({ row, event, outcome }) =>
           [
             row.away,
@@ -2159,7 +2186,7 @@ function showFrozenChanges(output, changes, counts) {
     $("panelTable").innerHTML = rows.length
       ? table(
           ["Frozen matchup", "Change", "Earlier status", "Current status"],
-          rows.map(({ id, change, a, b, withdrawal, direction }) => [
+          rows.map(({ id, change, a, b, detail, direction }) => [
             schedulePair(b.row.away, b.row.home) +
               "<br>" +
               exactKickoff(b.row.time) +
@@ -2168,9 +2195,8 @@ function showFrozenChanges(output, changes, counts) {
               gapButton(id) +
               scheduleButton(b.row),
             change,
-            disposition(a),
-            (withdrawal ? `<strong>${esc(withdrawal)}</strong><br>` : "") +
-              disposition(b, direction) +
+            disposition(a, change === "New grade" && detail),
+            disposition(b, change === "Grade withdrawn" && detail, direction) +
               gradeButton(b.row),
           ]),
           "Changes to frozen football games",

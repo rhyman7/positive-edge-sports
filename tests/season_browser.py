@@ -156,6 +156,16 @@ def check_grade_evidence(t):
     }""")
     assert t.locator("#panelTable [data-grade-event]").count() == 2
     assert not t.locator("#panelTable [data-grade-event='2026_01_E_B']").count()
+    t.select_option("#panelFilter", "Earlier tie")
+    t.fill("#panelQuery", "Event 2026_01_A_B")
+    added = t.locator("#panelTable [data-grade-event]")
+    added.press("Enter")
+    assert "Home win" in t.inner_text("#gradeReview")
+    t.keyboard.press("Escape")
+    t.locator("#gradeReview").wait_for(state="detached")
+    assert added.evaluate("e=>e===document.activeElement")
+    assert t.input_value("#panelFilter") == "Earlier tie"
+    assert t.input_value("#panelQuery") == "Event 2026_01_A_B"
     t.select_option("#panelFilter", "Winner reversed")
     t.fill("#panelQuery", "Event 2026_01_C_B")
     current = t.locator("#panelTable td:last-child [data-grade-event]")

@@ -385,3 +385,9 @@ Count these events separately from added grades, withdrawals and reversals. Keep
 Keep one change per event. Only a previously graded game that no longer qualifies can enter a withdrawal group. Use the validated current listing to distinguish an absent game, a schedule revision, a verified tie and a missing weekly final before considering archive evidence. This keeps simultaneous gaps from counting twice.
 
 For an unverified weekly final, require an explicit current conflict and a recorded archive score before reporting disagreement. Separate unusable archive entries from cases with insufficient detail. An earlier file supplies the prior winner but cannot establish why the current grade was withdrawn. Preserve all original status and reason fields.
+
+## December 16, 2026 · Describe the earlier state of a newly graded game
+
+Use the earlier review’s validated weekly listing and frozen status for each new grade. Free-text reasons remain visible and searchable but cannot determine the group. Classify an absent listing first, even for a pending game. Keep a revised schedule separate from a matching game whose result was missing. Only a verified tie qualifies for the earlier tie group.
+
+Give each new grade one label in the earlier status column. Keep withdrawal reasons in the current column and reversals outside both groups. These comparisons describe what the files contained. They cannot date a score correction or establish which source changed first.

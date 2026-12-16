@@ -820,3 +820,15 @@ A separate synthetic replay covered 56 withdrawals per league. All 42 keyboard s
 All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, distinguish new grades by the evidence available in the earlier review. Separate games that were pending, lacked a weekly listing or final, had an unconfirmed final, had a different schedule or were previously tied. Avoid inferring when a score was added. Further grades depend on matching post-kickoff weekly finals and original archive scores.
+
+## Earlier evidence for new grades · December 16, 2026
+
+Performance now filters newly graded football games by what the earlier review showed. The six groups cover missing listings, revised schedules, pending games, verified ties, missing weekly finals and unverified finals. A pending game without a listing appears once under No earlier listing. Reviewers can see the original status, search by the new label and open the current grade evidence.
+
+At 2:53 p.m. Eastern all 16 NFL and 13 college starts in the supplied seven-day window matched by event ID, ordered teams and kickoff. Replaying the current weekly files at the previous 1:55 p.m. clock showed one fewer college start. The game entering the window was outside the frozen cohort. Both boards and the relevant weekly files were under 15 hours old.
+
+Both original hashes matched. All 14 NFL and two college grades agreed with unique original archive entries and post-kickoff weekly finals. The remaining 51 games had weekly listings and were pending. None of the 603 historical weekly gaps involved the original 67 games. Independent calculations reproduced the paired Brier scores and log losses. All four normalized leagues matched the parent at the same clock, retaining the exclusions and adverse outcomes. The private builds showed no grade changes. All five source heads were unchanged at recheck.
+
+A separate synthetic replay covered 60 additions per league. All 36 keyboard filter checks across both leagues and three widths matched the expected ordered IDs and winners. Closing current grade evidence restored focus and the selected filter. Axe-core reported no violations in these views. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, identify frozen games in the seven-day schedule audit. Distinguish exact matchups from schedule revisions and other listings while preserving the existing board, date, freshness and search filters. Keep forecast membership separate from board availability. Additional grades still require matching post-kickoff weekly finals and original archive scores.

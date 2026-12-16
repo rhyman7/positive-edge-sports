@@ -2248,6 +2248,71 @@ def compare_panel(t):
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     t.evaluate("d=JSON.parse(window.baseline)")
 
+    # Earlier validated schedules, not free-text reasons, distinguish new
+    # grades. A missing listing can also be pending in the earlier review.
+    prior = frozen_snapshot([
+        [0, 9], None, None, [7, 7], "unverified", None, [0, 7], [0, 7], None,
+    ])
+    later = frozen_snapshot([[21, 10]] * 7 + [[3, 3], [10, 21]])
+    before = prior["forward"]["audit"]
+    for row in later["forward"]["audit"]:
+        row["weeklyAt"] = CURRENT
+    prior["weeklyV1"][0][4] = "2026-01-01T18:00:00.000001+00:00"
+    before[0].update(status="Schedule changed", reason="Team order or kickoff differs")
+    for i in (1, 8):
+        for sample in (prior, later):
+            sample["weeklyV1"][i][4] = sample["forward"]["audit"][i]["time"] = EARLIER
+        before[i].update(status="Pending", reason="Awaiting kickoff")
+    for i in (8, 2):
+        prior["weeklyV1"].pop(i)
+        before[i].update(weeklyAt=None, reason="No weekly listing")
+    prior["audit"]["weeklyCount"] -= 2
+    before[4].update(reason="No weekly listing")  # Actual weekly final takes priority.
+    before[5].update(overdue=True, reason="No verified final")
+    prior["forward"].update(
+        graded=2, counts={"Schedule changed": 1, "Pending": 2, "Tie": 1, "Unverified": 3}
+    )
+    before.reverse()
+    install_current(later)
+    t.evaluate("window.beforeAdditions=JSON.stringify([d,notes])")
+    upload(prior, "9 of 9 games changed")
+    summary = t.inner_text("#panelStatus")
+    assert "New grades 7 · Withdrawn 1 · Reversed winners 1" in summary
+    select.select_option("New grade")
+    assert rows.count() == 7
+    assert select.locator('optgroup[label="Earlier evidence for new grades"] option').count() == 6
+    for label, ids in [
+        ("Earlier schedule differed", [0]),
+        ("Previously pending", [1]),
+        ("No earlier listing", [2, 8]),
+        ("Earlier tie", [3]),
+        ("Earlier final unverified", [4]),
+        ("Earlier final missing", [5]),
+    ]:
+        select.select_option(label=f"{label} · {len(ids)}")
+        assert rows.count() == len(ids)
+        for row, event in zip(rows.all(), ids):
+            assert f"Event {event}" in row.inner_text()
+            assert label in row.locator("td").nth(-2).inner_text()
+            winner = "Home win" if event == 8 else "Away win"
+            assert winner in row.locator("td").last.inner_text()
+        assert t.inner_text("#panelStatus") == summary
+    select.select_option("No earlier listing")
+    query.fill("Event 8")
+    assert rows.count() == 1 and "Pending" in rows.inner_text()
+    query.fill("Event 1")
+    assert not rows.count()
+    t.locator("#clearPanel").press("Enter")
+    expect(query).to_be_focused()
+    query.fill("EARLIER TIE")
+    assert rows.count() == 1 and "Event 3" in rows.inner_text()
+    select.select_option("Verified tie")
+    query.fill("")
+    assert rows.count() == 1 and "Event 7" in rows.inner_text()
+    assert t.evaluate("window.beforeAdditions===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("d=JSON.parse(window.baseline)")
+
     # Exact IDs distinguish simultaneous games with overlapping identifiers.
     prior = frozen_snapshot([[0, 7]] * 11)
     later = frozen_snapshot([[7, 0]] * 11)
