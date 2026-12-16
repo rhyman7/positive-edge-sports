@@ -628,6 +628,7 @@ function filterStarts(ages) {
   const q = $("startQuery").value.trim().toLowerCase();
   const date = $("startDate").value;
   const status = $("startStatus").value;
+  const frozen = $("startFrozen")?.value;
   const missing = $("onlyMissing")?.checked;
   let count = 0;
   const starts = d.audit.starts;
@@ -639,6 +640,9 @@ function filterStarts(ages) {
       (freshness.value && ages[i] !== freshness.value) ||
       (missing && !row.hidden) ||
       (status && status !== row.status) ||
+      (frozen &&
+        tr.querySelector("[data-start-group]")?.dataset.startGroup !==
+          frozen) ||
       (date && day(row.time) !== date) ||
       (q &&
         ![row.id, ...names, ...codes].some((v) =>
@@ -696,6 +700,7 @@ function openStart(index) {
     date: $("startDate").value,
     status: $("startStatus").value,
     freshness: $("startFreshness").value,
+    frozen: $("startFrozen")?.value,
     top: scroll.scrollTop,
     left: scroll.scrollLeft,
   };
@@ -715,6 +720,7 @@ function returnToStarts() {
     previous.date,
     previous.status,
     previous.freshness,
+    previous.frozen,
   );
   const scroll = $("scheduleStarts").querySelector(".scroll");
   scroll.scrollTo(previous.left, previous.top);
@@ -723,7 +729,13 @@ function returnToStarts() {
   else $("startFreshness").focus();
 }
 
-function showStarts(search = "", date = "", status = "", freshness = "") {
+function showStarts(
+  search = "",
+  date = "",
+  status = "",
+  freshness = "",
+  frozen = "",
+) {
   $("scheduleStarts").open = true;
   $("startQuery").value = search;
   const dates = $("startDate");
@@ -733,21 +745,61 @@ function showStarts(search = "", date = "", status = "", freshness = "") {
   dates.value = date;
   $("startStatus").value = status;
   $("startFreshness").value = freshness;
+  if ($("startFrozen")) $("startFrozen").value = frozen;
   if ($("onlyMissing")) $("onlyMissing").checked = false;
   updateStartAges();
   $("startQuery").focus();
+}
+
+const startGroups = {
+  ...scoreGroups,
+  "": "All starts",
+  unresolved: "Unresolved teams",
+};
+
+// Validate the complete window once per render. A board-only row stores
+// display names in away/home, so compare its ordered codes instead.
+function frozenStarts(starts) {
+  if (!d.forward) return null;
+  const roster = currentFrozenRoster(reviewTime(data.built), {
+    checkWindow: true,
+  });
+  if (!roster) return null;
+  const counts = new Map([["", starts.length]]);
+  const groups = starts.map((row) => {
+    const [away, home] = startTeams(row).codes;
+    const group =
+      roster.has(row.id) && unresolvedTeams(away, home)
+        ? "unresolved"
+        : frozenGroup(roster, row.id, { away, home, start: row.time });
+    counts.set(group, (counts.get(group) || 0) + 1);
+    return group;
+  });
+  const choices = Object.entries(startGroups)
+    .filter(([key]) => counts.has(key))
+    .map(([key, label]) => [key, `${label} (${counts.get(key)})`]);
+  return { groups, choices };
 }
 
 function startTable({ starts, hidden }) {
   if (!starts.length) return "";
   const dates = [...new Set(starts.map((r) => day(r.time)))];
   const statuses = [...new Set(starts.map((r) => r.status))];
+  const frozen = frozenStarts(starts);
   return `<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. Age counts include all starts in this window. A recent file cannot guarantee a correct kickoff.</p>
+    ${
+      frozen
+        ? `<p id="startFrozenHelp">An exact matchup shares the frozen event ID, team order and kickoff. A revised matchup shares the ID but differs in teams or kickoff. Board-only games still lack weekly confirmation. Counts cover all starts in this window.</p>`
+        : d.forward
+          ? "<p>Frozen matchup unavailable. The roster or schedule could not be validated.</p>"
+          : ""
+    }
     <div class="startFilters">
     <label>Team name, code or event ID<input type="search" id="startQuery"></label>
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
     <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}</select></label>
+    ${frozen ? `<label class="startGroupFilter">Frozen matchup in schedule<select id="startFrozen" aria-describedby="startFrozenHelp">${options(frozen.choices)}</select></label>` : ""}
     <label>Weekly file age<select id="startFreshness">${options(Object.entries(startAgeLabels))}</select></label>
     <button id="clearStarts">Clear filters</button></div>
     ${hidden ? `<label class="missingStarts"><input id="onlyMissing" type="checkbox"> Show only starts missing from Matchups (${hidden})</label>` : ""}
@@ -766,6 +818,12 @@ function startTable({ starts, hidden }) {
           .filter((pair) => pair.length)
           .map((pair) => pair.map((t) => esc(t || "?")).join(" vs "));
         if (row.id) labels.push("Event " + esc(row.id));
+        if (frozen) {
+          const group = frozen.groups[i];
+          labels.push(
+            `<span data-start-group="${group}">Frozen sample · ${startGroups[group]}</span>`,
+          );
+        }
         const card = startCard(row);
         if (card)
           labels.push(
@@ -2772,9 +2830,13 @@ document.addEventListener("change", (e) => {
   if (["laterWeek", "laterDate"].includes(e.target.id))
     return filterListings("later");
   if (
-    ["onlyMissing", "startStatus", "startDate", "startFreshness"].includes(
-      e.target.id,
-    )
+    [
+      "onlyMissing",
+      "startStatus",
+      "startDate",
+      "startFreshness",
+      "startFrozen",
+    ].includes(e.target.id)
   )
     return updateStartAges();
   if (["priorReview", "priorPanel"].includes(e.target.id))

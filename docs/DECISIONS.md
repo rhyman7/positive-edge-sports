@@ -391,3 +391,9 @@ For an unverified weekly final, require an explicit current conflict and a recor
 Use the earlier review’s validated weekly listing and frozen status for each new grade. Free-text reasons remain visible and searchable but cannot determine the group. Classify an absent listing first, even for a pending game. Keep a revised schedule separate from a matching game whose result was missing. Only a verified tie qualifies for the earlier tie group.
 
 Give each new grade one label in the earlier status column. Keep withdrawal reasons in the current column and reversals outside both groups. These comparisons describe what the files contained. They cannot date a score correction or establish which source changed first.
+
+## December 16, 2026 · Match seven-day starts to frozen games
+
+Validate the full seven-day window against the weekly index, file inventory and visible cards when preparing the frozen schedule filter. Reuse the same weekly index for roster validation. Keep this window check local to the schedule audit so an unusable coverage list does not disable other research tools. If validation fails, leave the schedule available without classifications.
+
+Use ordered weekly codes even for withheld games. For board-only starts, compare the card’s codes instead of display names. Keep unresolved teams separate when the ID is in the frozen sample. Matching a forecast cannot confirm a weekly listing or award a grade. Keep group membership fixed while device time updates weekly file ages.

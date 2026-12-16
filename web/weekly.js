@@ -1407,9 +1407,9 @@ function timestampWarning(weeks) {
 
 // The selected file contributes weekly listings only. Anchor both sides to
 // the validated roster in this review, including any original exclusions.
-function currentFrozenRoster(built) {
+function currentFrozenRoster(built, options) {
   try {
-    const roster = frozenMap(d, league, built, d.forward);
+    const roster = frozenMap(d, league, built, d.forward, options);
     for (const { row } of roster.values())
       if (unresolvedTeams(row.away, row.home)) return null;
     return roster;
@@ -1737,7 +1737,13 @@ function schedulePair(away, home) {
 }
 
 // Compare only the same frozen cohort. The selected file is untrusted and read-only.
-function frozenMap(snapshot, sport, built, reference) {
+function frozenMap(
+  snapshot,
+  sport,
+  built,
+  reference,
+  { checkWindow = false } = {},
+) {
   const f = snapshot.forward;
   if (
     !f ||
@@ -1753,6 +1759,8 @@ function frozenMap(snapshot, sport, built, reference) {
     throw Error();
   const weekly = weeklyMap(snapshot, sport, built);
   const weeks = weekCounts(snapshot, weekly, built);
+  if (checkWindow && !boardWindow(snapshot, weekly, weeks, built))
+    throw Error();
   if (snapshot.audit.gaps !== undefined)
     gapLabels(snapshot, weekly, weeks, built);
   const byId = new Map(),

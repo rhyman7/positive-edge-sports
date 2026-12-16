@@ -357,6 +357,104 @@ def score_reminders(browser, url, width):
     assert not errors, errors
 
 
+def frozen_starts(browser, url, width):
+    """Keep schedule identity independent of board availability and file age."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const time=d.games[0].time, codes=["V","H"];
+      const weeklyAt="2026-09-30T12:00:00+00:00";
+      const card={...d.games[0],codes,weeklyAt};
+      d.games=[{...card,id:"1"},{...card,id:"10"},
+        {...card,id:"4",matched:false,weeklyAt:null}];
+      d.weeklyListings=[{...card,id:"3",scheduleOnly:true,matched:undefined}];
+      const base={time,weeklyAt,away:"V",home:"H",hidden:false,
+        status:"Shown",reason:"Teams and kickoff agree"};
+      const starts=[{...base,id:"1"},
+        {...base,id:"2",away:"H",home:"V",hidden:true,status:"Withheld",reason:"Order differs"},
+        {...base,id:"3",status:"Absent",reason:"Schedule only"},
+        {...base,id:"4",away:"Visitors",home:"Hosts",codes,status:"Board only",
+          weeklyAt:null,reason:"No weekly listing"},
+        {...base,id:"10"},
+        {...base,id:"6",away:"TBD",hidden:true,status:"Withheld",reason:"Opponent pending"}];
+      const weekly=starts.filter(r=>r.weeklyAt);
+      d.weeklyV1=weekly.map(r=>[r.id,1,r.away,r.home,time,null]);
+      d.notebookChecks=Object.fromEntries(weekly.map(r=>[r.id,
+        {time,pair:r.hidden?null:["Visitors","Hosts"],updated:weeklyAt,overdue:false,archive:"No score"}]));
+      d.evaluation.finals=0;
+      d.audit={starts,expected:5,matched:2,absent:1,withheld:2,onlyBoard:1,hidden:2,
+        weeklyCount:5,verified:0,overdue:0,undated:0,gaps:[],end:"2026-10-08T12:00:00+00:00",
+        inventory:{gaps:[],unlisted:[],weeks:[{week:1,games:5,updated:weeklyAt,
+          verified:0,unverified:0,missing:5,overdue:0,undated:0}]}};
+      const audit=["6","4","3","2","1"].map(id=>({
+        id,away:"V",home:"H",weeklyAt:id==="4"?null:weeklyAt,overdue:false,
+        time:id==="3"?time.replace("+00:00",".000001+00:00"):time,
+        status:["1","4"].includes(id)?"Pending":"Schedule changed",reason:"Synthetic fixture"}));
+      const cutoff="2026-09-29T12:00:00+00:00";
+      d.forward={generated:cutoff,cutoff,snapshotDigest:"a".repeat(64),size:5,
+        graded:0,audit,counts:{Pending:2,"Schedule changed":3}};
+      window.savedStarts=JSON.stringify([d,notes,query]);
+      configure();
+    }""")
+    page.click("#browseStarts")
+    select = page.get_by_role("combobox", name="Frozen matchup in schedule", exact=True)
+    rows = page.locator("#scheduleStarts tbody tr:visible")
+    assert select.locator("option").all_text_contents() == [
+        "All starts (6)", "Exact matchup (2)", "Revised matchup (2)",
+        "Outside sample (1)", "Unresolved teams (1)",
+    ]
+    select.select_option("outside")
+    assert "Event 10" in rows.inner_text()
+    select.select_option("unresolved")
+    assert "Event 6" in rows.inner_text()
+    select.select_option("revised")
+    assert rows.count() == 2
+    assert "Event 2" in rows.first.inner_text() and "Event 3" in rows.last.inner_text()
+    page.check("#onlyMissing")
+    assert "Withheld" in rows.inner_text()
+    page.uncheck("#onlyMissing")
+    page.select_option("#startStatus", "Absent")
+    page.select_option("#startDate", index=1)
+    page.fill("#startQuery", "VisiTors")
+    page.select_option("#startFreshness", "recent")
+    assert "Revised matchup" in rows.inner_text()
+    link = page.locator('[data-open-start="2"]')
+    link.press("Enter")
+    page.locator("#returnStarts").press("Enter")
+    expect(link).to_be_focused()
+    assert select.input_value() == "revised"
+    assert page.input_value("#startStatus") == "Absent"
+    assert page.input_value("#startDate") == "2026-10-02"
+    assert page.input_value("#startQuery") == "VisiTors"
+    page.clock.fast_forward(30000)
+    assert rows.count() == 0 and select.input_value() == "revised"
+    page.select_option("#startFreshness", "old")
+    assert "Event 3" in rows.inner_text()
+    page.locator("#clearStarts").press("Enter")
+    assert select.input_value() == "" and rows.count() == 6
+    select.select_option("exact")
+    page.select_option("#startFreshness", "unlisted")
+    assert "Board only" in rows.inner_text() and "Exact matchup" in rows.inner_text()
+    assert page.evaluate("window.savedStarts===JSON.stringify([d,notes,query])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for change in (
+        'd.forward.audit[0].id="1"', 'd.weeklyV1[1][0]="1"',
+        'd.audit.starts[1].id="1"', 'd.audit.starts[0].home="X"',
+        'd.games[2].codes=["H","V"]', 'delete d.forward',
+    ):
+        page.evaluate("""() => {
+          d=JSON.parse(window.savedStarts)[0];
+          """ + change + """;
+          render();
+        }""")
+        page.click("#scheduleStarts summary")
+        assert not select.count() and rows.count() == 6
+        assert "Exact matchup" not in page.inner_text("#scheduleStarts")
+    page.close()
+    assert not errors, errors
+
+
 def frozen_reminders(browser, url, width):
     """Only a unique, unchanged weekly matchup can identify a frozen reminder."""
     errors = []
@@ -1589,6 +1687,7 @@ if __name__ == "__main__":
         )
         for width in [360, 768, 1280]:
             coverage_navigation(browser, path.as_uri(), width)
+            frozen_starts(browser, path.as_uri(), width)
             schedule_context(browser, path.as_uri(), width)
             fractional_freshness(browser, path.as_uri(), width)
             score_reminders(browser, path.as_uri(), width)

@@ -832,3 +832,17 @@ Both original hashes matched. All 14 NFL and two college grades agreed with uniq
 A separate synthetic replay covered 60 additions per league. All 36 keyboard filter checks across both leagues and three widths matched the expected ordered IDs and winners. Closing current grade evidence restored focus and the selected filter. Axe-core reported no violations in these views. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, identify frozen games in the seven-day schedule audit. Distinguish exact matchups from schedule revisions and other listings while preserving the existing board, date, freshness and search filters. Keep forecast membership separate from board availability. Additional grades still require matching post-kickoff weekly finals and original archive scores.
+
+## Frozen forecasts in the seven-day audit · December 16, 2026
+
+The private Data health schedule now labels and filters exact frozen matchups, revised matchups, unresolved teams and starts outside the sample. The filter works with board status, weekly file age, missing games, Eastern date and search. Opening a matchup and returning preserves the selection. Failed validation leaves the full schedule available without frozen labels.
+
+At 3:54 p.m. Eastern all 16 NFL and 13 college starts in the supplied seven-day window matched the boards by event ID, team order and kickoff. Both boards and the relevant weekly files were under seven hours old. All 16 NFL and 12 college starts matched the frozen roster exactly. The remaining college start was outside the sample. Another 23 pending college forecasts matched weekly listings beyond the window, all with files under 24 hours old.
+
+Both frozen hashes matched. The original 67 games retained 14 NFL and two college grades verified against post-kickoff weekly finals and unique original archive scores, plus 51 pending games. None of the 603 historical gaps affected this cohort. Independent calculations reproduced the paired Brier scores and log losses. All four normalized leagues matched the parent at the same clock, including exclusions and adverse outcomes. All five source heads were unchanged at recheck.
+
+The ordered IDs for all nine available group selections matched independent source checks across 360, 768 and 1280 pixels. Keyboard return, combined filters and unchanged notes and storage passed. Axe-core reported no violations in those schedule views. Synthetic tests covered overlapping IDs, a team reversal, a one-microsecond revision, board-only codes, a pending opponent, stale files and invalid records.
+
+All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, carry frozen matchup filtering into weekly games beyond seven days. Verify the remaining pending forecasts by exact ID, ordered teams and kickoff as games enter the rolling window. Preserve week, timing, freshness, search and history navigation. New grades still require matching post-kickoff weekly finals and original archive scores.

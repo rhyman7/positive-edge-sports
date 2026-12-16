@@ -317,3 +317,7 @@ The private Performance comparison shows why a game stopped counting alongside t
 ## Earlier evidence for new football grades · December 16, 2026
 
 Performance now shows what the earlier review recorded before a game began counting. Reviewers can filter new grades by six earlier states, search by event and open the current grade evidence.
+
+## Frozen forecasts in the seven-day schedule · December 16, 2026
+
+Data health now distinguishes original matchups, revised schedules, unresolved teams and games outside the frozen sample. Reviewers can combine these groups with board coverage and weekly file age and return from a game with the same filters.

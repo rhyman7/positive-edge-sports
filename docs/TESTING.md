@@ -155,6 +155,10 @@ For private replay, independently search all mapped weekly rows for each team's 
 
 Use the coverage unit tests and season browser suite. Start from an empty Matchups search and open the audit by keyboard. Check simultaneous kickoffs with different IDs, names containing markup, a mapping with a different kickoff, board-only abbreviations, an Eastern midnight boundary and a date outside the window. Combine missing-only and board status filters, then clear all filters and verify focus. Ensure the first two columns fit at 360 pixels, the weekly denominator stays fixed and age labels remain attached to the correct games.
 
+Run the context suite with a shuffled frozen roster. Check identical kickoffs with overlapping IDs, reversed teams on a withheld listing, a schedule-only game shifted by one microsecond, unresolved teams and a board-only game whose display names differ from its codes. Combine the frozen filter with the other filters. Return from a game, let the file age out, then clear the selection. Invalid roster or schedule IDs and mismatched team codes must remove classifications while leaving the schedule usable.
+
+In a private replay, independently match the ordered start IDs, team codes and kickoffs to the frozen sources. Check the full option counts and every filtered ID at all three widths. Open a game from each group where available and verify return focus, search, age, board status and frozen selection. Check that notes, storage and normalized data are unchanged.
+
 In a private build, compare the visible event IDs with independent name, code, ID and status lookups across both football leagues. Replay the parent at the same clock, stripping only the added audit IDs and new code fields before comparing the normalized data.
 
 ## College postseason placeholders and frozen weekly evidence
