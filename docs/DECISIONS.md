@@ -263,3 +263,9 @@ Use the active review's exact event ID to require one gap, one weekly listing an
 A synthetic large-list profile showed repeated locale formatting cost more than event lookup. Create the three Eastern formatters once per review and keep passing each original instant to them. This preserves daylight saving behavior and does not store formatted data per event.
 
 Keep the last ordered row references for each mounted result panel in a WeakMap. If the same rows still match, leave the table, expanded details and live count alone. Equal counts alone cannot establish identical results. A new view creates a new panel. Filter changes still search every gap and the table has no sample cap.
+
+## December 15, 2026 · Clear only the weekly result filters
+
+Reset the timing, week, archive status, reason and search controls together. Use the same defaults when entering from a week shortcut, then apply the requested week and any archive restriction. The button stays in the tab order after clearing so keyboard users can continue to the results table. Keep the weekly comparison and other Data health panels intact.
+
+Count active filters separately from matching games. The count can change even when a search matches every game. Preserve the existing table and its expanded details in that case.

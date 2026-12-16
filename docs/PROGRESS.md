@@ -562,3 +562,15 @@ At 5:58 p.m. Eastern, all four normalized leagues matched the parent at the same
 All 103 unit and release checks passed including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. The new synthetic case failed against the parent on unnecessary table replacement and passed on this revision. It also checks both daylight saving transitions and equal-count week changes.
 
 Next, add a single keyboard-accessible reset for the result filters. Restore the full list and count without closing Data health or clearing the weekly comparison.
+
+## Clear football result filters · December 15, 2026
+
+Data health shows the number of active result filters even when every row matches. Clear result filters restores all unverified finals and overdue starts while keeping the weekly comparison open. Week shortcuts use the same defaults. Enter and Space leave focus on the button so Tab reaches the table.
+
+At 6:56 p.m. Eastern, normalized data matched the parent at the same clock for all four leagues. Both frozen hashes matched. The original 67 games retained 14 grades and 53 pending. All 16 NFL and 12 college starts in the supplied seven-day listings matched the board.
+
+With an earlier private review loaded, clearing a zero-match search and combined filters restored 83 NFL and 520 college gaps in the original order. Both leagues retained the comparison, notes and grades at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded result panels at those widths.
+
+All 103 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. The context and season suites each hit a 3.5-second timeout opening 520 rows during concurrent runs. Both passed sequentially with the same timeout.
+
+Next, measure the cost of opening the full college gap table under load. Check whether rendering only the first visible rows initially can preserve complete search, accessible counts and keyboard access to every entry before changing the presentation.

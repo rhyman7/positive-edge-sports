@@ -346,3 +346,9 @@ In the private replay, independently group archive occurrences by weekly ID and 
 Run the context and season Chromium suites. The 520-row synthetic case checks Eastern midnight, both daylight saving transitions, date-only cutoffs, equivalent filters, two different weeks with equal counts, no matches and full reset. Instrument the locale calls after initialization to catch formatter construction in the row loop. The season timing fixture keeps an expanded detail open when only search case or whitespace changes.
 
 To profile locally, use the synthetic gaps in large_gap_filters at 360 pixels with a running device clock. Measure performance.now() around filterGaps plus a read of the result panel’s offsetHeight. Select week 2, reset to all weeks and repeat the unchanged selection. Discard the first cycle and take medians of five more. Alternate build order and use the same browser. These are local observations, without a hardware-specific pass threshold. Verify all week subsets, event order, kickoff labels, full reset and unchanged review data separately.
+
+## Clear result filters
+
+Run the context and season browser suites. In the 520-row synthetic review, use Tab from search and Space to clear an all-matching query. Verify that the active filter count changes and the table stays mounted. Clear a zero-match search and week with Enter, check all IDs in order and Tab to the table. In the overdue fixture, combine all five controls including week zero, then click Clear result filters. Verify the optional timing control, week shortcuts, comparison state, notebook and grades.
+
+In a private replay, load an earlier compatible review in Data health for each football league. Check that an open weekly comparison and its results survive clearing a zero-match search. Verify keyboard focus, full counts, order and axe-core on the expanded result panel at all three widths.

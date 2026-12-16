@@ -113,7 +113,7 @@ Open the full sample under Performance to find an event ID or filter by verified
 
 For **Schedule changed**, choose **Compare schedules** to check the original team order and kickoff against the current weekly file. Search by either team's original or replacement code, or by a change such as “kickoff pending.” Exact UTC times distinguish kickoffs that look the same in Eastern time. Missing listings stay separate. A different matchup cannot supply a grade.
 
-When a search still matches the same games in the same order, expanded result details stay open. Clear the search and filters to restore the full list.
+When a search still matches the same games in the same order, expanded result details stay open. Choose **Clear result filters** to restore the full list without closing your weekly comparison. The count shows how many filters are active even if every game matches. From the search field, press Tab, then Enter or Space to clear. Press Tab again to reach the results table.
 
 For an ambiguous result, choose **Compare duplicates** to see only that event’s archive schedules. Press Tab to reach the table and use the arrow keys to scroll. Escape returns to the same row with your filters intact. If the weekly listing, result gap and duplicate group cannot be linked uniquely, the comparison is unavailable.
 

@@ -233,3 +233,7 @@ Ambiguous football results now open a comparison of the selected event’s archi
 ## Football result filtering · December 15, 2026
 
 The private review reuses Eastern date and time formatters. Equivalent searches keep expanded result details open. Clearing filters still restores the entire list.
+
+## Football result filter reset · December 15, 2026
+
+Data health now shows active filter counts and a Clear result filters button. Resetting the list keeps the weekly comparison open.

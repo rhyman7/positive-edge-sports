@@ -957,6 +957,15 @@ function matchesGapTiming(row, timing) {
 // so switching leagues or reopening Data health always starts fresh.
 const displayedGaps = new WeakMap();
 
+function showGaps(week = "", archive = "") {
+  $("resultGaps").open = true;
+  $("gapWeek").value = week;
+  $("gapArchive").value = archive;
+  $("gapReason").value = $("gapTeam").value = "";
+  if ($("gapTiming")) $("gapTiming").value = "";
+  filterGaps();
+}
+
 function filterGaps() {
   const week = $("gapWeek").value;
   const timing = $("gapTiming")?.value;
@@ -979,6 +988,12 @@ function filterGaps() {
             .includes(q),
         )),
   );
+  // A filter can match every row. Update its status even if the table stays put.
+  const active = [week, timing, reason, archive, q].filter(Boolean).length;
+  const hint = active
+    ? `${active} active filter${active === 1 ? "" : "s"}`
+    : "No active filters";
+  if ($("gapActive").textContent !== hint) $("gapActive").textContent = hint;
   const panel = $("gapRows");
   const previous = displayedGaps.get(panel);
   if (
@@ -1014,7 +1029,8 @@ function resultSummary(a) {
     ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     <label>Find a team code, mapped name or event ID<input type="search" id="gapTeam" maxlength="60"></label>
-    <p role="status" id="gapCount">${a.gaps.length} of ${a.gaps.length} games</p>
+    <button type="button" id="clearGaps" aria-controls="gapRows" aria-describedby="gapStatusText">Clear result filters</button>
+    <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span></p>
     <div id="gapRows"></div></details>`
       : ""
   }
@@ -2076,14 +2092,12 @@ document.addEventListener("click", (e) => {
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);
   if (x.laterWeek !== undefined) return openListings("later", x.laterWeek);
+  if (b.id === "clearGaps") return showGaps();
   if (x.reviewWeek !== undefined || x.uncertainWeek !== undefined) {
-    $("resultGaps").open = true;
-    $("gapReason").value = $("gapArchive").value = $("gapTeam").value = "";
-    if ($("gapTiming")) $("gapTiming").value = "";
-    if (x.uncertainWeek !== undefined)
-      $("gapArchive").value = "Week mapping uncertain";
-    $("gapWeek").value = x.uncertainWeek ?? x.reviewWeek;
-    filterGaps();
+    showGaps(
+      x.uncertainWeek ?? x.reviewWeek,
+      x.uncertainWeek !== undefined ? "Week mapping uncertain" : "",
+    );
     $("gapWeek").focus();
     return;
   }

@@ -515,10 +515,26 @@ def check_gap_timing(t):
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     t.fill("#gapTeam", "clock_3")
     assert t.inner_text("#gapCount") == "0 of 7 games"
+    assert t.inner_text("#gapActive").endswith("5 active filters")
+    t.evaluate("""() => {
+      $("weeklyChanges").open=true;
+      $("scheduleComparison").innerHTML='<input id="retainedQuery" value="CLOCK_2">';
+      window.retained=$("retainedQuery");
+    }""")
+    t.get_by_role("button", name="Clear result filters").click()
+    assert t.evaluate("""() => ["gapWeek","gapTiming","gapReason","gapArchive","gapTeam"]
+      .every(id=>$(id).value==="") && $("resultGaps").open && $("weeklyChanges").open &&
+      $("retainedQuery")===window.retained && window.retained.value==="CLOCK_2" """)
+    assert t.inner_text("#gapCount") == "7 of 7 games"
+    assert t.inner_text("#gapActive").endswith("No active filters")
+    assert t.locator("#gapRows tbody tr").count() == 7
+    timing.select_option("overdue")
+    t.fill("#gapTeam", "clock_3")
     t.locator("#weekInventory > summary").press("Enter")
     t.locator('[data-review-week="0"]').press("Enter")
     assert t.evaluate("document.activeElement.id==='gapWeek'")
     assert timing.input_value() == ""
+    assert t.inner_text("#gapActive").endswith("1 active filter")
     assert t.inner_text("#gapCount") == "7 of 7 games"
     assert t.evaluate("window.beforeTiming===JSON.stringify([d,notes])")
     t.evaluate("""() => {

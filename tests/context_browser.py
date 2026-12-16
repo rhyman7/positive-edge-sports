@@ -665,6 +665,17 @@ def large_gap_filters(browser, url, width):
     rows = page.locator("#gapRows tbody tr")
     expect(rows).to_have_count(520)
     page.evaluate("window.initialTable=document.querySelector('#gapRows table')")
+    reset = page.get_by_role("button", name="Clear result filters")
+    assert reset.count() == 1
+    assert not page.locator("#gapTiming").count()
+    page.fill("#gapTeam", "  Vis  ")
+    assert page.inner_text("#gapActive").endswith("1 active filter")
+    page.keyboard.press("Tab")
+    assert reset.evaluate("el=>el===document.activeElement")
+    page.keyboard.press("Space")
+    assert not page.input_value("#gapTeam")
+    assert page.inner_text("#gapActive").endswith("No active filters")
+    assert page.evaluate("initialTable===document.querySelector('#gapRows table')")
     page.fill("#gapTeam", "  Vis  ")
     assert page.evaluate("initialTable===document.querySelector('#gapRows table')")
     assert page.evaluate("document.activeElement.id==='gapTeam'")
@@ -678,9 +689,17 @@ def large_gap_filters(browser, url, width):
         ) == expected
     page.fill("#gapTeam", "absent")
     assert not rows.count()
-    page.select_option("#gapWeek", "")
-    page.fill("#gapTeam", "")
+    assert page.inner_text("#gapActive").endswith("2 active filters")
+    reset.press("Enter")
+    assert reset.evaluate("el=>el===document.activeElement")
+    assert page.input_value("#gapWeek") == page.input_value("#gapTeam") == ""
+    assert page.inner_text("#gapCount") == "520 of 520 games"
     assert rows.count() == 520
+    assert rows.evaluate_all(
+        "rows=>rows.every((r,i)=>r.cells[1].textContent.endsWith('EVENT_'+i))"
+    )
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.matches('#gapRows .scroll')")
     assert page.evaluate("window.localeCalls===0 && beforeFilters===JSON.stringify([d,notes])")
     assert page.evaluate("""() => {
       const samples=["2026-01-02T04:59:59Z","2026-03-08T06:59:59Z",
