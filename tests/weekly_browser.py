@@ -2187,11 +2187,73 @@ def compare_panel(t):
     assert t.evaluate("window.baseline===JSON.stringify(d)")
     upload(new, "0 of 6 games changed")
     assert not t.locator("#panelRows table, #panelFilter, #panelQuery").count()
+    # Every withdrawal keeps the prior winner. The current listing and
+    # archive evidence determine the group, even when several files changed.
+    prior = frozen_snapshot([[21, 10]] * 10)
+    prior["forward"]["audit"].reverse()
+    prior["forward"]["audit"][0]["reason"] = "Score conflict"
+    later = frozen_snapshot([
+        "unverified", [0, 7], None, [7, 7], "unverified",
+        "unverified", "unverified", "unverified", [0, 7], "unverified",
+    ])
+    audit = later["forward"]["audit"]
+    later["weeklyV1"].pop()
+    later["audit"]["weeklyCount"] -= 1
+    later["evaluation"]["finals"] -= 1
+    audit[9].update(weeklyAt=None, reason="No weekly listing")
+    later["weeklyV1"][1][4] = "2026-01-01T18:00:00.000001+00:00"
+    audit[1].update(status="Schedule changed", reason="Team order or kickoff differs")
+    later["forward"]["graded"] -= 1
+    later["forward"]["counts"]["Schedule changed"] = 1
+    audit[2].update(overdue=True, archive="No score", reason="Post-kickoff file missing score")
+    audit[0].update(archive="No score")
+    audit[4].update(archive="Score recorded", reason="Score conflict")
+    audit[5].update(archive="Ambiguous event identity", reason="Ambiguous event identity")
+    audit[6].update(reason="Score conflict")  # Legacy, no supporting archive label.
+    audit[7].update(archive="Score recorded", reason="No verified final")
+    install_current(later)
+    t.evaluate("window.beforeWithdrawals=JSON.stringify([d,notes])")
+    upload(prior, "10 of 10 games changed")
+    summary = t.inner_text("#panelStatus")
+    assert "New grades 0 · Withdrawn 9 · Reversed winners 1" in summary
+    select.select_option("Grade withdrawn")
+    assert rows.count() == 9
+    assert select.locator('optgroup[label="Reasons for withdrawal"] option').count() == 7
+    for reason, ids in [
+        ("Weekly listing missing", [9]),
+        ("Schedule revised", [1]),
+        ("Weekly final missing", [2]),
+        ("Verified tie", [3]),
+        ("Archive unconfirmed", [0, 5]),
+        ("Scores disagree", [4]),
+        ("Final unverified", [6, 7]),
+    ]:
+        select.select_option(label=f"{reason} · {len(ids)}")
+        assert rows.count() == len(ids)
+        for row, event in zip(rows.all(), ids):
+            assert f"Event {event}" in row.inner_text()
+            assert "Away win" in row.locator("td").nth(-2).inner_text()
+            assert reason in row.locator("td").last.inner_text()
+        assert t.inner_text("#panelStatus") == summary
+    query.fill("Event 4")
+    assert not rows.count()
+    query.fill("Event 6")
+    assert rows.count() == 1
+    t.locator("#clearPanel").press("Enter")
+    expect(query).to_be_focused()
+    assert select.input_value() == "" and rows.count() == 10
+    query.fill("sCoReS dIsAgReE")
+    assert rows.count() == 1 and "Event 4" in rows.inner_text()
+    assert t.evaluate("window.beforeWithdrawals===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("d=JSON.parse(window.baseline)")
+
     # Exact IDs distinguish simultaneous games with overlapping identifiers.
     prior = frozen_snapshot([[0, 7]] * 11)
     later = frozen_snapshot([[7, 0]] * 11)
     install_current(later)
     upload(prior, "11 of 11 games changed")
+    assert not select.locator("optgroup").count()
     assert not files.count()
     select.select_option("Winner reversed")
     query.fill("1")
@@ -2320,7 +2382,7 @@ def compare_panel(t):
     expect(button).to_be_focused()
     assert direction.input_value() == "Same"
     files.locator(":scope > summary").press("Enter")
-    select.select_option("Grade withdrawn")
+    select.select_option("Archive unconfirmed")
     query.fill("event 0")
     row = t.locator("#panelRows tr").filter(has_text="Grade withdrawn")
     assert "Event 0" in row.inner_text()
@@ -2330,7 +2392,8 @@ def compare_panel(t):
     t.keyboard.press("Escape")
     t.wait_for_selector("#weeklyGap", state="detached")
     expect(row.get_by_role("button")).to_be_focused()
-    assert select.input_value() == "Grade withdrawn" and query.input_value() == "event 0"
+    assert select.input_value() == "Archive unconfirmed"
+    assert query.input_value() == "event 0"
     t.evaluate("()=>{d=window.savedLeague}")
     identified["audit"]["gaps"][0]["id"] = "5"
     upload(identified, "Cannot compare")

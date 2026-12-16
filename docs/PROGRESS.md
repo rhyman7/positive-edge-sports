@@ -806,3 +806,17 @@ Independent calculations reproduced the paired Brier scores and log losses. All 
 A separate synthetic replay with 60 games per league found all 48 score differences per league, including 32 timestamp warnings and zero grade changes. Ordered IDs matched for newer, unchanged and older files. Focus, filters, data and storage stayed intact. Axe-core found no violations across 18 filtered views at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, distinguish why frozen grades were withdrawn when comparing reviews. Separate missing listings, revised schedules, missing weekly finals, lost archive confirmation and verified ties where the evidence permits. Preserve the prior outcome and current exclusion. New grades still require matching weekly and original archive results.
+
+## Reasons for withdrawn football grades · December 16, 2026
+
+The private Performance comparison now groups withdrawn grades by missing listing, schedule revision, verified tie, missing weekly final, unavailable archive confirmation, score disagreement or insufficient evidence. The earlier winner stays visible beside the current exclusion. Each withdrawal counts once. A reversal remains a separate grade change.
+
+At 1:55 p.m. Eastern the supplied seven-day window matched all 16 NFL and 12 college starts by ID, team order and kickoff. Both boards and the relevant weekly files were under 14 hours old. Both frozen hashes matched. The original 67 games retained 14 NFL and two college grades verified against unique original archive scores and post-kickoff weekly finals. All 51 pending games had weekly listings. None of the 603 historical weekly gaps involved this cohort.
+
+Independent calculations reproduced the paired Brier scores and log losses. All four normalized leagues matched the parent at the same clock, including exclusions and adverse results. No grades were withdrawn between the two private builds. All five source heads were unchanged at recheck.
+
+A separate synthetic replay covered 56 withdrawals per league. All 42 keyboard selections across two leagues and three widths matched the expected ordered event IDs and prior winners. Axe-core reported no violations in those filtered views. Data, storage and notes stayed unchanged.
+
+All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, distinguish new grades by the evidence available in the earlier review. Separate games that were pending, lacked a weekly listing or final, had an unconfirmed final, had a different schedule or were previously tied. Avoid inferring when a score was added. Further grades depend on matching post-kickoff weekly finals and original archive scores.

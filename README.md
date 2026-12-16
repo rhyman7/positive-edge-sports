@@ -161,6 +161,10 @@ In a current private football review, open Performance → Compare frozen grades
 
 Choose **All grade changes** to isolate new grades, withdrawals and reversed winners. Choose a single change type for a narrower view. Search both reviews by team code, outcome, reason or event ID. For an exact ID, type **Event** followed by a space and the full ID. Graded rows show which side won in each review. The summary always covers the full comparison. **Clear comparison filters** restores every changed game.
 
+Choose **Grade withdrawn** for every game that stopped counting, or use **Reasons for withdrawal** in the same **Change type** menu to narrow the list. Read the prior winner under **Earlier status** and the exclusion under **Current status**. A revised schedule, missing weekly listing, missing weekly final or verified tie each has its own group.
+
+When a weekly final is present, **Archive unconfirmed** means the current archive check found no usable matching score. **Scores disagree** requires both a recorded archive score and an explicit conflict. **Final unverified** means the available evidence cannot narrow the cause further. Each game appears in one withdrawal group. A reversed winner remains graded.
+
 If both files lack a score for the same matchup, the comparison can show that scheduled kickoff passed or that the score became overdue. Neither change awards a grade. A score is overdue at six hours after the scheduled start.
 
 Open **Score changes with the same winner** to see which side’s score changed between two graded finals. Choose **Newer**, **Same** or **Older** to compare weekly file times, then expand a game for exact UTC times. Where available, **Grade evidence** explains the current result. An unchanged winner leaves the binary grade intact. Games with the same or an older timestamp also appear in the warnings below, so the two counts can overlap.

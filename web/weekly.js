@@ -2041,7 +2041,8 @@ function compareFrozen(earlier, earlierTime, status, output) {
         label: warning + " · " + (change || "Frozen status unchanged"),
       });
     if (!change) continue;
-    changes.push({ id, change, a, b, direction: times?.direction });
+    const withdrawal = change === "Grade withdrawn" ? withdrawalReason(b) : "";
+    changes.push({ id, change, a, b, withdrawal, direction: times?.direction });
   }
   const counts = new Map();
   for (const { change } of changes)
@@ -2081,17 +2082,39 @@ function compareFrozen(earlier, earlierTime, status, output) {
   });
 }
 
+// Use the current validated listing, never a reason from the imported file.
+// A missing final takes priority over a simultaneous archive gap.
+function withdrawalReason({ row, event }) {
+  if (!event) return "Weekly listing missing";
+  if (row.status === "Schedule changed") return "Schedule revised";
+  if (row.status === "Tie") return "Verified tie";
+  if (event.result === null) return "Weekly final missing";
+  if (row.archive === "Score recorded" && row.reason === "Score conflict")
+    return "Scores disagree";
+  if (row.archive && row.archive !== "Score recorded")
+    return "Archive unconfirmed";
+  return "Final unverified";
+}
+
 function showFrozenChanges(output, changes, counts) {
   const grades = new Set(["New grade", "Grade withdrawn", "Winner reversed"]);
   const gradeCount = changes.filter(({ change }) => grades.has(change)).length;
   const choices = [["", "All changes"]];
   if (gradeCount) choices.push(["grades", "All grade changes · " + gradeCount]);
   for (const [kind, n] of counts) choices.push([kind, kind + " · " + n]);
+  const reasons = new Map();
+  for (const { withdrawal } of changes)
+    if (withdrawal) reasons.set(withdrawal, (reasons.get(withdrawal) || 0) + 1);
+  const withdrawals = reasons.size
+    ? `<optgroup label="Reasons for withdrawal">${options(
+        Array.from(reasons, ([reason, n]) => [reason, reason + " · " + n]),
+      )}</optgroup>`
+    : "";
 
   output.innerHTML = `<p>Totals above cover the full comparison. Search either review by team code, event ID, weekly status, outcome or reason. Type “Event” followed by a space and the ID for an exact match.</p>
     <div class="startFilters">
       <label>Search frozen changes<input type="search" id="panelQuery" maxlength="120"></label>
-      <label>Change type<select id="panelFilter">${options(choices)}</select></label>
+      <label>Change type<select id="panelFilter">${options(choices)}${withdrawals}</select></label>
       <button type="button" id="clearPanel">Clear comparison filters</button>
     </div>
     <p id="panelCount" role="status"></p><div id="panelTable"></div>`;
@@ -2100,11 +2123,13 @@ function showFrozenChanges(output, changes, counts) {
   function show() {
     const q = query.value.trim().toLowerCase();
     const exactId = exactEventId(q);
-    const rows = changes.filter(({ id, change, a, b }) => {
+    const rows = changes.filter(({ id, change, a, b, withdrawal }) => {
       if (
         filter.value === "grades"
           ? !grades.has(change)
-          : filter.value && filter.value !== change
+          : filter.value &&
+            filter.value !== change &&
+            filter.value !== withdrawal
       )
         return false;
       if (!q) return true;
@@ -2113,6 +2138,7 @@ function showFrozenChanges(output, changes, counts) {
       return (
         id.toLowerCase().includes(q) ||
         change.toLowerCase().includes(q) ||
+        withdrawal.toLowerCase().includes(q) ||
         [a, b].some(({ row, event, outcome }) =>
           [
             row.away,
@@ -2133,7 +2159,7 @@ function showFrozenChanges(output, changes, counts) {
     $("panelTable").innerHTML = rows.length
       ? table(
           ["Frozen matchup", "Change", "Earlier status", "Current status"],
-          rows.map(({ id, change, a, b, direction }) => [
+          rows.map(({ id, change, a, b, withdrawal, direction }) => [
             schedulePair(b.row.away, b.row.home) +
               "<br>" +
               exactKickoff(b.row.time) +
@@ -2143,7 +2169,9 @@ function showFrozenChanges(output, changes, counts) {
               scheduleButton(b.row),
             change,
             disposition(a),
-            disposition(b, direction) + gradeButton(b.row),
+            (withdrawal ? `<strong>${esc(withdrawal)}</strong><br>` : "") +
+              disposition(b, direction) +
+              gradeButton(b.row),
           ]),
           "Changes to frozen football games",
         )

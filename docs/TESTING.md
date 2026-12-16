@@ -249,6 +249,8 @@ Check a missing or duplicated current roster, a conflicting imported roster, mar
 
 Run the weekly browser suite at all three widths. Combine a withdrawal, a new grade and a reversed winner with unchanged total grades. Check both winning sides on a legacy review, a tie, a schedule revision and overlapping IDs. Intersect the type filter with text search and an exact ID. Check the empty state, summary retention, keyboard reset, focus after closing evidence, inert markup and rejection of raw score searches. Replacing the file with an invalid or unchanged review must clear stale controls.
 
+For withdrawals, combine a missing listing, a one-microsecond schedule change, a missing weekly score with an archive gap, a verified tie, missing or ambiguous archive evidence, a confirmed disagreement and incomplete legacy evidence. Check the seven groups against exact IDs and prior winners. A reason from the imported file alone must never establish a current score conflict. Verify that a reversal is excluded from all groups and a comparison with no withdrawals omits the group menu. Check keyboard reset, literal reason search and return focus after opening a weekly gap under a reason filter.
+
 For private replay, compare an earlier weekly index against the current one at controlled build times. Independently match the original schedule, a post-kickoff weekly result and a unique original archive score for each new grade. Verify every visible ID and winning side. Check pending additions separately and confirm the full summary and notebook remain intact.
 
 ## Personal estimate precision

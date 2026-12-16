@@ -309,3 +309,7 @@ The private Performance audit now explains why a game counted. Check the origina
 ## Football scores that changed without a new winner · December 16, 2026
 
 Performance now lists score differences between graded games even when the weekly file is newer and the winner stayed the same. Reviewers can see which side’s score changed and check the current grade without changing the frozen comparison.
+
+## Withdrawn football grades · December 16, 2026
+
+The private Performance comparison shows why a game stopped counting alongside the earlier winner. Reviewers can filter withdrawals by reason and search for an event without changing the grade totals.

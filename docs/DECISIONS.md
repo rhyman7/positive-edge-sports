@@ -379,3 +379,9 @@ The review records the archive check made at build time. It cannot establish whe
 A changed score can leave a binary forecast’s outcome intact. Compare scores only for two graded results with the same winner, event ID, week, ordered teams and exact frozen kickoff. Use the winner derived from each validated weekly result so earlier files without explicit winner labels remain comparable.
 
 Count these events separately from added grades, withdrawals and reversals. Keep the existing warning when the file timestamp stayed the same or moved backward. A difference between files cannot establish which score is correct. Show which side changed and both file times. Only the current review can supply grade evidence.
+
+## December 16, 2026 · Explain withdrawn grades from current evidence
+
+Keep one change per event. Only a previously graded game that no longer qualifies can enter a withdrawal group. Use the validated current listing to distinguish an absent game, a schedule revision, a verified tie and a missing weekly final before considering archive evidence. This keeps simultaneous gaps from counting twice.
+
+For an unverified weekly final, require an explicit current conflict and a recorded archive score before reporting disagreement. Separate unusable archive entries from cases with insufficient detail. An earlier file supplies the prior winner but cannot establish why the current grade was withdrawn. Preserve all original status and reason fields.
