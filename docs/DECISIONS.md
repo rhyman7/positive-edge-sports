@@ -361,3 +361,9 @@ The device clock controls which reminders appear. The filter narrows only that l
 Use one matchup rule for reminders and build-time gaps. Validate the roster and the complete weekly index the first time the gap panel opens. Keep the resulting groups with that panel so searching across the season does not repeat validation or carry classifications across leagues.
 
 Classify before pagination. The menu counts all gaps, while the result count includes every active filter. Keep gaps without reliable IDs available for review without assigning a group. An exact matchup identifies the original forecast. It cannot supply an archive score or change a grade.
+
+## December 16, 2026 · Compare revised schedules from result gaps
+
+Reuse the Performance comparison for revised weekly games. Include original team codes and the schedule differences in ordinary gap searches. Keep exact event lookup restricted to the event ID. Store the original row with its classification for the life of the open panel and recheck the roster, weekly index and gap evidence before opening the dialog.
+
+Leave the table mounted while the dialog is open. Closing it returns focus to the same button without repeating the search or moving to the first range. The dialog shows schedules and file timing only. Revised games stay excluded from scoring.

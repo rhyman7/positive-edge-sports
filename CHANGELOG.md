@@ -297,3 +297,7 @@ In Data health, reviewers can now separate exact frozen matchups, revised listin
 ## Frozen forecasts in result gaps · December 16, 2026
 
 Data health can now isolate unverified finals and overdue games that match the original forecasts. Reviewers can separate revised schedules and combine the matchup filter with archive status, week, timing, reason and search.
+
+## Compare revised schedules in Data health · December 16, 2026
+
+Weekly result gaps now show how revised games differ from the frozen schedule. Search by either team code or the type of change, then compare both listings without losing the selected filters or range.

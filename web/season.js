@@ -1063,6 +1063,21 @@ function gapTimingFilter(a) {
     ])}</select></label>`;
 }
 
+function gapMatchup(id, match) {
+  if (!id) return "";
+  let text = "<br>Event " + esc(id);
+  if (match && match.group !== "outside")
+    text += "<br>Frozen sample · " + scoreGroups[match.group];
+  if (match?.original)
+    return (
+      text +
+      "<br>" +
+      esc(match.changes.join(" · ")) +
+      scheduleButton(match.original)
+    );
+  return text + gapButton(id);
+}
+
 function gapTable(rows, label, groups) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
@@ -1081,10 +1096,7 @@ function gapTable(rows, label, groups) {
         " vs " +
         esc(r.home || "?") +
         (r.pair ? "<br>" + r.pair.map(name).join(" vs ") : "") +
-        (groups && groups.get(r.id) !== "outside"
-          ? "<br>Frozen sample · " + scoreGroups[groups.get(r.id)]
-          : "") +
-        (r.id ? "<br>Event " + esc(r.id) + gapButton(r.id) : ""),
+        gapMatchup(r.id, groups?.get(r.id)),
       stamp(r.time),
       stamp(r.updated),
       gapStatus(r),
@@ -1126,8 +1138,11 @@ function gapGroups(panel) {
   const groups = new Map();
   const counts = { exact: 0, revised: 0, outside: 0 };
   for (const { id, away, home, time } of gaps) {
-    const group = frozenGroup(roster, id, { away, home, start: time });
-    groups.set(id, group);
+    const event = { away, home, start: time };
+    const group = frozenGroup(roster, id, event);
+    const original = group === "revised" ? roster.get(id).row : null;
+    const changes = original ? scheduleDifferences(original, event) : [];
+    groups.set(id, { group, original, changes });
     counts[group]++;
   }
   controls.innerHTML = `<label>Frozen matchup in result gaps<select id="gapFrozen" aria-describedby="gapFrozenHelp">${options(
@@ -1139,7 +1154,8 @@ function gapGroups(panel) {
       ]),
     ],
   )}</select></label>
-  <p id="gapFrozenHelp">An exact matchup shares the original event ID, team order and kickoff. A revised matchup shares the ID but differs in teams or kickoff. Neither confirms a score.</p>`;
+  <p id="gapFrozenHelp">An exact matchup shares the original event ID, team order and kickoff. A revised matchup shares the ID but differs in teams or kickoff. Neither confirms a score.</p>
+  ${counts.revised ? "<p>Search by original or current team code, or enter “kickoff changed” or “team order reversed”. Choose <strong>Compare schedules</strong> to see both listings.</p>" : ""}`;
   frozenGapGroups.set(panel, groups);
   return groups;
 }
@@ -1180,6 +1196,19 @@ function exactEventId(query) {
   return query.match(/^event\s+(.+)$/)?.[1];
 }
 
+function gapSearch(row, match, query, exactId) {
+  if (!query) return true;
+  if (exactId) return row.id?.toLowerCase() === exactId;
+  const terms = [row.away, row.home, row.id, ...(row.pair || [])];
+  if (match?.original)
+    terms.push(match.original.away, match.original.home, ...match.changes);
+  return terms.some((term) =>
+    String(term || "")
+      .toLowerCase()
+      .includes(query),
+  );
+}
+
 function filterGaps(resetRange = false) {
   const panel = $("gapRows");
   const groups = gapGroups(panel);
@@ -1192,7 +1221,7 @@ function filterGaps(resetRange = false) {
   const exactId = exactEventId(q);
   const rows = d.audit.gaps.filter(
     (r) =>
-      (!frozen || groups.get(r.id) === frozen) &&
+      (!frozen || groups.get(r.id).group === frozen) &&
       (!week || String(r.week) === week) &&
       matchesGapTiming(r, timing) &&
       (!reason || reason === r.reason) &&
@@ -1200,14 +1229,7 @@ function filterGaps(resetRange = false) {
         archive === r.archive ||
         archive === archiveDifference(r) ||
         archive === archiveWeekLabel(r)) &&
-      (!q ||
-        (exactId
-          ? r.id?.toLowerCase() === exactId
-          : [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
-              String(code || "")
-                .toLowerCase()
-                .includes(q),
-            ))),
+      gapSearch(r, groups?.get(r.id), q, exactId),
   );
   // A filter can match every row. Update its status even if the table stays put.
   const active = [week, timing, frozen, reason, archive, q].filter(
@@ -1988,9 +2010,14 @@ function scheduleButton(row) {
 }
 
 function reviewSchedule(button) {
-  const row = d.forward.audit.find(
-    (r) => r.id === button.dataset.scheduleEvent,
-  );
+  if (!button.isConnected) return;
+  const id = button.dataset.scheduleEvent;
+  const panel = button.closest("#gapRows");
+  // A gap comparison also requires the weekly evidence to still match the gap.
+  const row = panel
+    ? currentFrozenRoster(reviewTime(data.built))?.get(id)?.row
+    : d.forward.audit.find((r) => r.id === id);
+  if (panel && row !== frozenGapGroups.get(panel)?.get(id)?.original) return;
   const listing = row && changedListing(row);
   if (!listing) return;
   const { event, changes, index } = listing;

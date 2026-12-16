@@ -796,7 +796,7 @@ def frozen_gaps(browser, url, width):
       const audit=gaps.slice(52).map((g,i)=>({
         ...g, weeklyAt:updated, overdue:i===2,
         status:i<2?"Schedule changed":"Unverified",
-        away:i===0?"H":"V", home:i===0?"V":"H",
+        away:i===0?"H":i===1?"OLD":"V", home:i===0?"V":"H",
         time:i===1?"2026-10-01T06:00:00.000001+00:00":time
       }));
       d.forward={generated:cutoff,cutoff,snapshotDigest:"b".repeat(64),audit,
@@ -816,12 +816,48 @@ def frozen_gaps(browser, url, width):
         "Outside sample (52)",
     ]
     page.select_option("#gapPage", "50")
+    compare = page.get_by_role("button", name="Compare schedules for event 53", exact=True)
+    compare.press("Enter")
+    schedule = page.get_by_role("dialog", name="Schedule changed")
+    assert "Team order reversed" in schedule.inner_text()
+    assert "H vs V" in schedule.locator("section").first.inner_text()
+    assert "V vs H" in schedule.locator("section").last.inner_text()
+    assert schedule.evaluate("d=>d.scrollWidth<=d.clientWidth")
+    page.keyboard.press("Escape")
+    expect(compare).to_be_focused()
+    assert page.input_value("#gapPage") == "50"
     select.select_option("revised")
     assert rows.count() == 2 and page.is_hidden("#gapPage")
     assert "Event 53" in rows.first.inner_text() and "Event 54" in rows.last.inner_text()
     assert not rows.locator("[data-gap-event]").count()
+    assert rows.locator("[data-schedule-event]").count() == 2
+    page.fill("#gapTeam", "Event OLD")
+    assert not rows.count()
+    page.fill("#gapTeam", "oLd")
+    assert rows.count() == 1 and "Event 54" in rows.inner_text()
+    page.select_option("#gapTiming", "overdue")
+    second = rows.locator("[data-schedule-event]")
+    second.press("Enter")
+    assert "Away team differs · Kickoff changed" in schedule.inner_text()
+    assert "06:00:00.000001 UTC" in schedule.locator("section").first.inner_text()
+    assert "06:00:00 UTC" in schedule.locator("section").last.inner_text()
+    assert "without a grade" in schedule.inner_text()
+    schedule.get_by_role("button", name="Close").press("Enter")
+    expect(second).to_be_focused()
+    assert page.input_value("#gapTeam") == "oLd"
+    assert select.input_value() == "revised" and page.input_value("#gapTiming") == "overdue"
+    # A stale gap must not open a comparison by event ID alone.
+    page.evaluate("d.audit.gaps[53].away='OTHER'")
+    second.press("Enter")
+    assert not schedule.count()
+    page.evaluate("d.audit.gaps[53].away='V'")
+    page.fill("#gapTeam", "reVERsed")
+    assert rows.count() == 1 and "Event 53" in rows.inner_text()
+    page.fill("#gapTeam", "")
+    page.select_option("#gapTiming", "")
     select.select_option("exact")
     assert rows.count() == 2 and rows.locator("[data-gap-event]").count() == 2
+    assert not rows.locator("[data-schedule-event]").count()
     page.select_option("#gapWeek", "0")
     page.select_option("#gapTiming", "overdue")
     page.select_option("#gapReason", "Archive score missing")
@@ -862,6 +898,8 @@ def frozen_gaps(browser, url, width):
         page.locator("#resultGaps > summary").press("Enter")
         expect(rows).to_have_count(50)
         assert not select.count()
+        page.select_option("#gapPage", "all")
+        assert not rows.locator("[data-schedule-event]").count()
         assert "56 of 56" in page.inner_text("#gapCount")
     page.close()
     assert not errors, errors

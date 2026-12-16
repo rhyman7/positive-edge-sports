@@ -37,6 +37,8 @@ In each football Data health view, verify that unverified weekly finals plus ove
 
 In the context suite, put frozen IDs beyond the first 50 gaps. Check reversed teams, a one-microsecond kickoff change, an overdue game and an unverified final. Combine frozen matchup, timing, week, reason, archive and exact event search. Close the evidence dialog with Escape. Check focus and selection, clear by keyboard and open a week from the inventory. Verify missing IDs, duplicate IDs in each source and a missing roster leave the full list usable without matchup classifications.
 
+Use the context browser suite to open a revised schedule from the second range. Check both teams in order and the UTC timestamps. Test an original code that appears only in the frozen row, an exact ID query with the same text and a mixed-case change description. Check Escape and Close, focus, range, query and timing selection. A changed gap after rendering must invalidate its button. Exact and unrelated games must have no schedule comparison in the gap table.
+
 In a private replay, independently compare each gap to the original forecast by ID, ordered teams and exact kickoff. Check the complete ordered ID lists for all three groups and combine the selections with week, archive and timing when available. Confirm the underlying data, notes and grades remain unchanged.
 
 ## Comparing two reviews

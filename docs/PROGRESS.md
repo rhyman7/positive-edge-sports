@@ -768,3 +768,15 @@ All 16 NFL and 12 college starts in the supplied seven-day window matched ordere
 The private check compared all 605 gap IDs with the frozen sources. Both exact matches were among 522 college gaps. All 83 NFL gaps were outside the sample. Ordered IDs, counts, combined filters and keyboard return passed at 360, 768 and 1280 pixels. Axe-core found no violations in the filtered result panel. Synthetic tests covered later pages, reversed teams, a one-microsecond change, duplicate IDs, legacy rows and reset. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, check for original archive scores matching both college finals. For revised matchups in the gaps table, let reviewers compare the weekly and frozen schedules directly while retaining the current search, filters and range. Keep these games excluded.
+
+## Verify two college grades and compare revised schedules · December 16, 2026
+
+Both previously missing original college archive scores now agree with post-kickoff weekly finals. Each game matched a unique original archive entry by ID, ordered teams and exact kickoff. The unchanged rules graded both. The original 67 games now have 16 verified grades and 51 pending. Both frozen hashes matched. All 16 grades agreed with both sources. Independent calculations reproduced the paired Brier scores and log losses without changing the models or exclusions.
+
+At 10:59 a.m. Eastern all 16 NFL and 12 college starts in the supplied seven-day window matched by ID, team order and kickoff. Both boards and the weekly files for those starts were under 11 hours old. All four normalized leagues matched the parent at the same clock, including adverse outcomes. The NFL revision advanced during testing without any approved input changes. Only the recorded revision and window ends differed on replay.
+
+Revised weekly result gaps now offer the schedule comparison from Performance. Reviewers can search original and current team codes or the type of change. The dialog rechecks the evidence and keeps revised games ungraded. Escape and Close return to the same row, filters and range.
+
+None of the 603 current weekly gaps involved the frozen sample. A separate synthetic replay tested 60 revisions per league at 360, 768 and 1280 pixels. Ordered IDs and searches matched, and axe-core found no violations in 18 sampled dialogs. Tests covered a stale gap, a team reversal and a one-microsecond kickoff change. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, add an evidence view for graded games in the private Performance audit. Recheck original matchup identity, weekly timing, archive confirmation and outcome before showing the basis for a grade. Keep probabilities and raw source records out of the view.
