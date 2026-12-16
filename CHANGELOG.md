@@ -289,3 +289,7 @@ When games move within seven days, the private review flags how many rely on wee
 ## Pending football forecasts · December 16, 2026
 
 Performance now separates pending games by kickoff, stale weekly file and missing listing. Counts update offline. Each game counts once in the total even if it has two reminders.
+
+## Six-hour score reminders · December 16, 2026
+
+In Data health, reviewers can now separate exact frozen matchups, revised listings and other games when checking for missing scores. The filter stays selected as new reminders appear.

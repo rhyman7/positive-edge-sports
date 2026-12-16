@@ -1407,18 +1407,23 @@ function timestampWarning(weeks) {
 
 // The selected file contributes weekly listings only. Anchor both sides to
 // the validated roster in this review, including any original exclusions.
-function frozenListings(changes, built) {
-  const links = new Map();
-  if (!changes.length || !d.forward) return links;
-  let roster;
+function currentFrozenRoster(built) {
   try {
-    roster = frozenMap(d, league, built, d.forward);
+    const roster = frozenMap(d, league, built, d.forward);
     for (const { row } of roster.values())
       if (unresolvedTeams(row.away, row.home)) return null;
+    return roster;
   } catch {
     // An invalid local roster cannot supply evidence. Keep weekly review usable.
     return null;
   }
+}
+
+function frozenListings(changes, built) {
+  const links = new Map();
+  if (!changes.length || !d.forward) return links;
+  const roster = currentFrozenRoster(built);
+  if (!roster) return null;
   for (const [id, , earlier, current] of changes) {
     const original = roster.get(id);
     if (!original) continue;

@@ -332,6 +332,27 @@ function updateContext(g, now) {
   }
 }
 
+const scoreGroups = {
+  "": "All reminders",
+  exact: "Exact matchup",
+  revised: "Revised matchup",
+  outside: "Outside sample",
+};
+
+function filterScoreChecks() {
+  const group = $("scoreFrozen").value;
+  const items = $("scoreChecks").querySelectorAll("li");
+  let shown = 0;
+  for (const item of items) {
+    item.hidden = Boolean(group && item.dataset.group !== group);
+    if (!item.hidden) shown++;
+  }
+  setTiming(
+    $("scoreCheckCount"),
+    `${shown} of ${items.length} reminders shown`,
+  );
+}
+
 // An offline clock can prompt a fresh review. Only a build can record a gap.
 function updateScoreChecks(now) {
   const built = preciseInstant(data.built);
@@ -359,16 +380,51 @@ function updateScoreChecks(now) {
   );
   const list = panel.querySelector("ol");
   if (list.childElementCount === count) return;
+  if (!count && panel.contains(document.activeElement))
+    $("nextScoreCheck").focus();
   panel.hidden = !count;
   setTiming(panel.querySelector("summary"), title);
+  if (!count) {
+    list.replaceChildren();
+    return;
+  }
+  const filter = $("scoreFrozen");
+  const roster = filter && currentFrozenRoster(reviewTime(data.built));
+  const totals = { "": count, exact: 0, revised: 0, outside: 0 };
   due.sort((a, b) => a.check.localeCompare(b.check));
   list.replaceChildren(
     ...due.map(({ id, week, away, home, start, check }) => {
       const item = document.createElement("li");
       item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
+      if (roster) {
+        const entry = roster.get(id);
+        const group = !entry
+          ? "outside"
+          : scheduleDifferences(entry.row, { away, home, start }).length
+            ? "revised"
+            : "exact";
+        totals[group]++;
+        item.dataset.group = group;
+        item.append(" · " + scoreGroups[group]);
+      }
       return item;
     }),
   );
+  if (!filter) return;
+  filter.closest("label").hidden = !roster;
+  $("scoreFrozenHelp").hidden = !roster;
+  if (!roster) {
+    setTiming(
+      $("scoreCheckCount"),
+      "Frozen roster could not be validated. Showing all weekly reminders.",
+    );
+    return;
+  }
+  for (const option of filter.options) {
+    const key = option.value;
+    setTiming(option, `${scoreGroups[key]} (${totals[key]})`);
+  }
+  filterScoreChecks();
 }
 
 // The weekly index stays fixed. Only the device's view of kickoff times moves.
@@ -1143,9 +1199,16 @@ function resultSummary(a) {
   for (const row of a.gaps)
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
   return `<h3>Weekly results across the season</h3>
-  <p id="nextScoreCheck"></p>
+  <p id="nextScoreCheck" tabindex="-1"></p>
   <details id="scoreChecks" hidden><summary></summary>
-  <p>These weekly games had no score in this file. According to this device’s clock, each game reached six hours past scheduled kickoff after this review was built. Check a newer snapshot for schedule changes or results. Counts and grades here stay fixed.</p>
+  <p>These weekly games had no score in this file. According to this device’s clock, each game reached six hours past scheduled kickoff after this review was built. Check a newer snapshot for schedule changes or results. The overdue count and grades recorded at build time stay fixed.</p>
+  ${
+    d.forward
+      ? `<label>Frozen matchup<select id="scoreFrozen" aria-describedby="scoreFrozenHelp">${options(Object.entries(scoreGroups))}</select></label>
+    <p id="scoreFrozenHelp">An exact match requires the same event ID, teams in the same order and the same kickoff. A revised matchup has the same ID but a different team, team order or kickoff.</p>
+    <p role="status" id="scoreCheckCount"></p>`
+      : ""
+  }
   <ol></ol></details>
   <p>${finals ? `${a.verified} of ${finals} weekly finals verified against the archive · ${finals - a.verified} unverified.` : "No finals reported in the weekly files."} Verification checks the matchup, kickoff and score. Verified finals include ties and games without eligible forecasts.</p>
   <p>At build time, ${a.overdue} additional weekly games had no reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
@@ -2559,6 +2622,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "scoreFrozen") return filterScoreChecks();
   if (e.target.id === "pendingWeek") return filterListings("pending");
   if (["laterTiming", "laterFreshness"].includes(e.target.id))
     return updateTimes();

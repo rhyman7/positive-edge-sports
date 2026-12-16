@@ -746,3 +746,13 @@ The football board revision advanced during verification. All approved input has
 Both frozen hashes matched. All 14 grades agreed with weekly finals and original archive scores. All 51 pending games had weekly listings within 24 hours. The remaining two college games still had pre-kickoff files and no original archive score. Both remain unverified.
 
 Next, recheck those two games for post-kickoff weekly finals and matching original archive scores. In Data health, identify six-hour score reminders that match the frozen sample by unique event ID, ordered teams and exact kickoff. Keep device reminders separate from overdue counts recorded at build time.
+
+## Six-hour score reminders by frozen matchup · December 16, 2026
+
+Data health now separates exact frozen matchups, revised listings and games outside the sample when a score check comes due after the build. It validates the current roster and weekly index before assigning labels. Failed validation leaves all weekly reminders available. The filter keeps its selection and keyboard focus as more games reach six hours.
+
+At 8:49 a.m. Eastern the supplied seven-day schedule matched 16 of 16 NFL and 12 of 12 college starts by ID, team order and kickoff. Both boards and the weekly files covering those starts were within 24 hours. Both frozen hashes matched. The 67 games retained 14 grades confirmed against weekly finals and original archive scores, 51 pending and two overdue college games with pre-kickoff weekly files and no original archive score. All four normalized leagues matched the parent at the same time, preserving exclusions and adverse outcomes. All five source heads were unchanged at recheck.
+
+Advancing a private copy through the last scheduled reminder produced 51 exact matches and 58 other weekly games. These were simulated reminders only. The 120 selections across two leagues, five clock settings and three widths matched the independently calculated ordered IDs. The underlying data and notes stayed unchanged. Synthetic tests covered a team reversal, a one-microsecond revision, simultaneous games, duplicate IDs in either source and clock rollback. Axe-core found no violations in the expanded reminder panel at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, recheck both outstanding games for post-kickoff weekly finals and original archive scores. Extend frozen matchup filtering to the build-time result gaps so reviewers can isolate affected forecasts among historical gaps while retaining week, archive and timing filters.

@@ -338,6 +338,7 @@ def score_reminders(browser, url, width):
     page.locator("#scoreChecks summary").press("Enter")
     rows = page.locator("#scoreChecks li")
     assert rows.count() == 1
+    assert not page.locator("#scoreFrozen").count()
     assert "<img src=x>" in rows.first.inner_text()
     assert not page.locator("img").count()
     assert "12:00:00.000001 UTC" in rows.first.inner_text()
@@ -352,6 +353,82 @@ def score_reminders(browser, url, width):
     page.click("[data-league=cfb]")
     assert not page.locator("#scoreChecks").count()
     assert "Recheck" not in page.inner_text("#status")
+    page.close()
+    assert not errors, errors
+
+
+def frozen_reminders(browser, url, width):
+    """Only a unique, unchanged weekly matchup can identify a frozen reminder."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const first = "2026-10-01T11:00:00+00:00";
+      const later = "2026-10-01T13:00:00+00:00";
+      const cutoff = "2026-09-30T12:00:00+00:00";
+      d.weeklyV1 = [
+        ["1",0,"V","H",first,null], ["2",0,"H","V",first,null],
+        ["3",0,"V","H",first,null], ["4",0,"V","H",first,null],
+        ["5",0,"V","H",later,null]
+      ];
+      const audit = ["1","2","3","5"].map(id => ({
+        id, away:"V", home:"H", weeklyAt:data.built, overdue:false,
+        time:id==="5"?later:id==="3"?"2026-10-01T11:00:00.000001+00:00":first,
+        status:id==="5"?"Pending":id==="1"?"Unverified":"Schedule changed",
+        reason:"Synthetic fixture"
+      }));
+      d.forward={generated:cutoff, cutoff, snapshotDigest:"a".repeat(64),
+        audit, size:4, graded:0, counts:{Pending:1,Unverified:1,"Schedule changed":2}};
+      d.evaluation.finals=0;
+      d.audit={starts:[],weeklyCount:5,verified:0,expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:data.built,overdue:0,undated:0,gaps:[]};
+      window.savedChecks=JSON.stringify([d,notes]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    page.clock.fast_forward(5 * HOUR)
+    page.locator("#scoreChecks summary").press("Enter")
+    select = page.get_by_role("combobox", name="Frozen matchup", exact=True)
+    items = page.locator("#scoreChecks li:visible")
+    assert select.locator("option").all_text_contents() == [
+        "All reminders (4)",
+        "Exact matchup (1)",
+        "Revised matchup (2)",
+        "Outside sample (1)",
+    ]
+    select.select_option("revised")
+    assert items.count() == 2
+    assert " · 2 · " in items.first.inner_text() and " · 3 · " in items.last.inner_text()
+    select.select_option("outside")
+    assert " · 4 · " in items.inner_text()
+    select.select_option("exact")
+    assert " · 1 · " in items.inner_text()
+    assert "Exact matchup" in items.inner_text()
+    select.focus()
+    page.clock.fast_forward(2 * HOUR)
+    expect(select).to_be_focused()
+    assert items.count() == 2 and " · 5 · " in items.last.inner_text()
+    assert "2 of 5" in page.inner_text("#scoreCheckCount")
+    assert "Recheck 5 games" in page.inner_text("#scoreReminder")
+    assert page.evaluate("window.savedChecks===JSON.stringify([d,notes])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
+    expect(page.locator("#nextScoreCheck")).to_be_focused()
+    assert page.locator("#scoreChecks").is_hidden()
+    # Reject duplicate IDs on either side without dropping weekly reminders.
+    for duplicate_roster in (True, False):
+        page.evaluate("""change => {
+          d=JSON.parse(window.savedChecks)[0];
+          if (change) d.forward.audit[1].id="1";
+          else d.weeklyV1[1][0]="1";
+          Date.now=()=>Date.parse(data.built)+7*3600000;
+          render();
+        }""", duplicate_roster)
+        page.locator("#scoreChecks summary").press("Enter")
+        assert page.locator("#scoreFrozen").is_hidden()
+        assert items.count() == 5
+        assert "could not be validated" in page.inner_text("#scoreChecks")
+        assert "Exact matchup" not in page.inner_text("#scoreChecks")
     page.close()
     assert not errors, errors
 
@@ -1380,6 +1457,7 @@ if __name__ == "__main__":
             schedule_context(browser, path.as_uri(), width)
             fractional_freshness(browser, path.as_uri(), width)
             score_reminders(browser, path.as_uri(), width)
+            frozen_reminders(browser, path.as_uri(), width)
             exercise(browser, path.as_uri(), width)
             filter_impact(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)

@@ -257,6 +257,10 @@ Run the context and season browser suites. Place the build a few microseconds ah
 
 Use a weekly score check exactly at build time, one microsecond later and one hour later. Check the next time, timer and page return updates, keyboard focus, inert team text and league switching. Unknown starts, unverified finals and a verified tie must stay out. Verify that the overdue count, notebook and source fields stay fixed. Compare a build immediately before the threshold with a new one at the threshold using identical inputs.
 
+In the context suite, compare simultaneous six-hour reminders with distinct IDs, a team reversal and a one-microsecond kickoff change. Test exact, revised and outside-sample filters. Keep focus and the selection when a new reminder arrives. Roll the clock back and check focus on the next check time. A duplicate ID in either source must suppress classifications and retain all weekly reminders. A review without a frozen sample needs no filter.
+
+For a private replay, derive the check time from each scoreless weekly kickoff plus six hours. Exclude checks already due at build time. Match the remaining games independently against the frozen source using ID, ordered teams and kickoff. Compare the IDs in chronological order as the clock advances and retreats. Verify that the build-time overdue count and all grades remain unchanged.
+
 ## Expiring coverage and upcoming weekly games
 
 Run the context and season Chromium suites. Check expiry independently of the last original kickoff, even with an empty original window. Use a game exactly at the original endpoint, one microsecond beyond it, simultaneous starts at the moving seven-day boundary, an unmapped team and an unknown kickoff. Confirm each timed game leaves the upcoming selection at kickoff. Check the alert before filtering and combine timing with team search, week and Eastern date.

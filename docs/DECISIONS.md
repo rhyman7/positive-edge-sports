@@ -349,3 +349,9 @@ When a game drops out of the selection, remember which control hid it so closing
 Keep the build reason unchanged. A pending game can reach its scheduled kickoff on the device while its weekly file is stale or missing. Use the same reason codes for the row warnings and the status choices. Count each game once in the overall reminder and once in each applicable group.
 
 Watch the selected group when the clock changes. The kickoff group can grow while the overall total stays fixed. Keep unrelated rows and dialogs mounted, and return keyboard focus to the status control if the focused table becomes empty. Only a new review can establish a result.
+
+## December 16, 2026 · Match score reminders to the frozen sample
+
+Use the current review’s validated roster and the same matchup rules as weekly comparisons. An ID identifies a candidate. Only matching ordered teams and an exact kickoff establish the original matchup. Keep a revised listing separate even if it differs by just one microsecond. With an invalid roster, suppress all classifications and retain the full weekly list.
+
+The device clock controls which reminders appear. The filter narrows only that list. A game already overdue at build time stays in the result gaps. A later reminder cannot update the build, confirm a final or enter the scoring sample.

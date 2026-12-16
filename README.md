@@ -71,6 +71,8 @@ In a private NFL or college football review, open Data health. When a weekly fil
 
 Open **Data health → Weekly results across the season** for the next score check. If the status line says **Recheck**, expand the reminder to find the games, IDs and check times. Your device clock drives these reminders. Build a newer private review to check for a postponement or a score. The open file cannot fetch results.
 
+When the review includes a frozen sample, use **Frozen matchup** in the reminder list. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** means the ID matches but the teams or start changed. **Outside sample** shows other weekly games. Each count covers the full reminder list. If the roster fails validation, the review keeps all reminders visible and omits the filter.
+
 For games already overdue at build time, expand the weekly result gaps. When scores are overdue, use **Status and weekly file timing** to find files generated before kickoff, at kickoff, during the next six hours or later. Open **File** in the Status column to compare the exact kickoff, file and review times. Combine the filter with an archive status, week, reason or team search. A missing score can reflect a postponement.
 
 When **Archive status** includes **Different kickoff or teams**, select it to see all affected games. Under **Matchup differences**, narrow the list to kickoff, team codes, both or incomplete information. Expand the label in the Archive column to compare the weekly and archived teams in away–home order and the two kickoffs in Eastern time and exact UTC. The comparison cannot establish which schedule was correct. Disputed scores stay hidden.
