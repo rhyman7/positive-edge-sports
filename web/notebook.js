@@ -144,8 +144,61 @@ function reviewNotebookEvidence(button) {
   if (link) showGapReview(button, link, true);
 }
 
+function reviewBookSchedule(button) {
+  const game = button.dataset.bookSchedule;
+  const record = notes[[league, d.season, game].join("/")];
+  const current = record && notebookVerdict(game, record).revision;
+  if (!current) return;
+
+  const original = preciseInstant(record.start);
+  const revised = preciseInstant(current.start);
+  const saved = preciseInstant(record.forecastAt);
+  const changes =
+    unresolvedTeams(current.away, current.home) ||
+    unresolvedTeams(record.away, record.home)
+      ? ["Team comparison unavailable"]
+      : teamDifferences(record, current);
+  if (!revised) changes.push("Start unavailable");
+  else if (revised === original) changes.push("Same start");
+  else {
+    changes.push(revised < original ? "Earlier start" : "Later start");
+    if (saved < revised) changes.push("Saved before the revised start");
+    else if (saved === revised) changes.push("Saved at the revised start");
+    else changes.push("Saved after the revised start");
+  }
+  const matchup = (label, row) => `<section><h3>${label}</h3>
+    <strong>${unresolvedTeams(row.away, row.home) ? "Teams unavailable" : schedulePair(row.away, row.home)}</strong>
+    <p>${bookUTC(row.start) ?? "Start unavailable"}</p></section>`;
+  const dialog = document.createElement("dialog");
+  dialog.id = "bookSchedule";
+  dialog.setAttribute("aria-labelledby", "bookScheduleTitle");
+  dialog.innerHTML = `
+    <div class="row"><h2 id="bookScheduleTitle">Schedule comparison</h2>
+      <button autofocus>Close</button></div>
+    <small>Event ${esc(game)} · Away team first</small>
+    <p class="warning">${changes.join(" · ")}</p>
+    <div class="schedulePair">
+      ${matchup("Saved matchup", record)}
+      ${matchup(current.source, current)}
+    </div>
+    <p>Estimate saved ${bookUTC(record.forecastAt)} · ${esc(record.chance)}% for the original second team.</p>
+    <p>The saved matchup and cutoff stay unchanged. This estimate is excluded from your Brier score.</p>`;
+  document.body.append(dialog);
+  showReview(dialog, button);
+}
+
 function notebookVerdict(game, record) {
-  const verdict = grade(record, d.outcomes[game]);
+  const final = d.outcomes[game];
+  const verdict = grade(record, final);
+  // Compare the same schedule that triggered the exclusion. Never carry
+  // scores into the comparison or substitute the current board matchup.
+  if (verdict.label === "Schedule changed") {
+    const [start, away, home] = final;
+    return {
+      ...verdict,
+      revision: { source: "Result matchup", start, away, home },
+    };
+  }
   if (verdict.label !== "Awaiting result" || !football || !d.notebookChecks)
     return verdict;
   const check = d.notebookChecks[game];
@@ -157,7 +210,16 @@ function notebookVerdict(game, record) {
   if (pair && (record.away !== pair[0] || record.home !== pair[1]))
     differences.push("Weekly teams or order differ");
   if (differences.length)
-    return { label: "Schedule changed", detail: differences.join(" · ") };
+    return {
+      label: "Schedule changed",
+      detail: differences.join(" · "),
+      revision: {
+        source: "Weekly matchup",
+        start: time,
+        away: pair?.[0],
+        home: pair?.[1],
+      },
+    };
   return {
     label: reason,
     evidence: notebookEvidence(game, record, check),
@@ -224,6 +286,9 @@ function notebook() {
       esc(verdict.label) +
         (verdict.detail
           ? `<br><span class="bookDetail">${esc(verdict.detail)}</span>`
+          : "") +
+        (verdict.revision
+          ? `<br><button type="button" aria-haspopup="dialog" data-book-schedule="${esc(game)}" aria-label="Compare schedules for event ${esc(game)}">Compare schedules</button>`
           : "") +
         (verdict.evidence
           ? `<br><button type="button" aria-haspopup="dialog" data-book-event="${esc(game)}" aria-label="Review weekly evidence for event ${esc(game)}">Review weekly evidence</button>`

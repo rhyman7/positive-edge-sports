@@ -403,6 +403,7 @@ progress {
 }
 
 #duplicateReview,
+#bookSchedule,
 #scheduleReview,
 #weeklyGap,
 #listingHistory {
@@ -415,6 +416,7 @@ progress {
 #weeklyGap {
   width: min(500px, 94vw);
 }
+#bookSchedule,
 #scheduleReview {
   width: min(700px, 94vw);
 }
@@ -427,6 +429,7 @@ progress {
   border-top: 1px solid var(--edge);
 }
 #duplicateReview > .row,
+#bookSchedule > .row,
 #scheduleReview > .row,
 #weeklyGap > .row,
 #listingHistory > .row {

@@ -1033,6 +1033,86 @@ def notebook_schedule_change(browser, url, width):
     assert not errors, errors
 
 
+def notebook_comparison(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const start="2026-10-01T09:00:00.000000001Z";
+      const forecastAt="2026-10-01T05:00:00-04:00";
+      const record={away:"Visitors",home:"Hosts",start,forecastAt,
+        chance:"0",note:"Private example"};
+      const same="2026-10-01T05:00:00.000000001-04:00";
+      d.outcomes={
+        LOSS:[same,"Visitors","Hosts",0,7],
+        E1:[forecastAt,"Hosts","Visitors",31,17],
+        LATE:[forecastAt,"Hosts","Visitors",31,17]
+      };
+      d.notebookChecks={
+        E10:{time:"2026-10-01T09:00:00.000000002Z",pair:["Other","Hosts"]},
+        UNKNOWN:{time:"2026-10-01T08:30:00Z",pair:null},
+        SWAP:{time:same,pair:["Hosts","Visitors"]},
+        FIRST:{time:null,pair:["Visitors","Hosts"]}
+      };
+      for (const id of ["LOSS","E1","E10","SWAP","UNKNOWN"])
+        notes["nfl/2026/"+id]={...record};
+      notes["nfl/2026/LATE"]={...record,forecastAt:start};
+      notes["nfl/2026/FIRST"]={...record,away:"<img src=x>"};
+      window.beforeSchedule=JSON.stringify([d,notes,localStorage.getItem(storage)]);
+    }""")
+    page.click("nav [data-page=Saved]")
+    assert "Mean Brier score 1.0000" in page.inner_text(".record")
+    assert page.locator("[data-book-schedule]").count() == 5
+    page.fill("#note", "Keep draft")
+    page.select_option("#bookFilter", "Schedule changed")
+    for event, source, expected in [
+        ("E1", "Result matchup", [
+            "Team order reversed", "Earlier start", "Saved at the revised start"
+        ]),
+        ("E10", "Weekly matchup", [
+            "Away team differs", "Later start", "09:00:00.000000002 UTC",
+            "Saved before the revised start",
+        ]),
+        ("SWAP", "Weekly matchup", ["Team order reversed", "Same start"]),
+        ("UNKNOWN", "Weekly matchup", [
+            "Teams unavailable", "Earlier start", "Saved after the revised start"
+        ]),
+        ("FIRST", "Weekly matchup", ["<img src=x>", "Start unavailable"]),
+    ]:
+        page.fill("#bookQuery", "Event " + event)
+        button = page.get_by_role(
+            "button", name="Compare schedules for event " + event, exact=True
+        )
+        button.press("Enter")
+        dialog = page.get_by_role("dialog", name="Schedule comparison")
+        text = dialog.inner_text()
+        assert all(label in text for label in expected)
+        assert "09:00:00.000000001 UTC" in text and "09:00:00 UTC" in text
+        assert "31–17" not in text and "Private example" not in text
+        assert "0% for the original second team" in text
+        assert "excluded from your Brier score" in text
+        if event in ("E1", "SWAP"):
+            assert dialog.locator("section strong").all_inner_texts() == [
+                "Visitors vs Hosts", "Hosts vs Visitors"
+            ]
+        assert not dialog.locator("img").count()
+        assert dialog.locator("h3").all_inner_texts() == ["Saved matchup", source]
+        assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth")
+        page.keyboard.press("Escape")
+        dialog.wait_for(state="detached")
+        expect(button).to_be_focused()
+        assert page.input_value("#bookQuery") == "Event " + event
+        assert page.input_value("#bookFilter") == "Schedule changed"
+        assert page.input_value("#note") == "Keep draft"
+        assert page.inner_text("#bookCount") == "1 of 7 entries"
+    assert page.evaluate("""dirty && document.documentElement.scrollWidth<=innerWidth &&
+      beforeSchedule===JSON.stringify([d,notes,localStorage.getItem(storage)])""")
+    page.evaluate("delete d.notebookChecks.FIRST")
+    page.locator('[data-book-schedule="FIRST"]').press("Enter")
+    assert not page.locator("#bookSchedule").count()
+    page.close()
+    assert not errors, errors
+
+
 def notebook_precision(browser, url, width):
     """Cutoffs, result identity, editing and backup checks share one clock."""
     errors = []
@@ -1247,6 +1327,7 @@ if __name__ == "__main__":
             notebook_lookup(browser, path.as_uri(), width)
             notebook_evidence(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)
+            notebook_comparison(browser, path.as_uri(), width)
             notebook_precision(browser, path.as_uri(), width)
             notebook_conflicts(browser, path.as_uri(), width)
             print(width, "passed")

@@ -325,3 +325,9 @@ Check exact ID membership before applying the result filter. Hide rows in place 
 A saved estimate may concern a game outside the original cohort. Match the active league, season, event ID, ordered team identities and precise kickoff. Require one weekly listing and one corresponding week file. Recheck the match when the reviewer opens the dialog. Neither a backup nor an event ID alone can supply evidence.
 
 Use the review build time for the six-hour boundary. Before that boundary a missing score has no gap row. At or after the boundary, or for an unverified final, require one matching result gap with consistent times, teams, reason and archive status. Share the archive details and follow-up guidance with the frozen review while keeping personal estimates outside its counts. No unconfirmed score enters the dialog or Brier calculation.
+
+## December 16, 2026 · Explain notebook schedule exclusions
+
+Use the schedule that triggered the exclusion. When a result exists, take only its start and ordered teams. Otherwise use the football weekly check. Leave missing fields unavailable. Substituting a current board matchup could conceal the reason for the exclusion.
+
+Compare the original start, estimate and revised start as precise UTC instants. Keep the original cutoff and probability attached to the saved matchup. Even an estimate made before both starts stays ungraded if the matchup changed. Recheck the exclusion when opening the dialog and keep scores and private notes out of it.

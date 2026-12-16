@@ -412,3 +412,11 @@ Run the context Chromium suite. Check a missing score exactly six hours after ki
 Accept an equivalent kickoff offset. Reject a one-nanosecond mismatch, an unresolved or reordered team pair, an estimate at kickoff, a note without a probability, duplicate weekly listings, duplicate gap rows, duplicate weeks and inconsistent evidence. Remove the underlying gap after rendering and verify that opening the stale button cannot show the previous evidence.
 
 For a private replay, use synthetic estimates in memory. Compare every linked ID with the independent list of gaps having confirmed team mappings. Check representative dialogs against the weekly files and run accessibility checks at all three widths.
+
+## Saved and revised matchup comparison
+
+Run the context Chromium suite. Use the Schedule changed filter and an exact ID to compare a result with reversed teams and a weekly listing with a new opponent. Include missing team or time information, equivalent offsets, a one-nanosecond change and estimates before, at and after the revised start. Confirm that an original cutoff exclusion and a graded loss have no comparison button.
+
+Check both columns, escaped team text, the original zero-percent estimate and the absence of scores and note text. Use Escape and verify focus, filters, draft, storage, data and the overall Brier score. Remove the weekly check before opening an existing button and verify that it cannot display stale information.
+
+For a private replay, create synthetic estimates in memory with reversed teams and later starts. Compare the set of available buttons with the expected result and weekly IDs. Inspect sample dialogs at 360, 768 and 1280 pixels.

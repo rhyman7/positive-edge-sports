@@ -273,3 +273,7 @@ The private notebook now shows event IDs and lets you search saved matchups by t
 ## Weekly evidence for saved estimates · December 16, 2026
 
 The private notebook now explains missing football results in place. Review the weekly timestamp and archive status, see when the six-hour check falls and return to the selected entry without changing the estimate or draft.
+
+## Compare saved and revised matchups · December 16, 2026
+
+The private notebook now shows which teams or start times differ for estimates excluded after a schedule change. The comparison keeps the probability with the original matchup and shows how the estimate time relates to a moved start.

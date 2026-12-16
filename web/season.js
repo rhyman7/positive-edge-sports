@@ -2292,6 +2292,7 @@ document.addEventListener("click", (e) => {
   if (x.scheduleEvent !== undefined) return reviewSchedule(b);
   if (x.duplicateEvent !== undefined) return reviewDuplicate(b);
   if (x.gapEvent !== undefined) return reviewGap(b);
+  if (x.bookSchedule !== undefined) return reviewBookSchedule(b);
   if (x.bookEvent !== undefined) return reviewNotebookEvidence(b);
   if (x.historyEvent !== undefined) return compareListing(b);
   if (x.pendingWeek !== undefined)

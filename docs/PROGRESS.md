@@ -698,3 +698,15 @@ All four leagues matched the parent at the same build time, preserving exclusion
 With synthetic estimates in memory, the private replay linked all 83 NFL and 395 college gaps with confirmed team mappings. It omitted the 127 college gaps without a mapping. The notebook awarded no grades. At 360, 768 and 1280 pixels, representative dialogs matched source times, including both overdue games. Axe-core found no violations in the tested notebook and dialogs. All six Chromium suites and 104 unit and release checks passed, including public-file safety. The five source heads were unchanged at recheck.
 
 Next, check for post-kickoff weekly finals and matching original archive scores for both outstanding games. For saved estimates excluded after a schedule change, show the saved and revised matchup side by side while preserving the original estimate and cutoff.
+
+## Compare saved and revised matchups · December 16, 2026
+
+The notebook now compares the saved matchup with the result or weekly listing that caused a schedule exclusion. It identifies team changes, reversals and earlier or later starts. Exact UTC times show whether an estimate preceded, matched or followed a revised start. The original probability, cutoff and grading rules remain unchanged.
+
+Synthetic checks covered equivalent offsets, a one-nanosecond change, missing fields, a zero-percent estimate, an adverse result and a stale button. Escape returned focus to the same entry without clearing the search, result filter or unsaved draft.
+
+At 4:58 a.m. Eastern, all 16 NFL and 12 college starts in the supplied seven-day window matched. Both boards and the weekly files covering those starts were less than 20 hours old. Both frozen hashes matched. All 14 graded games agreed with the weekly finals and original archive scores. Another 51 remained pending. Both overdue college games still had pre-kickoff weekly files and no original archive score. All four leagues matched the parent at the same build time, preserving exclusions and adverse results.
+
+An isolated replay used 1,143 synthetic estimates with deliberately reversed teams and shifted starts across four leagues. All expected comparison IDs matched and none earned a grade. Eight sample dialogs per width showed the correct ordered teams and UTC starts. Axe-core found no violations in those dialogs at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety. The five source heads were unchanged at recheck.
+
+Next, recheck the two outstanding games for matching weekly finals and original archive scores. In the seven-day coverage table, let reviewers isolate starts with weekly files over 24 hours old and distinguish them from starts without a weekly listing. Preserve the selection when returning from a matchup.
