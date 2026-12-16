@@ -722,3 +722,15 @@ Synthetic tests covered the exact 24-hour boundary, older and missing listings, 
 All six Chromium suites and 104 unit and release checks passed, including public-file safety. The five source heads were unchanged at recheck.
 
 Next, recheck both overdue games for post-kickoff weekly finals and matching original archive scores. Extend weekly age filtering to later games moving within seven days, keeping the original coverage window and the timing filter independent.
+
+## Weekly file ages for approaching games · December 16, 2026
+
+The private review now flags how many starts moving within seven days rely on weekly files over 24 hours old. The later games list combines age with kickoff timing, week, date and search. Reviewers can clear all filters by keyboard. When a game leaves the current selection during a history comparison, focus returns to the filter that hid it.
+
+At 6:53 a.m. Eastern all 16 NFL and 12 college starts in the original seven-day window matched the supplied board IDs, team order and kickoff times. Both boards and the corresponding weekly files were under 22 hours old. The later list contained 48 NFL and 33 college starts, all from files within 24 hours at build time.
+
+Both frozen hashes matched. The 67 original games retained 14 grades confirmed against weekly finals and original archive scores, 51 pending and two overdue college games with pre-kickoff weekly files and no original archive score. All four normalized leagues matched the parent at the same clock, including exclusions and adverse evidence. The five source heads were unchanged at recheck.
+
+Synthetic tests covered mixed file ages, simultaneous starts, the exact 24-hour boundary, a one-millisecond transition, shortcut resets and keyboard focus. All 360 timing and age selections matched the ordered IDs computed from weekly files across two leagues, five clock settings and three widths. Axe-core found no violations in the later games panel at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, recheck the two outstanding games for matching post-kickoff weekly finals and original archive scores. In the frozen audit, let reviewers distinguish pending games that reached kickoff from those with stale files or missing listings. A game can have multiple reasons to recheck and must count only once in the overall total.

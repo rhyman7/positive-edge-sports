@@ -839,7 +839,7 @@ def check_later(t):
       const end="2026-12-20T04:59:00+00:00";
       const first="2026-12-20T04:59:00.000001+00:00";
       const last="2026-12-20T05:00:00+00:00";
-      const weeks=[0,2].map((week,i)=>({week,updated:i?"2026-12-11T04:59:00+00:00":"2026-12-12T04:59:00+00:00",
+      const weeks=[0,2].map((week,i)=>({week,updated:i?"2026-12-11T04:59:00+00:00":"2026-12-12T05:00:00+00:00",
         lastStart:i?last:first,games:i?2:3,verified:0,unverified:0,missing:i?2:3,overdue:0,undated:i?0:1}));
       const alpha=[["2026-12-01","Beta",0,0],["2026-12-10","Beta",0,7],
         ...[2,3,4,5].map(n=>["2026-12-0"+n,"Gamma",3,3])];
@@ -875,6 +875,40 @@ def check_later(t):
     rows = t.locator("#laterRows tbody tr")
     visible = t.locator("#laterRows tbody tr:visible")
     assert not t.text_content("#windowAge")
+    age = t.locator("#laterStarts").get_by_role("combobox", name="Weekly file age")
+    assert age.locator("option").all_text_contents() == [
+        "All ages (3)",
+        "Within 24 hours (1)",
+        "Over 24 hours (2)",
+    ]
+    age.select_option("old")
+    assert visible.count() == 1 and "105" in visible.inner_text()
+    age.select_option("recent")
+    assert visible.count() == 1 and "103" in visible.inner_text()
+    # At exactly 24 hours the first file is still recent. Both other
+    # starts now fall within seven days, even the one hidden by search.
+    t.evaluate("() => { Date.now=()=>Date.parse(data.built)+60000; updateTimes(); }")
+    assert "2 from files over 24 hours old" in t.inner_text("#windowAge")
+    assert "Within 24 hours" in visible.inner_text()
+    # Age out the trigger while comparing.
+    t.locator('[data-history-event="103"]').press("Enter")
+    t.evaluate("""() => {
+      Date.now=()=>Date.parse(data.built)+60001;
+      document.dispatchEvent(new Event("visibilitychange"));
+    }""")
+    assert "Over 24 hours" in t.locator("#listingHistory p").first.inner_text()
+    t.keyboard.press("Escape")
+    t.locator("#listingHistory").wait_for(state="detached")
+    assert age.evaluate("s=>s===document.activeElement")
+    assert not visible.count()
+    assert age.input_value() == "recent"
+    assert age.locator("option").last.inner_text() == "Over 24 hours (3)"
+    t.evaluate("() => { Date.now=()=>Date.parse(data.built); updateTimes(); }")
+    assert visible.count() == 1
+    t.focus("#laterRows .scroll")
+    t.evaluate("() => { Date.now=()=>Date.parse(data.built)+60001; updateTimes(); }")
+    assert age.evaluate("s=>s===document.activeElement")
+    t.evaluate("() => { Date.now=()=>Date.parse(data.built); updateTimes(); }")
     t.select_option("#laterTiming", "soon")
     assert not visible.count()
     assert "0 of 3 games" in t.inner_text("#laterCount")
@@ -884,6 +918,7 @@ def check_later(t):
       window.dispatchEvent(new Event("pageshow"));
     }""")
     assert "1 weekly start" in t.inner_text("#windowAge")
+    assert "over 24 hours" not in t.inner_text("#windowAge")
     assert visible.count() == 1 and "103" in visible.first.inner_text()
     assert "Within 7 days" in visible.first.inner_text()
     assert t.input_value("#laterQuery") == "aLpHa"
@@ -891,8 +926,12 @@ def check_later(t):
     # unmapped one. The explicit shortcut clears the later listing search.
     t.evaluate("() => { Date.now=()=>Date.parse(data.built)+60000; updateTimes(); }")
     assert "3 weekly starts" in t.inner_text("#windowAge")
-    assert visible.count() == 2
+    assert "2 from files over 24 hours old" in t.inner_text("#windowAge")
+    assert visible.count() == 1 and "103" in visible.inner_text()
+    age.select_option("old")
+    assert visible.count() == 1 and "105" in visible.inner_text()
     t.locator("#browseSoon").press("Enter")
+    assert age.input_value() == ""
     assert t.evaluate("document.activeElement.id==='laterTiming'")
     assert t.input_value("#laterQuery") == ""
     assert t.input_value("#laterTiming") == "soon"
@@ -910,7 +949,14 @@ def check_later(t):
     t.select_option("#laterDate", "2026-12-19")
     assert rows.count() == 1 and "103" in rows.first.inner_text()
     t.select_option("#laterWeek", "0")
+    age.select_option("recent")
     compare_histories(t)
+    assert age.input_value() == "recent"
+    t.locator("#clearLater").press("Enter")
+    assert t.evaluate("document.activeElement.id==='laterQuery'")
+    assert visible.count() == 3 and age.input_value() == ""
+    assert t.input_value("#laterDate") == t.input_value("#laterQuery") == ""
+    t.fill("#laterQuery", "aLpHa")
     t.select_option("#laterWeek", "")
     t.select_option("#laterDate", "2026-12-20")
     assert rows.count() == 1 and "105" in rows.first.inner_text()
@@ -927,9 +973,11 @@ def check_later(t):
     t.select_option("#laterWeek", "0")
     assert t.inner_text("#laterCount") == "0 of 3 games. No games match these filters."
     t.click("#weekInventory summary")
+    age.select_option("old")
     t.focus('[data-later-week="0"]')
     t.keyboard.press("Enter")
     assert t.evaluate("document.activeElement.id==='laterWeek'")
+    assert age.input_value() == ""
     assert t.input_value("#laterDate") == t.input_value("#laterQuery") == ""
     assert rows.count() == 1 and "103" in rows.first.inner_text()
     t.select_option("#laterWeek", "")

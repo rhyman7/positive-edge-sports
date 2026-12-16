@@ -372,20 +372,31 @@ function updateScoreChecks(now) {
 }
 
 // The weekly index stays fixed. Only the device's view of kickoff times moves.
-function updateCoverage(now) {
+function updateCoverage(now, weekAges) {
   const end = d.audit.end ? reviewTime(d.audit.end) : null;
   const horizon = now + 7 * 86400 * 1_000_000;
   const phase = (start) =>
     start <= now ? "passed" : start <= horizon ? "soon" : "later";
   const expired = end !== null && now >= end;
+  const ageFilter = $("laterFreshness");
+  const totals = { "": 0, recent: 0, old: 0 };
   let entering = 0;
-  if (end !== null && horizon > end) {
-    for (const [, , , , start, result] of d.weeklyV1 || []) {
+  let enteringOld = 0;
+  if (end !== null && (ageFilter || horizon > end)) {
+    for (const [, week, , , start, result] of d.weeklyV1 || []) {
       if (!start || result !== null) continue;
       const kickoff = reviewTime(start);
-      if (kickoff > end && phase(kickoff) === "soon") entering++;
+      if (kickoff <= end) continue;
+      const age = weekAges.get(week);
+      totals[""]++;
+      totals[age]++;
+      if (phase(kickoff) === "soon") {
+        entering++;
+        if (age === "old") enteringOld++;
+      }
     }
   }
+  if (ageFilter) updateAgeCounts(ageFilter, totals);
   const notices = [];
   if (expired)
     notices.push(
@@ -395,6 +406,7 @@ function updateCoverage(now) {
     notices.push(
       `${entering} weekly start${entering === 1 ? "" : "s"} now within 7 days but outside the original window`,
     );
+  if (enteringOld) notices.push(`${enteringOld} from files over 24 hours old`);
   setTiming($("windowAge"), notices.length ? " · " + notices.join(" · ") : "");
   const shortcut = $("browseSoon");
   if (shortcut) {
@@ -407,6 +419,7 @@ function updateCoverage(now) {
 
   const timing = $("laterTiming");
   let shown = 0;
+  let fallback = timing;
   for (const label of document.querySelectorAll("[data-later-start]")) {
     const kickoff = Number(label.dataset.laterStart);
     const state = phase(kickoff);
@@ -420,10 +433,22 @@ function updateCoverage(now) {
     );
     const row = label.closest("#laterRows tr");
     if (!row) continue;
-    const hide = Boolean(timing.value && timing.value !== state);
-    if (hide && row.contains(document.activeElement)) timing.focus();
-    row.hidden = hide;
-    if (!hide) shown++;
+    const age = weekAges.get(Number(label.dataset.startWeek));
+    const excludedBy =
+      timing.value && timing.value !== state
+        ? timing
+        : ageFilter.value && ageFilter.value !== age
+          ? ageFilter
+          : null;
+    if (excludedBy) {
+      if (!row.hidden) fallback = excludedBy;
+      if (row.contains(document.activeElement)) excludedBy.focus();
+      row.dataset.hiddenBy = excludedBy.id;
+    } else {
+      delete row.dataset.hiddenBy;
+      shown++;
+    }
+    row.hidden = Boolean(excludedBy);
   }
   if (timing && $("laterStarts").open) {
     const count = $("laterCount");
@@ -434,7 +459,7 @@ function updateCoverage(now) {
     );
     const table = $("laterRows").querySelector(".scroll");
     if (table) {
-      if (!shown && table === document.activeElement) timing.focus();
+      if (!shown && table === document.activeElement) fallback.focus();
       table.hidden = !shown;
     }
   }
@@ -462,13 +487,19 @@ function updateTimes() {
   updateScoreChecks(now);
   const { starts } = d.audit;
   updateStartAges(now);
+  const weekAges = new Map(
+    (d.audit.inventory?.weeks || []).map(({ week, updated }) => [
+      week,
+      stale(updated, 24, now) ? "old" : "recent",
+    ]),
+  );
   for (const label of document.querySelectorAll("[data-file-age]")) {
     const row = d.audit.inventory.weeks[label.dataset.fileAge];
-    const oldFile = stale(row.updated, 24, now);
-    setTiming(label, oldFile ? "Over 24 hours" : "Within 24 hours");
-    label.classList.toggle("warning", oldFile && row.missing > 0);
+    const age = weekAges.get(row.week);
+    setTiming(label, startAgeLabels[age]);
+    label.classList.toggle("warning", age === "old" && row.missing > 0);
   }
-  updateCoverage(Math.max(deviceTime * 1000, reviewTime(data.built)));
+  updateCoverage(Math.max(deviceTime * 1000, reviewTime(data.built)), weekAges);
   for (const label of document.querySelectorAll("[data-start-index]")) {
     setTiming(
       label,
@@ -496,6 +527,13 @@ const startAgeLabels = {
   unlisted: "No weekly listing",
 };
 
+function updateAgeCounts(filter, counts) {
+  for (const option of filter.options) {
+    const key = option.value;
+    setTiming(option, `${startAgeLabels[key]} (${counts[key]})`);
+  }
+}
+
 function updateStartAges(now = reviewClock()) {
   const { starts, expected } = d.audit;
   // Count the entire build window, including rows hidden by other filters.
@@ -519,10 +557,7 @@ function updateStartAges(now = reviewClock()) {
   summary.classList.toggle("warning", counts.old > 0);
   const filter = $("startFreshness");
   if (!filter) return;
-  for (const option of filter.options) {
-    const key = option.value;
-    setTiming(option, `${startAgeLabels[key]} (${counts[key]})`);
-  }
+  updateAgeCounts(filter, counts);
   for (const label of document.querySelectorAll("[data-weekly-age]")) {
     const age = ages[label.dataset.weeklyAge];
     setTiming(label, startAgeLabels[age]);
@@ -1182,10 +1217,13 @@ function listingPanel(kind, rows, counts) {
       ["soon", "Within 7 days"],
       ["later", "More than 7 days away"],
       ["passed", "Start passed"],
-    ])}</select></label>`
+    ])}</select></label>
+    <label>Weekly file age<select id="laterFreshness">${options(["", "recent", "old"].map((key) => [key, startAgeLabels[key]]))}</select></label>
+    <p>Age counts cover all games beyond the original window. File ages and kickoff timing update on this device.</p>`
         : ""
     }
     <label>Find a team or event ID<input type="search" id="${kind}Query" maxlength="60"></label>
+    ${later ? '<button id="clearLater" aria-controls="laterRows">Clear later game filters</button>' : ""}
     <p role="status" id="${kind}Count" data-total="${rows.length}"></p><div id="${kind}Rows"></div></details>`;
 }
 
@@ -1225,7 +1263,7 @@ function filterListings(kind) {
       ...(later
         ? [
             stamp(start) +
-              `<span class="warning" data-later-start="${kickoff}"></span>` +
+              `<span class="warning" data-later-start="${kickoff}" data-start-week="${number}"></span>` +
               (canCompareListing(check, start)
                 ? `<br><button aria-haspopup="dialog" data-history-event="${esc(id)}" aria-label="Compare histories for ${check.pair.map(name).join(" vs ")} · ${stamp(start)}">Compare histories</button>`
                 : ""),
@@ -1330,7 +1368,8 @@ function showReview(dialog, button) {
     "close",
     () => {
       dialog.remove();
-      if (button.closest("#laterRows tr[hidden]")) $("laterTiming").focus();
+      const hidden = button.closest("#laterRows tr[hidden]");
+      if (hidden) $(hidden.dataset.hiddenBy).focus();
       else button.focus({ preventScroll: true });
     },
     { once: true },
@@ -1346,6 +1385,7 @@ function openListings(kind, week, query = "", timing = "") {
   if (kind === "later") {
     $("laterDate").value = "";
     $("laterTiming").value = timing;
+    $("laterFreshness").value = "";
   }
   filterListings(kind);
   $(kind + (timing ? "Timing" : week ? "Week" : "Query")).focus();
@@ -2428,6 +2468,7 @@ document.addEventListener("click", (e) => {
   if (x.openStart !== undefined) return openStart(Number(x.openStart));
   if (b.id === "returnStarts" && auditReturn) return returnToStarts();
   if (b.id === "clearStarts") return showStarts();
+  if (b.id === "clearLater") return openListings("later", "");
   if (b.id === "browseSoon") {
     if (page !== "Health") {
       page = "Health";
@@ -2497,7 +2538,8 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", (e) => {
   if (e.target.id === "pendingWeek") return filterListings("pending");
-  if (e.target.id === "laterTiming") return updateTimes();
+  if (["laterTiming", "laterFreshness"].includes(e.target.id))
+    return updateTimes();
   if (["laterWeek", "laterDate"].includes(e.target.id))
     return filterListings("later");
   if (

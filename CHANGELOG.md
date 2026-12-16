@@ -281,3 +281,7 @@ The private notebook now shows which teams or start times differ for estimates e
 ## Weekly file age filter · December 16, 2026
 
 The private seven-day football review can now isolate games with older weekly files or no weekly listing. Counts update offline and the selected age group survives a trip to Matchups.
+
+## Later football schedules · December 16, 2026
+
+When games move within seven days, the private review flags how many rely on weekly files over 24 hours old. Reviewers can combine file age with kickoff timing, week, date and search, or clear all later game filters at once.

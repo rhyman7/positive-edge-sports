@@ -129,6 +129,8 @@ The season browser suite checks both direct expansion and keyboard navigation fr
 
 Run the season browser suite at all three widths. Check the exact seven-day endpoint, one microsecond later, week zero, untimed games, simultaneous starts in reversed input order, unmapped teams and starts either side of Eastern midnight. Carry a search from an empty Matchups view by keyboard. Combine date, week and ID filters and verify the week shortcut clears conflicting filters. Advance the clock and check that elapsed labels and file ages update without changing membership or underlying data.
 
+Combine weekly file age with the moving seven-day cutoff. Include two games from one old file, an unmapped opponent and a different file exactly 24 hours old. Confirm the approaching-game alert counts both old starts even when search hides one. Advance one millisecond while comparing histories and check focus on the age filter after Escape. Repeat with the table itself focused. Confirm that timing changes still return focus to the timing filter. Check keyboard reset and both the week and approaching-game shortcuts.
+
 For a private replay, compute the cutoff independently from the build time plus 168 hours. Check every displayed event ID, order, week and Eastern date count. Verify that a league without later starts has neither a shortcut nor an empty panel. Compare all normalized football fields against the parent using the same inputs and clock.
 
 ## Verified football meetings

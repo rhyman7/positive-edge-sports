@@ -337,3 +337,9 @@ Compare the original start, estimate and revised start as precise UTC instants. 
 Classify each start once per update using the existing review clock. The summary, menu, labels and row visibility share the same cutoff. Count games even when several use the same weekly file. Keep board-only entries in their own group outside the weekly denominator.
 
 Keep menu totals stable across search, date and status changes so reviewers can see what lies outside the filters. Update the visible count only when it changes. If the clock removes the focused game or its return link from view, focus the age control so keyboard users can recover the game.
+
+## December 16, 2026 · File ages for later football games
+
+Classify each indexed week once per clock update. Use that age for labels, filters and warnings. The alert counts only future games that moved within seven days. The menu covers all timed games in the original later list, including starts that have since passed. Search and filtering leave both counts intact.
+
+When a game drops out of the selection, remember which control hid it so closing a history dialog returns focus there. If both criteria fail, prioritize kickoff timing. Opening the list from an alert or a week clears the age selection to show the entire requested set.

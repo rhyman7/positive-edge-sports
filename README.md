@@ -57,6 +57,8 @@ Open **Nearby weekly starts** in Matchups or inside a later game's **Compare his
 
 When later weekly games come within seven days, select **Review these starts** in Matchups or Data health. This opens the full set behind the alert and clears any previous filters on the later games list. **Kickoff timing on this device** lets you narrow that list to upcoming games within seven days, games farther away or starts that have passed. You can combine timing with a week, Eastern date or team search.
 
+If any of those starts come from weekly files over 24 hours old, the alert includes their count. To see them, select **Review these starts**, then choose **Over 24 hours** under **Weekly file age**. The menu counts include all games beyond the original window. The number above the table reflects your current filters. **Clear later game filters** restores the full list.
+
 The clock updates on this device while the file is open. The original coverage window stays fixed. When it expires, build a new private review to check the latest schedule. A game moving closer on the clock cannot establish that its kickoff is still correct or that the board covers it.
 
 In a private review, choose **Browse beyond 7 days** in Matchups to carry your team search into Data health. You can also open **Weekly games beyond seven days** directly or select a week's **Beyond 7 days** count. Filter by week, Eastern date, team name, code or event ID. These controls appear only when the weekly index lists later starts. The snapshot can omit games. Confirm times before using them.
