@@ -51,6 +51,10 @@ The season browser suite simulates shown, absent, withheld and board-only starts
 
 Run `python tests/context_browser.py` at all three widths. Combine weekly file age with missing games, team search, Eastern date and board status. Check the full window counts and filtered row count separately. At exactly 24 hours a file stays recent. Test a file one microsecond older and a board entry with no weekly listing. Let a focused game age out during the timer tick and another while its matchup is open. Both should return focus to the age filter. Confirm that unchanged result counts stay quiet and clearing filters restores every start.
 
+In the context suite, filter the seven-day schedule to revised matchups. Find a reversed weekly listing with the missing-games checkbox selected. Confirm it opens a schedule comparison without offering a Matchups card. Search for an original code on a schedule-only game and check the replacement team and one-microsecond kickoff change. Confirm Close and Escape restore focus, including when the weekly file crosses 24 hours with the dialog open.
+
+After rendering, change the original or weekly teams, duplicate an ID, change the weekly timestamp or remove the roster. A stale button must not open a comparison. A revised board-only card and an unresolved opponent must never offer a weekly comparison. Repeat the later schedule tests and check the filtered table and dialogs with axe-core at 360, 768 and 1280 pixels.
+
 ## Expiring matchup context
 
 Run `python tests/context_browser.py` with Playwright and Chromium. The suite builds a temporary synthetic review and advances the browser clock. It checks six-hour wind and 24-hour injury boundaries, the seven-day kickoff limit, kickoff itself, unknown reports, missing teams, zero values and independent source ages. Verify keyboard focus when the table disappears and preservation of draft text, selection and estimated probability. No provider files are needed.

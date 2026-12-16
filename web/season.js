@@ -632,6 +632,7 @@ function filterStarts(ages) {
   const missing = $("onlyMissing")?.checked;
   let count = 0;
   const starts = d.audit.starts;
+  const revisions = scheduleGroups.get(starts)?.revisions;
   // Keep the original indexes so age and kickoff labels stay linked.
   document.querySelectorAll("#scheduleStarts tbody tr").forEach((tr, i) => {
     const row = starts[i];
@@ -645,7 +646,12 @@ function filterStarts(ages) {
           frozen) ||
       (date && day(row.time) !== date) ||
       (q &&
-        ![row.id, ...names, ...codes].some((v) =>
+        ![
+          row.id,
+          ...names,
+          ...codes,
+          ...revisionTerms(revisions?.get(row.id)),
+        ].some((v) =>
           String(v ?? "")
             .toLowerCase()
             .includes(q),
@@ -757,6 +763,24 @@ const startGroups = {
   unresolved: "Unresolved teams",
 };
 
+// The seven-day table renders once per audit. Later rows are rebuilt on
+// search, so keep their validated groups with the mounted filter controls.
+const scheduleGroups = new WeakMap();
+
+function revisionTerms(revision) {
+  return revision
+    ? [revision.original.away, revision.original.home, ...revision.changes]
+    : [];
+}
+
+function revisionLabel(id, revision) {
+  if (!revision) return "";
+  return `<br><span data-revised-event="${esc(id)}">${esc(revision.changes.join(" · "))}${scheduleLink(id)}</span>`;
+}
+
+const revisionHelp =
+  "<p>Search by original team code or change, such as “kickoff changed”. Select <strong>Compare schedules</strong> to see both listings.</p>";
+
 // Classify each complete list before filtering. Board-only rows store
 // display names in away/home, so compare their ordered codes instead.
 function frozenStarts(starts) {
@@ -767,6 +791,7 @@ function frozenStarts(starts) {
   if (!roster) return null;
   const counts = new Map([["", starts.length]]);
   const groups = new Map();
+  const revisions = new Map();
   for (const row of starts) {
     const [away, home] =
       row.status === "Board only" ? row.codes : [row.away, row.home];
@@ -780,11 +805,20 @@ function frozenStarts(starts) {
           });
     counts.set(group, (counts.get(group) || 0) + 1);
     groups.set(row.id, group);
+    if (group !== "revised" || row.status === "Board only") continue;
+    // Copy both schedules. The ID alone cannot prove a button still
+    // describes the same matchup when the reviewer activates it.
+    const { row: original, event } = roster.get(row.id);
+    revisions.set(row.id, {
+      original: { ...original },
+      event: { ...event },
+      changes: scheduleDifferences(original, event),
+    });
   }
   const choices = Object.entries(startGroups)
     .filter(([key]) => counts.has(key))
     .map(([key, label]) => [key, `${label} (${counts.get(key)})`]);
-  return { groups, choices, roster };
+  return { groups, choices, revisions };
 }
 
 function startTable({ starts, hidden }) {
@@ -792,6 +826,7 @@ function startTable({ starts, hidden }) {
   const dates = [...new Set(starts.map((r) => day(r.time)))];
   const statuses = [...new Set(starts.map((r) => r.status))];
   const frozen = frozenStarts(starts);
+  scheduleGroups.set(starts, frozen);
   return `<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. Age counts include all starts in this window. A recent file cannot guarantee a correct kickoff.</p>
     ${
@@ -801,6 +836,7 @@ function startTable({ starts, hidden }) {
           ? "<p>Frozen matchup unavailable. The roster or schedule could not be validated.</p>"
           : ""
     }
+    ${frozen?.revisions.size ? revisionHelp : ""}
     <div class="startFilters">
     <label>Team name, code or event ID<input type="search" id="startQuery"></label>
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
@@ -827,7 +863,8 @@ function startTable({ starts, hidden }) {
         if (frozen) {
           const group = frozen.groups.get(row.id);
           labels.push(
-            `<span data-start-group="${group}">Frozen sample · ${startGroups[group]}</span>`,
+            `<span data-start-group="${group}">Frozen sample · ${startGroups[group]}</span>` +
+              revisionLabel(row.id, frozen.revisions.get(row.id)),
           );
         }
         const card = startCard(row);
@@ -1429,41 +1466,23 @@ function listingPanel(kind, rows, counts) {
 
 // Keep validation and group counts local to the open review. Searches and
 // clock updates must not recheck every week or reset the selected matchup.
-const laterGroups = new WeakMap();
 function frozenLaterGames(listings) {
   const controls = $("laterFrozenControls");
   if (!controls) return null;
-  if (laterGroups.has(controls)) return laterGroups.get(controls);
+  if (scheduleGroups.has(controls)) return scheduleGroups.get(controls);
   const frozen = frozenStarts(listings);
   if (!frozen) {
     controls.textContent =
       "Frozen matchup unavailable. The roster or schedule could not be validated.";
-    laterGroups.set(controls, null);
+    scheduleGroups.set(controls, null);
     return null;
-  }
-  // Keep copies of both schedules so a changed listing cannot reuse a
-  // comparison button just because the event ID is still the same.
-  const revisions = new Map();
-  for (const { id, week, away, home, start } of listings) {
-    if (frozen.groups.get(id) !== "revised") continue;
-    const original = { ...frozen.roster.get(id).row };
-    const event = { week, away, home, start };
-    revisions.set(id, {
-      original,
-      event,
-      changes: scheduleDifferences(original, event),
-    });
   }
   controls.innerHTML = `<label>Frozen matchup in later games<select id="laterFrozen" aria-describedby="laterFrozenHelp">${options(frozen.choices)}</select></label>
       <p id="laterFrozenHelp">An exact matchup shares the frozen event ID, team order and kickoff. A revised matchup shares the ID but differs in teams or kickoff. Counts cover all later games at build time.</p>`;
-  if (revisions.size)
-    controls.insertAdjacentHTML(
-      "beforeend",
-      "<p>Search by original team code or change, such as “kickoff changed”. Select <strong>Compare schedules</strong> to see both listings.</p>",
-    );
-  const result = { groups: frozen.groups, revisions };
-  laterGroups.set(controls, result);
-  return result;
+  if (frozen.revisions.size)
+    controls.insertAdjacentHTML("beforeend", revisionHelp);
+  scheduleGroups.set(controls, frozen);
+  return frozen;
 }
 
 function filterListings(kind) {
@@ -1493,13 +1512,13 @@ function filterListings(kind) {
     if ((week && String(number) !== week) || (date && day(start) !== date))
       continue;
     const revision = frozen?.revisions.get(id);
-    const terms = [id, away, home, ...(check.pair || [])];
-    if (revision)
-      terms.push(
-        revision.original.away,
-        revision.original.home,
-        ...revision.changes,
-      );
+    const terms = [
+      id,
+      away,
+      home,
+      ...(check.pair || []),
+      ...revisionTerms(revision),
+    ];
     if (
       !terms.some((value) =>
         String(value || "")
@@ -1522,12 +1541,7 @@ function filterListings(kind) {
         : []),
       esc(id),
       ...(groups
-        ? [
-            startGroups[groups.get(id)] +
-              (revision
-                ? `<br><span data-later-event="${esc(id)}">${esc(revision.changes.join(" · "))}${scheduleLink(id)}</span>`
-                : ""),
-          ]
+        ? [startGroups[groups.get(id)] + revisionLabel(id, revision)]
         : []),
       esc(away || "?") + " vs " + esc(home || "?"),
       check.pair ? check.pair.map(name).join(" vs ") : esc(check.reason),
@@ -1630,6 +1644,8 @@ function showReview(dialog, button) {
       dialog.remove();
       const hidden = button.closest("#laterRows tr[hidden]");
       if (hidden) $(hidden.dataset.hiddenBy).focus();
+      else if (button.closest("#scheduleStarts tr[hidden]"))
+        $("startFreshness").focus();
       else button.focus({ preventScroll: true });
     },
     { once: true },
@@ -2142,22 +2158,26 @@ function reviewSchedule(button) {
   if (!button.isConnected) return;
   const id = button.dataset.scheduleEvent;
   const panel = button.closest("#gapRows");
-  const later = button.closest("#laterRows");
+  const schedule = button.closest("#scheduleStarts, #laterRows");
   const row =
-    panel || later
+    panel || schedule
       ? currentFrozenRoster(reviewTime(data.built), {
-          checkWindow: !!later,
+          checkWindow: !!schedule,
         })?.get(id)?.row
       : d.forward.audit.find((r) => r.id === id);
   if (panel && row !== frozenGapGroups.get(panel)?.get(id)?.original) return;
   const listing = row && changedListing(row);
   if (!listing) return;
   const { event, changes, index } = listing;
-  if (later) {
-    const saved = laterGroups.get($("laterFrozenControls"))?.revisions.get(id);
+  if (schedule) {
+    const key =
+      schedule.id === "scheduleStarts"
+        ? d.audit.starts
+        : $("laterFrozenControls");
+    const saved = scheduleGroups.get(key)?.revisions.get(id);
     if (
       !saved ||
-      button.closest("[data-later-event]")?.dataset.laterEvent !== id ||
+      button.closest("[data-revised-event]")?.dataset.revisedEvent !== id ||
       row.weeklyAt !== saved.original.weeklyAt ||
       row.time !== saved.original.time ||
       row.away !== saved.original.away ||

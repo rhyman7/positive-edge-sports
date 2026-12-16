@@ -329,3 +329,7 @@ Reviewers can now find later weekly games that still match an original football 
 ## Compare revised games beyond seven days · December 16, 2026
 
 Later football listings now show what changed since the forecast. Reviewers can find a game by its original team code or the reason for the change, then compare both schedules without losing their filters.
+
+## Compare changes in the seven-day schedule · December 16, 2026
+
+Data health now shows which teams or kickoffs changed from the frozen forecast, including on weekly games withheld from Matchups. Search by the original team code or change reason and compare both schedules without losing your place.

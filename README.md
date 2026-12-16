@@ -45,11 +45,13 @@ In a private review, search Matchups by name, team code or event ID. Select **Ch
 
 Use **Frozen matchup in schedule** to check which starts belong to the original forecast sample. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** means the ID matches but the teams or kickoff changed. **Unresolved teams** flags a matching ID with uncertain team codes. **Outside sample** means the ID is absent from the frozen roster.
 
+For revised weekly games, search by the original team code or a change such as “team order reversed” or “kickoff changed”. Choose **Compare schedules** to check both listings in away-first order, including exact UTC kickoffs. This works even if Matchups withheld the game. Board-only starts and unresolved opponents lack the weekly evidence needed for this comparison. Closing the dialog keeps your filters.
+
 Combine this filter with **Board status** or **Weekly file age**. An exact board-only matchup still lacks weekly confirmation. A withheld listing can match a frozen game even if the current board disagrees. The filter covers scheduled starts in this window only. Use **Performance** for the full sample.
 
 Use **Weekly file age** to find games with files **Over 24 hours** old. Select **No weekly listing** to see board entries without weekly confirmation. The menu counts cover the full seven-day window. The count above the table reflects all active filters. If a weekly file crosses the threshold and its row leaves your selection, focus returns to the age filter when you come back from that game.
 
-Choose **Open game** on an eligible row, then **Back to coverage** to restore the audit filters and focus. Schedule-only cards stay read-only. Hidden or conflicting games have no shortcut.
+Choose **Open game** on an eligible row, then **Back to coverage** to restore the audit filters and focus. Schedule-only cards stay read-only. Withheld games cannot open a Matchups card.
 
 A college game can have a scheduled start before either opponent is known. Look for **Opponent pending** in Data health. These listings stay out of Matchups until the teams can be identified. The kickoff may also be pending.
 

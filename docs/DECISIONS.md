@@ -409,3 +409,9 @@ Keep membership independent of device time, file age, board coverage and grading
 Keep a copy of the original and weekly matchup for each revised later start when validating the panel. Search the original codes and change reasons alongside the current listing. On activation, validate the roster and coverage window again. Require the rendered event ID, ordered teams on each side, exact kickoffs, week and weekly timestamp to agree with the saved evidence. A matching ID by itself cannot establish that the same schedules are still on screen.
 
 Reuse the Performance schedule dialog and its keyboard return behavior. Keep team history separate so an unmapped display name cannot hide a comparison of resolved team codes. No revised listing can supply a grade for a different matchup.
+
+## December 16, 2026 · Compare weekly starts across both schedule windows
+
+Use the same validated weekly event and frozen record to explain revisions in both tables. A withheld game can have enough weekly evidence to compare schedules even when a conflicting board entry prevents opening a matchup. A board-only card can differ from the frozen forecast but cannot establish a weekly revision. Keep unresolved teams separate.
+
+Keep copies of each revised pair with its schedule filters. Validate the window and both schedules again on activation. The clock may move the triggering row out of the selected file age while a dialog is open. In that case return keyboard focus to the age filter. Neither a comparison nor a change in file age can award a grade.

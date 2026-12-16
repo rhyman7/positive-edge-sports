@@ -876,3 +876,15 @@ Synthetic comparisons covered a reversal, a replacement opponent, a one-microsec
 All six Chromium suites and 104 unit and release tests passed, including public-file safety. All five source heads were unchanged at recheck.
 
 Next, provide the same schedule comparison for revised seven-day weekly starts, including withheld games. Keep board-only listings separate when weekly confirmation is missing. Recheck the older NFL weeks as new source files arrive. Additional grades require matching post-kickoff weekly finals and original archive scores.
+
+## Compare revised seven-day games · December 16, 2026
+
+Data health now compares revised weekly starts with frozen forecasts across both schedule windows. The seven-day table supports original team code and change reason searches, including on withheld games. Board-only cards and unresolved opponents have no weekly comparison. The dialog rechecks both schedules and the weekly timestamp when opened. If an age change hides the row, closing returns focus to the age filter.
+
+At 6:51 p.m. Eastern all 16 NFL and 14 college starts in the supplied seven-day window matched their boards by ID, ordered teams and kickoff. All relevant files were under nine hours old. All 16 NFL and 13 college starts matched frozen forecasts. The other 22 pending college games matched later listings. Of 48 later NFL games, 32 still relied on files about 32 hours old. None of those 48 belonged to the cohort. Four gaps in college week numbering do not establish missing games.
+
+Both frozen hashes matched. The original 67 games retained 51 pending entries and 16 grades supported by post-kickoff weekly finals and unique original archive scores. None of the 603 historical gaps affected the cohort. All four normalized leagues matched the parent at the same clock, preserving exclusions and adverse outcomes. The football board source advanced during testing with all 32 allowlisted files unchanged.
+
+No current weekly start required a revision comparison. The private replay confirmed the expected IDs, keyboard return and absence of comparison buttons in both windows. Synthetic tests covered a withheld reversal, a schedule-only replacement with a one-microsecond change, altered evidence, a revised board-only game and file age changes during review. Axe-core found no violations in nine filtered table and dialog views across 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, surface the count of upcoming games from older weekly files directly in the weekly inventory. Separate completed weeks from future kickoffs and link to affected starts as the review ages. Recheck the older NFL files when upstream data changes. Further grades require matching post-kickoff weekly finals and original archive scores.

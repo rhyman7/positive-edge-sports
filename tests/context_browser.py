@@ -388,7 +388,7 @@ def frozen_starts(browser, url, width):
         inventory:{gaps:[],unlisted:[],weeks:[{week:1,games:5,updated:weeklyAt,
           verified:0,unverified:0,missing:5,overdue:0,undated:0}]}};
       const audit=["6","4","3","2","1"].map(id=>({
-        id,away:"V",home:"H",weeklyAt:id==="4"?null:weeklyAt,overdue:false,
+        id,away:id==="3"?"OLD":"V",home:"H",weeklyAt:id==="4"?null:weeklyAt,overdue:false,
         time:id==="3"?time.replace("+00:00",".000001+00:00"):time,
         status:["1","4"].includes(id)?"Pending":"Schedule changed",reason:"Synthetic fixture"}));
       const cutoff="2026-09-29T12:00:00+00:00";
@@ -404,6 +404,7 @@ def frozen_starts(browser, url, width):
         "All starts (6)", "Exact matchup (2)", "Revised matchup (2)",
         "Outside sample (1)", "Unresolved teams (1)",
     ]
+    assert rows.locator("[data-schedule-event]").count() == 2
     select.select_option("outside")
     assert "Event 10" in rows.inner_text()
     select.select_option("unresolved")
@@ -413,7 +414,30 @@ def frozen_starts(browser, url, width):
     assert "Event 2" in rows.first.inner_text() and "Event 3" in rows.last.inner_text()
     page.check("#onlyMissing")
     assert "Withheld" in rows.inner_text()
+    assert not rows.locator("[data-open-start]").count()
+    page.fill("#startQuery", "reVERsed")
+    reverse = page.get_by_role("button", name="Compare schedules for event 2", exact=True)
+    reverse.press("Enter")
+    modal = page.get_by_role("dialog", name="Schedule changed")
+    assert "Team order reversed" in modal.inner_text()
+    assert "V vs H" in modal.locator("section").first.inner_text()
+    assert "H vs V" in modal.locator("section").last.inner_text()
+    assert "without a grade" in modal.inner_text()
+    assert modal.evaluate("el=>el.scrollWidth<=el.clientWidth")
+    modal.get_by_role("button", name="Close").press("Enter")
+    expect(reverse).to_be_focused()
+    assert page.is_checked("#onlyMissing")
     page.uncheck("#onlyMissing")
+    page.fill("#startQuery", "oLd")
+    assert rows.count() == 1 and "Away team differs · Kickoff changed" in rows.inner_text()
+    moved = page.get_by_role("button", name="Compare schedules for event 3", exact=True)
+    moved.press("Enter")
+    assert "OLD vs H" in modal.locator("section").first.inner_text()
+    assert "18:00:00.000001 UTC" in modal.locator("section").first.inner_text()
+    assert "18:00:00 UTC" in modal.locator("section").last.inner_text()
+    page.keyboard.press("Escape")
+    expect(moved).to_be_focused()
+    assert page.input_value("#startQuery") == "oLd" and select.input_value() == "revised"
     page.select_option("#startStatus", "Absent")
     page.select_option("#startDate", index=1)
     page.fill("#startQuery", "VisiTors")
@@ -427,7 +451,10 @@ def frozen_starts(browser, url, width):
     assert page.input_value("#startStatus") == "Absent"
     assert page.input_value("#startDate") == "2026-10-02"
     assert page.input_value("#startQuery") == "VisiTors"
+    moved.press("Enter")
     page.clock.fast_forward(30000)
+    page.keyboard.press("Escape")
+    expect(page.locator("#startFreshness")).to_be_focused()
     assert rows.count() == 0 and select.input_value() == "revised"
     page.select_option("#startFreshness", "old")
     assert "Event 3" in rows.inner_text()
@@ -437,6 +464,33 @@ def frozen_starts(browser, url, width):
     page.select_option("#startFreshness", "unlisted")
     assert "Board only" in rows.inner_text() and "Exact matchup" in rows.inner_text()
     assert page.evaluate("window.savedStarts===JSON.stringify([d,notes,query])")
+    # Revalidate a changed original and a changed weekly listing, even if
+    # the new evidence would still count as a revised matchup.
+    for change in (
+        'd.forward.audit[2].away="OTHER"',
+        'd.audit.starts[2].away=d.weeklyV1[2][2]=d.weeklyListings[0].codes[0]="NEW"',
+        'd.notebookChecks["3"].updated=data.built',
+        'd.audit.starts[2].id="2"',
+        'delete d.forward',
+    ):
+        page.evaluate("() => {d=JSON.parse(window.savedStarts)[0]; render()}")
+        page.click("#scheduleStarts summary")
+        select.select_option("revised")
+        page.fill("#startQuery", "oLd")
+        page.evaluate("() => {" + change + "}")
+        moved.press("Enter")
+        assert not modal.count(), change
+    # A changed board-only card has no weekly schedule to compare.
+    page.evaluate("""() => {
+      d=JSON.parse(window.savedStarts)[0];
+      d.audit.starts[3].codes=d.games[2].codes=["H","V"];
+      render();
+    }""")
+    page.click("#scheduleStarts summary")
+    select.select_option("revised")
+    page.select_option("#startFreshness", "unlisted")
+    assert rows.count() == 1 and "Board only" in rows.inner_text()
+    assert not rows.locator("[data-schedule-event]").count()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     for change in (
         'd.forward.audit[0].id="1"', 'd.weeklyV1[1][0]="1"',
