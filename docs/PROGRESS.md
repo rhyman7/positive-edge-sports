@@ -734,3 +734,15 @@ Both frozen hashes matched. The 67 original games retained 14 grades confirmed a
 Synthetic tests covered mixed file ages, simultaneous starts, the exact 24-hour boundary, a one-millisecond transition, shortcut resets and keyboard focus. All 360 timing and age selections matched the ordered IDs computed from weekly files across two leagues, five clock settings and three widths. Axe-core found no violations in the later games panel at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, recheck the two outstanding games for matching post-kickoff weekly finals and original archive scores. In the frozen audit, let reviewers distinguish pending games that reached kickoff from those with stale files or missing listings. A game can have multiple reasons to recheck and must count only once in the overall total.
+
+## Pending forecast reminders by reason · December 16, 2026
+
+The frozen audit now filters pending games by reached kickoff, a weekly file over 24 hours old or no weekly listing. Each event counts once in the combined total. Individual counts and filtered rows update even when a second reminder leaves the total unchanged. Build reasons, exclusions, adverse outcomes and grades stay fixed.
+
+All 240 selections matched independently calculated IDs and counts from the frozen schedules and weekly files across two leagues, ten clock settings and three widths. Synthetic checks covered overlapping reasons, missing listings, precise cutoffs, search, keyboard reset and focus after clock rollback. Axe-core found no violations in the expanded audit at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+The football board revision advanced during verification. All approved input hashes were unchanged. A 7:59 a.m. Eastern replay differed from the 7:57 review only in the recorded source revision and rolling window end. All four leagues matched the parent at the same clock. The supplied seven-day schedule matched 16 of 16 NFL and 12 of 12 college starts by ID, ordered teams and kickoff. Both boards and the weekly files covering those starts were under 23 hours old.
+
+Both frozen hashes matched. All 14 grades agreed with weekly finals and original archive scores. All 51 pending games had weekly listings within 24 hours. The remaining two college games still had pre-kickoff files and no original archive score. Both remain unverified.
+
+Next, recheck those two games for post-kickoff weekly finals and matching original archive scores. In Data health, identify six-hour score reminders that match the frozen sample by unique event ID, ordered teams and exact kickoff. Keep device reminders separate from overdue counts recorded at build time.

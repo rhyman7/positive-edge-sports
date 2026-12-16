@@ -285,3 +285,7 @@ The private seven-day football review can now isolate games with older weekly fi
 ## Later football schedules · December 16, 2026
 
 When games move within seven days, the private review flags how many rely on weekly files over 24 hours old. Reviewers can combine file age with kickoff timing, week, date and search, or clear all later game filters at once.
+
+## Pending football forecasts · December 16, 2026
+
+Performance now separates pending games by kickoff, stale weekly file and missing listing. Counts update offline. Each game counts once in the total even if it has two reminders.

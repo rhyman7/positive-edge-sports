@@ -1904,6 +1904,22 @@ function reviewSchedule(button) {
 }
 
 // Device time can prompt a new review. Only a new build can change a disposition.
+const pendingFilters = {
+  recheck: "Recheck pending games",
+  recheckKickoff: "Pending · Kickoff reached",
+  recheckOld: "Pending · File over 24h",
+  recheckMissing: "Pending · No listing",
+};
+const pendingMessages = {
+  recheckKickoff: "Kickoff reached · result unknown",
+  recheckOld: "Weekly file over 24 hours old",
+  recheckMissing: "No weekly listing",
+};
+
+function pendingLabel(reasons = []) {
+  return reasons.map((key) => " · " + pendingMessages[key]).join("");
+}
+
 function refreshPendingChecks(now) {
   const summary = $("pendingRecheck");
   const checks = new Map();
@@ -1911,12 +1927,20 @@ function refreshPendingChecks(now) {
   for (const row of d.forward.audit) {
     if (row.status !== "Pending") continue;
     const reasons = [];
-    if (!row.weeklyAt) reasons.push("No weekly listing");
-    else if (stale(row.weeklyAt, 24, now))
-      reasons.push("Weekly file over 24 hours old");
-    if (startPassed(row.time, now))
-      reasons.push("Kickoff reached · result unknown");
-    if (reasons.length) checks.set(row.id, reasons.join(" · "));
+    if (!row.weeklyAt) reasons.push("recheckMissing");
+    else if (stale(row.weeklyAt, 24, now)) reasons.push("recheckOld");
+    if (startPassed(row.time, now)) reasons.push("recheckKickoff");
+    if (reasons.length) checks.set(row.id, reasons);
+  }
+  // Count each event once overall, even when kickoff and file warnings overlap.
+  const totals = { recheck: checks.size };
+  for (const reasons of checks.values()) {
+    for (const reason of reasons) totals[reason] = (totals[reason] ?? 0) + 1;
+  }
+  for (const option of $("auditFilter").options) {
+    const key = option.value;
+    if (Object.hasOwn(pendingFilters, key))
+      setTiming(option, `${pendingFilters[key]} (${totals[key] ?? 0})`);
   }
   const total = d.forward.counts.Pending;
   const noun = total === 1 ? "game" : "games";
@@ -1929,14 +1953,11 @@ function refreshPendingChecks(now) {
 }
 
 function updatePending(now) {
-  const summary = $("pendingRecheck");
-  const previous = summary.textContent;
+  const selected = $("auditFilter").selectedOptions[0];
+  const previous = selected.textContent;
   const checks = refreshPendingChecks(now);
-  // The subset grows as the review ages. Keep unrelated tables and dialogs mounted.
-  if (
-    previous !== summary.textContent &&
-    $("auditFilter").value === "recheck"
-  ) {
+  // The selected reason can grow even when every pending game already has a warning.
+  if (previous !== selected.textContent) {
     const scroll = $("auditRows").querySelector(".scroll");
     const focused = scroll && scroll === document.activeElement;
     const left = scroll?.scrollLeft;
@@ -1949,8 +1970,7 @@ function updatePending(now) {
   for (const label of document.querySelectorAll(
     "#auditRows [data-pending-id]",
   )) {
-    const reason = checks.get(label.dataset.pendingId);
-    setTiming(label, reason ? " · " + reason : "");
+    setTiming(label, pendingLabel(checks.get(label.dataset.pendingId)));
   }
 }
 
@@ -2019,7 +2039,7 @@ function auditTable(rows, checks = new Map()) {
           : ""),
       esc(r.status) +
         (r.status === "Pending"
-          ? `<span class="warning" data-pending-id="${esc(r.id)}">${checks.has(r.id) ? " · " + checks.get(r.id) : ""}</span>`
+          ? `<span class="warning" data-pending-id="${esc(r.id)}">${pendingLabel(checks.get(r.id))}</span>`
           : "") +
         (r.outcome && r.status === "Graded" ? "<br>" + esc(r.outcome) : "") +
         (r.overdue
@@ -2060,6 +2080,8 @@ function auditFilter(checks = refreshPendingChecks(reviewClock())) {
   });
   function matchesStatus(row) {
     if (filter === "recheck") return checks.has(row.id);
+    if (Object.hasOwn(pendingMessages, filter))
+      return checks.get(row.id)?.includes(filter);
     if (filter === "overdue") return row.overdue;
     return !filter || row.status === filter;
   }
@@ -2076,7 +2098,7 @@ function auditFilter(checks = refreshPendingChecks(reviewClock())) {
     status += matches.length
       ? " · This event is hidden by filters."
       : " · This ID is outside this frozen sample.";
-  $("auditCount").textContent = status;
+  setTiming($("auditCount"), status);
   $("auditRows").innerHTML = auditTable(rows, checks);
 }
 function forwardPanel(f) {
@@ -2100,7 +2122,7 @@ function forwardPanel(f) {
     v,
     v,
   ]);
-  if (f.counts.Pending) statuses.push(["recheck", "Recheck pending games"]);
+  if (f.counts.Pending) statuses.push(...Object.entries(pendingFilters));
   if (late)
     statuses.push(["overdue", `Score missing after 6+ hours (${late})`]);
   return `<article><small>FORWARD TEST · FIXED DEC 13, 2026 SAMPLE</small>
@@ -2137,7 +2159,7 @@ function forwardPanel(f) {
     ${f.counts.Pending ? '<p id="pendingRecheck" role="status" aria-atomic="true"></p>' : ""}
     <details id="forwardAudit"><summary>Review all ${f.size} games</summary>
     <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
-    ${f.counts.Pending ? "<p>Choose Recheck pending games under Filter by status for missing listings, weekly files over 24 hours old or kickoffs reached on this device. These reminders cannot confirm a result.</p>" : ""}
+    ${f.counts.Pending ? "<p>Under Filter by status, choose Recheck pending games for all reminders, or select a pending group by kickoff, weekly file age or missing listing. A game can appear in two groups and counts once in the total. These reminders update on this device and cannot confirm a result.</p>" : ""}
     <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Filter counts cover the full sample.</p>
     <p>Archive status checks the original teams and kickoff independently. A recorded score alone cannot confirm a final. The board update does not tell us when a score was added.</p>
     <p>Teams appear away first. Only verified outcomes are shown. Ties stay outside binary scoring. Filters leave the scores above unchanged.</p>

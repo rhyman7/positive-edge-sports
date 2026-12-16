@@ -373,7 +373,9 @@ For a private replay, look up every frozen ID in each league using the displayed
 
 ## Pending forecast reminders
 
-Run the forward unit tests and season Chromium suite. Check mixed grades, ties, pending and unverified rows at kickoff and one microsecond later. In the browser, start behind the build clock. Compare a missing listing, a weekly file exactly 24 hours old and one a microsecond older. Advance to a scheduled kickoff with an exact event search active. Check keyboard focus, overlapping reminders, clock rollback and unchanged notes and grades. Without pending games the reminder and filter should be absent.
+Run the forward unit tests and season Chromium suite. Check mixed grades, ties, pending and unverified rows at kickoff and one microsecond later. In the browser, start behind the build clock. Compare a missing listing, a weekly file exactly 24 hours old and one a microsecond older. Advance to a scheduled kickoff with an exact event search active. Check keyboard focus, overlapping reminders, clock rollback and unchanged notes and grades. Without pending games the reminder and all four recheck options should be absent.
+
+Select each reminder separately. Let the kickoff group grow while every pending game already has a reminder. Confirm the visible rows and option counts change while the overall count stays fixed. Combine the status with a conflicting build reason and an exact ID search. Reset by keyboard and check that the search survives. Roll the clock back with the table focused and verify focus returns to the status control when no rows remain.
 
 On a private replay, count each rendered disposition and compare with the audit totals. Report Pending directly from that count. Independently collect pending IDs needing rechecks at build time and after 12, 24, 48 and 168 hours. Compare the ordered union with the status filter at each clock. Confirm that both underlying leagues and notebook entries stay unchanged.
 

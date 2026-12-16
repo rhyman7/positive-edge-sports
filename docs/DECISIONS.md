@@ -343,3 +343,9 @@ Keep menu totals stable across search, date and status changes so reviewers can 
 Classify each indexed week once per clock update. Use that age for labels, filters and warnings. The alert counts only future games that moved within seven days. The menu covers all timed games in the original later list, including starts that have since passed. Search and filtering leave both counts intact.
 
 When a game drops out of the selection, remember which control hid it so closing a history dialog returns focus there. If both criteria fail, prioritize kickoff timing. Opening the list from an alert or a week clears the age selection to show the entire requested set.
+
+## December 16, 2026 · Pending forecast reminders by reason
+
+Keep the build reason unchanged. A pending game can reach its scheduled kickoff on the device while its weekly file is stale or missing. Use the same reason codes for the row warnings and the status choices. Count each game once in the overall reminder and once in each applicable group.
+
+Watch the selected group when the clock changes. The kickoff group can grow while the overall total stays fixed. Keep unrelated rows and dialogs mounted, and return keyboard focus to the status control if the focused table becomes empty. Only a new review can establish a result.

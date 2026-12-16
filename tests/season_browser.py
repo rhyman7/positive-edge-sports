@@ -30,7 +30,7 @@ def check_verified_outcomes(t):
     assert "partial sample" in panel.inner_text()
     assert not t.locator('#auditFilter option[value="overdue"]').count()
     assert not t.locator("#pendingRecheck").count()
-    assert not t.locator('#auditFilter option[value="recheck"]').count()
+    assert not t.locator('#auditFilter option[value^="recheck"]').count()
     for sample in ["Frozen prospective", "Retrospective"]:
         assert (
             t.get_by_role("region", name=sample + " Brier score and log loss").count()
@@ -616,6 +616,19 @@ def check_pending_files(t):
     assert "over 24 hours" not in rows.nth(1).inner_text()
     assert "No weekly listing" in rows.nth(2).inner_text()
     assert "Kickoff reached" not in rows.nth(3).inner_text()
+    choices = t.locator('#auditFilter option[value^="recheck"]')
+    assert choices.all_text_contents() == [
+        "Recheck pending games (2)",
+        "Pending · Kickoff reached (0)",
+        "Pending · File over 24h (1)",
+        "Pending · No listing (1)",
+    ]
+    t.select_option("#auditFilter", "recheckMissing")
+    assert "Event P2" in rows.inner_text()
+    t.select_option("#auditFilter", "recheckOld")
+    assert "Event P0" in rows.inner_text()
+    t.select_option("#auditFilter", "recheckKickoff")
+    assert not rows.count()
     t.select_option("#auditFilter", "recheck")
     assert rows.count() == 2
     assert "Event P0" in rows.first.inner_text() and "Event P2" in rows.last.inner_text()
@@ -632,6 +645,10 @@ def check_pending_files(t):
     t.fill("#auditQuery", "")
     assert rows.count() == 4 and "Kickoff reached" in rows.last.inner_text()
     assert "Pending" in rows.last.inner_text()
+    # All four games already need attention. New reasons must still update
+    # their own filtered rows even when the overall count stays at four.
+    t.select_option("#auditFilter", "recheckKickoff")
+    assert "Event P3" in rows.inner_text()
     t.locator("#auditRows .scroll").focus()
     t.evaluate("""() => {
       Date.now=()=>Date.parse("2026-12-18T12:00:00Z");
@@ -641,12 +658,40 @@ def check_pending_files(t):
     assert rows.count() == 4 and "Kickoff reached" in rows.first.inner_text()
     assert "Weekly file over 24 hours old" in rows.first.inner_text()
     assert "No weekly listing" in rows.nth(2).inner_text()
+    assert choices.all_text_contents() == [
+        "Recheck pending games (4)",
+        "Pending · Kickoff reached (4)",
+        "Pending · File over 24h (3)",
+        "Pending · No listing (1)",
+    ]
+    assert "4 of 4 pending" in summary.inner_text()
+    t.select_option("#auditFilter", "recheckOld")
+    assert rows.count() == 3
+    t.select_option("#auditReason", "No weekly listing yet")
+    assert not rows.count()
+    t.select_option("#auditFilter", "recheckKickoff")
+    assert "Event P2" in rows.inner_text()
+    t.select_option("#auditReason", "")
+    t.select_option("#auditFilter", "recheckOld")
+    t.fill("#auditQuery", "Event P2")
+    assert "hidden by filters" in t.inner_text("#auditCount")
+    t.locator("#clearAuditFilters").press("Enter")
+    assert t.input_value("#auditQuery") == "Event P2"
+    assert "Event P2" in rows.inner_text()
+    t.fill("#auditQuery", "")
+    t.select_option("#auditFilter", "recheckKickoff")
+    t.locator("#auditRows .scroll").focus()
     # Rolling the device clock back cannot make the file newer than at build.
     t.evaluate("""() => {
       Date.now=()=>Date.parse("2026-12-01T00:00:00Z");
       updateTimes();
     }""")
+    assert not rows.count()
+    assert t.evaluate("document.activeElement.id==='auditFilter'")
+    t.select_option("#auditFilter", "recheck")
     assert rows.count() == 2
+    t.locator("#auditRows .scroll").focus()
+    t.evaluate("updateTimes()")
     assert t.evaluate("document.activeElement.matches('#auditRows .scroll')")
     assert t.evaluate("window.frozenBefore===JSON.stringify([d,notes])")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
