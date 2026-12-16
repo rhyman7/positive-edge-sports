@@ -63,6 +63,8 @@ When later weekly games come within seven days, select **Review these starts** i
 
 In **Data health → Weekly games beyond seven days**, use **Frozen matchup in later games** to find original forecasts. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** flags a changed team or time for that ID. A pending opponent appears under **Unresolved teams** if the ID is in the sample. All other IDs are **Outside sample**. Only groups with games appear.
 
+For **Revised matchup**, search by the original or current team code, or enter a reason such as “kickoff changed” or “team order reversed”. Choose **Compare schedules** to see the frozen and weekly teams in away-first order, both kickoffs in Eastern time and exact UTC, and the weekly file age. Close the dialog to continue with the same filters. The original forecast remains ungraded.
+
 Combine this filter with week, date, search, kickoff timing or weekly file age. Closing **Compare histories** keeps the selection. Group counts stay fixed until you rebuild the review. If the roster or schedule fails validation, you can still browse the games without frozen labels. A match alone cannot confirm board coverage or a result.
 
 If any of those starts come from weekly files over 24 hours old, the alert includes their count. To see them, select **Review these starts**, then choose **Over 24 hours** under **Weekly file age**. The menu counts include all games beyond the original window. The number above the table reflects your current filters. **Clear later game filters** restores the full list.

@@ -325,3 +325,7 @@ Data health now distinguishes original matchups, revised schedules, unresolved t
 ## Frozen forecasts beyond seven days · December 16, 2026
 
 Reviewers can now find later weekly games that still match an original football forecast and isolate changed or unresolved matchups. The selection stays in place while checking file age, kickoff timing and team histories.
+
+## Compare revised games beyond seven days · December 16, 2026
+
+Later football listings now show what changed since the forecast. Reviewers can find a game by its original team code or the reason for the change, then compare both schedules without losing their filters.

@@ -784,7 +784,7 @@ function frozenStarts(starts) {
   const choices = Object.entries(startGroups)
     .filter(([key]) => counts.has(key))
     .map(([key, label]) => [key, `${label} (${counts.get(key)})`]);
-  return { groups, choices };
+  return { groups, choices, roster };
 }
 
 function startTable({ starts, hidden }) {
@@ -1435,15 +1435,35 @@ function frozenLaterGames(listings) {
   if (!controls) return null;
   if (laterGroups.has(controls)) return laterGroups.get(controls);
   const frozen = frozenStarts(listings);
-  if (frozen) {
-    controls.innerHTML = `<label>Frozen matchup in later games<select id="laterFrozen" aria-describedby="laterFrozenHelp">${options(frozen.choices)}</select></label>
-      <p id="laterFrozenHelp">An exact matchup shares the frozen event ID, team order and kickoff. A revised matchup shares the ID but differs in teams or kickoff. Counts cover all later games at build time.</p>`;
-  } else {
+  if (!frozen) {
     controls.textContent =
       "Frozen matchup unavailable. The roster or schedule could not be validated.";
+    laterGroups.set(controls, null);
+    return null;
   }
-  laterGroups.set(controls, frozen?.groups ?? null);
-  return laterGroups.get(controls);
+  // Keep copies of both schedules so a changed listing cannot reuse a
+  // comparison button just because the event ID is still the same.
+  const revisions = new Map();
+  for (const { id, week, away, home, start } of listings) {
+    if (frozen.groups.get(id) !== "revised") continue;
+    const original = { ...frozen.roster.get(id).row };
+    const event = { week, away, home, start };
+    revisions.set(id, {
+      original,
+      event,
+      changes: scheduleDifferences(original, event),
+    });
+  }
+  controls.innerHTML = `<label>Frozen matchup in later games<select id="laterFrozen" aria-describedby="laterFrozenHelp">${options(frozen.choices)}</select></label>
+      <p id="laterFrozenHelp">An exact matchup shares the frozen event ID, team order and kickoff. A revised matchup shares the ID but differs in teams or kickoff. Counts cover all later games at build time.</p>`;
+  if (revisions.size)
+    controls.insertAdjacentHTML(
+      "beforeend",
+      "<p>Search by original team code or change, such as “kickoff changed”. Select <strong>Compare schedules</strong> to see both listings.</p>",
+    );
+  const result = { groups: frozen.groups, revisions };
+  laterGroups.set(controls, result);
+  return result;
 }
 
 function filterListings(kind) {
@@ -1456,7 +1476,8 @@ function filterListings(kind) {
   const weeks = d.audit.inventory.weeks;
   const indexes = new Map(weeks.map((file, i) => [file.week, i]));
   const listings = listingRows(kind);
-  const groups = later ? frozenLaterGames(listings) : null;
+  const frozen = later ? frozenLaterGames(listings) : null;
+  const groups = frozen?.groups;
   const selectedGroup = groups && $("laterFrozen").value;
   const rows = [];
   for (const {
@@ -1471,8 +1492,16 @@ function filterListings(kind) {
     if (selectedGroup && groups.get(id) !== selectedGroup) continue;
     if ((week && String(number) !== week) || (date && day(start) !== date))
       continue;
+    const revision = frozen?.revisions.get(id);
+    const terms = [id, away, home, ...(check.pair || [])];
+    if (revision)
+      terms.push(
+        revision.original.away,
+        revision.original.home,
+        ...revision.changes,
+      );
     if (
-      ![id, away, home, ...(check.pair || [])].some((value) =>
+      !terms.some((value) =>
         String(value || "")
           .toLowerCase()
           .includes(query),
@@ -1492,7 +1521,14 @@ function filterListings(kind) {
           ]
         : []),
       esc(id),
-      ...(groups ? [startGroups[groups.get(id)]] : []),
+      ...(groups
+        ? [
+            startGroups[groups.get(id)] +
+              (revision
+                ? `<br><span data-later-event="${esc(id)}">${esc(revision.changes.join(" · "))}${scheduleLink(id)}</span>`
+                : ""),
+          ]
+        : []),
       esc(away || "?") + " vs " + esc(home || "?"),
       check.pair ? check.pair.map(name).join(" vs ") : esc(check.reason),
       stamp(weeks[i].updated) + `<br><span data-file-age="${i}"></span>`,
@@ -2095,22 +2131,41 @@ function changedListing(row) {
 }
 
 function scheduleButton(row) {
-  if (!changedListing(row)) return "";
-  return `<br><button data-schedule-event="${esc(row.id)}" aria-haspopup="dialog" aria-label="Compare schedules for event ${esc(row.id)}">Compare schedules</button>`;
+  return changedListing(row) ? scheduleLink(row.id) : "";
+}
+
+function scheduleLink(id) {
+  return `<br><button data-schedule-event="${esc(id)}" aria-haspopup="dialog" aria-label="Compare schedules for event ${esc(id)}">Compare schedules</button>`;
 }
 
 function reviewSchedule(button) {
   if (!button.isConnected) return;
   const id = button.dataset.scheduleEvent;
   const panel = button.closest("#gapRows");
-  // A gap comparison also requires the weekly evidence to still match the gap.
-  const row = panel
-    ? currentFrozenRoster(reviewTime(data.built))?.get(id)?.row
-    : d.forward.audit.find((r) => r.id === id);
+  const later = button.closest("#laterRows");
+  const row =
+    panel || later
+      ? currentFrozenRoster(reviewTime(data.built), {
+          checkWindow: !!later,
+        })?.get(id)?.row
+      : d.forward.audit.find((r) => r.id === id);
   if (panel && row !== frozenGapGroups.get(panel)?.get(id)?.original) return;
   const listing = row && changedListing(row);
   if (!listing) return;
   const { event, changes, index } = listing;
+  if (later) {
+    const saved = laterGroups.get($("laterFrozenControls"))?.revisions.get(id);
+    if (
+      !saved ||
+      button.closest("[data-later-event]")?.dataset.laterEvent !== id ||
+      row.weeklyAt !== saved.original.weeklyAt ||
+      row.time !== saved.original.time ||
+      row.away !== saved.original.away ||
+      row.home !== saved.original.home ||
+      !sameListing(saved.event, event)
+    )
+      return;
+  }
   const dialog = document.createElement("dialog");
   dialog.id = "scheduleReview";
   dialog.setAttribute("aria-labelledby", "scheduleTitle");

@@ -403,3 +403,9 @@ Use ordered weekly codes even for withheld games. For board-only starts, compare
 Use the same roster and schedule validation for both sides of the seven-day cutoff. Classify later starts by event ID, ordered team codes and full kickoff precision when the panel first opens. Keep the groups with that panel so searches and clock updates reuse the validated list. A new render gets a new classification. An invalid roster or schedule leaves the ordinary listing filters available.
 
 Keep membership independent of device time, file age, board coverage and grading. A later kickoff can move into the next seven days on the device while remaining outside the original coverage window.
+
+## December 16, 2026 · Recheck both schedules before opening a later game
+
+Keep a copy of the original and weekly matchup for each revised later start when validating the panel. Search the original codes and change reasons alongside the current listing. On activation, validate the roster and coverage window again. Require the rendered event ID, ordered teams on each side, exact kickoffs, week and weekly timestamp to agree with the saved evidence. A matching ID by itself cannot establish that the same schedules are still on screen.
+
+Reuse the Performance schedule dialog and its keyboard return behavior. Keep team history separate so an unmapped display name cannot hide a comparison of resolved team codes. No revised listing can supply a grade for a different matchup.

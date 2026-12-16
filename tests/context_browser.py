@@ -484,7 +484,7 @@ def frozen_later(browser, url, width):
         weeklyCount:6,verified:0,undated:0,overdue:0,gaps:[],
         inventory:{weeks,unlisted:[],gaps:[],lastStart:later}};
       const audit=["5","4","3","2","1"].map(id=>({
-        id,away:"V",home:"H",overdue:false,archive:"No score",
+        id,away:id==="3"?"OLD":"V",home:"H",overdue:false,archive:"No score",
         time:id==="3"?end:d.notebookChecks[id].time,
         weeklyAt:d.notebookChecks[id].updated,
         status:["5","1"].includes(id)?"Pending":"Schedule changed",reason:"Synthetic fixture"
@@ -512,6 +512,63 @@ def frozen_later(browser, url, width):
     ]:
         select.select_option(key)
         assert rows.locator("td:nth-child(3)").all_inner_texts() == ids
+        assert rows.locator("[data-schedule-event]").count() == (2 if key == "revised" else 0)
+
+    select.select_option("revised")
+    page.fill("#laterQuery", "reVERsed")
+    assert rows.count() == 1
+    reverse = page.get_by_role("button", name="Compare schedules for event 2", exact=True)
+    reverse.press("Enter")
+    schedule = page.get_by_role("dialog", name="Schedule changed")
+    assert "Team order reversed" in schedule.inner_text()
+    assert "V vs H" in schedule.locator("section").first.inner_text()
+    assert "H vs V" in schedule.locator("section").last.inner_text()
+    assert schedule.evaluate("el=>el.scrollWidth<=el.clientWidth")
+    schedule.get_by_role("button", name="Close").press("Enter")
+    expect(reverse).to_be_focused()
+
+    page.fill("#laterQuery", "oLd")
+    assert rows.count() == 1
+    assert "Away team differs · Kickoff changed" in rows.inner_text()
+    moved = page.get_by_role("button", name="Compare schedules for event 3", exact=True)
+    moved.press("Enter")
+    assert "OLD vs H" in schedule.locator("section").first.inner_text()
+    assert "12:00:00 UTC" in schedule.locator("section").first.inner_text()
+    assert "12:00:00.000001 UTC" in schedule.locator("section").last.inner_text()
+    assert "Week 0" in schedule.inner_text() and "without a grade" in schedule.inner_text()
+    page.keyboard.press("Escape")
+    expect(moved).to_be_focused()
+    assert select.input_value() == "revised" and page.input_value("#laterQuery") == "oLd"
+
+    # A stale event target must not open the other revised matchup.
+    moved.evaluate("b=>{b.dataset.scheduleEvent='2'; b.click(); b.dataset.scheduleEvent='3'}")
+    assert not schedule.count()
+    # Keep the rendered button but change one side of its evidence.
+    for change in (
+        'd.forward.audit[2].away="OTHER"',
+        'd.weeklyV1[1][2]="NEW"',
+        'd.forward.audit[2].time=d.audit.end.replace("12:", "11:")',
+        'd.weeklyV1[1][4]=d.notebookChecks["3"].time=d.weeklyV1[1][4].replace("001+", "002+")',
+        'd.notebookChecks["3"].updated=data.built',
+        'd.audit.inventory.weeks[0].updated=d.audit.starts[0].weeklyAt=data.built;'
+        'for(const id of ["1","3","5"]){d.notebookChecks[id].updated=data.built;'
+        'd.forward.audit.find(r=>r.id===id).weeklyAt=data.built}',
+        'd.weeklyV1[0][0]="3"',
+        'delete d.forward',
+    ):
+        page.evaluate("() => {" + change + "}")
+        moved.press("Enter")
+        assert not schedule.count(), change
+        page.evaluate("d=JSON.parse(window.originalLater)[0]")
+    page.fill("#laterQuery", "kickoff changed")
+    page.select_option("#laterFreshness", "recent")
+    moved.press("Enter")
+    page.clock.fast_forward(30000)
+    page.keyboard.press("Escape")
+    expect(page.locator("#laterFreshness")).to_be_focused()
+    assert not rows.count() and select.input_value() == "revised"
+    page.fill("#laterQuery", "")
+    select.select_option("exact")
     page.select_option("#laterWeek", "0")
     page.select_option("#laterDate", "2026-10-08")
     page.fill("#laterQuery", "VisItors")
