@@ -390,3 +390,9 @@ Exclude missing listings, week changes, placeholders, revised schedules and grad
 Run the weekly browser suite. Reverse the earlier audit order and keep reasons identical. Check a newly reported final at an unchanged file time and a missing final in an older file. Confirm that a week reassignment stays outside these counts and a newly overdue missing score retains its own label.
 
 Filter by each transition and search the earlier and current weekly statuses. Check that filtering leaves summary counts and notes intact. The timing list should distinguish persistent missing scores from persistent unverified finals even when no games changed. Confirm zero grade changes and unchanged source data.
+
+## Weekly result warnings for frozen games
+
+Run the weekly Chromium suite. Compare three verified corrections that preserve the winner with the same timestamp, a one-microsecond rollback and a one-microsecond advance. Expect two warnings and zero frozen changes. Filter the warnings by keyboard and check both UTC file times. Replacing the comparison with an invalid file must clear the list.
+
+Cover final additions and removals with and without grade changes, a winner reversal and a change in verification alone. Exclude moved games, revised kickoffs even when identical across the two weekly files, missing listings and elapsed time alone. Check that warning filters operate independently of change searches and unverified game filters. Validate the source data and notebook are unchanged.

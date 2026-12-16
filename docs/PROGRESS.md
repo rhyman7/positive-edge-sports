@@ -658,3 +658,17 @@ All four leagues matched the parent at the same build time, including exclusions
 All 104 unit and release checks passed, including public-file safety. All six Chromium suites passed at the three widths. The five source heads were unchanged at recheck.
 
 Next, recheck both outstanding games for post-kickoff weekly finals and matching original archive scores. Flag weekly result changes that arrive with an unchanged or older file timestamp so reviewers can find them without inspecting every row. Keep those warnings separate from grades.
+
+## Frozen result freshness warnings · December 16, 2026
+
+Performance now lists weekly result changes with an unchanged or older file timestamp. Reviewers can filter by timestamp direction and expand the exact UTC times. A correction that preserves the winner can trigger a warning without changing a grade or the frozen audit count.
+
+Synthetic corrections with the same winner produced two warnings and zero frozen changes. The comparison caught the identical timestamp and the one-microsecond rollback. A one-microsecond advance produced no warning. Grade changes remained separate, and a change in archive verification alone produced no warning.
+
+At 1:53 a.m. Eastern, all 16 NFL and 12 college starts in the supplied seven-day window matched. Both boards and the weekly files covering those starts were less than 17 hours old. Both frozen hashes matched. All 67 audit rows and both weekly result lists matched the preceding review replay. The 14 graded games agreed with the weekly finals and original archive scores. Another 51 remained pending. Both unverified college games still had pre-kickoff weekly files and no original archive scores. One was overdue.
+
+The private comparison showed no result warnings. All four leagues matched the parent at the same build time, preserving exclusions and adverse results. Axe-core found no violations in the private comparisons or the expanded synthetic warning panel at 360, 768 and 1280 pixels.
+
+All 104 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. All five source heads were unchanged at recheck.
+
+Next, check both outstanding games for post-kickoff weekly finals and matching original archive scores. While waiting for those sources, support exact event lookup in the saved research notebook alongside its result filter so reviewers can trace a game without changing the overall score.

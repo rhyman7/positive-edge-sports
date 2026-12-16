@@ -261,3 +261,7 @@ Performance now compares weekly timestamps for games still unverified in both pr
 ## Unverified finals across reviews · December 16, 2026
 
 The private Performance comparison now identifies weekly finals that appear or disappear while a game stays unverified. Search either weekly status or filter by change type. The current status shows whether the weekly timestamp advanced, stayed the same or moved backward.
+
+## Frozen result freshness warnings · December 16, 2026
+
+Performance now flags weekly finals that appear, disappear or change without a newer file timestamp. Reviewers can isolate unchanged and older timestamps, including score corrections that preserve the winner. The warnings leave grading unchanged.

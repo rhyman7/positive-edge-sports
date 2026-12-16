@@ -1829,18 +1829,32 @@ function frozenMap(snapshot, sport, built, reference) {
 const finalAdded = "Unverified final added";
 const finalRemoved = "Unverified final removed";
 
-// Only compare validated weekly markers for the same unverified matchup.
-// A missing listing or a different week cannot establish a withdrawn final.
-function frozenWeeklyEvidence(a, b) {
+// Both weekly rows must match the frozen game and each other. An ID can
+// still appear in both reviews after a move or a change of opponents.
+function frozenFileTimes(a, b) {
   if (
-    a.row.status !== "Unverified" ||
-    b.row.status !== "Unverified" ||
+    a.row.status === "Schedule changed" ||
+    b.row.status === "Schedule changed" ||
     !a.event ||
     !b.event ||
     !sameListing(a.event, b.event) ||
     unresolvedTeams(b.event.away, b.event.home)
   )
     return null;
+  const clock = ({ weeklyAt }) => ({
+    updated: reviewTime(weeklyAt),
+    updatedText: weeklyAt,
+  });
+  const earlier = clock(a.row),
+    current = clock(b.row);
+  return {
+    earlier,
+    current,
+    direction: fileDirection(earlier.updated, current.updated),
+  };
+}
+
+function frozenWeeklyEvidence(a, b) {
   const hadFinal = a.event.result === "unverified";
   const hasFinal = b.event.result === "unverified";
   const changed = hadFinal !== hasFinal;
@@ -1851,19 +1865,19 @@ function frozenWeeklyEvidence(a, b) {
     : hasFinal
       ? "Final still unverified"
       : "Still no score";
-  const clock = ({ weeklyAt }) => ({
-    updated: reviewTime(weeklyAt),
-    updatedText: weeklyAt,
-  });
-  const earlier = clock(a.row),
-    current = clock(b.row);
-  return {
-    changed,
-    label,
-    earlier,
-    current,
-    direction: fileDirection(earlier.updated, current.updated),
-  };
+  return { changed, label };
+}
+
+// A change of verification alone cannot establish that the weekly score changed.
+function frozenResultWarning(a, b, times) {
+  if (
+    !["Same", "Older"].includes(times?.direction) ||
+    !weeklyContentChanged(a, b)
+  )
+    return "";
+  if (a.result === null) return "Weekly final added";
+  if (b.result === null) return "Weekly final removed";
+  return "Verified score changed";
 }
 
 function frozenChange(a, b, evidence) {
@@ -1928,7 +1942,11 @@ function disposition({ row, event, outcome }, direction) {
   );
 }
 
-function showFrozenFiles(output, files) {
+function showFrozenFiles(
+  output,
+  files,
+  { section, title, description, filterLabel, filterId },
+) {
   if (!files.length) return;
   const choices = [["", "All timestamps"]];
   for (const label of ["Newer", "Same", "Older"]) {
@@ -1937,20 +1955,20 @@ function showFrozenFiles(output, files) {
   }
   const entries = files.map(
     ({ id, event, earlier, current, direction, label }) => {
-      const title = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${label}`;
-      return `<li>${kickoffReport(event.start, earlier, current, title, gapButton(id))}</li>`;
+      const summary = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${esc(label)}`;
+      return `<li>${kickoffReport(event.start, earlier, current, summary, gapButton(id))}</li>`;
     },
   );
   output.insertAdjacentHTML(
     "beforeend",
-    `<details id="frozenFiles">
-    <summary>Weekly files for games still unverified · ${files.length}</summary>
-    <p>These games were unverified in both reviews with the same week, teams and kickoff. Counts are by game. Added and removed describe what each review contains. Check the file times because the current review can use an older file. An unverified final never earns a grade.</p>
-    <label>Compare weekly timestamps<select id="frozenDirection">${options(choices)}</select></label>
+    `<details id="${section}">
+    <summary>${title} · ${files.length}</summary>
+    <p>${description}</p>
+    <label>${filterLabel}<select id="${filterId}">${options(choices)}</select></label>
     <ol>${entries.join("")}</ol></details>`,
   );
-  const filter = $("frozenDirection");
-  const items = $("frozenFiles").querySelectorAll("li");
+  const filter = $(filterId);
+  const items = $(section).querySelectorAll("li");
   filter.addEventListener("change", () => {
     items.forEach((item, i) => {
       item.hidden = !!filter.value && files[i].direction !== filter.value;
@@ -1962,7 +1980,8 @@ function compareFrozen(earlier, earlierTime, status, output) {
   const before = frozenMap(earlier, league, reviewTime(earlierTime), d.forward);
   const after = frozenMap(d, league, reviewTime(data.built), d.forward);
   const changes = [],
-    files = [];
+    files = [],
+    warnings = [];
   let added = 0,
     removed = 0;
   for (const [id, b] of after) {
@@ -1972,23 +1991,52 @@ function compareFrozen(earlier, earlierTime, status, output) {
     if (!a.row.weeklyAt && b.row.weeklyAt) added++;
     if (a.row.weeklyAt && !b.row.weeklyAt) removed++;
     // File clocks can move in either direction without a disposition change.
-    const evidence = frozenWeeklyEvidence(a, b);
-    if (evidence) {
-      files.push({ id, event: b.event, ...evidence });
-    }
+    const times = frozenFileTimes(a, b);
+    const evidence =
+      times && a.row.status === "Unverified" && b.row.status === "Unverified"
+        ? frozenWeeklyEvidence(a, b)
+        : null;
+    if (evidence)
+      files.push({ id, event: b.event, ...times, label: evidence.label });
     const change = frozenChange(a, b, evidence);
+    // A corrected final can leave the winner and grade unchanged.
+    const warning = frozenResultWarning(a.event, b.event, times);
+    if (warning)
+      warnings.push({
+        id,
+        event: b.event,
+        ...times,
+        label: warning + " · " + (change || "Frozen status unchanged"),
+      });
     if (!change) continue;
-    changes.push({ id, change, a, b, direction: evidence?.direction });
+    changes.push({ id, change, a, b, direction: times?.direction });
   }
   const counts = new Map();
   for (const { change } of changes)
     counts.set(change, (counts.get(change) || 0) + 1);
   const count = (kind) => counts.get(kind) || 0;
-  status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed. Weekly listings added ${added} · Removed ${removed}. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed in the frozen audit. Weekly listings added ${added} · Removed ${removed}. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
   if (files.length)
     status.textContent += ` Unverified finals added ${count(finalAdded)} · Removed ${count(finalRemoved)} on games still unverified in both reviews.`;
+  if (warnings.length)
+    status.textContent += ` Weekly result warnings ${warnings.length} · Check file timestamps.`;
   if (changes.length) showFrozenChanges(output, changes, counts);
-  showFrozenFiles(output, files);
+  showFrozenFiles(output, warnings, {
+    section: "frozenWarnings",
+    title: "Weekly results changed without a newer timestamp",
+    description:
+      "The weekly file added or dropped a final, or two verified scores differed for the same matchup. Check both timestamps. A warning can appear even if the winner stayed the same. Warnings do not change grades.",
+    filterLabel: "Filter result warnings",
+    filterId: "warningDirection",
+  });
+  showFrozenFiles(output, files, {
+    section: "frozenFiles",
+    title: "Weekly files for games still unverified",
+    description:
+      "These games were unverified in both reviews with the same week, teams and kickoff. Counts are by game. Added and removed describe what each review contains. Check the file times because the current review can use an older file. An unverified final never earns a grade.",
+    filterLabel: "Compare weekly timestamps",
+    filterId: "frozenDirection",
+  });
 }
 
 function showFrozenChanges(output, changes, counts) {

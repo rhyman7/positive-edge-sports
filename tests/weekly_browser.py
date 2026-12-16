@@ -1907,6 +1907,69 @@ def compare_panel(t):
     assert not files.count()
     t.evaluate("d=JSON.parse(window.baseline)")
 
+    # A final can change without changing the winner or the frozen disposition.
+    # A one-microsecond advance clears the warning. A rollback does not.
+    first = frozen_snapshot([[24, 13]] * 3)
+    later = frozen_snapshot([[27, 13]] * 3)
+    for i, delta in enumerate([0, -1, 1]):
+        first["weeklyV1"][i][1] = later["weeklyV1"][i][1] = i
+        later["forward"]["audit"][i]["weeklyAt"] = (
+            datetime.fromisoformat(EARLIER) + timedelta(microseconds=delta)
+        ).isoformat()
+    install_current(later)
+    t.evaluate("window.beforeWarnings=JSON.stringify([d,notes])")
+    upload(first, "0 of 3 games changed")
+    warnings = t.locator("#frozenWarnings")
+    assert warnings.count() == 1
+    assert "Weekly result warnings 2" in t.inner_text("#panelStatus")
+    assert not files.count() and not t.locator("#panelFilter").count()
+    warnings.locator(":scope > summary").press("Enter")
+    warning_filter = warnings.get_by_role("combobox", name="Filter result warnings")
+    flagged = warnings.locator("li:visible")
+    assert flagged.count() == 2
+    assert "Event 2" not in warnings.text_content()
+    for i, direction_label in enumerate(["Same", "Older"]):
+        warning_filter.select_option(label=f"{direction_label} (1)")
+        assert flagged.count() == 1
+        assert f"Event {i}" in flagged.inner_text()
+        assert "Verified score changed" in flagged.inner_text()
+        flagged.locator("summary").press("Enter")
+        assert "Earlier file" in flagged.inner_text()
+        assert "Current file" in flagged.inner_text()
+    assert "17:59:59.999999 UTC" in flagged.inner_text()
+    assert t.evaluate("window.beforeWarnings===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    invalid = deepcopy(first)
+    invalid["forward"]["audit"][0]["weeklyAt"] = CURRENT
+    upload(invalid, "Cannot compare")
+    assert not warnings.count()
+    t.evaluate("d=JSON.parse(window.baseline)")
+
+    # The same weekly rows must also agree with the frozen kickoff.
+    for sample in (first, later):
+        for event, row in zip(sample["weeklyV1"], sample["forward"]["audit"]):
+            event[4] = "2026-01-01T18:01:00+00:00"
+            row.update(status="Schedule changed", reason="Revised kickoff")
+        sample["forward"].update(graded=0, counts={"Schedule changed": 3})
+    install_current(later)
+    upload(first, "0 of 3 games changed")
+    assert not warnings.count()
+
+    # Final additions and removals can also accompany grade changes.
+    first = frozen_snapshot([None, [7, 3]])
+    later = frozen_snapshot([[0, 7], None])
+    for sample, index in [(first, 0), (later, 1)]:
+        sample["forward"]["audit"][index].update(overdue=True, reason="No score")
+    install_current(later)
+    upload(first, "2 of 2 games changed")
+    assert "New grades 1 · Withdrawn 1 · Reversed winners 0" in t.inner_text(
+        "#panelStatus"
+    )
+    assert warnings.locator("li").count() == 2
+    assert "Weekly final added · New grade" in warnings.text_content()
+    assert "Weekly final removed · Grade withdrawn" in warnings.text_content()
+    t.evaluate("d=JSON.parse(window.baseline)")
+
     # Compare weekly evidence even if the audit reasons and grade counts agree.
     # Event 1 loses its final in an older file. Event 2 moves to another week.
     def result_snapshot(current):
@@ -1935,6 +1998,13 @@ def compare_panel(t):
     status = t.inner_text("#panelStatus")
     assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in status
     assert "Unverified finals added 1 · Removed 1" in status
+    assert "Weekly result warnings 2" in status
+    warnings.locator(":scope > summary").press("Enter")
+    assert flagged.count() == 2
+    assert "Weekly final added" in flagged.nth(0).inner_text()
+    assert "Weekly final removed" in flagged.nth(1).inner_text()
+    assert "Event 2" not in warnings.text_content()
+    warning_filter.select_option("Older")
     selector = t.locator("#panelFilter")
     assert "All grade changes" not in selector.inner_text()
     changes = t.locator("#panelTable tbody tr")
@@ -1965,6 +2035,7 @@ def compare_panel(t):
     assert entries.count() == 3 and "Unverified final added" in files.inner_text()
     assert "Still no score" in files.inner_text()
     assert "Final still unverified" in files.inner_text()
+    assert flagged.count() == 1 and "Event 1" in flagged.inner_text()
     assert t.evaluate("window.beforeResults===JSON.stringify([d,notes])")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     t.evaluate("d=JSON.parse(window.baseline)")
@@ -1999,6 +2070,7 @@ def compare_panel(t):
     install_current(clock_snapshot(False))
     t.evaluate("window.clockState=JSON.stringify(d)")
     upload(clock_snapshot(True), "4 of 4 games changed")
+    assert not warnings.count()
     assert files.locator("li").count() == 1
     assert "Event 3 · Same weekly timestamp" in files.locator("li summary").text_content()
     assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in t.inner_text(
@@ -2014,6 +2086,10 @@ def compare_panel(t):
     t.evaluate("d=JSON.parse(window.baseline)")
 
     upload(old, "5 of 6 games changed")
+    # Winner reversal and same-winner correction only. Verification changes
+    # alone are insufficient to infer a change to an existing final.
+    assert warnings.locator("li").count() == 2
+    assert "Event 2" in warnings.text_content() and "Event 4" in warnings.text_content()
     assert files.locator("li").count() == 1
     assert "Event 5" in files.locator("li summary").text_content()
     assert "Jan 2" in t.inner_text("#panelStatus")
@@ -2297,6 +2373,7 @@ def compare_panel(t):
     missing["evaluation"]["finals"] -= 1
     missing["forward"]["audit"][-1].update(weeklyAt=None, reason="No weekly listing")
     upload(missing, "1 of 6 games changed")
+    assert not warnings.count()
     assert files.locator("li").count() == 2
     assert "Event 5" not in files.text_content()
     assert "Weekly listings added 1 · Removed 0" in t.inner_text("#panelStatus")

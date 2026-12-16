@@ -307,3 +307,9 @@ The timestamp filter operates independently of the change table. A clock alone c
 Two reviews can give the same reason for withholding a grade while only one reports a final. Compare the validated weekly result markers for games that remain unverified on the same known matchup and week. A missing listing cannot establish that a final disappeared.
 
 Count a weekly final transition once, ahead of any concurrent reason, archive or delay change. Show the supporting statuses and timestamp direction alongside it. A current review can use an older weekly file, so removal describes the difference between snapshots. It does not confirm a scoring correction. Preserve separate grade counts and keep unverified scores out of search and display.
+
+## December 16, 2026 · Separate result freshness warnings from frozen audit changes
+
+Use the same weekly content check as Data health after confirming the original matchup, event ID, week, team order and kickoff in both reviews. An added or missing final is observable even without a confirmed score. For two reported finals, require two verified scores before calling a difference. A change in archive verification alone is insufficient.
+
+Count a warning per affected game when the current weekly timestamp equals or predates the earlier one. Keep the list independent of status changes so corrections that preserve the winner remain visible without inflating grade totals. Use the current review alone for any link to a result gap.

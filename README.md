@@ -139,11 +139,13 @@ Choose **Review gap** on an unverified game to see which report needs checking. 
 
 ## Compare frozen grades across reviews
 
-In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. A score correction that preserves the winner appears under Data health instead. Keep both files private. The comparison never replaces a grade.
+In a current private football review, open Performance → Compare frozen grades with an earlier review. Select an earlier HTML file built with this feature for the same league, season and frozen sample. The comparison identifies new and withdrawn grades, winner reversals, changes in status or reason, and changes in six-hour delay flags. Data health lists score corrections, including those that preserve the winner. Keep both files private. The comparison never replaces a grade.
 
 Choose **All grade changes** to isolate new grades, withdrawals and reversed winners. Choose a single change type for a narrower view. Search both reviews by team code, outcome, reason or event ID. For an exact ID, type **Event** followed by a space and the full ID. Graded rows show which side won in each review. The summary always covers the full comparison. **Clear comparison filters** restores every changed game.
 
 If both files lack a score for the same matchup, the comparison can show that scheduled kickoff passed or that the score became overdue. Neither change awards a grade. A score is overdue at six hours after the scheduled start.
+
+Open **Weekly results changed without a newer timestamp** to check games where a final appeared, disappeared or changed in a file with the same or an older timestamp. Choose **Same** or **Older** and expand a game to compare both UTC times with kickoff. The warning list can include a corrected score even when the winner stayed the same and the frozen audit shows zero changes. Check the source files before interpreting a warning as a correction. A change in archive verification alone cannot establish a weekly score change.
 
 Use **Unverified final added** or **Unverified final removed** under **Change type** to find games that switched between no weekly score and an unconfirmed final. Both reviews must list the same matchup as unverified. Check the current file timestamp before drawing conclusions. An older file can omit a previously reported final. Neither change awards or withdraws a grade.
 
