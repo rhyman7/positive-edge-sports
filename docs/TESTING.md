@@ -361,7 +361,7 @@ For opening cost, use the 360-pixel synthetic case with a running clock. Mount a
 
 ## Exact lookup in the frozen forecast table
 
-Run the season, weekly and context Chromium suites. Under Performance, compare the partial search 1 with Event 1 among revised schedules with overlapping IDs. Search for a replacement code with and without the prefix. Check the result gap dialog and focus return. In the outcome fixture, hide a tie with all four filters. Compare the live status with an unknown ID, then clear filters by keyboard. Verify the retained query, Tab to the table, tie exclusion, unchanged aggregate scores and restored rows.
+Run the season, weekly and context Chromium suites. Under Performance, compare the partial search 1 with Event 1 among revised schedules with overlapping IDs. Search for a replacement code with and without the prefix. Check the result gap dialog and focus return. In the outcome fixture, hide a tie with outcome, status, reason and archive filters. Compare the live status with an unknown ID, then clear filters by keyboard. Verify the retained query, Tab to the table, tie exclusion, unchanged aggregate scores and restored rows.
 
 Verify that the overdue option disappears without flagged rows. When a weekly report lacks a score after six hours and another game lacks a listing, only the first belongs in the overdue subset. Keep both under Unverified. Use Space to clear the subset while searching for a different game and Enter to open its gap dialog.
 
@@ -372,3 +372,9 @@ For a private replay, look up every frozen ID in each league using the displayed
 Run the forward unit tests and season Chromium suite. Check mixed grades, ties, pending and unverified rows at kickoff and one microsecond later. In the browser, start behind the build clock. Compare a missing listing, a weekly file exactly 24 hours old and one a microsecond older. Advance to a scheduled kickoff with an exact event search active. Check keyboard focus, overlapping reminders, clock rollback and unchanged notes and grades. Without pending games the reminder and filter should be absent.
 
 On a private replay, count each rendered disposition and compare with the audit totals. Report Pending directly from that count. Independently collect pending IDs needing rechecks at build time and after 12, 24, 48 and 168 hours. Compare the ordered union with the status filter at each clock. Confirm that both underlying leagues and notebook entries stay unchanged.
+
+## Weekly timing in the frozen forecast table
+
+Run the season Chromium suite. Check files one microsecond before and after kickoff, an equal instant in another offset, a missing listing, an invalid timestamp and both sides of the review build cutoff. Exclude revised schedules. Check option counts, expand the UTC timestamps by keyboard and combine the timing, overdue and archive filters with an exact ID search. Clearing filters should preserve the query and all underlying data.
+
+For private replay, match each unverified ID, team order and kickoff to the frozen schedule, weekly listing and unique original archive entry when present. Confirm the weekly file time against the source. Check the ordered IDs, exact UTC labels and keyboard expansion at all three widths. Verify the filter is absent in a league with no unverified games.

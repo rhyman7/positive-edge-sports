@@ -249,3 +249,7 @@ The private Performance table accepts pasted Event labels. It distinguishes a ga
 ## Pending football forecasts · December 15, 2026
 
 The private Performance view identifies pending games that need a newer review. It flags missing weekly listings, files over 24 hours old and scheduled kickoffs reached while offline. Corrected four progress entries that described all ungraded games as pending.
+
+## Weekly file timing for unverified forecasts · December 15, 2026
+
+The private Performance view now groups unverified games by when the weekly file was issued relative to kickoff. Open a row’s timing to compare the exact kickoff, weekly file and review build times in UTC.

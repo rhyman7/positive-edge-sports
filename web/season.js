@@ -1861,6 +1861,51 @@ function updatePending(now) {
   }
 }
 
+// Only compare the frozen kickoff with the file available at build time.
+// A later device clock cannot make a future source usable.
+function unverifiedTiming(row) {
+  if (row.status !== "Unverified") return "";
+  if (!row.weeklyAt) return "No weekly listing";
+  const start = preciseInstant(row.time);
+  const file = preciseInstant(row.weeklyAt);
+  const built = preciseInstant(data.built);
+  if (!start || !file || !built) return "Timing unavailable";
+  if (file > built) return "After review build";
+  if (file === start) return "At kickoff";
+  return file < start ? "Before kickoff" : "After kickoff";
+}
+
+function auditTimingFilter(unresolved) {
+  if (!unresolved.length) return "";
+  const counts = new Map();
+  for (const row of unresolved) {
+    const timing = unverifiedTiming(row);
+    counts.set(timing, (counts.get(timing) || 0) + 1);
+  }
+  const groups = [
+    "Before kickoff",
+    "At kickoff",
+    "After kickoff",
+    "No weekly listing",
+    "After review build",
+    "Timing unavailable",
+  ]
+    .filter((label) => counts.has(label))
+    .map((label) => [label, `${label} (${counts.get(label)})`]);
+  return `<label>Weekly file timing for unverified games<select id="auditTiming">${options([["", "Any file timing"], ...groups])}</select></label>`;
+}
+
+function auditWeeklyUpdate(row) {
+  if (!row.weeklyAt) return "No listing";
+  if (row.status !== "Unverified") return stamp(row.weeklyAt);
+  const timing = unverifiedTiming(row);
+  if (timing === "Timing unavailable") return timing;
+  return `${stamp(row.weeklyAt)}<details class="gapTiming"><summary>File · ${timing}</summary>
+    <p>Scheduled kickoff<br>${bookUTC(row.time)}</p>
+    <p>Weekly file<br>${bookUTC(row.weeklyAt)}</p>
+    <p>Review built<br>${bookUTC(data.built)}</p></details>`;
+}
+
 function auditTable(rows, checks = new Map()) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
@@ -1890,7 +1935,7 @@ function auditTable(rows, checks = new Map()) {
       stamp(r.time),
       changedListing(r)?.changes.join("<br>") ?? esc(r.reason),
       esc(r.archive),
-      r.weeklyAt ? stamp(r.weeklyAt) : "No listing",
+      auditWeeklyUpdate(r),
     ]),
   );
 }
@@ -1904,6 +1949,7 @@ function scheduleMatches(row, query) {
 }
 function auditFilter(checks = refreshPendingChecks(reviewClock())) {
   const filter = $("auditFilter").value;
+  const timing = $("auditTiming")?.value;
   const reason = $("auditReason").value;
   const archive = $("auditArchive").value;
   const outcome = $("auditOutcome").value;
@@ -1927,6 +1973,7 @@ function auditFilter(checks = refreshPendingChecks(reviewClock())) {
   const rows = matches.filter(
     (r) =>
       matchesStatus(r) &&
+      (!timing || unverifiedTiming(r) === timing) &&
       (!reason || r.reason === reason) &&
       (!archive || r.archive === archive) &&
       (!outcome || (r.outcome || "Unconfirmed") === outcome),
@@ -1983,7 +2030,7 @@ function forwardPanel(f) {
     <p>${Object.entries(f.counts)
       .map(([k, v]) => esc(k) + " · " + v)
       .join(" &nbsp; / &nbsp; ")}</p>
-    ${unresolved.length ? `<p>${recorded} of ${unresolved.length} unverified games have a score in a matching archive entry. Verification still requires agreement with a post-kickoff weekly file.</p>` : ""}
+    ${unresolved.length ? `<p>${recorded} of ${unresolved.length} unverified games have a score in a matching archive entry. Verification still requires agreement with a post-kickoff weekly file. Where available, open the file timing under Weekly update for exact UTC timestamps.</p>` : ""}
     ${late ? `<p class="warning">${late} weekly ${late === 1 ? "listing" : "listings"} still lacked a score at least six hours after scheduled kickoff. A delay does not establish a final result.</p>` : ""}
     ${
       f.snapshotDigest
@@ -2007,6 +2054,7 @@ function forwardPanel(f) {
     <label>Verified outcome<select id="auditOutcome">${options([["", "All outcomes"], ...Array.from(outcomes, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>
     <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...statuses])}</select></label>
     <label>Filter by reason<select id="auditReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
+    ${auditTimingFilter(unresolved)}
     ${archiveFilter("auditArchive", f.audit)}
     <button type="button" id="clearAuditFilters" aria-controls="auditRows" aria-describedby="auditCount">Clear forecast filters and keep search</button>
     <p id="auditCount" role="status" aria-atomic="true">${f.size} of ${f.size} games</p>
@@ -2383,9 +2431,13 @@ document.addEventListener("change", (e) => {
   if (["gapWeek", "gapReason", "gapArchive", "gapTiming"].includes(e.target.id))
     return filterGaps();
   if (
-    ["auditFilter", "auditReason", "auditArchive", "auditOutcome"].includes(
-      e.target.id,
-    )
+    [
+      "auditFilter",
+      "auditReason",
+      "auditArchive",
+      "auditOutcome",
+      "auditTiming",
+    ].includes(e.target.id)
   )
     return auditFilter();
   if (e.target.id === "bookFilter") return filterNotebook();

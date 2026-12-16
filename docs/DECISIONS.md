@@ -289,3 +289,9 @@ Offer the overdue subset when at least one frozen game carries the existing six-
 Use the later of the build and device clocks. A listed file becomes stale strictly after 24 hours. Scheduled kickoff triggers a reminder at the instant it is reached. Keep a missing listing distinct from an old file. Show both reasons when a kickoff and a file check apply, counting the game once.
 
 Restrict reminders to the original Pending rows. Keep the full pending count separate from filtered matches. The review can prompt another check while offline. Only a new build can move an event to Unverified or award a grade. Count each status from the audit rows before reporting, since the ungraded total can include ties, revised schedules and unverified games.
+
+## December 15, 2026 · Distinguish weekly timing from score verification
+
+Use the frozen scheduled kickoff and the weekly file timestamp recorded in the review. Compare the full timestamps in UTC because two updates in the same displayed minute can fall on opposite sides of kickoff. Keep an update exactly at kickoff separate from later evidence.
+
+Limit timing categories to unverified games. Keep missing listings, unusable times and files dated after the build separate. A later device clock cannot make a future file valid. Keep the six-hour delay flag independent so a reviewer can combine it with timing and archive status. No timing label awards a grade.

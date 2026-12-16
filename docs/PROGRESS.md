@@ -616,3 +616,17 @@ The seven-day weekly listings matched board IDs, team order and kickoffs for 16 
 All 104 unit and release checks passed, including public-file safety. Six Chromium suites passed at 360, 768 and 1280 pixels. Independent pending ID lists matched at build time and after 12, 24, 48 and 168 simulated hours in both leagues. No pending games needed rechecking at build time. All 51 did after 24 simulated hours. Grades and notes stayed fixed. Axe-core found no violations in the expanded frozen tables at those widths.
 
 Next, check the two unverified college games against newer weekly files and original archive records. Require matching identity, scheduled kickoff and verified final evidence before grading. While evidence is missing, make it easier to identify which unresolved frozen listings still rely on a pre-kickoff weekly file.
+
+## Weekly file timing for unverified forecasts · December 15, 2026
+
+Performance now filters unverified games by weekly file timing. Before, at and after kickoff are distinct. Missing listings, unavailable timestamps and files dated after the review build stay separate. Expand the weekly update to compare exact UTC times for the scheduled start, file and review. The filter combines with existing searches, overdue flags and archive status.
+
+At 10:57 p.m. Eastern, the 67 frozen games included 14 graded, 51 pending and two unverified. Both college games still had pre-kickoff weekly files and no score in their unique original archive entries. Both need post-kickoff weekly finals and matching archive scores. All 14 graded games matched the frozen ID, team order, kickoff, post-kickoff weekly score and original archive score. Both frozen hashes matched. Same-clock normalized data matched the parent in all four leagues, including exclusions and adverse results.
+
+All 16 NFL and 12 college starts in the supplied seven-day window matched board IDs, team order and kickoff. Both boards and the corresponding weekly files were within 24 hours of the build. These checks concern the supplied snapshots only.
+
+Keyboard selection returned both unverified IDs in order. All six UTC timestamps matched the underlying review at 360, 768 and 1280 pixels. Axe-core found no violations in the expanded frozen tables at those widths. The filter was absent in the NFL view. Synthetic coverage included one microsecond either side of kickoff, equal instants with different offsets, a missing listing, a future update and a revised schedule.
+
+All 104 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. The football source heads were unchanged at the final recheck.
+
+Next, check for matching post-kickoff evidence for the two outstanding games. When comparing two reviews, distinguish updates to the weekly file for a still-unverified frozen game from changes in its grade or matchup. Keep timing-only differences outside the grade change count.

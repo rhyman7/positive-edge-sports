@@ -25,7 +25,7 @@ def check_verified_outcomes(t):
         window.beforeGrades = JSON.stringify(d.forward);
         render();
     }""")
-    t.click("#forwardAudit summary")
+    t.click("#forwardAudit > summary")
     panel = t.locator("article").filter(has=t.locator("#forwardAudit"))
     assert "partial sample" in panel.inner_text()
     assert not t.locator('#auditFilter option[value="overdue"]').count()
@@ -105,7 +105,7 @@ def check_schedule_review(t):
       window.beforeSchedule=JSON.stringify([d,notes]);
       render();
     }""")
-    t.click("#forwardAudit summary")
+    t.click("#forwardAudit > summary")
     assert t.locator("#auditRows [data-schedule-event]").count() == 3
     assert not t.locator("#auditRows [data-gap-event]").count()
     t.select_option("#auditFilter", "Schedule changed")
@@ -194,7 +194,7 @@ def check_gap_review(t):
       window.beforeGap=JSON.stringify([d,notes]);
       render();
     }""")
-    t.click("#forwardAudit summary")
+    t.click("#forwardAudit > summary")
     assert t.locator("#auditRows [data-gap-event]").count() == 3
     t.select_option("#auditFilter", "overdue")
     assert t.inner_text("#auditCount") == "1 of 3 games"
@@ -607,7 +607,7 @@ def check_pending_files(t):
       window.frozenBefore=JSON.stringify([d,notes]);
       render();
     }""")
-    t.locator("#forwardAudit summary").press("Enter")
+    t.locator("#forwardAudit > summary").press("Enter")
     rows = t.locator("#auditRows tbody tr")
     summary = t.locator("#pendingRecheck")
     assert summary.count() == 1
@@ -658,6 +658,75 @@ def check_pending_files(t):
     }""")
 
 
+def check_unverified_files(t):
+    """An update in the same displayed minute can still predate kickoff."""
+    t.evaluate("""() => {
+      window.oldReview = {league:d, built:data.built};
+      data.built = "2026-12-15T00:00:00+00:00";
+      const time = "2026-12-13T18:00:00.000001+00:00";
+      const audit = [
+        "2026-12-13T18:00:00Z", "2026-12-13T13:00:00.000001-05:00",
+        "2026-12-13T18:00:00.000002Z", null, "2026-12-15T00:00:00.000001Z",
+        "2026-12-13T18:00:00Z"
+      ].map((weeklyAt,i)=>({
+        id:"TEST_"+i, away:"V", home:"H", time, weeklyAt,
+        status:i===5?"Schedule changed":"Unverified", overdue:i<3,
+        archive:i===0?"Score recorded":"No score", outcome:null,
+        reason:["Weekly file predates kickoff","Kickoff-time file missing score",
+          "Post-kickoff file missing score","No weekly listing","Future source timestamp",
+          "Team order or kickoff differs"][i]
+      }));
+      d = {...d, forward:{generated:time, cutoff:time, size:audit.length, graded:0,
+        counts:{Unverified:5,"Schedule changed":1}, audit}};
+      window.beforeTiming=JSON.stringify([d,notes]);
+      render();
+    }""")
+    t.locator("#forwardAudit > summary").press("Enter")
+    timing = t.get_by_role("combobox", name="Weekly file timing for unverified games")
+    assert timing.count() == 1
+    assert t.evaluate("""() => {
+      const row = d.forward.audit[0];
+      return unverifiedTiming({...row,weeklyAt:data.built}) === "After kickoff"
+        && unverifiedTiming({...row,weeklyAt:"bad timestamp"}) === "Timing unavailable";
+    }""")
+    rows = t.locator("#auditRows tbody tr")
+    assert rows.count() == 6 and not rows.last.locator("details").count()
+    assert timing.locator("option").count() == 6
+    for i, phase in enumerate([
+        "Before kickoff", "At kickoff", "After kickoff", "No weekly listing",
+        "After review build",
+    ]):
+        timing.select_option(label=f"{phase} (1)")
+        assert rows.count() == 1 and f"Event TEST_{i}" in rows.inner_text()
+        assert t.inner_text("#auditCount") == "1 of 6 games"
+        if i == 3:
+            assert not rows.locator("details").count()
+            continue
+        details = rows.locator("details")
+        assert phase in details.inner_text()
+        details.locator("summary").press("Enter")
+        assert "18:00:00.000001 UTC" in details.inner_text()
+        expected = {
+            0: "2026-12-13 18:00:00 UTC",
+            1: "2026-12-13 18:00:00.000001 UTC",
+            2: "2026-12-13 18:00:00.000002 UTC",
+            4: "2026-12-15 00:00:00.000001 UTC",
+        }[i]
+        assert details.locator("p").nth(1).inner_text() == f"Weekly file\n{expected}"
+        assert "2026-12-15 00:00:00 UTC" in details.locator("p").last.inner_text()
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    timing.select_option(label="Before kickoff (1)")
+    t.select_option("#auditFilter", "overdue")
+    t.select_option("#auditArchive", "Score recorded")
+    assert rows.count() == 1 and "Unverified" in rows.inner_text()
+    t.fill("#auditQuery", "Event TEST_2")
+    assert "hidden by filters" in t.inner_text("#auditCount")
+    t.locator("#clearAuditFilters").press("Enter")
+    assert timing.input_value() == "" and "Event TEST_2" in rows.inner_text()
+    assert t.evaluate("window.beforeTiming===JSON.stringify([d,notes])")
+    t.evaluate("() => { d=oldReview.league; data.built=oldReview.built; render(); }")
+
+
 def check_delayed_scores(t):
     """Exercise overdue and absent listings even before real results arrive."""
     t.evaluate("""() => {
@@ -673,7 +742,7 @@ def check_delayed_scores(t):
         counts:{Unverified:2}, audit}};
       render();
     }""")
-    t.click("#forwardAudit summary")
+    t.click("#forwardAudit > summary")
     assert "1 weekly listing still lacked a score" in t.inner_text("#view")
     assert "1 of 2 unverified games" in t.inner_text("#view")
     t.select_option("#auditFilter", "overdue")
@@ -1197,7 +1266,7 @@ with sync_playwright() as p:
                 t.get_by_text("Calibration and definitions", exact=True).click()
                 assert t.locator("table").count() >= 4
                 if t.locator("#forwardAudit").count():
-                    t.click("#forwardAudit summary")
+                    t.click("#forwardAudit > summary")
                     count = t.evaluate("d.forward.size")
                     assert t.locator("#auditRows tbody tr").count() == count
                     # Ungraded includes more than just games awaiting kickoff.
@@ -1208,6 +1277,7 @@ with sync_playwright() as p:
                     assert {k: v for k, v in statuses.items() if k != "Graded"} == t.evaluate(
                         "d.forward.counts"
                     )
+                    assert t.locator("#auditTiming").count() == int(statuses["Unverified"] > 0)
                     if width == 360:
                         print(lg, "frozen dispositions", dict(statuses))
                     t.fill("#auditQuery", "impossible search term")
@@ -1232,13 +1302,14 @@ with sync_playwright() as p:
                     )
                     assert t.locator("#auditRows tbody tr").first.locator(
                         "td"
-                    ).last.inner_text() == t.evaluate(
+                    ).last.inner_text().splitlines()[0] == t.evaluate(
                         "d.forward.audit[0].weeklyAt ? stamp(d.forward.audit[0].weeklyAt) : 'No listing'"
                     )
                 fits()
                 if lg == "nfl":
                     check_verified_outcomes(t)
                     check_pending_files(t)
+                    check_unverified_files(t)
                     check_delayed_scores(t)
                     check_schedule_review(t)
                     check_gap_review(t)
