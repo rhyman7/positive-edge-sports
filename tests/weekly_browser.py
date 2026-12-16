@@ -1909,8 +1909,8 @@ def compare_panel(t):
 
     # A final can change without changing the winner or the frozen disposition.
     # A one-microsecond advance clears the warning. A rollback does not.
-    first = frozen_snapshot([[24, 13]] * 3)
-    later = frozen_snapshot([[27, 13]] * 3)
+    first = frozen_snapshot([[24, 13], [10, 31], [34, 17]])
+    later = frozen_snapshot([[27, 13], [10, 38], [30, 14]])
     for i, delta in enumerate([0, -1, 1]):
         first["weeklyV1"][i][1] = later["weeklyV1"][i][1] = i
         later["forward"]["audit"][i]["weeklyAt"] = (
@@ -1923,6 +1923,25 @@ def compare_panel(t):
     assert warnings.count() == 1
     assert "Weekly result warnings 2" in t.inner_text("#panelStatus")
     assert not files.count() and not t.locator("#panelFilter").count()
+    corrections = t.locator("#frozenCorrections")
+    assert "Score changes with the same winner · 3" in t.inner_text("#panelStatus")
+    assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in t.inner_text("#panelStatus")
+    corrections.locator(":scope > summary").press("Enter")
+    selector = corrections.get_by_role("combobox", name="Filter score changes")
+    matches = corrections.locator("li:visible")
+    assert matches.count() == 3
+    for i, (clock_label, winner, side) in enumerate([
+        ("Same", "Away win", "Away score changed"),
+        ("Older", "Home win", "Home score changed"),
+        ("Newer", "Away win", "Both scores changed"),
+    ]):
+        selector.select_option(label=f"{clock_label} (1)")
+        assert matches.count() == 1
+        assert all(term in matches.inner_text() for term in (f"Event {i}", winner, side))
+        matches.locator("summary").press("Enter")
+        assert "Earlier file" in matches.inner_text() and "Current file" in matches.inner_text()
+    assert "18:00:00.000001 UTC" in matches.inner_text()
+    assert not corrections.locator("button").count()  # Legacy file lacks archive evidence.
     warnings.locator(":scope > summary").press("Enter")
     warning_filter = warnings.get_by_role("combobox", name="Filter result warnings")
     flagged = warnings.locator("li:visible")
@@ -1937,12 +1956,15 @@ def compare_panel(t):
         assert "Earlier file" in flagged.inner_text()
         assert "Current file" in flagged.inner_text()
     assert "17:59:59.999999 UTC" in flagged.inner_text()
+    assert selector.input_value() == "Newer" and matches.count() == 1
+    selector.select_option("")
+    assert matches.count() == 3 and flagged.count() == 1
     assert t.evaluate("window.beforeWarnings===JSON.stringify([d,notes])")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     invalid = deepcopy(first)
     invalid["forward"]["audit"][0]["weeklyAt"] = CURRENT
     upload(invalid, "Cannot compare")
-    assert not warnings.count()
+    assert not warnings.count() and not corrections.count()
     t.evaluate("d=JSON.parse(window.baseline)")
 
     # The same weekly rows must also agree with the frozen kickoff.
@@ -1953,7 +1975,17 @@ def compare_panel(t):
         sample["forward"].update(graded=0, counts={"Schedule changed": 3})
     install_current(later)
     upload(first, "0 of 3 games changed")
-    assert not warnings.count()
+    assert not warnings.count() and not corrections.count()
+
+    # A changed tie has no winner. A reassigned week is a different listing.
+    first = frozen_snapshot([[3, 3], [7, 3], [7, 3]])
+    later = frozen_snapshot([[6, 6], [8, 3], [7, 3]])
+    later["weeklyV1"][1][1] = 2
+    install_current(later)
+    upload(first, "0 of 3 games changed")
+    assert not corrections.count()
+    assert warnings.locator("li").count() == 1
+    assert "Event 0" in warnings.text_content()
 
     # Final additions and removals can also accompany grade changes.
     first = frozen_snapshot([None, [7, 3]])
@@ -2090,6 +2122,8 @@ def compare_panel(t):
     # alone are insufficient to infer a change to an existing final.
     assert warnings.locator("li").count() == 2
     assert "Event 2" in warnings.text_content() and "Event 4" in warnings.text_content()
+    assert corrections.locator("li").count() == 1
+    assert "Event 4" in corrections.locator("li").text_content()
     assert files.locator("li").count() == 1
     assert "Event 5" in files.locator("li summary").text_content()
     assert "Jan 2" in t.inner_text("#panelStatus")

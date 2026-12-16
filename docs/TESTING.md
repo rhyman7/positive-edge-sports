@@ -409,7 +409,9 @@ Filter by each transition and search the earlier and current weekly statuses. Ch
 
 ## Weekly result warnings for frozen games
 
-Run the weekly Chromium suite. Compare three verified corrections that preserve the winner with the same timestamp, a one-microsecond rollback and a one-microsecond advance. Expect two warnings and zero frozen changes. Filter the warnings by keyboard and check both UTC file times. Replacing the comparison with an invalid file must clear the list.
+Run the weekly Chromium suite. Compare three verified corrections that preserve the winner with the same timestamp, a one-microsecond rollback and a one-microsecond advance. Expect three score differences, two timestamp warnings and zero frozen grade changes. Filter the two lists independently. Check each side label, the winner and the exact UTC file times. Replacing the comparison with an invalid file must clear both lists.
+
+Test a changed tie, a week reassignment, an unchanged score and a winner reversal. None belongs in the list of score changes with the same winner. In the season suite, open current grade evidence from a score difference, then check keyboard focus and the selected timestamp filter after Escape. Legacy reviews without archive evidence must still support comparing verified weekly results without offering a grade dialog for an incomplete current record.
 
 Cover final additions and removals with and without grade changes, a winner reversal and a change in verification alone. Exclude moved games, revised kickoffs even when identical across the two weekly files, missing listings and elapsed time alone. Check that warning filters operate independently of change searches and unverified game filters. Validate the source data and notebook are unchanged.
 

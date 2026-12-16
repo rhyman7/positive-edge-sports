@@ -168,6 +168,25 @@ def check_grade_evidence(t):
     assert t.input_value("#panelQuery") == "Event 2026_01_C_B"
     assert t.input_value("#panelFilter") == "Winner reversed"
     assert t.evaluate("JSON.stringify(d)===window.gradeFixture")
+    # A verified score difference can preserve the winner and the grade.
+    t.evaluate("""() => {
+      const earlier=JSON.parse(window.gradeFixture);
+      earlier.weeklyV1[1][5]=[32,10];
+      $("panelRows").replaceChildren();
+      compareFrozen(earlier,"2026-12-13T19:00:00+00:00",$("panelStatus"),$("panelRows"));
+    }""")
+    assert "0 of 3 games changed" in t.inner_text("#panelStatus")
+    t.locator("#frozenCorrections > summary").press("Enter")
+    t.select_option("#correctionDirection", "Same")
+    t.locator("#frozenCorrections li summary").press("Enter")
+    evidence = t.locator("#frozenCorrections [data-grade-event]")
+    evidence.press("Enter")
+    assert "2026_01_C_B" in dialog.inner_text() and "Away win" in dialog.inner_text()
+    t.keyboard.press("Escape")
+    dialog.wait_for(state="detached")
+    assert evidence.evaluate("e=>e===document.activeElement")
+    assert t.input_value("#correctionDirection") == "Same"
+    assert t.evaluate("JSON.stringify(d)===window.gradeFixture")
     # A stale control must recheck the source evidence on activation.
     t.evaluate("d.forward.audit[1].archive='No score'")
     buttons.press("Enter")

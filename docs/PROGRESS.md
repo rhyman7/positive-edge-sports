@@ -794,3 +794,15 @@ All 48 private dialog checks passed across 360, 768 and 1280 pixels. Axe-core re
 All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, distinguish verified score corrections that leave the winner unchanged in the frozen Performance comparison. Include newer weekly files as well as the existing timestamp warnings. Count these separately from added, withdrawn and reversed grades. Further grades require matching post-kickoff weekly finals and original archive scores.
+
+## Score differences with an unchanged winner · December 16, 2026
+
+The private Performance comparison now identifies which side’s score changed when two verified non-ties have the same winner. Reviewers can filter by weekly file time and open current grade evidence. Added grades, withdrawals and reversals keep their own counts. Differences without a newer weekly timestamp remain in the warnings as well.
+
+At 12:50 p.m. Eastern all 16 NFL and 12 college starts in the supplied seven-day window matched by event ID, ordered teams and kickoff. The boards and relevant weekly files were under 13 hours old. Both frozen hashes matched. The original 67 retained 14 NFL and two college grades confirmed against post-kickoff weekly finals and unique original archive scores. All 51 pending games had weekly listings. None of the 603 historical weekly gaps involved the frozen sample.
+
+Independent calculations reproduced the paired Brier scores and log losses. All four normalized leagues matched the parent at the same build time, including exclusions and adverse outcomes. All five source heads were unchanged at recheck. Comparing the two private builds showed no frozen changes or score differences.
+
+A separate synthetic replay with 60 games per league found all 48 score differences per league, including 32 timestamp warnings and zero grade changes. Ordered IDs matched for newer, unchanged and older files. Focus, filters, data and storage stayed intact. Axe-core found no violations across 18 filtered views at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, distinguish why frozen grades were withdrawn when comparing reviews. Separate missing listings, revised schedules, missing weekly finals, lost archive confirmation and verified ties where the evidence permits. Preserve the prior outcome and current exclusion. New grades still require matching weekly and original archive results.

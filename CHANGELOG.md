@@ -305,3 +305,7 @@ Weekly result gaps now show how revised games differ from the frozen schedule. S
 ## Evidence for graded football games · December 16, 2026
 
 The private Performance audit now explains why a game counted. Check the original matchup, verified winner and UTC timeline from the forecast snapshot through the weekly final. When comparing reviews, open the evidence beside the current grade.
+
+## Football scores that changed without a new winner · December 16, 2026
+
+Performance now lists score differences between graded games even when the weekly file is newer and the winner stayed the same. Reviewers can see which side’s score changed and check the current grade without changing the frozen comparison.

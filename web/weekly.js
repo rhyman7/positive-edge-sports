@@ -1947,6 +1947,23 @@ function disposition({ row, event, outcome }, direction) {
   );
 }
 
+// frozenMap derives each winner from a verified non-tie. Keep score
+// differences independent of grade changes and file freshness warnings.
+function sameWinnerChange(a, b) {
+  if (
+    a.row.status !== "Graded" ||
+    b.row.status !== "Graded" ||
+    a.outcome !== b.outcome
+  )
+    return "";
+  const away = a.event.result[0] !== b.event.result[0];
+  const home = a.event.result[1] !== b.event.result[1];
+  if (!away && !home) return "";
+  const side =
+    away && home ? "Both scores" : away ? "Away score" : "Home score";
+  return b.outcome + " · " + side + " changed";
+}
+
 function showFrozenFiles(
   output,
   files,
@@ -1959,9 +1976,10 @@ function showFrozenFiles(
     if (n) choices.push([label, label + " (" + n + ")"]);
   }
   const entries = files.map(
-    ({ id, event, earlier, current, direction, label }) => {
+    ({ id, event, earlier, current, direction, label, grade }) => {
       const summary = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${esc(label)}`;
-      return `<li>${kickoffReport(event.start, earlier, current, summary, gapButton(id))}</li>`;
+      const action = grade ? gradeButton(grade) : gapButton(id);
+      return `<li>${kickoffReport(event.start, earlier, current, summary, action)}</li>`;
     },
   );
   output.insertAdjacentHTML(
@@ -1986,6 +2004,7 @@ function compareFrozen(earlier, earlierTime, status, output) {
   const after = frozenMap(d, league, reviewTime(data.built), d.forward);
   const changes = [],
     files = [],
+    corrections = [],
     warnings = [];
   let added = 0,
     removed = 0;
@@ -2004,7 +2023,15 @@ function compareFrozen(earlier, earlierTime, status, output) {
     if (evidence)
       files.push({ id, event: b.event, ...times, label: evidence.label });
     const change = frozenChange(a, b, evidence);
-    // A corrected final can leave the winner and grade unchanged.
+    const correction = times && sameWinnerChange(a, b);
+    if (correction)
+      corrections.push({
+        id,
+        event: b.event,
+        ...times,
+        label: correction,
+        grade: b.row,
+      });
     const warning = frozenResultWarning(a.event, b.event, times);
     if (warning)
       warnings.push({
@@ -2023,9 +2050,19 @@ function compareFrozen(earlier, earlierTime, status, output) {
   status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed in the frozen audit. Weekly listings added ${added} · Removed ${removed}. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
   if (files.length)
     status.textContent += ` Unverified finals added ${count(finalAdded)} · Removed ${count(finalRemoved)} on games still unverified in both reviews.`;
+  if (corrections.length)
+    status.textContent += ` Score changes with the same winner · ${corrections.length}.`;
   if (warnings.length)
     status.textContent += ` Weekly result warnings ${warnings.length} · Check file timestamps.`;
   if (changes.length) showFrozenChanges(output, changes, counts);
+  showFrozenFiles(output, corrections, {
+    section: "frozenCorrections",
+    title: "Score changes with the same winner",
+    description:
+      "Both reviews marked the same matchup as graded. The scores differ, but the winner and binary grade stayed the same. Changes without a newer weekly file also appear in the timestamp warnings. Check the source files before deciding which score is correct.",
+    filterLabel: "Filter score changes by weekly timestamp",
+    filterId: "correctionDirection",
+  });
   showFrozenFiles(output, warnings, {
     section: "frozenWarnings",
     title: "Weekly results changed without a newer timestamp",
