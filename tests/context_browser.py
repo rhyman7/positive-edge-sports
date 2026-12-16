@@ -832,6 +832,74 @@ def notebook_results(browser, url, width):
     assert not errors, errors
 
 
+def notebook_lookup(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const start = "2026-10-01T06:00:00Z";
+      const record = {away:"North",home:"South",start,
+        forecastAt:"2026-10-01T05:00:00Z",chance:"0",note:"private-text"};
+      data.leagues.cfb.outcomes = {};
+      d.games[0].id = "1";
+      d.outcomes = {"1":[start,"North","South",0,7]};
+      notes = {
+        "nfl/2026/1": record,
+        "nfl/2026/10": {...record,away:'<img src=x>',chance:""},
+        "nfl/2026/MIX_1": {note:"North",chance:""},
+        "cfb/2026/2": record, "nfl/2025/2": record
+      };
+      window.savedState = JSON.stringify([notes,d,localStorage.getItem(storage)]);
+    }""")
+    page.click("nav [data-page=Saved]")
+    page.fill("#note", "Unfinished draft")
+    search = page.get_by_role("searchbox", name="Search saved teams or event ID")
+    result = page.locator("#bookFilter")
+    count = page.locator("#bookCount")
+    visible = page.locator("#bookRows tbody tr:visible")
+    search.fill("1")
+    assert visible.count() == 3
+    search.fill("  eVeNt   1  ")
+    assert visible.count() == 1 and "Event 1" in visible.inner_text()
+    visible.locator("summary").press("Enter")
+    assert "private-text" in visible.inner_text()
+    result.select_option("Note only")
+    assert not visible.count() and "hidden by the result filter" in count.inner_text()
+    page.get_by_role("button", name="Clear result filter").press("Enter")
+    expect(search).to_be_focused()
+    assert search.input_value().strip() == "eVeNt   1"
+    assert "private-text" in visible.inner_text()
+    search.fill("Event 2")
+    assert "not saved" in count.inner_text() and not visible.count()
+    search.fill("Event mix_1")
+    assert visible.count() == 1 and "Event MIX_1" in visible.inner_text()
+    search.fill("private-text")
+    assert not visible.count()
+    search.fill("NORTH")
+    assert visible.count() == 1
+    result.select_option("Note only")
+    search.fill("<img")
+    assert visible.count() == 1 and "Event 10" in visible.inner_text()
+    assert not page.locator("#bookRows img").count()
+    page.get_by_role("button", name="Clear notebook search").press("Enter")
+    expect(search).to_be_focused()
+    assert result.input_value() == "Note only" and visible.count() == 2
+    assert count.inner_text() == "2 of 3 entries"
+    assert "Mean Brier score 1.0000" in page.inner_text(".record")
+    assert page.input_value("#note") == "Unfinished draft"
+    assert page.evaluate("""dirty && document.documentElement.scrollWidth<=innerWidth &&
+        savedState===JSON.stringify([notes,d,localStorage.getItem(storage)])""")
+    # The board can redraw the notebook. Preserve filters within this league.
+    search.fill("Event MIX_1")
+    page.fill("#search", "not on board")
+    assert search.input_value() == "Event MIX_1" and result.input_value() == "Note only"
+    assert visible.count() == 1 and "Event MIX_1" in visible.inner_text()
+    page.click("[data-league=cfb]")
+    assert search.input_value() == result.input_value() == ""
+    assert visible.count() == 1 and "Event 2" in visible.inner_text()
+    page.close()
+    assert not errors, errors
+
+
 def notebook_schedule_change(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -1085,6 +1153,7 @@ if __name__ == "__main__":
             weekly_only(browser, path.as_uri(), width)
             large_gap_filters(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)
+            notebook_lookup(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)
             notebook_precision(browser, path.as_uri(), width)
             notebook_conflicts(browser, path.as_uri(), width)

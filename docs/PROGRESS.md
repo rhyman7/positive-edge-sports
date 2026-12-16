@@ -672,3 +672,17 @@ The private comparison showed no result warnings. All four leagues matched the p
 All 104 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. All five source heads were unchanged at recheck.
 
 Next, check both outstanding games for post-kickoff weekly finals and matching original archive scores. While waiting for those sources, support exact event lookup in the saved research notebook alongside its result filter so reviewers can trace a game without changing the overall score.
+
+## Saved notebook search · December 16, 2026
+
+The private notebook shows event IDs and supports team, partial ID and exact Event searches alongside the result filter. An exact search explains whether the filter hid a game or the current league and season have no matching entry. Clearing either control keeps the other and returns keyboard focus to search. The filters survive a board redraw and reset across leagues.
+
+Synthetic checks covered overlapping IDs, entries missing team names, inert markup, private note text, an unsaved draft and an adverse score. Filtering preserved the full Brier score and stored entries. The multipart backup test found entry 5,001 by ID and restored the full list after clearing search.
+
+At 2:54 a.m. Eastern, all 16 NFL and 12 college starts in the supplied seven-day window matched. Both boards and the weekly files covering those starts were less than 18 hours old. All 67 frozen audit rows and both weekly result lists matched the previous review replay. Both frozen hashes matched. The 14 graded games agreed with their weekly finals and original archive scores. Another 51 remained pending. Both unverified college games had pre-kickoff weekly files and no original archive score. One was overdue.
+
+Normalized data for all four leagues matched the parent at the same build time, including exclusions and adverse results.
+
+At 360, 768 and 1280 pixels, each of the 67 football IDs and six basketball samples matched one synthetic saved entry in an isolated private replay. Notes, league data and local storage stayed unchanged. Axe-core found no violations in the tested notebook panel. Six Chromium suites and all 104 unit and release checks passed, including public-file safety. All five source heads were unchanged at recheck.
+
+Next, recheck both outstanding games for post-kickoff weekly finals and matching original archive scores. For saved football estimates with missing results, make it possible to inspect matching weekly evidence without losing the notebook search or editing the estimate.

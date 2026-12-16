@@ -99,6 +99,16 @@ def exercise(browser, path, width):
     assert not page.locator("#bookConflicts").count()
     if width == 1280:
         byte_boundary(page)
+        page.evaluate("data.leagues.cfb.outcomes = {}")
+        page.click("[data-league=cfb]")
+        page.fill("#bookQuery", "Event 5000")
+        assert page.inner_text("#bookCount") == "1 of 5001 entries"
+        row = page.locator("#bookRows tbody tr:not([hidden])")
+        assert row.count() == 1 and "Event 5000" in row.inner_text()
+        row.locator("summary").press("Enter")
+        assert "Example 5000" in row.inner_text()
+        page.locator("#clearBookSearch").press("Enter")
+        assert page.inner_text("#bookCount") == "5001 of 5001 entries"
     page.close()
     assert not errors, errors
 

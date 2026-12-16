@@ -140,7 +140,11 @@ function configure() {
     metrics.flatMap((m, i) => (i === 1 ? [] : [[i, m]])),
   );
   const hint =
-    football && page === "Board" ? "Team, code or event ID" : "Find a team";
+    page === "Saved"
+      ? "Find a team on the board"
+      : football && page === "Board"
+        ? "Team, code or event ID"
+        : "Find a team";
   $("search").placeholder = hint;
   $("search").setAttribute("aria-label", hint);
   $("search").value = "";
@@ -2176,6 +2180,10 @@ function render() {
           ? ' · <button id="browseLater">Browse beyond 7 days</button>'
           : "")
       : "");
+  // The board and notebook share a view. Keep notebook filters local to
+  // the current league and season across board edits, searches and imports.
+  const priorQuery = $("bookQuery"),
+    priorResult = $("bookFilter")?.value;
   $("view").innerHTML = {
     Board: board,
     Saved: notebook,
@@ -2185,6 +2193,16 @@ function render() {
     Performance: performanceView,
     Health: health,
   }[page]();
+  if (
+    priorQuery &&
+    priorQuery.dataset.scope === $("bookQuery")?.dataset.scope
+  ) {
+    $("bookQuery").value = priorQuery.value;
+    const result = $("bookFilter");
+    result.value = priorResult;
+    if (result.selectedIndex < 0) result.value = "";
+    filterNotebook();
+  }
   if (page === "Board" && auditReturn) {
     ($("match") || $("view")).insertAdjacentHTML(
       "afterbegin",
@@ -2265,6 +2283,12 @@ document.addEventListener("click", (e) => {
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);
   if (x.laterWeek !== undefined) return openListings("later", x.laterWeek);
+  if (b.id === "clearBookSearch" || b.id === "clearBookResult") {
+    $(b.id === "clearBookSearch" ? "bookQuery" : "bookFilter").value = "";
+    filterNotebook();
+    $("bookQuery").focus();
+    return;
+  }
   if (b.id === "clearAuditFilters") {
     for (const select of $("forwardAudit").querySelectorAll("select"))
       select.value = "";
@@ -2414,6 +2438,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "pendingQuery") return filterListings("pending");
   if (e.target.id === "laterQuery") return filterListings("later");
   if (e.target.id === "gapTeam") return filterGaps();
+  if (e.target.id === "bookQuery") return filterNotebook();
   if (e.target.id === "auditQuery") return auditFilter();
   if (["note", "chance"].includes(e.target.id)) dirty = true;
   if (e.target.id === "search" && canMove()) render();

@@ -396,3 +396,11 @@ Filter by each transition and search the earlier and current weekly statuses. Ch
 Run the weekly Chromium suite. Compare three verified corrections that preserve the winner with the same timestamp, a one-microsecond rollback and a one-microsecond advance. Expect two warnings and zero frozen changes. Filter the warnings by keyboard and check both UTC file times. Replacing the comparison with an invalid file must clear the list.
 
 Cover final additions and removals with and without grade changes, a winner reversal and a change in verification alone. Exclude moved games, revised kickoffs even when identical across the two weekly files, missing listings and elapsed time alone. Check that warning filters operate independently of change searches and unverified game filters. Validate the source data and notebook are unchanged.
+
+## Saved notebook search
+
+Run the context and notebook Chromium suites. Verify overlapping IDs, mixed case, extra spaces, missing team names, inert markup and a note mentioning another team. Search for the full Event label and ID. Check the difference between a filtered entry and an ID saved only in another league or season. Clear each control by keyboard and verify that the other selection survives and focus returns to search.
+
+Confirm an expanded note survives filtering. Check the draft, dirty flag, storage, notebook records and overall Brier score before navigating. Redraw the current board and then switch leagues to check retention and reset. After a multipart restore, find the final entry by exact ID and clear the search to recover all 5,001 rows.
+
+In an isolated private replay, add synthetic notes in memory only. Match each football cohort ID to exactly one visible entry. Repeat with basketball samples and verify that the league data, storage and notes stay unchanged.

@@ -265,3 +265,7 @@ The private Performance comparison now identifies weekly finals that appear or d
 ## Frozen result freshness warnings · December 16, 2026
 
 Performance now flags weekly finals that appear, disappear or change without a newer file timestamp. Reviewers can isolate unchanged and older timestamps, including score corrections that preserve the winner. The warnings leave grading unchanged.
+
+## Saved research lookup · December 16, 2026
+
+The private notebook now shows event IDs and lets you search saved matchups by team or ID. An exact lookup distinguishes a game hidden by the result filter from one missing in this league and season. Each filter can be cleared separately.

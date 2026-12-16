@@ -92,14 +92,31 @@ function notebookVerdict(game, record) {
 
 function filterNotebook() {
   const filter = $("bookFilter").value;
+  const q = $("bookQuery").value.trim().toLowerCase();
+  const exactId = exactEventId(q);
   const rows = document.querySelectorAll("#bookRows tbody tr");
-  let visible = 0;
+  let matches = 0,
+    visible = 0;
+  // Match only the displayed identity. A note may mention another game.
   for (const row of rows) {
-    row.hidden =
-      !!filter && row.querySelector("details").dataset.verdict !== filter;
-    if (!row.hidden) visible++;
+    const { eventId, teams, verdict } = row.querySelector("details").dataset;
+    const id = eventId.toLowerCase();
+    const match = exactId
+      ? id === exactId
+      : !q || id.includes(q) || teams.toLowerCase().includes(q);
+    if (match) matches++;
+    const hidden = !match || (filter !== "" && verdict !== filter);
+    if (!hidden) visible++;
+    if (row.hidden !== hidden) row.hidden = hidden;
   }
-  $("bookCount").textContent = visible + " of " + rows.length + " entries";
+  let status = visible + " of " + rows.length + " entries";
+  if (exactId && !visible)
+    status += matches
+      ? " · This event is hidden by the result filter."
+      : " · This event is not saved for this league and season.";
+  $("bookCount").textContent = status;
+  $("clearBookResult").hidden = !filter;
+  $("clearBookSearch").hidden = !$("bookQuery").value;
 }
 
 function notebook() {
@@ -115,9 +132,12 @@ function notebook() {
     counts.set(status, (counts.get(status) || 0) + 1);
     if (Number.isFinite(verdict.score)) scores.push(verdict.score);
     const info = r.home ? r : d.games.find((g) => g.id === game);
-    const match = info ? esc(info.away) + " vs " + esc(info.home) : esc(game);
+    const teams = info ? esc(info.away) + " vs " + esc(info.home) : "";
+    const match = teams
+      ? teams + "<br><small>Event " + esc(game) + "</small>"
+      : "Event " + esc(game);
     rows.push([
-      `<details data-verdict="${esc(status)}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
+      `<details data-verdict="${esc(status)}" data-event-id="${esc(game)}" data-teams="${teams}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
       <p>${r.forecastAt && r.chance !== "" ? "Estimate saved " + (bookUTC(r.forecastAt) ?? "Unverified time") : "No dated estimate"}</p>
       ${r.start ? `<p>Saved start · ${bookUTC(r.start) ?? "Unverified time"}</p>` : ""}
       <button data-remove="${esc(id)}">Remove entry</button></details>`,
@@ -135,7 +155,13 @@ function notebook() {
     ${
       rows.length
         ? `<p>Results as of ${stamp(data.built)}. Filtering this table leaves the overall score unchanged.${football ? " A recorded archive score alone cannot verify a final." : ""}</p>
+    <p id="bookHint">Search this league and season, including games no longer on the board. Type “Event” followed by a space and the full ID for an exact match.</p>
+    <div class="startFilters">
+    <label>Search saved teams or event ID<input id="bookQuery" data-scope="${esc(prefix)}" type="search" maxlength="120" aria-describedby="bookHint" autocomplete="off"></label>
+    <button type="button" id="clearBookSearch" hidden>Clear notebook search</button>
     <label>Filter saved entries by result<select id="bookFilter">${options([["", "All results"], ...Array.from(counts, ([k, n]) => [k, k + " (" + n + ")"])])}</select></label>
+    <button type="button" id="clearBookResult" hidden>Clear result filter</button>
+    </div>
     <p role="status" id="bookCount">${rows.length} of ${rows.length} entries</p>
     <div id="bookRows">${table(["Matchup and note", "Second team wins", "Result", "Brier"], rows, "Saved research entries")}</div>`
         : ""

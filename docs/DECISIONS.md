@@ -313,3 +313,9 @@ Count a weekly final transition once, ahead of any concurrent reason, archive or
 Use the same weekly content check as Data health after confirming the original matchup, event ID, week, team order and kickoff in both reviews. An added or missing final is observable even without a confirmed score. For two reported finals, require two verified scores before calling a difference. A change in archive verification alone is insufficient.
 
 Count a warning per affected game when the current weekly timestamp equals or predates the earlier one. Keep the list independent of status changes so corrections that preserve the winner remain visible without inflating grade totals. Use the current review alone for any link to a result gap.
+
+## December 16, 2026 · Search saved entries independently of the board
+
+Use the saved league, season and event ID as the notebook identity. Prefer saved team names when available and retain an ID label for entries without a matchup. Search only those displayed names and IDs. A private note can mention an unrelated team or game.
+
+Check exact ID membership before applying the result filter. Hide rows in place so the search preserves open entries, draft text and the full scoring sample. Keep the query and any still-available result selection when the board redraws in the same league and season. Keep search state out of storage and backups.
