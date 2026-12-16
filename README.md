@@ -145,6 +145,8 @@ Choose **All grade changes** to isolate new grades, withdrawals and reversed win
 
 If both files lack a score for the same matchup, the comparison can show that scheduled kickoff passed or that the score became overdue. Neither change awards a grade. A score is overdue at six hours after the scheduled start.
 
+Use **Unverified final added** or **Unverified final removed** under **Change type** to find games that switched between no weekly score and an unconfirmed final. Both reviews must list the same matchup as unverified. Check the current file timestamp before drawing conclusions. An older file can omit a previously reported final. Neither change awards or withdraws a grade.
+
 Open **Weekly files for games still unverified** to see which games have a newer, older or unchanged weekly timestamp. Expand a game to compare both file times with kickoff in UTC. Only games with the same event ID, week, team order and kickoff in both reviews qualify. The list can appear even when zero games changed. A newer timestamp alone cannot verify a result. When **Review gap** appears beside the current file, open it to check the current weekly and archive evidence. Press Escape to return to the same game.
 
 The summary counts weekly listings added or removed by event ID. A new listing can still have a different kickoff or team order. Check the two status columns for the weekly report times and reasons. **Weekly schedule revised** identifies a game that still differs from the frozen matchup and moved again or changed teams between reviews. A pending game stays outside scoring until the weekly and archive sources confirm an eligible result.

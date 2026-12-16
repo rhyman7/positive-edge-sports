@@ -1826,12 +1826,53 @@ function frozenMap(snapshot, sport, built, reference) {
   return byId;
 }
 
-function frozenChange(a, b) {
+const finalAdded = "Unverified final added";
+const finalRemoved = "Unverified final removed";
+
+// Only compare validated weekly markers for the same unverified matchup.
+// A missing listing or a different week cannot establish a withdrawn final.
+function frozenWeeklyEvidence(a, b) {
+  if (
+    a.row.status !== "Unverified" ||
+    b.row.status !== "Unverified" ||
+    !a.event ||
+    !b.event ||
+    !sameListing(a.event, b.event) ||
+    unresolvedTeams(b.event.away, b.event.home)
+  )
+    return null;
+  const hadFinal = a.event.result === "unverified";
+  const hasFinal = b.event.result === "unverified";
+  const changed = hadFinal !== hasFinal;
+  const label = changed
+    ? hasFinal
+      ? finalAdded
+      : finalRemoved
+    : hasFinal
+      ? "Final still unverified"
+      : "Still no score";
+  const clock = ({ weeklyAt }) => ({
+    updated: reviewTime(weeklyAt),
+    updatedText: weeklyAt,
+  });
+  const earlier = clock(a.row),
+    current = clock(b.row);
+  return {
+    changed,
+    label,
+    earlier,
+    current,
+    direction: fileDirection(earlier.updated, current.updated),
+  };
+}
+
+function frozenChange(a, b, evidence) {
   const oldGrade = a.row.status === "Graded",
     newGrade = b.row.status === "Graded";
   if (oldGrade && !newGrade) return "Grade withdrawn";
   if (!oldGrade && newGrade) return "New grade";
   if (oldGrade && newGrade && a.outcome !== b.outcome) return "Winner reversed";
+  if (evidence?.changed) return evidence.label;
   // A build clock can pass the scheduled start or six-hour mark without
   // a new score. Only compare missing scores on the same frozen matchup.
   if (
@@ -1860,12 +1901,22 @@ function frozenChange(a, b) {
   return "";
 }
 
-function disposition({ row, event, outcome }) {
+function weeklyStatus(row, event) {
+  if (row.status !== "Unverified" || !event) return "";
+  return event.result === null
+    ? "Weekly · No score"
+    : "Weekly · Unverified final";
+}
+
+function disposition({ row, event, outcome }, direction) {
+  const weekly = weeklyStatus(row, event);
   return (
     esc(row.status) +
     (row.status === "Graded" ? " · " + esc(outcome) : "") +
     "<br>" +
     esc(row.reason) +
+    (weekly ? "<br>" + weekly : "") +
+    (direction ? "<br>" + direction + " weekly timestamp" : "") +
     (row.status === "Schedule changed"
       ? `<br>Week ${event.week} · ${schedulePair(event.away, event.home)}<br>${exactKickoff(event.start)}`
       : "") +
@@ -1884,15 +1935,17 @@ function showFrozenFiles(output, files) {
     const n = files.filter(({ direction }) => direction === label).length;
     if (n) choices.push([label, label + " (" + n + ")"]);
   }
-  const entries = files.map(({ id, event, earlier, current, direction }) => {
-    const title = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp`;
-    return `<li>${kickoffReport(event.start, earlier, current, title, gapButton(id))}</li>`;
-  });
+  const entries = files.map(
+    ({ id, event, earlier, current, direction, label }) => {
+      const title = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${label}`;
+      return `<li>${kickoffReport(event.start, earlier, current, title, gapButton(id))}</li>`;
+    },
+  );
   output.insertAdjacentHTML(
     "beforeend",
     `<details id="frozenFiles">
     <summary>Weekly files for games still unverified · ${files.length}</summary>
-    <p>These games were unverified in both reviews with the same week, teams and kickoff. Counts are by game. A newer file alone cannot confirm a result or change a grade.</p>
+    <p>These games were unverified in both reviews with the same week, teams and kickoff. Counts are by game. Added and removed describe what each review contains. Check the file times because the current review can use an older file. An unverified final never earns a grade.</p>
     <label>Compare weekly timestamps<select id="frozenDirection">${options(choices)}</select></label>
     <ol>${entries.join("")}</ol></details>`,
   );
@@ -1910,10 +1963,6 @@ function compareFrozen(earlier, earlierTime, status, output) {
   const after = frozenMap(d, league, reviewTime(data.built), d.forward);
   const changes = [],
     files = [];
-  const clock = ({ weeklyAt }) => ({
-    updated: reviewTime(weeklyAt),
-    updatedText: weeklyAt,
-  });
   let added = 0,
     removed = 0;
   for (const [id, b] of after) {
@@ -1923,33 +1972,21 @@ function compareFrozen(earlier, earlierTime, status, output) {
     if (!a.row.weeklyAt && b.row.weeklyAt) added++;
     if (a.row.weeklyAt && !b.row.weeklyAt) removed++;
     // File clocks can move in either direction without a disposition change.
-    if (
-      a.row.status === "Unverified" &&
-      b.row.status === "Unverified" &&
-      a.event &&
-      b.event &&
-      sameListing(a.event, b.event) &&
-      !unresolvedTeams(b.event.away, b.event.home)
-    ) {
-      const earlier = clock(a.row),
-        current = clock(b.row);
-      files.push({
-        id,
-        event: b.event,
-        earlier,
-        current,
-        direction: fileDirection(earlier.updated, current.updated),
-      });
+    const evidence = frozenWeeklyEvidence(a, b);
+    if (evidence) {
+      files.push({ id, event: b.event, ...evidence });
     }
-    const change = frozenChange(a, b);
+    const change = frozenChange(a, b, evidence);
     if (!change) continue;
-    changes.push({ id, change, a, b });
+    changes.push({ id, change, a, b, direction: evidence?.direction });
   }
   const counts = new Map();
   for (const { change } of changes)
     counts.set(change, (counts.get(change) || 0) + 1);
   const count = (kind) => counts.get(kind) || 0;
   status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed. Weekly listings added ${added} · Removed ${removed}. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
+  if (files.length)
+    status.textContent += ` Unverified finals added ${count(finalAdded)} · Removed ${count(finalRemoved)} on games still unverified in both reviews.`;
   if (changes.length) showFrozenChanges(output, changes, counts);
   showFrozenFiles(output, files);
 }
@@ -1961,7 +1998,7 @@ function showFrozenChanges(output, changes, counts) {
   if (gradeCount) choices.push(["grades", "All grade changes · " + gradeCount]);
   for (const [kind, n] of counts) choices.push([kind, kind + " · " + n]);
 
-  output.innerHTML = `<p>Totals above cover the full comparison. Search either review by team code, event ID, outcome or reason. Type “Event” followed by a space and the ID for an exact match.</p>
+  output.innerHTML = `<p>Totals above cover the full comparison. Search either review by team code, event ID, weekly status, outcome or reason. Type “Event” followed by a space and the ID for an exact match.</p>
     <div class="startFilters">
       <label>Search frozen changes<input type="search" id="panelQuery" maxlength="120"></label>
       <label>Change type<select id="panelFilter">${options(choices)}</select></label>
@@ -1993,6 +2030,7 @@ function showFrozenChanges(output, changes, counts) {
             row.reason,
             row.status,
             row.archive,
+            weeklyStatus(row, event),
             outcome,
             event?.away,
             event?.home,
@@ -2005,7 +2043,7 @@ function showFrozenChanges(output, changes, counts) {
     $("panelTable").innerHTML = rows.length
       ? table(
           ["Frozen matchup", "Change", "Earlier status", "Current status"],
-          rows.map(({ id, change, a, b }) => [
+          rows.map(({ id, change, a, b, direction }) => [
             schedulePair(b.row.away, b.row.home) +
               "<br>" +
               exactKickoff(b.row.time) +
@@ -2015,7 +2053,7 @@ function showFrozenChanges(output, changes, counts) {
               scheduleButton(b.row),
             change,
             disposition(a),
-            disposition(b),
+            disposition(b, direction),
           ]),
           "Changes to frozen football games",
         )

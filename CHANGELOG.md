@@ -257,3 +257,7 @@ The private Performance view now groups unverified games by when the weekly file
 ## Weekly updates across frozen reviews · December 15, 2026
 
 Performance now compares weekly timestamps for games still unverified in both private reviews. Reviewers can see when a score became overdue while the weekly file stayed unchanged.
+
+## Unverified finals across reviews · December 16, 2026
+
+The private Performance comparison now identifies weekly finals that appear or disappear while a game stays unverified. Search either weekly status or filter by change type. The current status shows whether the weekly timestamp advanced, stayed the same or moved backward.

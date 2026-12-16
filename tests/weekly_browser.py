@@ -1907,6 +1907,68 @@ def compare_panel(t):
     assert not files.count()
     t.evaluate("d=JSON.parse(window.baseline)")
 
+    # Compare weekly evidence even if the audit reasons and grade counts agree.
+    # Event 1 loses its final in an older file. Event 2 moves to another week.
+    def result_snapshot(current):
+        final = "unverified"
+        results = [final, None, final, None, final] if current else [
+            None, final, None, None, final
+        ]
+        sample = frozen_snapshot(results)
+        for i, (event, row) in enumerate(
+            zip(sample["weeklyV1"], sample["forward"]["audit"])
+        ):
+            event[1] = 9 if current and i == 2 else i
+            event[4] = row["time"] = "2026-01-02T17:00:00+00:00"
+            row.update(
+                reason="Awaiting confirmation",
+                weeklyAt=START if current and i == 1 else EARLIER,
+                overdue=current and results[i] is None,
+            )
+        return sample
+
+    prior = result_snapshot(False)
+    prior["forward"]["audit"].reverse()
+    install_current(result_snapshot(True))
+    t.evaluate("window.beforeResults=JSON.stringify([d,notes])")
+    upload(prior, "3 of 5 games changed")
+    status = t.inner_text("#panelStatus")
+    assert "New grades 0 · Withdrawn 0 · Reversed winners 0" in status
+    assert "Unverified finals added 1 · Removed 1" in status
+    selector = t.locator("#panelFilter")
+    assert "All grade changes" not in selector.inner_text()
+    changes = t.locator("#panelTable tbody tr")
+    assert changes.locator("td:first-of-type").all_inner_texts() == [
+        "Unverified final added",
+        "Unverified final removed",
+        "Score became overdue",
+    ]
+    for index, action in enumerate(["added", "removed"]):
+        selector.select_option(label=f"Unverified final {action} · 1")
+        assert changes.count() == 1 and f"Event {index}" in changes.inner_text()
+        before, after = changes.locator("td").all_inner_texts()[-2:]
+        assert "Weekly · No score" in (after if index else before)
+        assert "Weekly · Unverified final" in (before if index else after)
+        assert ("Older" if index else "Same") + " weekly timestamp" in after
+        assert t.inner_text("#panelStatus") == status
+    selector.select_option("")
+    search = t.locator("#panelQuery")
+    search.fill("weekly · no score")
+    assert changes.count() == 3
+    search.fill("weekly · unverified final")
+    assert changes.count() == 2
+    files.locator(":scope > summary").press("Enter")
+    assert entries.count() == 4 and "Event 2" not in files.text_content()
+    direction.select_option("Older")
+    assert entries.count() == 1 and "Unverified final removed" in entries.inner_text()
+    direction.select_option("Same")
+    assert entries.count() == 3 and "Unverified final added" in files.inner_text()
+    assert "Still no score" in files.inner_text()
+    assert "Final still unverified" in files.inner_text()
+    assert t.evaluate("window.beforeResults===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("d=JSON.parse(window.baseline)")
+
     # The build clock can pass kickoff without any change to the weekly file.
     def clock_snapshot(pending):
         data = frozen_snapshot([None, None, None, None])

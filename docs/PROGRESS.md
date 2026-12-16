@@ -644,3 +644,17 @@ At 360, 768 and 1280 pixels, both college IDs and their exact timestamps matched
 All 104 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. The five source heads were unchanged at recheck.
 
 Next, recheck the two games for post-kickoff weekly finals and matching original archive scores. For games still awaiting confirmation, distinguish a newly reported weekly final from a missing or withdrawn score across reviews, even when neither review can award a grade.
+
+## Unverified finals across frozen reviews · December 16, 2026
+
+Performance now counts and filters weekly finals added or removed for the same game still unverified in both reviews. Both weekly statuses are searchable. The timestamp direction helps identify an older file that omits a previously reported final. The timing list also distinguishes games still missing a score from finals still awaiting confirmation.
+
+A synthetic comparison previously missed a final when the file time and reason stayed unchanged. It now identifies the added final, a removed final in an older file and a separate overdue score. A week change stayed outside the final counts. None of these changes affected grades.
+
+At 12:51 a.m. Eastern, all 16 NFL and 12 college starts in the supplied seven-day window matched the boards. The boards and weekly files covering those starts were less than 16 hours old. Both frozen hashes matched. All 67 audit rows matched the previous review replay despite a newer NFL board. The 14 graded games matched their weekly finals and original archive scores. Another 51 remained pending. Both unverified college games had pre-kickoff weekly files and no original archive score. One was overdue.
+
+All four leagues matched the parent at the same build time, including exclusions and adverse results. At 360, 768 and 1280 pixels, the private comparison showed two unchanged missing scores and no grade changes. Axe-core found no violations in the expanded private and synthetic comparisons.
+
+All 104 unit and release checks passed, including public-file safety. All six Chromium suites passed at the three widths. The five source heads were unchanged at recheck.
+
+Next, recheck both outstanding games for post-kickoff weekly finals and matching original archive scores. Flag weekly result changes that arrive with an unchanged or older file timestamp so reviewers can find them without inspecting every row. Keep those warnings separate from grades.

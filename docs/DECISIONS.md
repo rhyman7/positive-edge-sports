@@ -301,3 +301,9 @@ Limit timing categories to unverified games. Keep missing listings, unusable tim
 A weekly file can cover several games. Count each matching unverified game once and compare its validated file times at full precision. Require the same event ID, week, known team order and kickoff in both reviews. Omit games missing either weekly listing.
 
 The timestamp filter operates independently of the change table. A clock alone cannot establish whether a score changed. Preserve existing grade, schedule, reason and overdue checks even when the timestamps agree. Only the current review can supply a link to a uniquely matched result gap.
+
+## December 16, 2026 · Compare unverified finals independently of reason text
+
+Two reviews can give the same reason for withholding a grade while only one reports a final. Compare the validated weekly result markers for games that remain unverified on the same known matchup and week. A missing listing cannot establish that a final disappeared.
+
+Count a weekly final transition once, ahead of any concurrent reason, archive or delay change. Show the supporting statuses and timestamp direction alongside it. A current review can use an older weekly file, so removal describes the difference between snapshots. It does not confirm a scoring correction. Preserve separate grade counts and keep unverified scores out of search and display.

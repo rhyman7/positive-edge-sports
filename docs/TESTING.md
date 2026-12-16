@@ -384,3 +384,9 @@ For private replay, match each unverified ID, team order and kickoff to the froz
 Run the weekly Chromium suite. Compare identical unverified matchups with earlier audit rows in reverse order. Check one-microsecond advances and regressions, an exact kickoff timestamp and several games sharing one file. Expand each game by keyboard and verify both UTC times. Confirm timing alone leaves all game and grade change counts at zero.
 
 Exclude missing listings, week changes, placeholders, revised schedules and grade transitions. Reject a future clock and clear the previous results. Replay the same files across the six-hour threshold and check that the overdue change appears alongside an unchanged weekly timestamp. Confirm neither league data nor notebook entries change. Open a matching current gap by keyboard. Check that Escape returns focus to the button without clearing the timestamp filter. An earlier review alone must never supply a gap link.
+
+## Unverified final transitions in Performance
+
+Run the weekly browser suite. Reverse the earlier audit order and keep reasons identical. Check a newly reported final at an unchanged file time and a missing final in an older file. Confirm that a week reassignment stays outside these counts and a newly overdue missing score retains its own label.
+
+Filter by each transition and search the earlier and current weekly statuses. Check that filtering leaves summary counts and notes intact. The timing list should distinguish persistent missing scores from persistent unverified finals even when no games changed. Confirm zero grade changes and unchanged source data.
