@@ -321,3 +321,7 @@ Performance now shows what the earlier review recorded before a game began count
 ## Frozen forecasts in the seven-day schedule · December 16, 2026
 
 Data health now distinguishes original matchups, revised schedules, unresolved teams and games outside the frozen sample. Reviewers can combine these groups with board coverage and weekly file age and return from a game with the same filters.
+
+## Frozen forecasts beyond seven days · December 16, 2026
+
+Reviewers can now find later weekly games that still match an original football forecast and isolate changed or unresolved matchups. The selection stays in place while checking file age, kickoff timing and team histories.

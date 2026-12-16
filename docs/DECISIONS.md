@@ -397,3 +397,9 @@ Give each new grade one label in the earlier status column. Keep withdrawal reas
 Validate the full seven-day window against the weekly index, file inventory and visible cards when preparing the frozen schedule filter. Reuse the same weekly index for roster validation. Keep this window check local to the schedule audit so an unusable coverage list does not disable other research tools. If validation fails, leave the schedule available without classifications.
 
 Use ordered weekly codes even for withheld games. For board-only starts, compare the card’s codes instead of display names. Keep unresolved teams separate when the ID is in the frozen sample. Matching a forecast cannot confirm a weekly listing or award a grade. Keep group membership fixed while device time updates weekly file ages.
+
+## December 16, 2026 · Keep later matchup counts tied to the review
+
+Use the same roster and schedule validation for both sides of the seven-day cutoff. Classify later starts by event ID, ordered team codes and full kickoff precision when the panel first opens. Keep the groups with that panel so searches and clock updates reuse the validated list. A new render gets a new classification. An invalid roster or schedule leaves the ordinary listing filters available.
+
+Keep membership independent of device time, file age, board coverage and grading. A later kickoff can move into the next seven days on the device while remaining outside the original coverage window.

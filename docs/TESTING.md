@@ -137,6 +137,10 @@ Run the season browser suite at all three widths. Check the exact seven-day endp
 
 Combine weekly file age with the moving seven-day cutoff. Include two games from one old file, an unmapped opponent and a different file exactly 24 hours old. Confirm the approaching-game alert counts both old starts even when search hides one. Advance one millisecond while comparing histories and check focus on the age filter after Escape. Repeat with the table itself focused. Confirm that timing changes still return focus to the timing filter. Check keyboard reset and both the week and approaching-game shortcuts.
 
+In `tests/context_browser.py`, the synthetic later schedule places one game at the cutoff and another one microsecond beyond it. Check team reversal, a one-microsecond kickoff change, an unresolved opponent and an unrelated event. Combine the frozen selection with week zero, Eastern date, search, file age and timing. Advance the clock through the 24-hour threshold and check that the frozen counts stay fixed. Verify keyboard return from history, clearing and week shortcuts. Duplicate IDs, an inconsistent weekly timestamp or a missing roster must leave the games browsable without frozen labels.
+
+For each later group in the private review, independently compare ordered IDs against the original roster by exact kickoff and ordered team codes. Repeat with each weekly age filter and simulate later review dates for all three kickoff filters. Check focus, unchanged local storage, mobile overflow and accessibility in the open panel.
+
 For a private replay, compute the cutoff independently from the build time plus 168 hours. Check every displayed event ID, order, week and Eastern date count. Verify that a league without later starts has neither a shortcut nor an empty panel. Compare all normalized football fields against the parent using the same inputs and clock.
 
 ## Verified football meetings

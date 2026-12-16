@@ -846,3 +846,17 @@ The ordered IDs for all nine available group selections matched independent sour
 All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, carry frozen matchup filtering into weekly games beyond seven days. Verify the remaining pending forecasts by exact ID, ordered teams and kickoff as games enter the rolling window. Preserve week, timing, freshness, search and history navigation. New grades still require matching post-kickoff weekly finals and original archive scores.
+
+## Frozen forecasts beyond seven days · December 16, 2026
+
+Data health now filters later weekly games by frozen matchup. Reviewers can combine that selection with week, Eastern date, team or event search, kickoff timing and weekly file age. Closing a history comparison restores focus to the selected game. When validation fails, the list remains available without frozen labels.
+
+At 4:54 p.m. Eastern all 16 NFL and 13 college starts in the supplied seven-day window matched their boards by ID, team order and kickoff. Both boards and the weekly files for those starts were under eight hours old. All 16 NFL and 12 college starts matched original forecasts.
+
+Beyond the window, 23 of 32 college starts matched the remaining pending forecasts exactly. All 32 came from files under eight hours old. All 48 later NFL starts were outside the frozen sample. Of those, 32 came from weekly files over 24 hours old. All five source heads were unchanged at recheck.
+
+Both frozen hashes matched. The original 67 games retained 51 pending entries and 16 grades supported by post-kickoff weekly finals and unique original archive scores. None of the 603 historical gaps involved a frozen ID. Independent calculations reproduced paired Brier scores and log losses. Normalized data for all four leagues matched the parent at the same clock, including exclusions and adverse outcomes.
+
+Across 360, 768 and 1280 pixels, all 141 checks of ordered IDs and counts passed, including simulated clock changes. Axe-core found no violations in nine filtered panel views. Notes and storage stayed unchanged. All six Chromium suites and 104 unit and release tests passed, including public-file safety.
+
+Next, recheck the older NFL files and let reviewers compare the original teams and kickoff with a revised later listing directly from the filtered table. Verify the event and weekly timestamp again when opening the comparison. New grades still require matching post-kickoff weekly finals and original archive scores.

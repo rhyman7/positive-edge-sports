@@ -757,8 +757,8 @@ const startGroups = {
   unresolved: "Unresolved teams",
 };
 
-// Validate the complete window once per render. A board-only row stores
-// display names in away/home, so compare its ordered codes instead.
+// Classify each complete list before filtering. Board-only rows store
+// display names in away/home, so compare their ordered codes instead.
 function frozenStarts(starts) {
   if (!d.forward) return null;
   const roster = currentFrozenRoster(reviewTime(data.built), {
@@ -766,15 +766,21 @@ function frozenStarts(starts) {
   });
   if (!roster) return null;
   const counts = new Map([["", starts.length]]);
-  const groups = starts.map((row) => {
-    const [away, home] = startTeams(row).codes;
+  const groups = new Map();
+  for (const row of starts) {
+    const [away, home] =
+      row.status === "Board only" ? row.codes : [row.away, row.home];
     const group =
       roster.has(row.id) && unresolvedTeams(away, home)
         ? "unresolved"
-        : frozenGroup(roster, row.id, { away, home, start: row.time });
+        : frozenGroup(roster, row.id, {
+            away,
+            home,
+            start: row.time ?? row.start,
+          });
     counts.set(group, (counts.get(group) || 0) + 1);
-    return group;
-  });
+    groups.set(row.id, group);
+  }
   const choices = Object.entries(startGroups)
     .filter(([key]) => counts.has(key))
     .map(([key, label]) => [key, `${label} (${counts.get(key)})`]);
@@ -819,7 +825,7 @@ function startTable({ starts, hidden }) {
           .map((pair) => pair.map((t) => esc(t || "?")).join(" vs "));
         if (row.id) labels.push("Event " + esc(row.id));
         if (frozen) {
-          const group = frozen.groups[i];
+          const group = frozen.groups.get(row.id);
           labels.push(
             `<span data-start-group="${group}">Frozen sample · ${startGroups[group]}</span>`,
           );
@@ -1412,12 +1418,32 @@ function listingPanel(kind, rows, counts) {
       ["passed", "Start passed"],
     ])}</select></label>
     <label>Weekly file age<select id="laterFreshness">${options(["", "recent", "old"].map((key) => [key, startAgeLabels[key]]))}</select></label>
+    ${d.forward ? '<div id="laterFrozenControls"></div>' : ""}
     <p>Age counts cover all games beyond the original window. File ages and kickoff timing update on this device.</p>`
         : ""
     }
     <label>Find a team or event ID<input type="search" id="${kind}Query" maxlength="60"></label>
     ${later ? '<button id="clearLater" aria-controls="laterRows">Clear later game filters</button>' : ""}
     <p role="status" id="${kind}Count" data-total="${rows.length}"></p><div id="${kind}Rows"></div></details>`;
+}
+
+// Keep validation and group counts local to the open review. Searches and
+// clock updates must not recheck every week or reset the selected matchup.
+const laterGroups = new WeakMap();
+function frozenLaterGames(listings) {
+  const controls = $("laterFrozenControls");
+  if (!controls) return null;
+  if (laterGroups.has(controls)) return laterGroups.get(controls);
+  const frozen = frozenStarts(listings);
+  if (frozen) {
+    controls.innerHTML = `<label>Frozen matchup in later games<select id="laterFrozen" aria-describedby="laterFrozenHelp">${options(frozen.choices)}</select></label>
+      <p id="laterFrozenHelp">An exact matchup shares the frozen event ID, team order and kickoff. A revised matchup shares the ID but differs in teams or kickoff. Counts cover all later games at build time.</p>`;
+  } else {
+    controls.textContent =
+      "Frozen matchup unavailable. The roster or schedule could not be validated.";
+  }
+  laterGroups.set(controls, frozen?.groups ?? null);
+  return laterGroups.get(controls);
 }
 
 function filterListings(kind) {
@@ -1430,6 +1456,8 @@ function filterListings(kind) {
   const weeks = d.audit.inventory.weeks;
   const indexes = new Map(weeks.map((file, i) => [file.week, i]));
   const listings = listingRows(kind);
+  const groups = later ? frozenLaterGames(listings) : null;
+  const selectedGroup = groups && $("laterFrozen").value;
   const rows = [];
   for (const {
     id,
@@ -1440,6 +1468,7 @@ function filterListings(kind) {
     kickoff,
     check,
   } of listings) {
+    if (selectedGroup && groups.get(id) !== selectedGroup) continue;
     if ((week && String(number) !== week) || (date && day(start) !== date))
       continue;
     if (
@@ -1463,6 +1492,7 @@ function filterListings(kind) {
           ]
         : []),
       esc(id),
+      ...(groups ? [startGroups[groups.get(id)]] : []),
       esc(away || "?") + " vs " + esc(home || "?"),
       check.pair ? check.pair.map(name).join(" vs ") : esc(check.reason),
       stamp(weeks[i].updated) + `<br><span data-file-age="${i}"></span>`,
@@ -1477,6 +1507,7 @@ function filterListings(kind) {
           "Week",
           ...(later ? ["Kickoff (ET)"] : []),
           "Event ID",
+          ...(groups ? ["Frozen sample"] : []),
           "Team codes",
           "Team mapping",
           "Weekly update",
@@ -1579,6 +1610,7 @@ function openListings(kind, week, query = "", timing = "") {
     $("laterDate").value = "";
     $("laterTiming").value = timing;
     $("laterFreshness").value = "";
+    if ($("laterFrozen")) $("laterFrozen").value = "";
   }
   filterListings(kind);
   $(kind + (timing ? "Timing" : week ? "Week" : "Query")).focus();
@@ -2827,7 +2859,7 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "pendingWeek") return filterListings("pending");
   if (["laterTiming", "laterFreshness"].includes(e.target.id))
     return updateTimes();
-  if (["laterWeek", "laterDate"].includes(e.target.id))
+  if (["laterWeek", "laterDate", "laterFrozen"].includes(e.target.id))
     return filterListings("later");
   if (
     [
