@@ -66,6 +66,84 @@ function grade(record, final) {
   return { label: x + "–" + y, score: (p - Number(y > x)) ** 2 };
 }
 
+// Use the saved team names and exact instant, never just an event ID.
+// A missing score in the first six hours has no result-gap row yet.
+function notebookEvidence(game, record, check) {
+  const { time, updated, reason, archive, overdue } = check;
+  const matches = (pair) =>
+    Array.isArray(pair) &&
+    pair.length === 2 &&
+    pair[0] === record.away &&
+    pair[1] === record.home &&
+    !unresolvedTeams(pair[0], pair[1]);
+  if (!matches(check.pair) || !sameBookStart(record.start, time)) return;
+  const start = preciseInstant(time),
+    built = preciseInstant(data.built),
+    file = preciseInstant(updated);
+  if (!built || !file || start >= built || file > built) return;
+  const rows = d.weeklyV1?.filter(([id]) => id === game);
+  if (rows?.length !== 1) return;
+  const [, week, away, home, kickoff, result] = rows[0];
+  const final = result === "unverified";
+  if (
+    kickoff !== time ||
+    unresolvedTeams(away, home) ||
+    (final ? file <= start : result !== null) ||
+    overdue !== (!final && preciseInstant(time, 6) <= built)
+  )
+    return;
+  const weeks = d.audit?.inventory?.weeks;
+  if (!weeks) return;
+  const index = weeks.findIndex((w) => w.week === week);
+  if (
+    index < 0 ||
+    weeks[index].updated !== updated ||
+    weeks.some((w, i) => i !== index && w.week === week)
+  )
+    return;
+
+  const gaps = d.audit.gaps?.filter((g) => g.id === game);
+  if (!final && !overdue) {
+    if (gaps?.length !== 0) return;
+    return {
+      index,
+      early: true,
+      gap: {
+        id: game,
+        week,
+        away,
+        home,
+        time,
+        updated,
+        reason,
+        archive,
+        final,
+      },
+    };
+  }
+  if (gaps?.length !== 1) return;
+  const gap = gaps[0];
+  if (
+    matches(gap.pair) &&
+    gap.week === week &&
+    gap.away === away &&
+    gap.home === home &&
+    gap.time === time &&
+    gap.updated === updated &&
+    gap.reason === reason &&
+    gap.archive === archive &&
+    gap.final === final
+  )
+    return { gap, index };
+}
+
+function reviewNotebookEvidence(button) {
+  const game = button.dataset.bookEvent;
+  const record = notes[[league, d.season, game].join("/")];
+  const link = record && notebookVerdict(game, record).evidence;
+  if (link) showGapReview(button, link, true);
+}
+
 function notebookVerdict(game, record) {
   const verdict = grade(record, d.outcomes[game]);
   if (verdict.label !== "Awaiting result" || !football || !d.notebookChecks)
@@ -82,6 +160,7 @@ function notebookVerdict(game, record) {
     return { label: "Schedule changed", detail: differences.join(" · ") };
   return {
     label: reason,
+    evidence: notebookEvidence(game, record, check),
     detail:
       "Weekly update · " +
       stamp(updated) +
@@ -145,6 +224,9 @@ function notebook() {
       esc(verdict.label) +
         (verdict.detail
           ? `<br><span class="bookDetail">${esc(verdict.detail)}</span>`
+          : "") +
+        (verdict.evidence
+          ? `<br><button type="button" aria-haspopup="dialog" data-book-event="${esc(game)}" aria-label="Review weekly evidence for event ${esc(game)}">Review weekly evidence</button>`
           : ""),
       val(verdict.score, 4),
     ]);

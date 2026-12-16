@@ -319,3 +319,9 @@ Count a warning per affected game when the current weekly timestamp equals or pr
 Use the saved league, season and event ID as the notebook identity. Prefer saved team names when available and retain an ID label for entries without a matchup. Search only those displayed names and IDs. A private note can mention an unrelated team or game.
 
 Check exact ID membership before applying the result filter. Hide rows in place so the search preserves open entries, draft text and the full scoring sample. Keep the query and any still-available result selection when the board redraws in the same league and season. Keep search state out of storage and backups.
+
+## December 16, 2026 · Keep personal evidence separate from frozen grades
+
+A saved estimate may concern a game outside the original cohort. Match the active league, season, event ID, ordered team identities and precise kickoff. Require one weekly listing and one corresponding week file. Recheck the match when the reviewer opens the dialog. Neither a backup nor an event ID alone can supply evidence.
+
+Use the review build time for the six-hour boundary. Before that boundary a missing score has no gap row. At or after the boundary, or for an unverified final, require one matching result gap with consistent times, teams, reason and archive status. Share the archive details and follow-up guidance with the frozen review while keeping personal estimates outside its counts. No unconfirmed score enters the dialog or Brier calculation.

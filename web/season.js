@@ -857,23 +857,36 @@ function gapFollowUp(gap) {
 
 function reviewGap(button) {
   const link = linkedGap(button.dataset.gapEvent);
-  if (!link) return;
-  const { gap: g, index } = link;
+  if (link) showGapReview(button, link);
+}
+
+function showGapReview(button, { gap: g, index, early }, personal = false) {
+  const formatTime = personal ? bookUTC : stamp;
+  const status = g.final
+    ? "Unverified final"
+    : early
+      ? "First six hours · No score"
+      : "Overdue score";
+  const next = early
+    ? "Check for a weekly final in a newer review. Six-hour check · " +
+      bookUTC(preciseInstant(g.time, 6))
+    : gapFollowUp(g);
   const dialog = document.createElement("dialog");
   dialog.id = "weeklyGap";
   dialog.setAttribute("aria-labelledby", "gapTitle");
   dialog.innerHTML = `
-    <div class="row"><h2 id="gapTitle">Weekly result gap</h2>
+    <div class="row"><h2 id="gapTitle">${personal ? "Weekly evidence" : "Weekly result gap"}</h2>
     <button autofocus>Close</button></div>
     <small>Week ${g.week} · Event ${esc(g.id)}</small>
     <h3>${esc(g.away)} vs ${esc(g.home)}</h3>
-    <p>Scheduled kickoff · ${stamp(g.time)}</p>
-    <p><strong>Weekly report</strong> · ${g.final ? "Unverified final" : "Overdue score"}<br>
-    Updated ${stamp(g.updated)} · <span data-file-age="${index}"></span></p>
+    <p>Scheduled kickoff · ${formatTime(g.time)}</p>
+    <p><strong>Weekly report</strong> · ${status}<br>
+    Updated ${formatTime(g.updated)} · <span data-file-age="${index}"></span></p>
+    ${personal ? `<p>Review built · ${bookUTC(data.built)}</p>` : ""}
     <p><strong>Archive</strong> · ${esc(g.archive)}</p>${archiveDetails(g)}
     <p class="warning">${esc(g.reason)}</p>
-    <p>${gapFollowUp(g)}</p>
-    <p>This game stays in the frozen sample without a grade. Refresh the review to check for new evidence.</p>`;
+    <p>${esc(next)}</p>
+    <p>${personal ? "This saved estimate remains ungraded and does not affect your Brier score." : "This game stays in the frozen sample without a grade. Refresh the review to check for new evidence."}</p>`;
   document.body.append(dialog);
   showReview(dialog, button);
 }
@@ -2279,6 +2292,7 @@ document.addEventListener("click", (e) => {
   if (x.scheduleEvent !== undefined) return reviewSchedule(b);
   if (x.duplicateEvent !== undefined) return reviewDuplicate(b);
   if (x.gapEvent !== undefined) return reviewGap(b);
+  if (x.bookEvent !== undefined) return reviewNotebookEvidence(b);
   if (x.historyEvent !== undefined) return compareListing(b);
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);

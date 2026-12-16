@@ -686,3 +686,15 @@ Normalized data for all four leagues matched the parent at the same build time, 
 At 360, 768 and 1280 pixels, each of the 67 football IDs and six basketball samples matched one synthetic saved entry in an isolated private replay. Notes, league data and local storage stayed unchanged. Axe-core found no violations in the tested notebook panel. Six Chromium suites and all 104 unit and release checks passed, including public-file safety. All five source heads were unchanged at recheck.
 
 Next, recheck both outstanding games for post-kickoff weekly finals and matching original archive scores. For saved football estimates with missing results, make it possible to inspect matching weekly evidence without losing the notebook search or editing the estimate.
+
+## Weekly evidence for saved football estimates · December 16, 2026
+
+The notebook now opens matching weekly evidence for ungraded football estimates. It distinguishes a missing score in the first six hours, an overdue score and an unverified final. The dialog shows exact UTC times, file age, archive status and the next check. Closing it returns focus without saving the draft or clearing filters.
+
+At 3:50 a.m. Eastern, all 16 NFL and 12 college starts in the supplied seven-day window matched. The boards and weekly files covering those starts were less than 19 hours old. Both frozen hashes matched. The 14 graded games agreed with the weekly finals and original archive scores. Another 51 remained pending. Both unverified college games were overdue. One crossed six hours since the previous review without a new source file. Both weekly files predated kickoff and neither original archive entry contained a score.
+
+All four leagues matched the parent at the same build time, preserving exclusions and adverse results. Synthetic checks covered the six-hour boundary, a one-microsecond difference, equivalent offsets, a one-nanosecond mismatch and duplicate or inconsistent records.
+
+With synthetic estimates in memory, the private replay linked all 83 NFL and 395 college gaps with confirmed team mappings. It omitted the 127 college gaps without a mapping. The notebook awarded no grades. At 360, 768 and 1280 pixels, representative dialogs matched source times, including both overdue games. Axe-core found no violations in the tested notebook and dialogs. All six Chromium suites and 104 unit and release checks passed, including public-file safety. The five source heads were unchanged at recheck.
+
+Next, check for post-kickoff weekly finals and matching original archive scores for both outstanding games. For saved estimates excluded after a schedule change, show the saved and revised matchup side by side while preserving the original estimate and cutoff.

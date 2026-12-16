@@ -31,6 +31,8 @@ In **Notebook**, use **Search saved teams or event ID** to find an entry even af
 
 Notebook estimates must be saved strictly before kickoff. Expand an entry to compare its saved times in UTC. A different start, even within the same millisecond, keeps an estimate out of scoring. Leave the probability field blank when editing a note on a revised matchup to preserve the original estimate.
 
+For an ungraded football estimate, choose **Review weekly evidence** in the Result column when available. Check the scheduled kickoff, weekly file time, review build time and archive status. A missing score becomes overdue six hours after kickoff. An unverified final still needs confirmation. Press Escape to return to the same entry and filters. The button requires a unique weekly match with the saved teams in order and the same kickoff. It cannot award a grade.
+
 Backups created by the notebook include time zones. If you prepare a backup elsewhere, use ISO timestamps with `Z` or a numeric offset such as `-05:00`. The importer accepts up to nine fractional digits and rejects a batch with an invalid or ambiguous timestamp. Equivalent offsets for the same instant do not create a conflict.
 
 Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.

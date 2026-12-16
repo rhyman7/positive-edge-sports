@@ -832,6 +832,97 @@ def notebook_results(browser, url, width):
     assert not errors, errors
 
 
+def notebook_evidence(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const start="2026-10-01T06:00:00+00:00", updated="2026-10-01T05:00:00+00:00";
+      const pair=["Visitors","Hosts"], reason="Weekly file predates kickoff";
+      const missing={time:start,updated,pair,reason,archive:"No score",overdue:true};
+      const early={...missing,time:"2026-10-01T06:00:00.000001+00:00",overdue:false};
+      const conflict={...missing,updated:"2026-10-01T10:00:00+00:00",
+        reason:"Score conflict",archive:"Score recorded",overdue:false};
+      d.outcomes={};
+      d.notebookChecks={E1:missing,E10:early,E11:conflict};
+      d.weeklyV1=[];
+      d.audit={starts:[],expected:0,overdue:1,gaps:[],inventory:{unlisted:[],gaps:[],
+        weeks:[{week:1,updated,missing:2},{week:2,updated:conflict.updated,missing:0}]}};
+      for (const [id,check] of Object.entries(d.notebookChecks)) {
+        const final=id==="E11", week=final?2:1;
+        d.weeklyV1.push([id,week,"V","H",check.time,final?"unverified":null]);
+        if(final || check.overdue) d.audit.gaps.push({...check,id,week,away:"V",home:"H",final});
+        notes["nfl/2026/"+id]={away:pair[0],home:pair[1],start:check.time,
+          chance:"40",forecastAt:updated,note:"<img src=x>"};
+      }
+      notes["nfl/2026/E1"].start="2026-10-01T02:00:00-04:00";
+      notes["nfl/2026/FIRST"]={note:"",chance:""};
+      window.beforeEvidence=JSON.stringify([d,notes,localStorage.getItem(storage)]);
+    }""")
+    page.click("nav [data-page=Saved]")
+    assert page.locator("#bookRows [data-book-event]").count() == 3
+    page.fill("#note", "Unsaved draft")
+    for event, result, status in [
+        ("E1", "Weekly file predates kickoff", "Overdue score"),
+        ("E10", "Weekly file predates kickoff", "First six hours"),
+        ("E11", "Score conflict", "Unverified final"),
+    ]:
+        page.fill("#bookQuery", "Event " + event)
+        page.select_option("#bookFilter", result)
+        button = page.get_by_role("button", name="Review weekly evidence for event " + event, exact=True)
+        button.press("Enter")
+        dialog = page.get_by_role("dialog", name="Weekly evidence")
+        text = dialog.inner_text()
+        assert status in text and result in text and "frozen" not in text
+        assert "Review built · 2026-10-01 12:00:00 UTC" in text
+        assert "remains ungraded" in text
+        assert dialog.locator("[data-file-age]").inner_text() == "Within 24 hours"
+        assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth")
+        assert not dialog.locator("img").count()
+        if event == "E10":
+            assert "06:00:00.000001 UTC" in text
+            assert "12:00:00.000001 UTC" in text and "Overdue" not in text
+        if event == "E11":
+            assert "scores disagree" in text
+        page.keyboard.press("Escape")
+        dialog.wait_for(state="detached")
+        expect(button).to_be_focused()
+        assert page.input_value("#bookQuery") == "Event " + event
+        assert page.input_value("#bookFilter") == result
+        assert page.input_value("#note") == "Unsaved draft"
+        assert page.inner_text("#bookCount") == "1 of 4 entries"
+    assert page.evaluate("""dirty && beforeEvidence===JSON.stringify([d,notes,localStorage.getItem(storage)])""")
+    assert page.evaluate("""() => {
+      const id="E1", r=notes["nfl/2026/E1"], check=d.notebookChecks[id];
+      const gap=d.audit.gaps[0], weekly=d.weeklyV1[0], weeks=d.audit.inventory.weeks;
+      const linked=()=>!!notebookVerdict(id,r).evidence;
+      function rejects(target,patch) {
+        const old={...target};
+        Object.assign(target,patch);
+        const rejected=!linked();
+        Object.assign(target,old);
+        return rejected;
+      }
+      function duplicate(rows) {
+        rows.push(rows[0]);
+        const rejected=!linked();
+        rows.pop();
+        return rejected;
+      }
+      return linked() && [{chance:""},{away:"Hosts"},{start:"2026-10-01T06:00:00.000000001Z"},
+          {forecastAt:r.start}].every(p=>rejects(r,p)) &&
+        rejects(check,{pair:null}) && rejects(check,{overdue:false}) &&
+        rejects(gap,{archive:"No entry"}) && rejects(gap,{pair:["Hosts","Visitors"]}) &&
+        rejects(weekly,{5:"unverified"}) && rejects(weeks[0],{updated:gap.time}) &&
+        [d.audit.gaps,d.weeklyV1,weeks].every(duplicate) && linked();
+    }""")
+    # Recheck the current evidence at click time, even for an existing button.
+    page.evaluate("d.audit.gaps.length=0")
+    page.locator('#bookRows [data-book-event="E11"]').press("Enter")
+    assert not page.locator("#weeklyGap").count()
+    page.close()
+    assert not errors, errors
+
+
 def notebook_lookup(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -1154,6 +1245,7 @@ if __name__ == "__main__":
             large_gap_filters(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)
             notebook_lookup(browser, path.as_uri(), width)
+            notebook_evidence(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)
             notebook_precision(browser, path.as_uri(), width)
             notebook_conflicts(browser, path.as_uri(), width)

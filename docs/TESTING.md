@@ -404,3 +404,11 @@ Run the context and notebook Chromium suites. Verify overlapping IDs, mixed case
 Confirm an expanded note survives filtering. Check the draft, dirty flag, storage, notebook records and overall Brier score before navigating. Redraw the current board and then switch leagues to check retention and reset. After a multipart restore, find the final entry by exact ID and clear the search to recover all 5,001 rows.
 
 In an isolated private replay, add synthetic notes in memory only. Match each football cohort ID to exactly one visible entry. Repeat with basketball samples and verify that the league data, storage and notes stay unchanged.
+
+## Weekly evidence from the notebook
+
+Run the context Chromium suite. Check a missing score exactly six hours after kickoff, another one microsecond short and an unverified final with a score conflict. Verify UTC timestamps, file age, follow-up text and return focus after Escape. Preserve the exact ID search, result filter, draft, notes and storage.
+
+Accept an equivalent kickoff offset. Reject a one-nanosecond mismatch, an unresolved or reordered team pair, an estimate at kickoff, a note without a probability, duplicate weekly listings, duplicate gap rows, duplicate weeks and inconsistent evidence. Remove the underlying gap after rendering and verify that opening the stale button cannot show the previous evidence.
+
+For a private replay, use synthetic estimates in memory. Compare every linked ID with the independent list of gaps having confirmed team mappings. Check representative dialogs against the weekly files and run accessibility checks at all three widths.

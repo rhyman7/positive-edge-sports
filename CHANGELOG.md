@@ -269,3 +269,7 @@ Performance now flags weekly finals that appear, disappear or change without a n
 ## Saved research lookup · December 16, 2026
 
 The private notebook now shows event IDs and lets you search saved matchups by team or ID. An exact lookup distinguishes a game hidden by the result filter from one missing in this league and season. Each filter can be cleared separately.
+
+## Weekly evidence for saved estimates · December 16, 2026
+
+The private notebook now explains missing football results in place. Review the weekly timestamp and archive status, see when the six-hour check falls and return to the selected entry without changing the estimate or draft.
