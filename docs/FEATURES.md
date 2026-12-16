@@ -10,7 +10,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 2 | Matchup overview | MVP | Four leagues in private build |
 | 3 | Opponent-adjusted team ratings | MVP | Adapted upstream ratings |
 | 4 | Player role and opportunity statistics | Expansion | Basketball rotation summaries |
-| 5 | Model performance dashboard | MVP | Private football evaluation, exact event lookup, hidden matches, overdue score filtering, weekly file timing, unconfirmed final changes and warnings for results changed without a newer weekly timestamp, searchable grade changes, verified outcome filters and frozen schedule comparisons |
+| 5 | Model performance dashboard | MVP | Private football evaluation, exact event lookup, hidden matches, overdue score filtering, weekly file timing, unconfirmed final changes and warnings for results changed without a newer weekly timestamp, searchable grade changes, verified outcome filters, frozen schedule comparisons and current grade evidence in the audit and comparison |
 | 6 | Injury and lineup status | MVP | Limited NFL listing counts |
 | 7 | Game prediction probabilities | MVP after validation | Pending |
 | 8 | Daily game board | MVP | Date filter, games entering seven-day coverage, board changes in shared windows, expired window warnings, kickoff timing and weekly file age filters for games beyond the original window, upcoming college board-only changes and weekly confirmations |

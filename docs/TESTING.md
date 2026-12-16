@@ -436,3 +436,11 @@ Run the context Chromium suite. Use the Schedule changed filter and an exact ID 
 Check both columns, escaped team text, the original zero-percent estimate and the absence of scores and note text. Use Escape and verify focus, filters, draft, storage, data and the overall Brier score. Remove the weekly check before opening an existing button and verify that it cannot display stale information.
 
 For a private replay, create synthetic estimates in memory with reversed teams and later starts. Compare the set of available buttons with the expected result and weekly IDs. Inspect sample dialogs at 360, 768 and 1280 pixels.
+
+## Current football grade evidence
+
+In the season browser suite, check a home win and an away win by exact event ID and outcome. Confirm the week, team order and UTC timeline. A weekly update one microsecond after kickoff can qualify when the scores agree. An update at kickoff cannot. Check a late forecast, absent inventory, duplicate IDs, a revised kickoff, reversed teams, a tie, conflicting winner and missing confirmation. Invalidate the archive evidence after rendering and confirm the existing button cannot open a dialog.
+
+Compare with a synthetic earlier file containing a different winner, a tie and a withdrawn grade. Only the current grades should offer evidence. Check Escape and Close, keyboard focus, filters and unchanged source data.
+
+In a private replay, verify every eligible ID, original matchup, post-kickoff weekly final and unique matching archive score independently. Compare both leagues’ dialogs with the source timelines at 360, 768 and 1280 pixels. Check overflow, accessibility, offline requests and unchanged grades, notes and storage. Keep all replay inputs and generated files outside the checkout.

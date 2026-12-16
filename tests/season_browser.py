@@ -28,6 +28,7 @@ def check_verified_outcomes(t):
     t.click("#forwardAudit > summary")
     panel = t.locator("article").filter(has=t.locator("#forwardAudit"))
     assert "partial sample" in panel.inner_text()
+    assert not panel.locator("[data-grade-event]").count()
     assert not t.locator('#auditFilter option[value="overdue"]').count()
     assert not t.locator("#pendingRecheck").count()
     assert not t.locator('#auditFilter option[value^="recheck"]').count()
@@ -82,6 +83,112 @@ def check_verified_outcomes(t):
     assert rows.count() == 4
     assert t.evaluate("window.beforeGrades===JSON.stringify(d.forward)")
     t.evaluate("() => { d = window.previousLeague; render(); }")
+
+
+def check_grade_evidence(t):
+    """Only confirmed non-ties with complete build evidence get a review."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const time="2026-12-13T18:00:00+00:00";
+      const updated="2026-12-13T18:00:00.000001+00:00";
+      const cutoff="2026-12-13T14:07:16+00:00";
+      const weeklyV1=[[17,24],[35,10],[7,7]].map((score,i)=>{
+        const away=["A","C","E"][i];
+        return ["2026_01_"+away+"_B",1,away,"B",time,score];
+      });
+      const audit=weeklyV1.map(([id,,away,home],i)=>({
+        id,away,home,time,weeklyAt:updated,overdue:false,archive:"Score recorded",
+        status:i===2?"Tie":"Graded",outcome:["Home win","Away win","Tie"][i],
+        reason:i===2?"Excluded from binary scoring":"Scores agree"
+      }));
+      const week={week:1,updated,games:3,verified:3,missing:0,unverified:0,overdue:0,undated:0};
+      d={...d, season:2026, weeklyV1, evaluation:{...d.evaluation,finals:3},
+        audit:{weeklyCount:3,verified:3,overdue:0,starts:[],expected:0,gaps:[],
+          inventory:{weeks:[week],unlisted:[],gaps:[]}},
+        forward:{snapshotDigest:"a".repeat(64),generated:cutoff,cutoff,size:3,graded:2,
+          audit,counts:{Tie:1},results:[]}};
+      window.gradeFixture=JSON.stringify(d);
+      render();
+    }""")
+    t.click("#forwardAudit > summary")
+    buttons = t.locator("#auditRows [data-grade-event]")
+    assert buttons.evaluate_all("els=>els.map(e=>e.dataset.gradeEvent)") == [
+        "2026_01_A_B", "2026_01_C_B"
+    ]
+    query = t.locator("#auditQuery")
+    for code, outcome, close in [("A", "Home win", "Escape"), ("C", "Away win", "Enter")]:
+        event = f"2026_01_{code}_B"
+        query.fill(f"Event {event}")
+        t.select_option("#auditOutcome", outcome)
+        button = t.get_by_role("button", name=f"Grade evidence for event {event}")
+        button.press("Enter")
+        dialog = t.get_by_role("dialog", name="Grade evidence")
+        body = dialog.inner_text()
+        for label in (event, f"{code} vs B", outcome, "Week 1", "archive",
+                      "14:07:16 UTC", "18:00:00 UTC", "18:00:00.000001 UTC"):
+            assert label in body, label
+        assert not any(x in body for x in ("17–24", "35–10", "%", "aaaaaa"))
+        assert dialog.evaluate("e=>e.textContent.includes(bookUTC(data.built))")
+        assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth")
+        assert dialog.get_by_role("button", name="Close").evaluate(
+            "e=>e===document.activeElement"
+        )
+        t.keyboard.press(close)
+        dialog.wait_for(state="detached")
+        assert button.evaluate("e=>e===document.activeElement")
+        assert query.input_value() == f"Event {event}"
+        assert t.input_value("#auditOutcome") == outcome
+        assert t.evaluate("JSON.stringify(d)===window.gradeFixture")
+        t.select_option("#auditOutcome", "")
+    # Earlier grades can be reversed or withdrawn. Only the current file
+    # can provide evidence, even with both audit tables open.
+    t.click("#panelChanges > summary")
+    t.evaluate("""() => {
+      const earlier=JSON.parse(window.gradeFixture);
+      earlier.weeklyV1[0][5]=[7,7];
+      earlier.weeklyV1[1][5]=[10,35];
+      earlier.weeklyV1[2][5]=[17,24];
+      const [home,away,tie]=earlier.forward.audit;
+      Object.assign(tie,{status:home.status,outcome:home.outcome,reason:home.reason});
+      Object.assign(home,{status:"Tie",outcome:"Tie",reason:"Excluded from binary scoring"});
+      away.outcome="Home win";
+      compareFrozen(earlier,"2026-12-13T19:00:00+00:00",$("panelStatus"),$("panelRows"));
+    }""")
+    assert t.locator("#panelTable [data-grade-event]").count() == 2
+    assert not t.locator("#panelTable [data-grade-event='2026_01_E_B']").count()
+    t.select_option("#panelFilter", "Winner reversed")
+    t.fill("#panelQuery", "Event 2026_01_C_B")
+    current = t.locator("#panelTable td:last-child [data-grade-event]")
+    current.press("Enter")
+    dialog = t.get_by_role("dialog", name="Grade evidence")
+    assert "Away win" in dialog.inner_text() and "Home win" not in dialog.inner_text()
+    t.keyboard.press("Escape")
+    dialog.wait_for(state="detached")
+    assert current.evaluate("e=>e===document.activeElement")
+    assert t.input_value("#panelQuery") == "Event 2026_01_C_B"
+    assert t.input_value("#panelFilter") == "Winner reversed"
+    assert t.evaluate("JSON.stringify(d)===window.gradeFixture")
+    # A stale control must recheck the source evidence on activation.
+    t.evaluate("d.forward.audit[1].archive='No score'")
+    buttons.press("Enter")
+    assert not t.locator("dialog[open]").count()
+    for change in (
+        "delete r.archive", "delete r.outcome", "r.reason='Archive score missing'",
+        "f.generated='2026-12-13T14:07:16.000001+00:00'",
+        "r.time='2026-12-13T17:59:59.999999+00:00'",
+        "[r.away,r.home]=[r.home,r.away]", "r.outcome='Away win'",
+        "r.weeklyAt=d.audit.inventory.weeks[0].updated=r.time",
+        "delete d.audit.inventory", "d.weeklyV1[0][5]=[17,17]",
+        "d.weeklyV1[1]=d.weeklyV1[0]", "f.audit[1]=r",
+    ):
+        t.evaluate("""() => {
+          d=JSON.parse(window.gradeFixture);
+          const f=d.forward, r=f.audit[0];
+          """ + change + """;
+          render();
+        }""")
+        assert not t.locator('[data-grade-event="2026_01_A_B"]').count(), change
+    t.evaluate("() => { d=window.previousLeague; delete window.gradeFixture; render(); }")
 
 
 def check_schedule_review(t):
@@ -1401,6 +1508,7 @@ with sync_playwright() as p:
                 fits()
                 if lg == "nfl":
                     check_verified_outcomes(t)
+                    check_grade_evidence(t)
                     check_pending_files(t)
                     check_unverified_files(t)
                     check_delayed_scores(t)

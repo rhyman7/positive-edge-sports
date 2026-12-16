@@ -2159,6 +2159,68 @@ function auditWeeklyUpdate(row) {
     <p>Review built<br>${bookUTC(data.built)}</p></details>`;
 }
 
+// Validate once per Performance view, then recheck when opening a grade.
+// The offline review retains the build's archive check, not a second score feed.
+let auditGrades = new Map();
+function confirmedGrades() {
+  const grades = new Map();
+  const f = d.forward;
+  if (!f.graded || !d.audit?.inventory) return grades;
+  try {
+    if (reviewTime(f.generated) > reviewTime(f.cutoff)) return grades;
+    const roster = currentFrozenRoster(reviewTime(data.built));
+    if (!roster) return grades;
+    for (const [id, { row, event, outcome }] of roster) {
+      if (
+        row.status === "Graded" &&
+        row.reason === "Scores agree" &&
+        row.archive === "Score recorded" &&
+        row.outcome === outcome
+      )
+        grades.set(id, { row, week: event.week });
+    }
+  } catch {
+    // Missing or malformed clocks cannot establish a pregame forecast.
+    return new Map();
+  }
+  return grades;
+}
+
+function gradeButton(row) {
+  if (auditGrades.get(row.id)?.row !== row) return "";
+  return `<br><button data-grade-event="${esc(row.id)}" aria-haspopup="dialog" aria-label="Grade evidence for event ${esc(row.id)}">Grade evidence</button>`;
+}
+
+function reviewGrade(button) {
+  if (!button.isConnected) return;
+  const id = button.dataset.gradeEvent;
+  const grade = confirmedGrades().get(id);
+  if (!grade || grade.row !== auditGrades.get(id)?.row) return;
+  const { row, week } = grade;
+  const dialog = document.createElement("dialog");
+  dialog.id = "gradeReview";
+  dialog.setAttribute("aria-labelledby", "gradeTitle");
+  dialog.innerHTML = `
+    <div class="row"><h2 id="gradeTitle">Grade evidence</h2>
+      <button autofocus>Close</button></div>
+    <small>Week ${week} · Event ${esc(id)} · Away team first</small>
+    <h3>${schedulePair(row.away, row.home)} · ${esc(row.outcome)}</h3>
+    <p>The weekly final and original archive score agreed at build time. Both matched the frozen event ID, team order and scheduled kickoff.</p>
+    <div class="schedulePair">
+      <section><h3>Pregame forecast</h3>
+        <p>Snapshot generated<br>${bookUTC(d.forward.generated)}</p>
+        <p>Sample selected<br>${bookUTC(d.forward.cutoff)}</p>
+        <p>Scheduled kickoff<br>${bookUTC(row.time)}</p></section>
+      <section><h3>Result confirmation</h3>
+        <p>Weekly file generated<br>${bookUTC(row.weeklyAt)}</p>
+        <p>Review built<br>${bookUTC(data.built)}</p>
+        <small>The file time does not establish when the game ended or when the archive received the score.</small></section>
+    </div>
+    <p>This non-tied result counts once in each of the three forecast comparisons. Filters do not change the sample.</p>`;
+  document.body.append(dialog);
+  showReview(dialog, button);
+}
+
 function auditTable(rows, checks = new Map()) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
@@ -2181,7 +2243,9 @@ function auditTable(rows, checks = new Map()) {
         (r.status === "Pending"
           ? `<span class="warning" data-pending-id="${esc(r.id)}">${pendingLabel(checks.get(r.id))}</span>`
           : "") +
-        (r.outcome && r.status === "Graded" ? "<br>" + esc(r.outcome) : "") +
+        (r.outcome && r.status === "Graded"
+          ? "<br>" + esc(r.outcome) + gradeButton(r)
+          : "") +
         (r.overdue
           ? '<br><span class="warning">Score missing after 6+ hours</span>'
           : ""),
@@ -2245,6 +2309,7 @@ function forwardPanel(f) {
   if (!f)
     return "<article><h2>Forward test unavailable</h2><p>The required pregame snapshot is missing or outside this season.</p></article>";
   const labels = ["Raw board", "Adjusted board", "Market"];
+  auditGrades = confirmedGrades();
   const outcomes = new Map();
   for (const row of f.audit) {
     const label = row.outcome || "Unconfirmed";
@@ -2527,6 +2592,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
+  if (x.gradeEvent !== undefined) return reviewGrade(b);
   if (x.scheduleEvent !== undefined) return reviewSchedule(b);
   if (x.duplicateEvent !== undefined) return reviewDuplicate(b);
   if (x.gapEvent !== undefined) return reviewGap(b);

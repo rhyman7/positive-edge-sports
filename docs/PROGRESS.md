@@ -780,3 +780,17 @@ Revised weekly result gaps now offer the schedule comparison from Performance. R
 None of the 603 current weekly gaps involved the frozen sample. A separate synthetic replay tested 60 revisions per league at 360, 768 and 1280 pixels. Ordered IDs and searches matched, and axe-core found no violations in 18 sampled dialogs. Tests covered a stale gap, a team reversal and a one-microsecond kickoff change. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, add an evidence view for graded games in the private Performance audit. Recheck original matchup identity, weekly timing, archive confirmation and outcome before showing the basis for a grade. Keep probabilities and raw source records out of the view.
+
+## Grade evidence in Performance · December 16, 2026
+
+The private football audit and grade comparison now explain each confirmed current grade. Reviewers can check team order, verified winner and all five UTC times from forecast generation through the review build. Opening the dialog rechecks the local frozen roster, weekly final, file timing and recorded archive confirmation. It displays no probabilities or raw scores. Earlier files cannot supply evidence for a current grade.
+
+At 11:53 a.m. Eastern, all 16 NFL and 12 college starts in the supplied seven-day window matched by ID, ordered teams and kickoff. Both boards and the weekly files for those starts were under 12 hours old. All 51 pending forecasts had weekly listings. None of the 603 historical result gaps involved the original 67 games.
+
+Both frozen hashes matched. All 14 NFL and two college grades agreed with unique original archive entries and post-kickoff weekly finals. Independent calculations reproduced the paired Brier scores and log losses. The four normalized leagues matched the parent revision at the same clock, preserving the models, exclusions and adverse outcomes.
+
+All 48 private dialog checks passed across 360, 768 and 1280 pixels. Axe-core reported no violations in those dialogs. Escape and Close restored focus without changing notes, storage or review data. Synthetic tests covered a reversed winner, a withdrawn grade, a tie, a one-microsecond timing boundary and stale evidence.
+
+All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, distinguish verified score corrections that leave the winner unchanged in the frozen Performance comparison. Include newer weekly files as well as the existing timestamp warnings. Count these separately from added, withdrawn and reversed grades. Further grades require matching post-kickoff weekly finals and original archive scores.

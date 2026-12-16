@@ -403,6 +403,7 @@ progress {
 }
 
 #duplicateReview,
+#gradeReview,
 #bookSchedule,
 #scheduleReview,
 #weeklyGap,
@@ -416,6 +417,7 @@ progress {
 #weeklyGap {
   width: min(500px, 94vw);
 }
+#gradeReview,
 #bookSchedule,
 #scheduleReview {
   width: min(700px, 94vw);
@@ -429,6 +431,7 @@ progress {
   border-top: 1px solid var(--edge);
 }
 #duplicateReview > .row,
+#gradeReview > .row,
 #bookSchedule > .row,
 #scheduleReview > .row,
 #weeklyGap > .row,

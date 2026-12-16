@@ -301,3 +301,7 @@ Data health can now isolate unverified finals and overdue games that match the o
 ## Compare revised schedules in Data health · December 16, 2026
 
 Weekly result gaps now show how revised games differ from the frozen schedule. Search by either team code or the type of change, then compare both listings without losing the selected filters or range.
+
+## Evidence for graded football games · December 16, 2026
+
+The private Performance audit now explains why a game counted. Check the original matchup, verified winner and UTC timeline from the forecast snapshot through the weekly final. When comparing reviews, open the evidence beside the current grade.

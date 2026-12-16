@@ -2106,7 +2106,7 @@ function showFrozenChanges(output, changes, counts) {
               scheduleButton(b.row),
             change,
             disposition(a),
-            disposition(b, direction),
+            disposition(b, direction) + gradeButton(b.row),
           ]),
           "Changes to frozen football games",
         )
