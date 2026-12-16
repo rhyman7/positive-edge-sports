@@ -487,6 +487,9 @@ progress {
 .startFilters label:first-child {
   flex-basis: 220px;
 }
+.startFilters label:last-of-type {
+  flex-basis: max-content;
+}
 .startFilters input,
 .startFilters select {
   width: 100%;

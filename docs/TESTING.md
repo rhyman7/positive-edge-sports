@@ -43,6 +43,8 @@ Run `python tests/weekly_browser.py /path/to/private-review.html` with the same 
 
 The season browser suite simulates shown, absent, withheld and board-only starts. Check the exact 24-hour boundary and one millisecond later, simultaneous board and weekly warnings, inert team labels, empty weekly coverage and elapsed kickoffs. The table row count must equal the weekly denominator plus displayed board-only games. Confirm that changing the clock leaves unsaved text and open details intact.
 
+Run `python tests/context_browser.py` at all three widths. Combine weekly file age with missing games, team search, Eastern date and board status. Check the full window counts and filtered row count separately. At exactly 24 hours a file stays recent. Test a file one microsecond older and a board entry with no weekly listing. Let a focused game age out during the timer tick and another while its matchup is open. Both should return focus to the age filter. Confirm that unchanged result counts stay quiet and clearing filters restores every start.
+
 ## Expiring matchup context
 
 Run `python tests/context_browser.py` with Playwright and Chromium. The suite builds a temporary synthetic review and advances the browser clock. It checks six-hour wind and 24-hour injury boundaries, the seven-day kickoff limit, kickoff itself, unknown reports, missing teams, zero values and independent source ages. Verify keyboard focus when the table disappears and preservation of draft text, selection and estimated probability. No provider files are needed.

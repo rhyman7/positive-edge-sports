@@ -710,3 +710,15 @@ At 4:58 a.m. Eastern, all 16 NFL and 12 college starts in the supplied seven-day
 An isolated replay used 1,143 synthetic estimates with deliberately reversed teams and shifted starts across four leagues. All expected comparison IDs matched and none earned a grade. Eight sample dialogs per width showed the correct ordered teams and UTC starts. Axe-core found no violations in those dialogs at 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release checks passed, including public-file safety. The five source heads were unchanged at recheck.
 
 Next, recheck the two outstanding games for matching weekly finals and original archive scores. In the seven-day coverage table, let reviewers isolate starts with weekly files over 24 hours old and distinguish them from starts without a weekly listing. Preserve the selection when returning from a matchup.
+
+## Filter seven-day starts by weekly file age · December 16, 2026
+
+In Data health, reviewers can isolate games with a weekly file over 24 hours old, a file within 24 hours or no weekly listing. Counts update offline. Returning from Matchups restores the selection and keyboard focus. When a game leaves the selected group, focus goes to the age filter.
+
+At 6:01 a.m. Eastern the supplied seven-day schedule matched 16 of 16 NFL and 12 of 12 college starts by ID, team order and kickoff. Both boards and the weekly files covering those starts were under 21 hours old. Both frozen hashes matched. Of the original 67 games, all 14 grades agreed with weekly finals and original archive scores, 51 remained pending and two overdue college games still had pre-kickoff weekly files and no original archive score. All four leagues matched the parent at the same build time, including exclusions and adverse results.
+
+Synthetic tests covered the exact 24-hour boundary, older and missing listings, combined filters, focus recovery and unchanged live counts. A separate 300-start fixture checked 16 ordered result sets and the control width at nine sizes from 320 to 1280 pixels. In the private review all 96 selections matched the expected IDs across two leagues, four clock times and three widths. Axe-core found no violations in the coverage panel at 360, 768 or 1280 pixels.
+
+All six Chromium suites and 104 unit and release checks passed, including public-file safety. The five source heads were unchanged at recheck.
+
+Next, recheck both overdue games for post-kickoff weekly finals and matching original archive scores. Extend weekly age filtering to later games moving within seven days, keeping the original coverage window and the timing filter independent.

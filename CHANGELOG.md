@@ -277,3 +277,7 @@ The private notebook now explains missing football results in place. Review the 
 ## Compare saved and revised matchups · December 16, 2026
 
 The private notebook now shows which teams or start times differ for estimates excluded after a schedule change. The comparison keeps the probability with the original matchup and shows how the estimate time relates to a moved start.
+
+## Weekly file age filter · December 16, 2026
+
+The private seven-day football review can now isolate games with older weekly files or no weekly listing. Counts update offline and the selected age group survives a trip to Matchups.

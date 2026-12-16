@@ -43,6 +43,8 @@ Performance now separates the retrospective evaluation from a fixed prospective 
 
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.
 
+Use **Weekly file age** to find games with files **Over 24 hours** old. Select **No weekly listing** to see board entries without weekly confirmation. The menu counts cover the full seven-day window. The count above the table reflects all active filters. If a weekly file crosses the threshold and its row leaves your selection, focus returns to the age filter when you come back from that game.
+
 Choose **Open game** on an eligible row, then **Back to coverage** to restore the audit filters and focus. Schedule-only cards stay read-only. Hidden or conflicting games have no shortcut.
 
 A college game can have a scheduled start before either opponent is known. Look for **Opponent pending** in Data health. These listings stay out of Matchups until the teams can be identified. The kickoff may also be pending.

@@ -331,3 +331,9 @@ Use the review build time for the six-hour boundary. Before that boundary a miss
 Use the schedule that triggered the exclusion. When a result exists, take only its start and ordered teams. Otherwise use the football weekly check. Leave missing fields unavailable. Substituting a current board matchup could conceal the reason for the exclusion.
 
 Compare the original start, estimate and revised start as precise UTC instants. Keep the original cutoff and probability attached to the saved matchup. Even an estimate made before both starts stays ungraded if the matchup changed. Recheck the exclusion when opening the dialog and keep scores and private notes out of it.
+
+## December 16, 2026 · Weekly age in seven-day coverage
+
+Classify each start once per update using the existing review clock. The summary, menu, labels and row visibility share the same cutoff. Count games even when several use the same weekly file. Keep board-only entries in their own group outside the weekly denominator.
+
+Keep menu totals stable across search, date and status changes so reviewers can see what lies outside the filters. Update the visible count only when it changes. If the clock removes the focused game or its return link from view, focus the age control so keyboard users can recover the game.

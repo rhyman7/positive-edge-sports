@@ -67,15 +67,19 @@ def coverage_navigation(browser, url, width):
       const time = d.games[0].time;
       const codes = ["V","H"];
       const game = {...d.games[0],codes};
-      d.games=[game, {...game,id:"SECOND"}, {...game,id:"ONLY", matched:false,weeklyAt:null}];
+      const boundary="2026-09-30T12:00:00+00:00";
+      const later="2026-09-30T12:00:30+00:00";
+      d.games=[{...game,weeklyAt:boundary}, {...game,id:"SECOND",weeklyAt:later},
+        {...game,id:"ONLY", matched:false,weeklyAt:null}];
       d.weeklyListings=[{...game,id:"SCHEDULE",scheduleOnly:true,matched:undefined}];
       const row={time,away:"V",home:"H",weeklyAt:data.built,status:"Shown",hidden:false,
         reason:"Teams and kickoff agree"};
       const starts=[
-        {...row,id:"FIRST"}, {...row,id:"SECOND"},
+        {...row,id:"FIRST",weeklyAt:boundary}, {...row,id:"SECOND",weeklyAt:later},
         {...row,id:"SCHEDULE",status:"Absent",reason:"Schedule only"},
         {...row,id:"ONLY",status:"Board only",weeklyAt:null,away:"Visitors",home:"Hosts",codes,reason:"No weekly listing"},
-        {...row,id:"BLOCKED",hidden:true,status:"Withheld",reason:"Opponent pending"}
+        {...row,id:"BLOCKED",hidden:true,status:"Withheld",reason:"Opponent pending",
+          weeklyAt:"2026-09-30T11:59:59.999999+00:00"}
       ];
       d.notebookChecks=Object.fromEntries(starts.slice(0,3).map(r=>[r.id,{time,pair:["Visitors","Hosts"]}]));
       d.audit={starts,expected:4,matched:2,absent:1,withheld:1,onlyBoard:1,hidden:1,
@@ -86,17 +90,63 @@ def coverage_navigation(browser, url, width):
     }""")
     page.click("#browseStarts")
     assert page.locator("[data-open-start]").count() == 4
+    age = page.get_by_role("combobox", name="Weekly file age")
+    visible = page.locator("#scheduleStarts tbody tr:visible")
+    assert age.locator("option").all_text_contents() == [
+        "All ages (5)",
+        "Within 24 hours (3)",
+        "Over 24 hours (1)",
+        "No weekly listing (1)",
+    ]
+    # Allow for the native arrow and padding even when filters wrap.
+    assert age.evaluate("""s => {
+      const width = s.clientWidth;
+      s.style.width = "max-content";
+      s.style.maxWidth = "none";
+      const fits = width >= s.clientWidth;
+      s.removeAttribute("style");
+      return fits;
+    }""")
+    age.select_option("old")
     page.check("#onlyMissing")
+    assert "BLOCKED" in visible.inner_text()
     assert not page.locator("[data-open-start]:visible").count()
+    age.select_option("unlisted")
+    assert "0 of 5" in page.inner_text("#startCount")
     page.uncheck("#onlyMissing")
+    assert "ONLY" in visible.inner_text()
+    age.select_option("recent")
+    assert visible.count() == 3
+    # The first file is exactly 24 hours old. It ages out while focused.
+    page.locator('[data-open-start="0"]').focus()
+    tick = 30_000
+    page.clock.fast_forward(tick)
+    expect(age).to_be_focused()
+    assert visible.count() == 2
+    assert "2 of 4 weekly starts" in page.inner_text("#weeklyAge")
+    # The second file ages out while its matchup is open.
+    page.locator('[data-open-start="1"]').press("Enter")
+    page.clock.fast_forward(1)
+    page.locator("#returnStarts").press("Enter")
+    expect(age).to_be_focused()
+    assert age.input_value() == "recent"
+    assert "SCHEDULE" in visible.inner_text()
+    assert page.inner_text("#startCount") == "1 of 5 starts shown"
+    assert age.locator("option").all_text_contents() == [
+        "All ages (5)",
+        "Within 24 hours (1)",
+        "Over 24 hours (3)",
+        "No weekly listing (1)",
+    ]
     page.fill("#startQuery", "viSItors")
     page.select_option("#startDate", index=1)
-    for i, key, status in [
-        (1, "SECOND", "Shown"),
-        (2, "SCHEDULE", "Absent"),
-        (3, "ONLY", "Board only"),
+    for i, key, status, freshness in [
+        (1, "SECOND", "Shown", "old"),
+        (2, "SCHEDULE", "Absent", "recent"),
+        (3, "ONLY", "Board only", "unlisted"),
     ]:
         page.select_option("#startStatus", status)
+        age.select_option(freshness)
         link = page.locator(f'[data-open-start="{i}"]')
         link.press("Enter")
         assert page.evaluate("document.activeElement.id==='match'")
@@ -111,10 +161,17 @@ def coverage_navigation(browser, url, width):
         assert page.input_value("#startQuery") == "viSItors"
         assert page.input_value("#startDate") == "2026-10-02"
         assert page.input_value("#startStatus") == status
+        assert age.input_value() == freshness
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert page.evaluate("window.beforeCoverage===JSON.stringify([d,notes,query])")
+    # Leave the board-only row selected. Weekly files can age without changing it.
+    page.evaluate("""() => {
+      window.countChanges = 0;
+      new MutationObserver(() => window.countChanges++)
+        .observe(document.getElementById("startCount"), {childList:true, subtree:true, characterData:true});
+    }""")
     # The last listed kickoff can pass before the coverage window ends.
-    page.clock.fast_forward(168 * HOUR - 1)
+    page.clock.fast_forward(168 * HOUR - (tick + 1) - 1)
     assert "Start passed" in page.inner_text("#scheduleStarts")
     assert not page.text_content("#windowAge")
     page.clock.fast_forward(1)
@@ -122,10 +179,14 @@ def coverage_navigation(browser, url, width):
     assert "window expired" in page.inner_text("#windowAge")
     assert page.input_value("#startQuery") == "viSItors"
     assert page.input_value("#startStatus") == "Board only"
+    assert age.input_value() == "unlisted"
+    assert page.evaluate("window.countChanges") == 0
+    assert "4 of 4 weekly starts" in page.inner_text("#weeklyAge")
     assert page.input_value("#startDate") == "2026-10-02"
     assert page.inner_text("#startCount") == "1 of 5 starts shown"
     assert page.evaluate("window.beforeCoverage===JSON.stringify([d,notes,query])")
     page.click("#clearStarts")
+    assert age.input_value() == "" and visible.count() == 5
     page.click('[data-open-start="1"]')
     page.click("#entry summary")
     page.fill("#note", "Second only")
