@@ -269,3 +269,9 @@ Keep the last ordered row references for each mounted result panel in a WeakMap.
 Reset the timing, week, archive status, reason and search controls together. Use the same defaults when entering from a week shortcut, then apply the requested week and any archive restriction. The button stays in the tab order after clearing so keyboard users can continue to the results table. Keep the weekly comparison and other Data health panels intact.
 
 Count active filters separately from matching games. The count can change even when a search matches every game. Preserve the existing table and its expanded details in that case.
+
+## December 15, 2026 · Limit the initial football result table
+
+Search and count the full list before rendering groups of 50. Treat a pasted Event label as an exact ID as in grade comparisons. Keep unprefixed searches partial so a reviewer can still find related listings. A native range selector lets reviewers jump straight to the last group. Browser Find can only see rendered rows, so keep Show all available for a continuous table. Showing all still incurs the full rendering cost.
+
+Keep the selected range for identical ordered matches. Start at the first range when matches change, when clearing filters or when following a week shortcut. The range belongs to the open panel and has no effect on the comparison, notebook, exclusions or grading.

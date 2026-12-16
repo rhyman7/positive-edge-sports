@@ -237,3 +237,7 @@ The private review reuses Eastern date and time formatters. Equivalent searches 
 ## Football result filter reset · December 15, 2026
 
 Data health now shows active filter counts and a Clear result filters button. Resetting the list keeps the weekly comparison open.
+
+## Football result ranges · December 15, 2026
+
+Large lists of unverified finals and overdue games now open with 50 rows. Search covers all entries and accepts a pasted Event label for an exact match. Keyboard users can select any range or show all matches together.

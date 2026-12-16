@@ -349,6 +349,12 @@ To profile locally, use the synthetic gaps in large_gap_filters at 360 pixels wi
 
 ## Clear result filters
 
-Run the context and season browser suites. In the 520-row synthetic review, use Tab from search and Space to clear an all-matching query. Verify that the active filter count changes and the table stays mounted. Clear a zero-match search and week with Enter, check all IDs in order and Tab to the table. In the overdue fixture, combine all five controls including week zero, then click Clear result filters. Verify the optional timing control, week shortcuts, comparison state, notebook and grades.
+Run the context and season browser suites. In the 520-row synthetic review, use Tab from search and Space to clear an all-matching query. Verify that the active filter count changes and the table stays mounted. Clear a zero-match search and week with Enter, Tab to Result range, choose Show all, check all IDs in order and Tab to the table. In the overdue fixture, combine all five controls including week zero, then click Clear result filters. Verify the optional timing control, week shortcuts, comparison state, notebook and grades.
 
 In a private replay, load an earlier compatible review in Data health for each football league. Check that an open weekly comparison and its results survive clearing a zero-match search. Verify keyboard focus, full counts, order and axe-core on the expanded result panel at all three widths.
+
+## Football result ranges
+
+Run the context and season suites. In the 520-game synthetic case, concatenate the eleven ranges and compare all IDs in order. Test exactly 50 matches, 51 with a single last row, a search for the final event from another range and a reset from the second range. Verify that EVENT_5 matches 31 games, Event EVENT_5 matches only one and an incompatible week hides that game. Check the active filter count, range announcement, keyboard focus and Show all. Repeat with private reviews outside the repository and compare the concatenated IDs with the original gap sequence.
+
+For opening cost, use the 360-pixel synthetic case with a running clock. Mount a fresh collapsed result summary and read its height. Time opening the panel, calling filterGaps and reading the resulting table container’s offsetHeight together. Discard the first run and take the median of five more. Reverse build order and repeat in the same browser. Record the initial row count alongside local times.

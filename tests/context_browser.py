@@ -638,7 +638,7 @@ def large_gap_filters(browser, url, width):
     page = open_review(browser, url, width, errors)
     page.evaluate("""() => {
       const gaps=Array.from({length:520},(_,i)=>({
-        id:"EVENT_"+i, week:i%16, away:"V", home:"H",
+        id:"EVENT_"+i, week:i%16, away:i<50?"AAA":"V", home:i<51?"BBB":"H",
         pair:["Visitors","Hosts"], archive:"No entry", final:true,
         reason:"Archive entry missing", time:"2026-09-11T18:00:00+00:00",
         updated:"2026-09-12T06:00:00+00:00"
@@ -663,7 +663,52 @@ def large_gap_filters(browser, url, width):
     }""")
     page.locator("#resultGaps > summary").press("Enter")
     rows = page.locator("#gapRows tbody tr")
-    expect(rows).to_have_count(520)
+    expect(rows).to_have_count(50)
+    ranges = page.get_by_role("combobox", name="Result range")
+    assert ranges.locator("option").count() == 12
+    assert page.inner_text("#gapCount") == "520 of 520 games"
+    assert page.inner_text("#gapRange").endswith("Showing 1–50")
+    seen = []
+    for offset in range(0, 520, 50):
+        ranges.select_option(str(offset))
+        seen.extend(rows.evaluate_all(
+            "rows=>rows.map(r=>Number(r.cells[1].textContent.split('EVENT_')[1]))"
+        ))
+    assert seen == list(range(520))
+    assert page.inner_text("#gapRange").endswith("Showing 501–520")
+    ranges.press("Home")
+    expect(ranges).to_have_value("0")
+    ranges.press("ArrowDown")
+    expect(ranges).to_have_value("50")
+    assert ranges.evaluate("el=>el===document.activeElement")
+    assert "EVENT_50" in rows.first.inner_text()
+    page.fill("#gapTeam", "vis")
+    assert ranges.input_value() == "50"
+    page.get_by_role("button", name="Clear result filters").press("Enter")
+    assert ranges.input_value() == "0"
+    page.fill("#gapTeam", "AAA")
+    assert rows.count() == 50 and not ranges.count()
+    assert not page.inner_text("#gapRange")
+    page.fill("#gapTeam", "BBB")
+    assert page.inner_text("#gapCount") == "51 of 520 games"
+    ranges.select_option("50")
+    assert rows.count() == 1 and "EVENT_50" in rows.first.inner_text()
+    assert page.inner_text("#gapRange").endswith("Showing 51")
+    page.fill("#gapTeam", "EVENT_5")
+    assert page.inner_text("#gapCount") == "31 of 520 games"
+    page.fill("#gapTeam", "  eVeNt   EVENT_5  ")
+    assert rows.count() == 1
+    assert rows.first.locator("td").first.inner_text().endswith("Event EVENT_5")
+    page.select_option("#gapWeek", "2")
+    assert not rows.count()
+    page.select_option("#gapWeek", "")
+    page.fill("#gapTeam", "Event EVENT_")
+    assert not rows.count()
+    page.fill("#gapTeam", "EVENT_519")
+    assert not ranges.count()
+    assert rows.count() == 1 and "EVENT_519" in rows.first.inner_text()
+    page.fill("#gapTeam", "")
+    assert ranges.input_value() == "0"
     page.evaluate("window.initialTable=document.querySelector('#gapRows table')")
     reset = page.get_by_role("button", name="Clear result filters")
     assert reset.count() == 1
@@ -694,6 +739,12 @@ def large_gap_filters(browser, url, width):
     assert reset.evaluate("el=>el===document.activeElement")
     assert page.input_value("#gapWeek") == page.input_value("#gapTeam") == ""
     assert page.inner_text("#gapCount") == "520 of 520 games"
+    assert rows.count() == 50
+    page.keyboard.press("Tab")
+    assert ranges.evaluate("el=>el===document.activeElement")
+    ranges.press("End")
+    expect(ranges).to_have_value("all")
+    assert page.inner_text("#gapRange").endswith("Showing all 520")
     assert rows.count() == 520
     assert rows.evaluate_all(
         "rows=>rows.every((r,i)=>r.cells[1].textContent.endsWith('EVENT_'+i))"

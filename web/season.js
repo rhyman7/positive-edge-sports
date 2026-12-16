@@ -956,6 +956,26 @@ function matchesGapTiming(row, timing) {
 // The review is immutable. Scope the last selection to this mounted panel
 // so switching leagues or reopening Data health always starts fresh.
 const displayedGaps = new WeakMap();
+const gapPageSize = 50;
+
+function gapRange(start, count) {
+  if (start + 1 === count) return String(count);
+  return `${start + 1}–${Math.min(start + gapPageSize, count)}`;
+}
+
+function renderGapPage() {
+  const panel = $("gapRows");
+  const rows = displayedGaps.get(panel);
+  const value = $("gapPage").value;
+  const all = value === "all";
+  const start = Number(value) || 0;
+  const range = all ? "all " + rows.length : gapRange(start, rows.length);
+  $("gapRange").textContent =
+    rows.length > gapPageSize ? " · Showing " + range : "";
+  panel.innerHTML = gapTable(
+    all ? rows : rows.slice(start, start + gapPageSize),
+  );
+}
 
 function showGaps(week = "", archive = "") {
   $("resultGaps").open = true;
@@ -963,15 +983,17 @@ function showGaps(week = "", archive = "") {
   $("gapArchive").value = archive;
   $("gapReason").value = $("gapTeam").value = "";
   if ($("gapTiming")) $("gapTiming").value = "";
-  filterGaps();
+  filterGaps(true);
 }
 
-function filterGaps() {
+function filterGaps(resetRange = false) {
   const week = $("gapWeek").value;
   const timing = $("gapTiming")?.value;
   const reason = $("gapReason").value;
   const archive = $("gapArchive").value;
   const q = $("gapTeam").value.trim().toLowerCase();
+  // A pasted table label requests the same exact lookup as a grade comparison.
+  const exactId = q.match(/^event\s+(.+)$/)?.[1];
   const rows = d.audit.gaps.filter(
     (r) =>
       (!week || String(r.week) === week) &&
@@ -982,11 +1004,13 @@ function filterGaps() {
         archive === archiveDifference(r) ||
         archive === archiveWeekLabel(r)) &&
       (!q ||
-        [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
-          String(code || "")
-            .toLowerCase()
-            .includes(q),
-        )),
+        (exactId
+          ? r.id?.toLowerCase() === exactId
+          : [r.away, r.home, r.id, ...(r.pair || [])].some((code) =>
+              String(code || "")
+                .toLowerCase()
+                .includes(q),
+            ))),
   );
   // A filter can match every row. Update its status even if the table stays put.
   const active = [week, timing, reason, archive, q].filter(Boolean).length;
@@ -999,12 +1023,26 @@ function filterGaps() {
   if (
     previous?.length === rows.length &&
     rows.every((row, i) => row === previous[i])
-  )
+  ) {
+    if (resetRange && $("gapPage").selectedIndex > 0) {
+      $("gapPage").selectedIndex = 0;
+      renderGapPage();
+    }
     return;
+  }
   $("gapCount").textContent =
     rows.length + " of " + d.audit.gaps.length + " games";
-  panel.innerHTML = gapTable(rows);
+  // Search always covers the season. Limit only the rows inserted into the table.
+  const ranges = [];
+  if (rows.length > gapPageSize) {
+    for (let i = 0; i < rows.length; i += gapPageSize)
+      ranges.push([i, gapRange(i, rows.length)]);
+    ranges.push(["all", "Show all " + rows.length]);
+  }
+  $("gapPage").innerHTML = options(ranges);
+  $("gapPages").hidden = !ranges.length;
   displayedGaps.set(panel, rows);
+  renderGapPage();
 }
 function resultSummary(a) {
   const finals = d.evaluation.finals;
@@ -1028,9 +1066,11 @@ function resultSummary(a) {
     <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
     ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
-    <label>Find a team code, mapped name or event ID<input type="search" id="gapTeam" maxlength="60"></label>
+    <label>Find a team code, mapped name or event ID<input type="search" id="gapTeam" aria-describedby="gapSearchHelp"></label>
+    <p id="gapSearchHelp">For an exact match, enter Event followed by a space and the full ID.</p>
     <button type="button" id="clearGaps" aria-controls="gapRows" aria-describedby="gapStatusText">Clear result filters</button>
-    <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span></p>
+    <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span><span id="gapRange"></span></p>
+    <label id="gapPages" hidden>Result range<select id="gapPage" aria-controls="gapRows" aria-describedby="gapStatusText"></select></label>
     <div id="gapRows"></div></details>`
       : ""
   }
@@ -2249,6 +2289,7 @@ document.addEventListener("change", (e) => {
     return filterStarts();
   if (["priorReview", "priorPanel"].includes(e.target.id))
     return compareReview(e.target);
+  if (e.target.id === "gapPage") return renderGapPage();
   if (["gapWeek", "gapReason", "gapArchive", "gapTiming"].includes(e.target.id))
     return filterGaps();
   if (

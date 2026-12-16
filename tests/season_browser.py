@@ -1157,22 +1157,38 @@ with sync_playwright() as p:
                     t.click("#resultGaps summary")
                     t.wait_for_selector("#gapRows tbody tr")
                     rows = t.locator("#gapRows tbody tr")
-                    assert rows.count() == total
+
+                    def check_matches(count):
+                        assert t.inner_text("#gapCount") == f"{count} of {total} games"
+                        assert rows.count() == min(count, 50)
+                        if count > 50:
+                            t.select_option("#gapPage", "all")
+                            assert rows.count() == count
+                            t.select_option("#gapPage", "0")
+                        else:
+                            assert t.locator("#gapPage").is_hidden()
+
+                    check_matches(total)
+                    last = t.evaluate("d.audit.gaps.at(-1).id")
+                    t.fill("#gapTeam", f"Event {last}")
+                    check_matches(1)
+                    assert f"Event {last}" in rows.first.inner_text()
+                    t.fill("#gapTeam", "")
                     t.select_option("#gapReason", index=1)
                     expected = t.evaluate(
                         "d.audit.gaps.filter(r => r.reason === d.audit.gaps[0].reason).length"
                     )
-                    assert rows.count() == expected
+                    check_matches(expected)
                     t.select_option("#gapArchive", index=1)
-                    assert rows.count() == t.evaluate("""d.audit.gaps.filter(r =>
+                    check_matches(t.evaluate("""d.audit.gaps.filter(r =>
                         r.reason === d.audit.gaps[0].reason &&
-                        r.archive === d.audit.gaps[0].archive).length""")
+                        r.archive === d.audit.gaps[0].archive).length"""))
                     t.select_option("#gapArchive", "")
                     t.fill("#gapTeam", "impossible team code")
                     assert rows.count() == 0
                     assert t.inner_text("#gapCount") == f"0 of {total} games"
                     t.fill("#gapTeam", "")
-                    assert rows.count() == expected
+                    check_matches(expected)
                     t.fill("#gapTeam", "no match")
                     t.click("#resultGaps summary")
                     t.click("#weekInventory summary")
@@ -1181,19 +1197,19 @@ with sync_playwright() as p:
                     button.press("Enter")
                     assert t.evaluate("document.activeElement.id === 'gapWeek'")
                     assert t.input_value("#gapWeek") == week
-                    assert rows.count() == t.evaluate(
+                    check_matches(t.evaluate(
                         "w=>d.audit.gaps.filter(r=>String(r.week)===w).length", week
-                    )
+                    ))
                     assert set(rows.locator("th").all_inner_texts()) == {week}
                     t.select_option("#gapReason", index=1)
-                    assert rows.count() == t.evaluate(
+                    check_matches(t.evaluate(
                         """w=>d.audit.gaps.filter(r=>
                         String(r.week)===w && r.reason===d.audit.gaps[0].reason).length""",
                         week,
-                    )
+                    ))
                     t.select_option("#gapReason", "")
                     t.select_option("#gapWeek", "")
-                    assert rows.count() == total
+                    check_matches(total)
             fits()
         t.click("#pause")
         assert t.locator("dialog").is_visible()

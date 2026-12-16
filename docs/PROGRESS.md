@@ -574,3 +574,17 @@ With an earlier private review loaded, clearing a zero-match search and combined
 All 103 unit and release checks passed, including public-file safety. Six Chromium suites passed at all three widths. The context and season suites each hit a 3.5-second timeout opening 520 rows during concurrent runs. Both passed sequentially with the same timeout.
 
 Next, measure the cost of opening the full college gap table under load. Check whether rendering only the first visible rows initially can preserve complete search, accessible counts and keyboard access to every entry before changing the presentation.
+
+## Large football result reviews · December 15, 2026
+
+Data health now opens the first 50 matching unverified finals and overdue games. Result range offers every subsequent group and Show all. Filters search the entire list. A pasted Event label finds the exact ID, while a partial ID can find multiple games. Changing ranges leaves the filters in place. Clear result filters returns to the first range.
+
+At 8:02 p.m. Eastern, all four normalized leagues matched the parent at the same clock. Both frozen hashes matched. The 67 original games retained 14 grades and 53 pending. The supplied seven-day listings matched the board for 16 NFL and 12 college starts. This checks agreement between snapshots and cannot establish live coverage.
+
+At 360, 768 and 1280 pixels, the ranges and Show all reproduced the original 83 NFL and 520 college gaps in order. Exact lookup returned the matching row for every ID. League data and notebook contents stayed unchanged. Axe-core found no violations in the expanded result panels.
+
+On a local 360-pixel synthetic review with 520 games, median opening times were 59.6 and 17.6 ms for 50 initial rows versus 408.4 and 391.7 ms for all 520 in the parent. Each median used five runs after warmup. Build order was reversed for the second comparison. These timings depend on the machine and load. Show all still renders every match.
+
+All 103 unit and release tests passed, including public-file safety. Six Chromium suites passed at all three widths for the range change. The context and season suites passed again with exact ID search. One concurrent context run timed out during page load and passed alone with the same 3.5-second timeout.
+
+Next, align the full frozen forecast table with exact ID search in the comparison and result lists. Check overlapping IDs, revised schedules and excluded games without changing the graded sample. Additional grades still require verified outcomes.
