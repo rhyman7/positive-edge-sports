@@ -1972,6 +1972,8 @@ def compare_panel(t):
             short, EARLIER, exact, exact, short, exact, exact, exact
         ]
         for i, (event, row) in enumerate(zip(sample["weeklyV1"], sample["forward"]["audit"])):
+            if i == 5:
+                event[0] = row["id"] = "10"
             event[1] = 9 if current and i == 5 else i
             event[4] = CURRENT if i == 6 else "2026-01-04T12:00:00+00:00"
             row.update(time=event[4], weeklyAt=clocks[i], status="Pending", reason="Awaiting kickoff")
@@ -1988,7 +1990,14 @@ def compare_panel(t):
     prior = pending_snapshot(False)
     prior["forward"]["audit"].reverse()
     install_current(pending_snapshot(True))
-    t.evaluate("window.beforePending=JSON.stringify([d,notes])")
+    t.evaluate("""() => {
+      window.beforePending=JSON.stringify([d,notes]);
+      window.savedClock=Date.now;
+      Date.now=()=>Date.parse(data.built);
+      $("view").innerHTML=forwardPanel(d.forward);
+      $("panelChanges").open=true;
+      updateTimes();
+    }""")
     upload(prior, "0 of 8 games changed", prior_build)
     panel = t.locator("#pendingFiles")
     assert panel.count() == 1 and not t.locator("#panelFilter").count()
@@ -2008,7 +2017,49 @@ def compare_panel(t):
     assert entries.count() == 2
     direction.select_option("Newer")
     assert "Event 1" in entries.inner_text()
+    query.fill("  Event 1 ")
+    entries.locator("summary").press("Enter")
+    link = entries.get_by_role("button", name="Review current forecast for event 1", exact=True)
+    assert link.count() == 1
+    audit = t.locator("#forwardAudit")
+    audit.locator(":scope > summary").press("Enter")
+    t.fill("#auditQuery", "Event 7")
+    t.select_option("#auditFilter", "Schedule changed")
+    link.press("Enter")
+    table = t.locator("#auditRows .scroll")
+    expect(table).to_be_focused()
+    assert t.input_value("#auditQuery") == "Event 1"
+    assert t.inner_text("#auditCount") == "1 of 8 games"
+    assert "Reaches 24 hours" in table.inner_text()
+    t.evaluate("Date.now=()=>Date.parse(data.built)+86400000; updateTimes()")
+    assert "Weekly file over 24 hours old" in table.inner_text()
+    assert "Kickoff reached" in table.inner_text()
+    expect(table).to_be_focused()
+    t.fill("#auditQuery", "Event 10")
+    back = t.get_by_role("button", name="Back to pending comparison")
+    back.press("Enter")
+    expect(link).to_be_focused()
+    assert query.input_value() == "  Event 1 "
+    assert age.input_value() == "Still over 24 hours" and direction.input_value() == "Newer"
+    assert t.input_value("#auditQuery") == "Event 7"
+    assert t.input_value("#auditFilter") == "Schedule changed"
+    assert "Event 7" in table.inner_text()
+    audit.locator(":scope > summary").press("Enter")
+    t.evaluate('d.weeklyV1[1][2]="OTHER"')
+    link.press("Enter")
+    assert "could not be confirmed" in panel.get_by_role("status").inner_text()
+    assert not back.count() and not audit.evaluate("x=>x.open")
+    t.evaluate('d.weeklyV1[1][2]="V1"')
+    link.press("Enter")
+    back.press("Enter")
+    expect(link).to_be_focused()
+    assert not audit.evaluate("x=>x.open")
+    # A manual change to the comparison can hide the original button.
+    link.press("Enter")
     query.fill("Event 4")
+    back.press("Enter")
+    expect(query).to_be_focused()
+    assert query.input_value() == "Event 4"
     assert not entries.count() and "0 of 5" in panel.get_by_role("status").inner_text()
     direction.select_option("Same")
     assert "Event 4" in entries.inner_text()
@@ -2020,10 +2071,15 @@ def compare_panel(t):
     assert "Event 3" in entries.inner_text()
     assert t.evaluate("window.beforePending===JSON.stringify([d,notes])")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    entries.locator("summary").press("Enter")
+    entries.get_by_role("button").press("Enter")
+    assert back.count() == 1
     invalid = deepcopy(prior)
     invalid["audit"]["inventory"]["weeks"][0]["updated"] = exact
     upload(invalid, "Cannot compare", prior_build)
-    assert not panel.count()
+    assert not panel.count() and not back.count()
+    assert not audit.evaluate("x=>x.open")
+    assert t.input_value("#auditQuery") == "Event 7"
     missing = deepcopy(prior)
     missing["weeklyV1"].pop(0)
     missing["audit"]["weeklyCount"] -= 1
@@ -2035,7 +2091,12 @@ def compare_panel(t):
     del prior["audit"]["inventory"]
     upload(prior, "0 of 8 games changed", prior_build)
     assert not panel.count()
-    t.evaluate("d=JSON.parse(window.baseline)")
+    t.evaluate("""() => {
+      Date.now=window.savedClock;
+      d=JSON.parse(window.baseline);
+      $("view").innerHTML=forwardPanel(d.forward);
+      $("panelChanges").open=true;
+    }""")
 
     # Three identical weekly matchups have newer, identical and older files.
     # A week reassignment and a placeholder must stay out of that comparison.

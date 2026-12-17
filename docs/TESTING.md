@@ -79,7 +79,9 @@ Run `python tests/weekly_browser.py /path/to/private-review.html` for synthetic 
 
 Run the weekly Chromium suite. With no grade changes, compare pending games on either side of 24 hours at kickoff. Include an update one microsecond short, an update exactly at the limit, a rollback and an unchanged timestamp. Intersect the age and timestamp filters with an exact event search. Verify the empty count, expanded UTC details, keyboard navigation and unchanged notes and grades. Exclude moved weeks, revised teams, missing listings and kickoffs at the current build. An invalid weekly timestamp must clear prior results. A compatible review without an inventory should retain the ordinary grade comparison.
 
-For a private replay, independently match the frozen IDs, team order, weeks and kickoffs. Compare each kickoff with both file timestamps plus 24 hours. Verify the ordered rows, exact ID searches, unchanged counts as device time advances, focus and page width at 360, 768 and 1280 pixels. Reject a same-build upload without leaving earlier results visible.
+Choose **Review current forecast** by keyboard with a conflicting audit query and status. Check that ID 1 opens alone even if ID 10 is present. Advance past the file age threshold and kickoff. Verify that the warnings update and the table retains focus. Change the audit search before returning. Check both sets of filters, original audit open state and focus on the originating button. Hide that game with a manual comparison search and check the fallback focus. Change a weekly opponent to invalidate a shortcut and replace the comparison while a visit is active.
+
+For a private replay, independently match the frozen IDs, team order, weeks and kickoffs. Compare each kickoff with both file timestamps plus 24 hours. Verify the ordered rows, exact ID searches, unchanged counts as device time advances, focus and page width at 360, 768 and 1280 pixels. Open each pending forecast and return at each width. Check focus and restoration of any previously expanded unverified file evidence. Reject a same-build upload without leaving earlier results visible.
 
 ## Independent archive checks
 

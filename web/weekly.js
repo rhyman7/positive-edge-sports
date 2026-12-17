@@ -2064,6 +2064,80 @@ function pendingFileChange(start, times) {
   return { earlier, current, label };
 }
 
+// Keep the comparison mounted while the live audit applies its own clock.
+// A replacement upload must also end the visit, even if validation fails.
+function linkPendingForecasts(rows, files, filter) {
+  const audit = $("forwardAudit");
+  const query = $("auditQuery");
+  let restore;
+  $("priorPanel").addEventListener("change", () => restore?.(), { once: true });
+  rows.forEach((item, index) => {
+    const button = item.querySelector("button");
+    const { id, event, times } = files[index];
+    button.addEventListener("click", () => {
+      if (!button.isConnected) return;
+      const entry = performanceRoster().get(id);
+      if (
+        !entry?.event ||
+        entry.row.status !== "Pending" ||
+        !sameListing(event, entry.event) ||
+        entry.row.weeklyAt !== times.current.updatedText ||
+        scheduleDifferences(entry.row, entry.event).length
+      ) {
+        setTiming(
+          $("pendingFileCount"),
+          "This forecast could not be confirmed. Check a newer review.",
+        );
+        return;
+      }
+      restore?.();
+      filter();
+      const wasOpen = audit.open;
+      const fields = [query, ...audit.querySelectorAll("select")];
+      const saved = fields.map((field) => field.value);
+      const expanded = new Set(
+        [...audit.querySelectorAll("[data-audit-file][open]")].map(
+          (el) => el.dataset.auditFile,
+        ),
+      );
+      const scroll = $("auditRows").querySelector(".scroll");
+      const position = scroll && [scroll.scrollLeft, scroll.scrollTop];
+      audit.open = true;
+      for (const field of fields) field.value = "";
+      query.value = "Event " + id;
+      auditFilter();
+      const back = document.createElement("button");
+      back.type = "button";
+      back.textContent = "Back to pending comparison";
+      restore = () => {
+        back.remove();
+        restore = null;
+        fields.forEach((field, i) => (field.value = saved[i]));
+        auditFilter();
+        for (const el of audit.querySelectorAll("[data-audit-file]"))
+          el.open = expanded.has(el.dataset.auditFile);
+        if (position)
+          $("auditRows")
+            .querySelector(".scroll")
+            ?.scrollTo(...position);
+        audit.open = wasOpen;
+      };
+      back.addEventListener("click", () => {
+        restore();
+        $("panelChanges").open = true;
+        $("pendingFiles").open = true;
+        if (item.hidden) $("pendingSearch").focus();
+        else {
+          item.querySelector("details").open = true;
+          button.focus();
+        }
+      });
+      $("auditRows").after(back);
+      $("auditRows").querySelector(".scroll").focus();
+    });
+  });
+}
+
 function showPendingFiles(output, files) {
   if (!files.length) return;
   function choices(all, field) {
@@ -2082,6 +2156,7 @@ function showPendingFiles(output, files) {
       <p>Scheduled kickoff<br>${reviewUTC(event.start)}</p>
       <p>Earlier file · ${reviewUTC(times.earlier.updatedText)}<br>Reaches 24 hours · ${bookUTC(earlier)}</p>
       <p>Current file · ${reviewUTC(times.current.updatedText)}<br>Reaches 24 hours · ${bookUTC(current)}</p>
+      <button type="button" aria-label="Review current forecast for event ${esc(id)}" aria-controls="forwardAudit">Review current forecast</button>
     </details></li>`,
   );
   output.insertAdjacentHTML(
@@ -2126,6 +2201,7 @@ function showPendingFiles(output, files) {
   age.addEventListener("change", filter);
   direction.addEventListener("change", filter);
   query.addEventListener("input", filter);
+  linkPendingForecasts(rows, files, filter);
   filter();
 }
 

@@ -381,3 +381,7 @@ Performance now shows which pending games would have weekly files over 24 hours 
 ## Compare pending file age at kickoff · December 17, 2026
 
 Performance now shows which pending forecasts gained a weekly file recent enough to last through kickoff, which still need a refresh and which lost coverage. Filter by timestamp change and search by team code or exact event ID.
+
+## Open the current forecast from a pending comparison · December 17, 2026
+
+Reviewers can now open one pending game in the current forecast audit and check its latest clock warnings. Returning restores the prior audit filters and keyboard focus in the comparison.

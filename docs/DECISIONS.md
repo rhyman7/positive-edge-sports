@@ -487,3 +487,9 @@ Use the validated frozen roster and weekly inventory. Require the same ID, order
 For a pending game in two validated reviews, compare each weekly update plus 24 hours with the same kickoff. Equality stays within the limit. An update can advance and still fall short. Keep timestamp direction independent of the age comparison and keep both out of grade change counts.
 
 Require weekly inventories, identical event ID, week, ordered teams and kickoff, and a start after the newer build. Keep this historical view fixed as device time advances. The current Performance warnings continue to use the device clock.
+
+## December 17, 2026 · Keep the comparison in place during a forecast check
+
+Use the current audit’s exact event search to show clock warnings. Revalidate the original matchup, weekly listing and file time before opening it. The imported review cannot supply current forecast evidence.
+
+Keep the comparison open while temporarily clearing conflicting audit filters. Restore the earlier audit search, selections, open state and visible timestamp details on return or replacement upload. Focus the originating button on return, or the search field if the reviewer filtered out that game.

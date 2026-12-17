@@ -1048,3 +1048,17 @@ Across 360, 768 and 1280 pixels, all 150 exact ID searches and the UTC timestamp
 All six Chromium suites and 104 unit and release tests passed, including public-file safety.
 
 Next, recheck the overdue game when the weekly file or original archive advances. Require matching finals before grading. Link pending comparisons to the current forecast audit by exact ID so a reviewer can check current file warnings and return without losing the comparison filters or focus.
+
+## Check a pending comparison against current warnings · December 17, 2026
+
+Open a pending forecast from the file age comparison by exact event ID. The shortcut revalidates the current frozen matchup, weekly listing and file timestamp. The audit can update its clock warnings without changing the comparison. Returning restores the audit search, filters and expanded file evidence, plus focus on the original comparison button. Replacing the uploaded review ends the visit.
+
+At 7:53 a.m. Eastern all 16 NFL and 15 college starts in the seven-day window matched the boards by ID, team order and kickoff. Of the 48 later NFL starts, 32 came from files already over 24 hours old. Both private builds used identical source revisions. All 50 pending forecasts would have files over 24 hours old at kickoff without a refresh.
+
+Both frozen hashes matched. In the original 67, all 16 grades matched post-kickoff weekly finals and unique original archive scores. The overdue college game still had a pre-kickoff file and no archive score. It remained unverified. The other 603 result gaps were outside the sample. All four normalized leagues matched the parent at the same clock, including exclusions and adverse outcomes.
+
+At 360, 768 and 1280 pixels, all 150 visits opened the intended forecast, showed the older-file warning after a simulated clock advance and returned with filters and focus intact. The college audit retained its expanded unverified file evidence. Twelve scoped axe-core checks found no violations. The replay showed no page overflow, external requests or changes to data, notes or storage. Synthetic tests covered overlapping IDs, a changed opponent, a hidden return target and an invalid replacement review.
+
+All six Chromium suites and 104 unit and release tests passed, including public-file safety. The board repository advanced at recheck. All approved input hashes matched and only the board revision metadata changed in a same-clock rebuild.
+
+Next, check the overdue college game when its weekly or original archive evidence advances. Require matching finals before grading. For games still unverified in both frozen reviews, show when a weekly file first advances past kickoff without a score, separately from timestamp changes that still predate kickoff.
