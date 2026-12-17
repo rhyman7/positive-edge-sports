@@ -403,6 +403,12 @@ Verify that the overdue option disappears without flagged rows. When a weekly re
 
 For a private replay, look up every frozen ID in each league using the displayed Event label. Compare each visible row with its original text and position in the unfiltered list. Apply a conflicting outcome when available and clear it. Compare the complete ordered table, underlying league and notes after removing the search. Check the expanded panel with axe-core at all three widths.
 
+## Open a frozen forecast from a score reminder
+
+Run the context browser suite at 360, 768 and 1280 pixels. With **Exact matchup** selected, focus the first shortcut and advance the clock until another check arrives. Open event 1 by keyboard and verify that event 10 stays out of the audit. Change the search, then return and check the original filter and button focus. Repeat from **All reminders** with a pending game.
+
+Confirm that revised and outside reminders have no forecast shortcut. Change a weekly team after rendering and verify that the old button cannot open Performance. Roll the clock back during review and check focus on the filter when the selected event expires, then on the next check when all reminders expire. Verify unchanged data, notes and search state.
+
 ## Six-hour score checks in Performance
 
 Run the context and season browser suites. In the synthetic review, select **Six-hour checks since build** before the first reminder. Advance to two checks a microsecond apart. Keep the first weekly timing detail open and focused. Test an exact ID hidden until the next check, a missing listing, a changed opponent, a previously overdue game and a weekly final without verification. Remove all pending forecasts and repeat with only unverified games eligible. Roll back the clock and reject duplicate weekly IDs.

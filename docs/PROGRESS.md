@@ -914,3 +914,15 @@ The private replay matched the full set of reminder IDs and counts before and at
 All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, link exact frozen reminders in Data health to their Performance rows by event ID. Preserve the selected reminder group and keyboard focus on return. Recheck the unverified college game when a newer weekly file and original archive evidence become available. Keep it ungraded until both sources agree.
+
+## Review a forecast from a score reminder · December 16, 2026
+
+Data health now opens the exact Performance row for an unchanged frozen matchup when its six-hour check comes due. The shortcut rechecks the listing, weekly timestamp and due time. Returning restores the group and keyboard focus, with a fallback when the clock moves back.
+
+At 9:52 p.m. Eastern all 16 NFL and 15 college starts in the supplied seven-day window matched the boards by ID, team order and kickoff. The boards and relevant weekly files were under 13 hours old. One college start was outside the cohort. Of 48 later NFL starts, 32 came from files about 35 hours old. None belonged to the cohort. The board repository advanced during testing, with identical paths and hashes for all 32 selected files.
+
+Both frozen hashes matched. All four normalized leagues matched the parent at the same clock, including exclusions and adverse outcomes. The original 67 retained 16 grades verified against post-kickoff weekly finals and unique original archive scores, 50 pending and one unverified. None of the 603 historical gaps affected the sample. The unverified college game still had a weekly file from before kickoff and no archive score.
+
+Advancing the private review clock brought 16 NFL and 35 college checks due. All 153 keyboard trips to Performance and back at 360, 768 and 1280 pixels selected the correct event and restored focus. No changes to data, notes or storage were observed. Axe-core found no violations in the 12 tested reminder and audit views. Synthetic tests covered overlapping IDs, a changed weekly listing, clock rollback and checks a microsecond apart. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, recheck the unverified college game against a post-kickoff weekly file and the original archive. Its six-hour reminder falls at 1:30 a.m. Eastern on December 17. Keep it ungraded until the finals agree. For revised reminders, show the original and weekly schedules together so a changed kickoff or team order is clear before any result review.

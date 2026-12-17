@@ -156,6 +156,8 @@ For unverified games, choose **Weekly file timing for unverified games** to see 
 
 If you keep a review open, use **Performance → Filter by status → Six-hour checks since build** to find games that reached six hours after kickoff since the file was built. The summary shows the next check in Eastern time and UTC. Each reminder requires the same event ID, ordered teams and kickoff as the original forecast, with no weekly score at build time. It can appear on a pending or unverified game. Search by event ID or combine the filter with weekly file timing to investigate a specific game.
 
+In **Data health → Weekly results across the season**, expand the score reminders and choose **Review forecast** to open that event in Performance. Only unchanged frozen matchups with a confirmed six-hour check have this button. **Back to score reminders** restores your filter and returns focus to the event if it is still due.
+
 The device clock only tells you when to check again. Build a new private review to look for a weekly final and matching archive score. The reminder cannot change a grade.
 
 When a listed game still lacks a score six hours after scheduled kickoff, choose **Score missing after 6+ hours** under **Filter by status**. The flag reflects the review’s build time. A game without a weekly listing cannot trigger it.

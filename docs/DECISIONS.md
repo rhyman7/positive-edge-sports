@@ -427,3 +427,9 @@ For the seven-day table, require a unique weekly ID, ordered teams, exact kickof
 Use the same six-hour threshold in Data health and Performance. In Performance, start with the validated frozen roster and require a matching weekly listing with no score. Exclude missing listings, changed schedules and finals without verification. A check already due at build time belongs to the existing overdue filter.
 
 Use the later of the build and device clocks. Count newly due games across the full cohort before applying search and evidence filters. Keep this check available even when no pending games remain. Preserve open weekly timing details and keyboard focus when the selected group grows. Only a new build can update the recorded evidence.
+
+## December 16, 2026 · Recheck the matchup before opening a forecast
+
+Offer a shortcut only when Performance confirms the same six-hour check as Data health. On activation, validate the roster again and compare the week, teams, kickoff, weekly file timestamp and due time with the original reminder. A revised listing can reuse an event ID.
+
+Use the exact event search in Performance. Keep the return target and group local to this visit. If the clock moves back and the reminder disappears, focus the group selector or the next check. Keep all grading tied to the saved review.

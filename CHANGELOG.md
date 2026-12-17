@@ -341,3 +341,7 @@ The weekly inventory counts future kickoffs from files over 24 hours old. Open a
 ## Six-hour checks for frozen forecasts · December 16, 2026
 
 Performance now shows the next score check and filters games that crossed six hours after kickoff since the review was built. Open weekly timing details stay in place as more games qualify. The original status and grades stay fixed.
+
+## Open a forecast from a score reminder · December 16, 2026
+
+Use **Review forecast** on an exact six-hour reminder in Data health to open just that event in Performance. **Back to score reminders** restores the selected group and keyboard focus.

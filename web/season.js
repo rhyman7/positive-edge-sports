@@ -366,6 +366,76 @@ function scoreCheckTime(start, result, built) {
   return check && check > built ? check : null;
 }
 
+function focusReminder(id) {
+  const panel = $("scoreChecks");
+  if (panel.hidden) {
+    $("nextScoreCheck").focus();
+    return;
+  }
+  const target = [...panel.querySelectorAll("[data-score-event]")].find(
+    (button) =>
+      button.dataset.scoreEvent === id && !button.closest("li").hidden,
+  );
+  const filter = $("scoreFrozen");
+  (
+    target ||
+    (filter && !filter.closest("label").hidden
+      ? filter
+      : panel.querySelector("summary"))
+  ).focus();
+}
+
+function openScoreForecast(button, reminder) {
+  if (
+    !button.isConnected ||
+    button.dataset.scoreEvent !== reminder.id ||
+    !canMove()
+  )
+    return;
+  // Recheck both the weekly listing and the frozen roster. A matching ID
+  // alone cannot justify a shortcut after the clock or evidence changes.
+  const roster = performanceRoster();
+  const entry = roster.get(reminder.id);
+  if (
+    !entry?.event ||
+    !sameListing(entry.event, reminder) ||
+    entry.row.weeklyAt !== reminder.weeklyAt ||
+    frozenScoreTimes(roster).get(reminder.id) !== reminder.check ||
+    reminder.check > reviewClock()
+  ) {
+    updateTimes();
+    setTiming(
+      $("scoreCheckCount"),
+      "This reminder could not be confirmed. Check a newer review.",
+    );
+    return;
+  }
+  const group = $("scoreFrozen").value;
+  page = "Performance";
+  configure();
+  $("forwardAudit").open = true;
+  $("auditQuery").value = "Event " + reminder.id;
+  auditFilter();
+  const back = document.createElement("button");
+  back.textContent = "Back to score reminders";
+  back.addEventListener("click", () => {
+    page = "Health";
+    configure();
+    const panel = $("scoreChecks");
+    if (!panel.hidden) {
+      panel.open = true;
+      const filter = $("scoreFrozen");
+      if (filter && !filter.closest("label").hidden) {
+        filter.value = group;
+        filterScoreChecks();
+      }
+    }
+    focusReminder(reminder.id);
+  });
+  $("auditRows").after(back);
+  $("auditRows").querySelector(".scroll").focus();
+}
+
 function updateScoreChecks(now) {
   const built = preciseInstant(data.built);
   const due = [];
@@ -391,6 +461,7 @@ function updateScoreChecks(now) {
   );
   const list = panel.querySelector("ol");
   if (list.childElementCount === count) return;
+  const focusedId = document.activeElement?.dataset.scoreEvent;
   if (!count && panel.contains(document.activeElement))
     $("nextScoreCheck").focus();
   panel.hidden = !count;
@@ -401,10 +472,14 @@ function updateScoreChecks(now) {
   }
   const filter = $("scoreFrozen");
   const roster = filter && currentFrozenRoster(reviewTime(data.built));
+  const checks = roster
+    ? frozenScoreTimes(performanceRoster(roster))
+    : new Map();
   const totals = { "": count, exact: 0, revised: 0, outside: 0 };
   due.sort((a, b) => a.check.localeCompare(b.check));
   list.replaceChildren(
-    ...due.map(({ id, week, away, home, start, check }) => {
+    ...due.map((reminder) => {
+      const { id, week, away, home, start, check } = reminder;
       const item = document.createElement("li");
       item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
       if (roster) {
@@ -412,6 +487,17 @@ function updateScoreChecks(now) {
         totals[group]++;
         item.dataset.group = group;
         item.append(" · " + scoreGroups[group]);
+        if (group === "exact" && checks.get(id) === check) {
+          const button = document.createElement("button");
+          button.dataset.scoreEvent = id;
+          button.textContent = "Review forecast";
+          button.setAttribute("aria-label", "Review forecast for event " + id);
+          const weeklyAt = roster.get(id).row.weeklyAt;
+          button.addEventListener("click", () =>
+            openScoreForecast(button, { ...reminder, weeklyAt }),
+          );
+          item.append(" ", button);
+        }
       }
       return item;
     }),
@@ -420,6 +506,7 @@ function updateScoreChecks(now) {
   filter.closest("label").hidden = !roster;
   $("scoreFrozenHelp").hidden = !roster;
   if (!roster) {
+    if (focusedId) focusReminder(focusedId);
     setTiming(
       $("scoreCheckCount"),
       "Frozen roster could not be validated. Showing all weekly reminders.",
@@ -431,6 +518,7 @@ function updateScoreChecks(now) {
     setTiming(option, `${scoreGroups[key]} (${totals[key]})`);
   }
   filterScoreChecks();
+  if (focusedId) focusReminder(focusedId);
 }
 
 // The two shortcuts count only starts that can still be reviewed as upcoming.
@@ -2482,11 +2570,11 @@ function auditWeeklyUpdate(row) {
 // Validate once per Performance view, then recheck when opening a grade.
 // The offline review retains the build's archive check, not a second score feed.
 let auditGrades = new Map();
-function performanceRoster() {
+function performanceRoster(roster) {
   const f = d.forward;
   try {
     if (d.audit?.inventory && reviewTime(f.generated) <= reviewTime(f.cutoff))
-      return currentFrozenRoster(reviewTime(data.built)) || new Map();
+      return roster || currentFrozenRoster(reviewTime(data.built)) || new Map();
   } catch {
     // Missing or malformed clocks cannot establish a pregame forecast.
   }

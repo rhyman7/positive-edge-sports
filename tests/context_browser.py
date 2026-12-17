@@ -777,12 +777,13 @@ def frozen_score_checks(browser, url, width):
       }));
       d.weeklyV1=audit.filter(r=>r.weeklyAt).map(r=>
         [r.id,0,r.id==="5"?"X":"V","H",r.time,r.id==="6"?"unverified":null]);
+      d.weeklyV1.push(["7",0,"X","Y",first,null]);
       d.forward={generated:cutoff,cutoff,snapshotDigest:"a".repeat(64),
         audit,size:7,graded:0,counts:{Pending:1,Unverified:5,"Schedule changed":1}};
       d.evaluation={finals:1,evaluations:[],point:[],revisions:[],omitted:{},logChecks:{}};
-      d.audit={starts:[],weeklyCount:6,verified:0,expected:0,matched:0,
-        absent:0,withheld:0,onlyBoard:0,end:data.built,overdue:1,undated:0,gaps:[],
-        inventory:{weeks:[{week:0,games:6,verified:0,missing:5,unverified:1,
+      d.audit={starts:[],weeklyCount:7,verified:0,expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:"2026-10-08T12:00:00+00:00",overdue:1,undated:0,gaps:[],
+        inventory:{weeks:[{week:0,games:7,verified:0,missing:6,unverified:1,
           overdue:1,undated:0,updated:data.built}],gaps:[],unlisted:[]}};
       window.originalChecks=JSON.stringify([d,notes,query]);
       configure();
@@ -817,8 +818,64 @@ def frozen_score_checks(browser, url, width):
     assert "Event 3" in rows.inner_text() and "Score missing" in rows.inner_text()
     assert page.evaluate("window.originalChecks===JSON.stringify([d,notes,query])")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    # Only exact, newly due reminders lead to the frozen audit. IDs 1
+    # and 10 overlap, and a later clock tick must keep the focused button.
+    page.click("nav [data-page=Health]")
+    page.evaluate("Date.now=()=>Date.parse(data.built)+5*3600000; updateTimes()")
+    page.locator("#scoreChecks summary").press("Enter")
+    group = page.locator("#scoreFrozen")
+    group.select_option("exact")
+    buttons = page.locator("#scoreChecks [data-score-event]")
+    assert buttons.count() == 1
+    first = page.get_by_role("button", name="Review forecast for event 1", exact=True)
+    first.focus()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+5*3600000+1; updateTimes()")
+    expect(first).to_be_focused()
+    assert buttons.count() == 2
+    first.press("Enter")
+    assert page.input_value("#auditQuery") == "Event 1"
+    assert rows.count() == 1 and "Unverified" in rows.inner_text()
+    assert "Recheck score" in rows.inner_text()
+    expect(page.locator("#auditRows .scroll")).to_be_focused()
+    back = page.get_by_role("button", name="Back to score reminders")
+    page.fill("#auditQuery", "Event 10")
+    page.evaluate("Date.now=()=>Date.parse(data.built)+7*3600000; updateTimes()")
+    back.press("Enter")
+    expect(first).to_be_focused()
+    assert group.input_value() == "exact" and buttons.count() == 3
+    for label in ("revised", "outside"):
+        group.select_option(label)
+        assert page.locator("#scoreChecks li:visible").count() == 1
+        assert not page.locator("#scoreChecks button:visible").count()
+    group.select_option("")
+    pending = page.get_by_role("button", name="Review forecast for event 2", exact=True)
+    pending.press("Enter")
+    assert "Pending" in rows.inner_text() and rows.count() == 1
+    back.press("Enter")
+    expect(pending).to_be_focused()
+    assert group.input_value() == ""
+    # A changed weekly record cannot reuse an old shortcut.
+    page.evaluate('d.weeklyV1[0][2]="NEW"')
+    first.press("Enter")
+    assert not back.count()
+    assert "could not be confirmed" in page.inner_text("#scoreCheckCount")
+    page.evaluate('d.weeklyV1[0][2]="V"')
+    pending.press("Enter")
+    page.evaluate("Date.now=()=>Date.parse(data.built)+5*3600000; updateTimes()")
+    back.press("Enter")
+    expect(group).to_be_focused()
+    first.press("Enter")
+    page.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
+    back.press("Enter")
+    expect(page.locator("#nextScoreCheck")).to_be_focused()
+    assert page.locator("#scoreChecks").is_hidden()
+    assert page.evaluate("window.originalChecks===JSON.stringify([d,notes,query])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.click("nav [data-page=Performance]")
+    assert not back.count()
     # Keep reminders active even when no game has Pending status.
     page.evaluate("""() => {
+      Date.now=()=>Date.parse(data.built)+7*3600000;
       d.forward.audit.splice(2,1); d.forward.size--;
       delete d.forward.counts.Pending;
       render();
@@ -882,6 +939,8 @@ def frozen_reminders(browser, url, width):
     select.select_option("exact")
     assert " · 1 · " in items.inner_text()
     assert "Exact matchup" in items.inner_text()
+    # A legacy review without weekly inventory cannot confirm a shortcut.
+    assert not page.locator("#scoreChecks button").count()
     select.focus()
     page.clock.fast_forward(2 * HOUR)
     expect(select).to_be_focused()
