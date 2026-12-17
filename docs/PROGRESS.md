@@ -1126,3 +1126,15 @@ Both frozen digests matched. All 17 grades in the original 67 matched post-kicko
 All six Chromium suites and 104 unit and release tests passed, including public-file safety. Synthetic fixtures covered equivalent offsets, a nanosecond mismatch, unresolved and reordered teams, invalid inventory, exact clock boundaries, filter combinations, an unsaved draft and unchanged scoring for a graded loss.
 
 Next, recheck the remaining 32 later NFL starts when their files advance. For saved matchups whose scheduled kickoff passes while a review is open, show when to check for a missing result without assigning a score or altering the saved estimate.
+
+## Check saved football results six hours after scheduled kickoff · December 17, 2026
+
+Notebook now shows the number of score checks due and the next UTC check for matching games awaiting kickoff at build time. The weekly filter separates the first six hours after scheduled kickoff from checks already due. Games with fresh files at kickoff also qualify. The clock leaves build results, notes and scoring unchanged.
+
+At 1:55 p.m. Eastern, all 16 NFL and 15 college starts in the seven-day window matched the boards by ID, ordered teams and kickoff. No approved NFL input changed since the previous check. Of 48 later NFL starts, 32 still used files over 24 hours old. Both frozen hashes matched. All 17 grades in the original 67 agreed with post-kickoff weekly finals and unique original archive scores. The other 50 remained pending and all 603 result gaps were outside the sample. All four normalized leagues matched the parent at the same clock. No model, exclusion or outcome changed.
+
+Private replays used temporary synthetic entries for all 64 NFL and 37 college starts with resolved teams. Seven additional college starts had pending opponents. All five filter groups matched independently calculated event IDs and counts at build time, kickoff, one millisecond before and at the first six-hour check, after all checks and on rollback. All 101 individual deadlines matched. No grade, data, storage or notebook changes occurred. There were no external requests or page overflow.
+
+All six Chromium suites passed at 360, 768 and 1280 pixels. All 36 scoped axe checks and 104 unit and release tests passed, including public-file safety. Synthetic cases covered checks one microsecond apart, keyboard focus, preserved draft text, notes without estimates and unchanged Brier scoring on a graded loss.
+
+Next, recheck the remaining 32 later NFL starts when the weekly files advance. Extend the notebook reminder to games already in their first six hours at build time when the weekly evidence still shows no score. Preserve the existing evidence dialog and exclude games with an unverified final.

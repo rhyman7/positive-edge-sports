@@ -262,41 +262,53 @@ function notebookRefreshPlans(prefix) {
       continue;
     const kickoff = preciseInstant(start);
     const limit = preciseInstant(updated, 24);
-    if (kickoff > built && kickoff > limit)
-      plans.set(id, { kickoff, limit, updated });
+    // Even a file still current at kickoff needs a later result check.
+    if (kickoff >= built)
+      plans.set(id, { kickoff, limit, updated, due: preciseInstant(start, 6) });
   }
   return plans;
 }
 
 const bookRefreshGroups = {
-  any: "All rechecks",
+  any: "All pregame rechecks",
   planned: "Recheck before kickoff",
   old: "File over 24 hours old",
+  early: "First six hours",
+  due: "Score check due",
 };
+
+function bookReminderState({ kickoff, bookLimit, due }, now) {
+  if (now >= due) return "due";
+  if (now >= kickoff) return "early";
+  if (kickoff <= bookLimit) return "";
+  return now > bookLimit ? "old" : "planned";
+}
 
 function updateBookRefresh(now) {
   const select = $("bookRefresh");
-  const counts = { any: 0, planned: 0, old: 0 };
+  const counts = { any: 0, planned: 0, old: 0, early: 0, due: 0 };
+  let next = null;
   let changed = false;
   for (const label of document.querySelectorAll(
     "#bookRows [data-book-limit]",
   )) {
-    const state =
-      now >= label.dataset.kickoff
-        ? ""
-        : now > label.dataset.bookLimit
-          ? "old"
-          : "planned";
-    if (state) {
-      counts.any++;
-      counts[state]++;
-    }
+    const state = bookReminderState(label.dataset, now);
+    const { due } = label.dataset;
+    if (due > now && (!next || due < next)) next = due;
+    if (state) counts[state]++;
     if (state === label.dataset.refresh) continue;
     changed = true;
     label.dataset.refresh = state;
     label.hidden = !state;
+    label.classList.toggle("warning", state !== "early");
     setTiming(label, bookRefreshGroups[state] || "");
   }
+  counts.any = counts.old + counts.planned;
+  setTiming(
+    $("bookScoreChecks"),
+    `Score checks due · ${counts.due}` +
+      (next ? ` · Next check · ${bookUTC(next)}` : ""),
+  );
   for (const option of select.options)
     if (option.value)
       setTiming(
@@ -327,7 +339,9 @@ function filterNotebook() {
     const hidden =
       !match ||
       (filter !== "" && verdict !== filter) ||
-      Boolean(refresh && (!state || (refresh !== "any" && state !== refresh)));
+      (refresh === "any"
+        ? state !== "planned" && state !== "old"
+        : Boolean(refresh && state !== refresh));
     if (hidden && row.contains(document.activeElement))
       $("bookRefresh")?.focus();
     if (!hidden) visible++;
@@ -368,9 +382,9 @@ function notebook() {
       `<details data-verdict="${esc(status)}" data-event-id="${esc(game)}" data-teams="${teams}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
       <p>${r.forecastAt && r.chance !== "" ? "Estimate saved " + (bookUTC(r.forecastAt) ?? "Unverified time") : "No dated estimate"}</p>
       ${r.start ? `<p>Saved start · ${bookUTC(r.start) ?? "Unverified time"}</p>` : ""}
-      ${plan ? `<p>Weekly file · ${bookUTC(plan.updated)}<br>Reaches 24 hours · ${bookUTC(plan.limit)}</p>` : ""}
+      ${plan ? `<p>Weekly file · ${bookUTC(plan.updated)}<br>Reaches 24 hours · ${bookUTC(plan.limit)}<br>Score check · ${bookUTC(plan.due)}</p>` : ""}
       <button data-remove="${esc(id)}">Remove entry</button></details>
-      ${plan ? `<span class="warning" data-book-limit="${plan.limit}" data-kickoff="${plan.kickoff}"></span>` : ""}`,
+      ${plan ? `<span class="warning" data-book-limit="${plan.limit}" data-kickoff="${plan.kickoff}" data-due="${plan.due}"></span>` : ""}`,
       r.chance === "" ? "—" : esc(r.chance) + "%",
       esc(verdict.label) +
         (verdict.detail
@@ -399,7 +413,12 @@ function notebook() {
     <button type="button" id="clearBookResult" hidden>Clear result filter</button>
     ${plans.size ? `<label>Weekly schedule recheck<select id="bookRefresh"><option value="">All entries</option>${options(Object.entries(bookRefreshGroups))}</select></label>` : ""}
     </div>
-    ${plans.size ? "<p>Rechecks count saved games with matching weekly listings whose files would be over 24 hours old at kickoff without an update. Expand a matchup for file times. Rebuild the review to check for changes. These reminders do not affect scoring.</p>" : ""}
+    ${
+      plans.size
+        ? `<p>Pregame reminders flag weekly files that would be over 24 hours old at kickoff. For games awaiting kickoff at build time, check a newer review for a score or schedule change six hours after the scheduled start. Expand a matchup for times. Reminders use your device clock and cannot confirm a final or change a grade.</p>
+    <p id="bookScoreChecks" role="status"></p>`
+        : ""
+    }
     <p role="status" id="bookCount">${rows.length} of ${rows.length} entries</p>
     <div id="bookRows">${table(["Matchup and note", "Second team wins", "Result", "Brier"], rows, "Saved research entries")}</div>`
         : ""

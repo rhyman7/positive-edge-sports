@@ -405,3 +405,7 @@ Data health now counts later kickoffs that would use a file over 24 hours old ev
 ## Check weekly file age for saved football games · December 17, 2026
 
 Notebook now separates games with older weekly files from games that would need a refresh before kickoff. Combine these reminders with event search and result filters. Expand a matchup for the update time and 24-hour deadline.
+
+## Check saved football results after kickoff · December 17, 2026
+
+Notebook shows the next score check and the number due. Filter saved games by the first six hours after scheduled kickoff or by checks already due. The clock leaves results and grades unchanged.

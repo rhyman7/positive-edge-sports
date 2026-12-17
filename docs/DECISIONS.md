@@ -523,3 +523,9 @@ Keep the week as the keyboard return target across clock changes. Return to the 
 Match a saved football entry by event ID, ordered team names and precise kickoff. Require a validated weekly inventory, matching file timestamp, resolved team codes and a pending weekly listing without a result. Missing identity evidence cannot establish freshness. Notes without a probability qualify for the same reminders as estimates.
 
 Use a strict 24-hour boundary. Classify a file as old only after that instant, and remove the reminder at scheduled kickoff. The device clock can change this display without writing to the notebook or deciding results. Keep search and result filters independent and return focus to the schedule filter when the focused entry leaves its group.
+
+## December 17, 2026 · Keep notebook score checks separate from results
+
+Use the same validated pending matchup for pregame and post-kickoff reminders. A weekly file can still be recent at kickoff, so include those matches in score checks even when no pregame reminder applies.
+
+Use six elapsed hours from scheduled kickoff, consistent with Data health and Performance. Count checks across the selected league and season independently of search. Keep the original result text, exclusions and grade. A review built before kickoff needs newer evidence to confirm a score.
