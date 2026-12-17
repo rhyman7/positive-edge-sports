@@ -373,3 +373,7 @@ Data health shows which weekly files to check first in each football schedule wi
 ## Plan weekly schedule rechecks · December 17, 2026
 
 Data health lists recent football files that would pass 24 hours before their next timed kickoff if unchanged. Each entry shows when the file reaches 24 hours and when the next game starts. The list updates while the review stays open.
+
+## Plan pending forecast rechecks · December 17, 2026
+
+Performance now shows which pending games would have weekly files over 24 hours old at kickoff if unchanged. The new filter shows exact matches only. The summary gives the next 24-hour mark and each row shows its own timing.

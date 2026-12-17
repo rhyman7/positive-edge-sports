@@ -170,6 +170,10 @@ Choose **Grade evidence** beside a graded outcome to see the away and home teams
 
 Choose **Recheck pending games** under **Filter by status** to find missing weekly listings, files over 24 hours old and scheduled kickoffs reached since the review was built. To narrow the list, choose **Pending · Kickoff reached**, **Pending · File over 24h** or **Pending · No listing**. A game that reaches kickoff with an old weekly file appears in both groups and counts once in the overall total. The menu and summary count the full pending sample even when you search. Build a new review to check for updates. The offline clock cannot confirm a result.
 
+To plan ahead, choose **Pending · Recheck before kickoff** when available. This separate group shows recent weekly files that would be over 24 hours old at the frozen kickoff if unchanged. The event ID, team order and kickoff must all match the weekly listing. Check **Weekly update** for each file’s 24-hour mark and the scheduled start in UTC.
+
+At exactly 24 hours a file is still recent. Once it passes that mark, the game moves from the advance list into **Pending · File over 24h**. The forecast stays pending until a new review checks the evidence.
+
 For unverified games, choose **Weekly file timing for unverified games** to see which updates came before, at or after kickoff. **No weekly listing** identifies missing games. Under **Weekly update**, open the file timing to compare the scheduled kickoff, file update and review build in UTC. A file from kickoff or earlier cannot verify a final. A later update still needs a matching score in the original archive.
 
 If you keep a review open, use **Performance → Filter by status → Six-hour checks since build** to find games that reached six hours after kickoff since the file was built. The summary shows the next check in Eastern time and UTC. Each reminder requires the same event ID, ordered teams and kickoff as the original forecast, with no weekly score at build time. It can appear on a pending or unverified game. Search by event ID or combine the filter with weekly file timing to investigate a specific game.

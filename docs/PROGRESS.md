@@ -1020,3 +1020,17 @@ At 360, 768 and 1280 pixels, independent calculations matched the planned rechec
 All six Chromium suites and 104 unit and release tests passed, including public-file safety.
 
 Next, recheck the overdue game when either source advances. Require matching finals before grading. For pending forecasts, identify exact frozen matchups whose weekly files would cross 24 hours before kickoff, keeping those separate from files already over 24 hours old and from revised listings.
+
+## Plan rechecks for pending football forecasts · December 17, 2026
+
+Performance now separates advance file rechecks from current pending warnings. A recent weekly file qualifies for a specific pending game only when the validated listing matches the frozen ID, team order and kickoff and would pass 24 hours before that start. The filter shows both UTC instants. The summary tracks the next 24-hour mark. An elapsed threshold transfers the game to the older-file group.
+
+At 5:52 a.m. Eastern all 16 NFL and 34 college pending games qualified if their files remained unchanged. All 16 NFL and 15 college weekly starts in the seven-day window matched the boards by ID, team order and kickoff. One college start was outside the sample. Of 48 later NFL starts, 32 came from files already over 24 hours old.
+
+Both frozen hashes matched. All 16 grades in the original 67 matched post-kickoff weekly finals and unique original archive scores. The overdue college game remained unverified with a pre-kickoff weekly file and no archive score. The other 603 gaps were outside the cohort. All four normalized leagues matched the parent at the same clock, including exclusions and adverse outcomes. The board repository advanced during testing. All approved input hashes stayed unchanged and a same-clock rebuild differed only in source revision metadata.
+
+At 360, 768 and 1280 pixels, four filters returned the independently expected IDs at 426 simulated clock settings. Advance rows matched the calculated UTC times. Twelve scoped axe-core checks found no violations. The replay showed no external requests, page overflow or changes to data, notes or storage. Synthetic tests covered the 24-hour boundary, a one-microsecond difference, revised and missing listings, invalid evidence, focus and clock rollback.
+
+All six Chromium suites and 104 unit and release tests passed, including public-file safety.
+
+Next, check the overdue game when its weekly or archive evidence changes. Require matching finals before grading. Compare unchanged pending matchups across reviews to identify which updated weekly files would now stay within 24 hours through kickoff and which still need a refresh.

@@ -886,6 +886,80 @@ def frozen_later(browser, url, width):
     assert not errors, errors
 
 
+def pending_file_plans(browser, url, width):
+    """A projected file age must not count as an observed warning."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const cutoff="2026-09-30T12:00:00+00:00";
+      const limit="2026-10-02T12:00:00+00:00";
+      const after="2026-10-02T12:00:00.000001+00:00";
+      const audit=["1","10","2","3","4","5"].map(id=>({
+        id,away:"V",home:"H",time:id==="2"?limit:after,
+        weeklyAt:id==="1"?cutoff:id==="3"?null:data.built,
+        status:["4","5"].includes(id)?"Schedule changed":"Pending",
+        overdue:false,archive:"No score",outcome:null,reason:"Synthetic fixture"
+      }));
+      d.weeklyV1=audit.filter(r=>r.weeklyAt).map(r=>[
+        r.id,r.id==="1"?0:1,r.id==="4"?"X":"V","H",r.id==="5"?limit:r.time,null]);
+      d.forward={generated:cutoff,cutoff,snapshotDigest:"a".repeat(64),
+        audit,size:6,graded:0,counts:{Pending:4,"Schedule changed":2}};
+      d.evaluation={finals:0,evaluations:[],point:[],revisions:[],omitted:{},logChecks:{}};
+      const weeks=[0,1].map(week=>({week,updated:week?data.built:cutoff,
+        games:week?4:1,missing:week?4:1,verified:0,unverified:0,overdue:0,undated:0}));
+      d.audit={starts:[],weeklyCount:5,verified:0,expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:"2026-10-08T12:00:00+00:00",
+        overdue:0,undated:0,gaps:[],inventory:{weeks,gaps:[],unlisted:[]}};
+      window.beforePlans=JSON.stringify([d,notes,query]);
+      configure();
+    }""")
+    page.click("nav [data-page=Performance]")
+    summary = page.locator("#pendingPlan")
+    assert summary.count() == 1 and "2 pending games" in summary.inner_text()
+    assert "2026-10-01 12:00:00 UTC" in summary.inner_text()
+    assert "1 of 4" in page.inner_text("#pendingRecheck")
+    page.locator("#forwardAudit > summary").press("Enter")
+    status = page.locator("#auditFilter")
+    rows = page.locator("#auditRows tbody tr")
+    status.select_option("planRefresh")
+    assert rows.count() == 2
+    assert rows.first.locator("[data-pending-id]").get_attribute("data-pending-id") == "1"
+    assert "Event 10" in rows.last.inner_text()
+    assert "2026-10-02 12:00:00.000001 UTC" in rows.last.inner_text()
+    page.fill("#auditQuery", "Event 1")
+    assert rows.count() == 1
+    page.clock.fast_forward(1)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert not rows.count() and "hidden by filters" in page.inner_text("#auditCount")
+    expect(page.locator("#auditQuery")).to_be_focused()
+    assert "1 pending game" in summary.inner_text()
+    assert "2026-10-02 12:00:00 UTC" in summary.inner_text()
+    assert "2 of 4" in page.inner_text("#pendingRecheck")
+    status.select_option("recheckOld")
+    assert "Weekly file over 24 hours old" in rows.inner_text()
+    page.fill("#auditQuery", "")
+    status.select_option("planRefresh")
+    page.clock.fast_forward(24 * HOUR - 1)
+    assert "Event 10" in rows.inner_text()
+    page.locator("#auditRows .scroll").focus()
+    page.clock.fast_forward(1)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert not rows.count() and summary.is_hidden()
+    expect(status).to_be_focused()
+    page.evaluate("Date.now=()=>0; updateTimes()")
+    assert rows.count() == 2 and "2 pending games" in summary.inner_text()
+    assert page.evaluate("window.beforePlans===JSON.stringify([d,notes,query])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for change in ('d.weeklyV1[1][0]="1"', 'delete d.audit.inventory',
+                   'd.forward.audit[1].weeklyAt=data.built.replace("12:", "11:")'):
+        page.evaluate("() => { d=JSON.parse(window.beforePlans)[0]; " + change + "; render() }")
+        assert not summary.count() and not status.locator('[value="planRefresh"]').count()
+        assert "1 of 4" in page.inner_text("#pendingRecheck")
+    page.close()
+    assert not errors, errors
+
+
 def frozen_score_checks(browser, url, width):
     """A device reminder never changes a frozen disposition or a build-time gap."""
     errors = []
@@ -2344,6 +2418,7 @@ if __name__ == "__main__":
             fractional_freshness(browser, path.as_uri(), width)
             reminder_timing(browser, path.as_uri(), width)
             score_reminders(browser, path.as_uri(), width)
+            pending_file_plans(browser, path.as_uri(), width)
             frozen_score_checks(browser, path.as_uri(), width)
             frozen_reminders(browser, path.as_uri(), width)
             exercise(browser, path.as_uri(), width)
