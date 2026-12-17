@@ -467,6 +467,10 @@ def upcoming_files(browser, url, width):
     summary = page.locator("#weekInventory summary")
     summary.press("Enter")
     count = page.locator("#olderUpcoming")
+    panel = page.locator("#nextOlder")
+    upcoming = page.locator("#nextOlderWindow")
+    beyond = page.locator("#nextOlderLater")
+    assert panel.count() == 1 and panel.is_hidden()
     near = page.locator('[data-older-window="0"]')
     later = page.locator('[data-older-later="0"]')
     assert "0 upcoming" in count.inner_text()
@@ -474,7 +478,14 @@ def upcoming_files(browser, url, width):
     page.clock.fast_forward(1)
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     assert "4 upcoming" in count.inner_text()
-    assert "2" in near.inner_text() and "2" in later.inner_text()
+    assert "2 upcoming" in near.inner_text() and "2 upcoming" in later.inner_text()
+    assert "7-day window · 1 game at" in upcoming.inner_text()
+    assert "2026-10-02 18:00:00 UTC · Week 0" in upcoming.inner_text()
+    assert "Beyond 7 days · 1 game at" in beyond.inner_text()
+    assert "2026-10-08 12:00:00.000001 UTC · Week 0" in beyond.inner_text()
+    summary.press("Enter")
+    assert upcoming.is_visible() and beyond.is_visible()
+    summary.press("Enter")
     assert not page.locator('[data-older-later="1"]:visible').count()
     near.press("Enter")
     week = page.locator("#startUpcoming")
@@ -487,7 +498,9 @@ def upcoming_files(browser, url, width):
     assert rows.count() == 2 and week.input_value() == "0"
     summary.press("Enter")
     page.clock.fast_forward(30 * HOUR - 1)
-    assert "1" in near.inner_text() and rows.count() == 1
+    assert "1 upcoming" in near.inner_text() and rows.count() == 1
+    # The total stays constant as one start passes and a different file ages.
+    assert "2026-10-08 12:00:00 UTC · Week 0" in upcoming.inner_text()
     assert "4 upcoming" in count.inner_text()
     page.locator("#clearStarts").press("Enter")
     assert week.input_value() == "" and rows.count() == 3
@@ -501,13 +514,18 @@ def upcoming_files(browser, url, width):
     page.clock.fast_forward(138 * HOUR)
     expect(summary).to_be_focused()
     assert "3 upcoming" in count.inner_text() and visible.count() == 2
+    assert upcoming.is_hidden() and not upcoming.text_content()
+    assert "12:00:00.000001 UTC" in beyond.inner_text()
     page.clock.fast_forward(1)
     page.evaluate("window.dispatchEvent(new Event('pageshow'))")
     assert "2 upcoming" in count.inner_text() and "5" in visible.inner_text()
+    assert "2 games at" in beyond.inner_text()
+    assert "2026-10-09 12:00:00 UTC · Weeks 0, 2" in beyond.inner_text()
     page.locator("#clearLater").press("Enter")
     assert visible.count() == 3 and page.input_value("#laterFreshness") == ""
     page.clock.fast_forward(24 * HOUR)
     assert "0 upcoming" in count.inner_text() and not later.is_visible()
+    assert panel.is_hidden() and not beyond.text_content()
     assert page.evaluate("window.initialWeekly===JSON.stringify([d,notes,query])")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.close()

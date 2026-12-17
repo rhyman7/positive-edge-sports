@@ -992,3 +992,17 @@ Two private builds using the same inputs showed one persistent delay and zero we
 All six Chromium suites and 104 unit and release tests passed, including public-file safety.
 
 Next, recheck the overdue game when the weekly file or archive advances. Require matching finals before grading. For schedule freshness, identify the earliest future kickoff affected by a weekly file over 24 hours old in each schedule window, including when an open review crosses the age threshold.
+
+## Identify the next kickoff from older football files · December 17, 2026
+
+Data health shows the earliest future kickoff from files over 24 hours old in each original schedule window. Each line gives Eastern time, exact UTC, the number of games starting together and the affected weeks. Each weekly shortcut shows its next start. The lines update with the inventory closed and disappear as starts pass.
+
+At 3:55 a.m. Eastern all 16 NFL and 15 college weekly starts in the seven-day window matched the boards by ID, team order and kickoff. Their weekly files and boards were under 19 hours old. Of 48 later NFL starts, 32 came from files about 41 hours old. All five source heads matched on recheck.
+
+Both frozen hashes matched. The 67 games retained 16 grades with matching post-kickoff weekly finals and unique original archive scores, 50 pending and one unverified. The overdue college game still had a pre-kickoff weekly file and no original archive score. The other 603 gaps were outside the cohort. All four normalized leagues matched the parent at the same clock, preserving exclusions and adverse outcomes.
+
+Across 360, 768 and 1280 pixels, both windows matched independent calculations in 660 simulated clock checks. All 36 weekly shortcut checks returned the expected IDs. Six inventory views had no axe-core violations. No page overflow, network requests or changes to data, notes or storage appeared in the replay. Synthetic coverage includes simultaneous starts across weeks, the exact age boundary, a one-microsecond cutoff difference and a changing next kickoff with an unchanged total.
+
+All six Chromium suites and 104 unit and release tests passed, including public-file safety.
+
+Next, recheck the overdue game when the weekly file or archive advances. Require matching finals before grading. For schedule freshness, identify which currently recent files would cross 24 hours before their next kickoff if the source stays unchanged. Keep that projection separate from observed file age.

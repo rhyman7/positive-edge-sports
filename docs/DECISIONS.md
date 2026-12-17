@@ -463,3 +463,9 @@ Offer gap review only for a matching overdue event in the validated current rost
 Comparing two updates requires both timestamps. Comparing the current update with kickoff requires only the current timestamp. Show that distinction even when the earlier review has no file times. Keep an absent current timestamp unknown.
 
 Limit timing groups to unchanged, identified matchups without a score in both reviews that are overdue in the newer one. Keep the totals independent of event search and reason. Any file timing restores access to other reasons, including changed schedules and completed games.
+
+## December 17, 2026 · Keep the next affected kickoff aligned with weekly shortcuts
+
+Use the same future listings for each shortcut and the summary above it. Preserve each listing’s original seven-day window assignment so reviewers can find it as the device clock moves. Compare exact UTC instants before grouping simultaneous starts. Eastern display times can round different instants to the same minute.
+
+Refresh both summaries even if the total stays fixed. One game can start as a different weekly file crosses 24 hours. File age alone cannot establish a schedule change or a final score.

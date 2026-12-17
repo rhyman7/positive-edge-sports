@@ -623,6 +623,39 @@ function updateScoreChecks(now) {
   if (focusedId) focusReminder(focusedId);
 }
 
+function addOlderStart(groups, week, start) {
+  const time = preciseInstant(start);
+  if (!time) return;
+  const row = groups.get(week) ?? { count: 0, first: time, tied: 0 };
+  row.count++;
+  if (time < row.first) {
+    row.first = time;
+    row.tied = 0;
+  }
+  if (time === row.first) row.tied++;
+  groups.set(week, row);
+}
+
+function showNextOlder(label, name, groups) {
+  label.hidden = !groups.size;
+  if (!groups.size) {
+    setTiming(label, "");
+    return;
+  }
+  const ordered = [...groups].sort(([a], [b]) => a - b);
+  const first = ordered.reduce(
+    (time, [, row]) => (row.first < time ? row.first : time),
+    ordered[0][1].first,
+  );
+  const next = ordered.filter(([, row]) => row.first === first);
+  const weeks = next.map(([week]) => week);
+  const count = next.reduce((sum, [, row]) => sum + row.tied, 0);
+  setTiming(
+    label,
+    `${name} · ${count} game${count === 1 ? "" : "s"} at ${stamp(first)} · ${bookUTC(first)} · Week${weeks.length === 1 ? "" : "s"} ${weeks.join(", ")}`,
+  );
+}
+
 // The two shortcuts count only starts that can still be reviewed as upcoming.
 // Their destinations stay tied to the original build window as time moves.
 function updateOlderWeeks(inWindow, beyond) {
@@ -635,17 +668,21 @@ function updateOlderWeeks(inWindow, beyond) {
     const { olderWindow, olderLater } = button.dataset;
     const week = olderWindow ?? olderLater;
     const current = olderWindow !== undefined;
-    const count = (current ? inWindow : beyond).get(Number(week)) || 0;
+    const row = (current ? inWindow : beyond).get(Number(week));
+    const count = row?.count || 0;
     total += count;
     if (count)
       setTiming(
         button,
-        `Week ${week} · ${current ? "7-day window" : "Beyond 7 days"} · ${count} upcoming`,
+        `Week ${week} · ${current ? "7-day window" : "Beyond 7 days"} · ${count} upcoming · Next ${stamp(row.first)}`,
       );
     else if (button === document.activeElement)
       document.querySelector("#weekInventory summary").focus();
     if (button.hidden !== !count) button.hidden = !count;
   }
+  showNextOlder($("nextOlderWindow"), "7-day window", inWindow);
+  showNextOlder($("nextOlderLater"), "Beyond 7 days", beyond);
+  $("nextOlder").hidden = !total;
   setTiming(summary, ` · ${total} upcoming from files over 24 hours old`);
   summary.classList.toggle("warning", total > 0);
 }
@@ -671,7 +708,7 @@ function updateCoverage(now, weekAges, olderWindow) {
       totals[""]++;
       totals[age]++;
       if (age === "old" && kickoff > now && ageFilter)
-        olderLater.set(week, (olderLater.get(week) || 0) + 1);
+        addOlderStart(olderLater, week, start);
       if (phase(kickoff) === "soon") {
         entering++;
         if (age === "old") enteringOld++;
@@ -858,7 +895,7 @@ function updateStartAges(now = reviewClock()) {
       Number.isInteger(week) &&
       !startPassed(starts[index].time, now)
     )
-      olderWindow.set(week, (olderWindow.get(week) || 0) + 1);
+      addOlderStart(olderWindow, week, starts[index].time);
     setTiming(label, startAgeLabels[age]);
     label.classList.toggle("warning", age !== "recent");
   }
@@ -2063,6 +2100,11 @@ function weekInventory(inventory, laterCounts) {
     <p id="weekRange">At build time · ${nextStart ? "Next listed start " + stamp(nextStart) : "No later timed start listed"} · ${lastStart ? "Latest listed start " + stamp(lastStart) : "No confirmed start times"}. The index can omit games or entire weeks.</p>
     ${unlisted.length ? `<p class="warning">Files outside the season index · ${unlisted.map((n) => esc(n) + ".json").join(", ")}. Their contents are excluded from schedules and grading.</p>` : ""}
     ${gaps.length ? `<p class="warning">Week numbers with no index entry or file · ${gaps.map(esc).join(", ")}. A numbering gap alone cannot establish whether games were scheduled.</p>` : ""}
+    <div id="nextOlder" hidden>
+      <strong>Next kickoffs from weekly files over 24 hours old</strong>
+      <p id="nextOlderWindow" hidden></p>
+      <p id="nextOlderLater" hidden></p>
+    </div>
     <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files<span id="olderUpcoming"></span></summary>
     <p>Each game counts once under verified, unverified final or no score. Overdue games are part of the no-score count. File age updates on this device. Upcoming counts use the clock on this device and exclude unknown or elapsed kickoffs. For files over 24 hours old, choose a count to review those games in their original window.</p>
     ${table(

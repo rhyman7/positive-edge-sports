@@ -61,7 +61,9 @@ Open **Nearby weekly starts** in Matchups or inside a later game's **Compare his
 
 ## Find upcoming games from older weekly files
 
-In **Data health → Weekly schedule files**, the inventory summary counts future kickoffs from files over 24 hours old. Expand the inventory and select an upcoming count under **File updated**. A week can have two shortcuts if its games fall on both sides of the original seven-day cutoff.
+In **Data health → Weekly schedule files**, the inventory summary counts future kickoffs from files over 24 hours old. Above the inventory, look for the next affected kickoff in each window. The time appears in Eastern time and exact UTC, with the number of games starting together and their week numbers. As files age or games start, these lines update even if the inventory stays closed.
+
+Expand the inventory and select an upcoming count under **File updated**. Each shortcut includes that week’s next affected start. A week can have two shortcuts if its games fall on both sides of the original seven-day cutoff.
 
 - **7-day window** opens the scheduled starts table with **Weekly kickoffs** set to that week’s upcoming games.
 - **Beyond 7 days** opens the later schedule with that week and **All upcoming** selected.

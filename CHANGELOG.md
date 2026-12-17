@@ -365,3 +365,7 @@ Filter games crossing six hours by when the current weekly file was updated rela
 ## Filter persistent delays by current file timing · December 17, 2026
 
 Weekly comparisons now show when the latest file was updated relative to kickoff for games still overdue. Combine that timing with the timestamp change to find newer files that still predate kickoff.
+
+## Next kickoffs from older weekly files · December 17, 2026
+
+Data health shows which weekly files to check first in each football schedule window. The next affected kickoff, simultaneous starts and week numbers stay visible with the inventory closed. Each weekly shortcut includes its next start.
