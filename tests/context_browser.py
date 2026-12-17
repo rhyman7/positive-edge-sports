@@ -758,6 +758,83 @@ def frozen_later(browser, url, width):
     assert not errors, errors
 
 
+def frozen_score_checks(browser, url, width):
+    """A device reminder never changes a frozen disposition or a build-time gap."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const first="2026-10-01T11:00:00+00:00";
+      const second="2026-10-01T11:00:00.000001+00:00";
+      const early="2026-10-01T06:00:00+00:00";
+      const later="2026-10-01T13:00:00+00:00";
+      const cutoff="2026-09-30T12:00:00+00:00";
+      const audit=["1","10","2","3","4","5","6"].map(id=>({
+        id,away:"V",home:"H",time:({"10":second,"2":later,"3":early})[id] || first,
+        weeklyAt:id==="4"?null:data.built,overdue:id==="3",archive:"No score",
+        status:id==="2"?"Pending":id==="5"?"Schedule changed":"Unverified",
+        outcome:null,reason:"Synthetic fixture"
+      }));
+      d.weeklyV1=audit.filter(r=>r.weeklyAt).map(r=>
+        [r.id,0,r.id==="5"?"X":"V","H",r.time,r.id==="6"?"unverified":null]);
+      d.forward={generated:cutoff,cutoff,snapshotDigest:"a".repeat(64),
+        audit,size:7,graded:0,counts:{Pending:1,Unverified:5,"Schedule changed":1}};
+      d.evaluation={finals:1,evaluations:[],point:[],revisions:[],omitted:{},logChecks:{}};
+      d.audit={starts:[],weeklyCount:6,verified:0,expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:data.built,overdue:1,undated:0,gaps:[],
+        inventory:{weeks:[{week:0,games:6,verified:0,missing:5,unverified:1,
+          overdue:1,undated:0,updated:data.built}],gaps:[],unlisted:[]}};
+      window.originalChecks=JSON.stringify([d,notes,query]);
+      configure();
+    }""")
+    page.click("nav [data-page=Performance]")
+    page.locator("#forwardAudit summary").first.press("Enter")
+    summary = page.locator("#auditScoreChecks")
+    rows = page.locator("#auditRows tbody tr")
+    assert "17:00:00 UTC" in summary.inner_text()
+    page.select_option("#auditFilter", "scoreDue")
+    assert not rows.count()
+    page.clock.fast_forward(5 * HOUR)
+    assert rows.count() == 1 and "Event 1" in rows.inner_text()
+    assert "17:00:00.000001 UTC" in summary.inner_text()
+    detail = rows.first.locator("details summary")
+    detail.press("Enter")
+    page.clock.fast_forward(1)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert rows.count() == 2 and "Event 10" in rows.last.inner_text()
+    expect(detail).to_be_focused()
+    assert rows.first.locator("details").evaluate("x=>x.open")
+    page.fill("#auditQuery", "Event 2")
+    assert "hidden by filters" in page.inner_text("#auditCount")
+    page.clock.fast_forward(2 * HOUR)
+    assert "3" in summary.inner_text()
+    assert "Pending" in rows.inner_text() and "19:00:00 UTC" in rows.inner_text()
+    page.fill("#auditQuery", "")
+    assert rows.count() == 3
+    page.select_option("#auditTiming", "After kickoff")
+    assert rows.count() == 2
+    page.select_option("#auditFilter", "overdue")
+    assert "Event 3" in rows.inner_text() and "Score missing" in rows.inner_text()
+    assert page.evaluate("window.originalChecks===JSON.stringify([d,notes,query])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    # Keep reminders active even when no game has Pending status.
+    page.evaluate("""() => {
+      d.forward.audit.splice(2,1); d.forward.size--;
+      delete d.forward.counts.Pending;
+      render();
+    }""")
+    assert not page.locator("#pendingRecheck").count()
+    page.locator("#forwardAudit summary").first.press("Enter")
+    page.select_option("#auditFilter", "scoreDue")
+    assert rows.count() == 2
+    page.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
+    assert not rows.count()
+    page.evaluate('d.weeklyV1[1][0]="1"; render()')
+    assert not summary.count() and not page.locator('#auditFilter [value="scoreDue"]').count()
+    page.close()
+    assert not errors, errors
+
+
 def frozen_reminders(browser, url, width):
     """Only a unique, unchanged weekly matchup can identify a frozen reminder."""
     errors = []
@@ -1996,6 +2073,7 @@ if __name__ == "__main__":
             schedule_context(browser, path.as_uri(), width)
             fractional_freshness(browser, path.as_uri(), width)
             score_reminders(browser, path.as_uri(), width)
+            frozen_score_checks(browser, path.as_uri(), width)
             frozen_reminders(browser, path.as_uri(), width)
             exercise(browser, path.as_uri(), width)
             filter_impact(browser, path.as_uri(), width)

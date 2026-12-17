@@ -154,6 +154,10 @@ Choose **Recheck pending games** under **Filter by status** to find missing week
 
 For unverified games, choose **Weekly file timing for unverified games** to see which updates came before, at or after kickoff. **No weekly listing** identifies missing games. Under **Weekly update**, open the file timing to compare the scheduled kickoff, file update and review build in UTC. A file from kickoff or earlier cannot verify a final. A later update still needs a matching score in the original archive.
 
+If you keep a review open, use **Performance → Filter by status → Six-hour checks since build** to find games that reached six hours after kickoff since the file was built. The summary shows the next check in Eastern time and UTC. Each reminder requires the same event ID, ordered teams and kickoff as the original forecast, with no weekly score at build time. It can appear on a pending or unverified game. Search by event ID or combine the filter with weekly file timing to investigate a specific game.
+
+The device clock only tells you when to check again. Build a new private review to look for a weekly final and matching archive score. The reminder cannot change a grade.
+
 When a listed game still lacks a score six hours after scheduled kickoff, choose **Score missing after 6+ hours** under **Filter by status**. The flag reflects the review’s build time. A game without a weekly listing cannot trigger it.
 
 Each matchup lists the away team first. **Unconfirmed** groups pending, unverified and changed schedules. Ties are confirmed but excluded from binary scores. The three paired summaries always use the complete graded subset, regardless of filters.

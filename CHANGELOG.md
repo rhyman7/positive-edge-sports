@@ -337,3 +337,7 @@ Data health now shows which teams or kickoffs changed from the frozen forecast, 
 ## Find upcoming games in older football files · December 16, 2026
 
 The weekly inventory counts future kickoffs from files over 24 hours old. Open a count to review just those games in the seven-day or later schedule. Counts drop as kickoffs pass.
+
+## Six-hour checks for frozen forecasts · December 16, 2026
+
+Performance now shows the next score check and filters games that crossed six hours after kickoff since the review was built. Open weekly timing details stay in place as more games qualify. The original status and grades stay fixed.

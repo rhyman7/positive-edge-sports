@@ -421,3 +421,9 @@ Keep copies of each revised pair with its schedule filters. Validate the window 
 Keep the original coverage window fixed while the device clock advances. A week can span the cutoff, so give each group its own shortcut into the existing schedule filters. Use the full list before search and filtering. Count only files older than 24 hours and scheduled starts strictly after the review clock. Exclude undated games, elapsed kickoffs and board-only entries.
 
 For the seven-day table, require a unique weekly ID, ordered teams, exact kickoff and matching file timestamp before assigning a week. Withheld starts can still have a valid weekly listing. Preserve the upcoming week on return from Matchups. When a focused shortcut expires, move focus to the inventory summary. Leave historical coverage, pending results and grading tied to the build.
+
+## December 16, 2026 · Separate six-hour reminders from recorded delays
+
+Use the same six-hour threshold in Data health and Performance. In Performance, start with the validated frozen roster and require a matching weekly listing with no score. Exclude missing listings, changed schedules and finals without verification. A check already due at build time belongs to the existing overdue filter.
+
+Use the later of the build and device clocks. Count newly due games across the full cohort before applying search and evidence filters. Keep this check available even when no pending games remain. Preserve open weekly timing details and keyboard focus when the selected group grows. Only a new build can update the recorded evidence.

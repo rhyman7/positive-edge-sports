@@ -403,6 +403,12 @@ Verify that the overdue option disappears without flagged rows. When a weekly re
 
 For a private replay, look up every frozen ID in each league using the displayed Event label. Compare each visible row with its original text and position in the unfiltered list. Apply a conflicting outcome when available and clear it. Compare the complete ordered table, underlying league and notes after removing the search. Check the expanded panel with axe-core at all three widths.
 
+## Six-hour score checks in Performance
+
+Run the context and season browser suites. In the synthetic review, select **Six-hour checks since build** before the first reminder. Advance to two checks a microsecond apart. Keep the first weekly timing detail open and focused. Test an exact ID hidden until the next check, a missing listing, a changed opponent, a previously overdue game and a weekly final without verification. Remove all pending forecasts and repeat with only unverified games eligible. Roll back the clock and reject duplicate weekly IDs.
+
+For a private replay, independently match the original roster against weekly listings by event ID, ordered teams and exact kickoff. For each eligible scoreless game add six hours to kickoff in UTC and exclude checks already due at build time. Compare the filter count and full set of visible event IDs one millisecond before and exactly at every representable threshold. Check the audit with axe-core, roll the device clock behind the build and confirm the data, notes and storage remain unchanged.
+
 ## Pending forecast reminders
 
 Run the forward unit tests and season Chromium suite. Check mixed grades, ties, pending and unverified rows at kickoff and one microsecond later. In the browser, start behind the build clock. Compare a missing listing, a weekly file exactly 24 hours old and one a microsecond older. Advance to a scheduled kickoff with an exact event search active. Check keyboard focus, overlapping reminders, clock rollback and unchanged notes and grades. Without pending games the reminder and all four recheck options should be absent.

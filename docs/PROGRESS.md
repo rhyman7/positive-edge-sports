@@ -900,3 +900,17 @@ One college game reached kickoff without a completed weekly result. Its weekly f
 The private replay matched source IDs for all 66 visible shortcut checks across six review times and three widths. No page overflow or changes to notes or storage were observed. Axe-core found no inventory violations in six views. Synthetic checks included week zero, a completed week, a withheld opponent, the 24-hour threshold and kickoffs one microsecond apart across the window boundary. All six Chromium suites and 104 unit and release checks passed, including public-file safety.
 
 Next, recheck the unverified college game against a post-kickoff weekly file and the original archive. Keep it ungraded without matching finals. Make it easier to identify frozen games that need another score check when an open review crosses six hours, while retaining the original build-time disposition.
+
+## Six-hour score checks in Performance · December 16, 2026
+
+Performance now shows the next score check in Eastern time and UTC. The new status filter selects unchanged frozen matchups that reached six hours after kickoff since the review was built. It works with exact event search and weekly file timing. Pending and unverified games can qualify. Already overdue games remain in the build-time filter. Reminders cannot award a grade.
+
+At 8:53 p.m. Eastern the unverified college game still had a weekly file from before kickoff and no original archive score. Its six-hour check falls at 1:30 a.m. Eastern on December 17. Both frozen hashes matched. The original 67 games retained 16 grades supported by post-kickoff weekly finals and unique original archive scores, 50 pending and one unverified. None of the 603 historical gaps involved the cohort. All four normalized leagues matched the parent at the same clock, including exclusions and adverse results.
+
+All 16 NFL and 14 college starts in the supplied seven-day window matched their boards by ID, ordered teams and kickoff. The boards and relevant weekly files were under 12 hours old. Of 48 later NFL starts, 32 came from files about 34 hours old. No later NFL start belonged to the cohort. All five source heads were unchanged at recheck.
+
+The private replay matched the full set of reminder IDs and counts before and at each of 43 distinct league check times, plus clock rollback, for 264 checks across 360, 768 and 1280 pixels. Axe-core found no violations in six filtered audit views. Data, notes and storage stayed unchanged. Synthetic tests covered a one-microsecond difference, keyboard focus, open timing details, missing and changed listings, a final without verification, duplicate IDs and a roster with no pending games.
+
+All six Chromium suites and 104 unit and release checks passed, including public-file safety.
+
+Next, link exact frozen reminders in Data health to their Performance rows by event ID. Preserve the selected reminder group and keyboard focus on return. Recheck the unverified college game when a newer weekly file and original archive evidence become available. Keep it ungraded until both sources agree.
