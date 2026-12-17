@@ -451,3 +451,9 @@ Keep each weekly reminder separate even when duplicate IDs prevent roster valida
 Validate the weekly index and inventory independently of the frozen roster. This keeps timing available for games outside the cohort. Use the listed kickoff even if the forecast has a different start. Compare times to the microsecond and use the device clock only to determine when reminders become due and files age.
 
 When inventory validation fails, keep the reminders searchable and omit the timing filter and age labels. A file update alone cannot confirm a score or change the original grade.
+
+## December 17, 2026 · Separate elapsed time from weekly file changes
+
+Classify newly overdue games by the current weekly timestamp relative to the unchanged kickoff. Keep timestamp direction visible independently. A file can advance and still predate kickoff. If the current timestamp is absent, keep the game in the unknown group. Count persistent delays separately.
+
+Offer gap review only for a matching overdue event in the validated current roster. The earlier review supplies comparison context and cannot supply a grade.

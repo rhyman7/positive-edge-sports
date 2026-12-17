@@ -142,7 +142,9 @@ To check what happened to the earlier seven-day schedule, expand the **earlier s
 
 Open a weekly timestamp on an unchanged matchup to compare both update times with kickoff. **Review gap** opens the current evidence when the unresolved game also matches an unverified frozen forecast. A verified weekly tie stays outside binary grading.
 
-When either file has overdue games, open **Overdue at build time**. Choose **Crossed six hours** to see which unchanged matchups passed the delay threshold without a score. The last column shows whether the weekly report time also changed.
+When either file has overdue games, open **Overdue at build time**. Choose **Crossed six hours** to see which unchanged matchups passed the delay threshold without a score. Use the options under **Crossed six hours** to see when the current file was updated relative to kickoff. **First six hours** means the update came after kickoff but before the six-hour mark. **Time unknown** means this review lacks the current weekly timestamp.
+
+Open the timestamp in the last column to compare kickoff and both file times in UTC. Even a newer weekly file can predate kickoff. **Review gap** opens the current evidence when the overdue game also matches an unverified frozen forecast. Crossing the threshold alone cannot confirm a result.
 
 Choose **Still overdue** for games missing a score beyond the threshold in both reviews. The options beneath it separate newer, identical, older and unavailable file times. Open a weekly timestamp in the table to compare both files against scheduled kickoff. A newer report can still predate kickoff.
 

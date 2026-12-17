@@ -1164,6 +1164,72 @@ def compare_persistent_delays(t, sport):
     assert t.evaluate("window.beforeDelays===JSON.stringify([d,notes])")
 
 
+def compare_crossed_files(t, sport):
+    """Moving past six hours does not require a newer file or a score."""
+    start = "2026-01-03T12:00:00+00:00"
+    times = [
+        "2026-01-03T11:59:59.999999+00:00", start,
+        "2026-01-03T12:00:00.000001+00:00", CURRENT,
+    ]
+    rows = [fixture(f"2026_{i:02}_V_H" if sport == "nfl" else i+1,
+                    week=i, start=start) for i in range(4)]
+    current = snapshot(rows)
+    index = inventory(rows)
+    for week, updated in zip(index["weeks"], times):
+        week["updated"] = updated
+    checks = {r[0]: dict(time=start, updated=u, overdue=True, archive="No score")
+              for r, u in zip(rows, times)}
+    gaps = gap_rows(rows, checks)
+    for gap, row in zip(gaps, rows):
+        gap.update(id=row[0], reason="Score missing")
+    current["audit"].update(inventory=index, gaps=gaps)
+    current["notebookChecks"] = checks
+    forward = frozen_snapshot([None])["forward"]
+    forward["audit"][0].update(id=rows[0][0], away="V", home="H", time=start,
+        weeklyAt=times[0], overdue=True, archive="No score", reason="Score missing")
+    current["forward"] = forward
+    t.evaluate("""current=>{
+      d={...current,games:[],generated:data.built,audit:{...current.audit,starts:[],expected:0}};
+      window.beforeCrossing=JSON.stringify([d,notes,localStorage]);
+    }""", current)
+    compare(t, rows, "0 changed events", index=inventory(rows))
+    summary = t.locator("#delayChanges > summary")
+    summary.press("Enter")
+    assert "Crossed six hours · 4 · Still overdue · 0" in summary.inner_text()
+    select = t.locator("#delayFilter")
+    ids = t.locator("#delayRows tbody th")
+    assert t.locator("#delayRows details").count() == 4
+    assert t.locator("#delayRows [data-gap-event]").count() == 1
+    for row, label in zip(rows, [
+        "Before kickoff", "At kickoff", "First six hours", "6+ hours after kickoff"
+    ]):
+        select.select_option(label=f"Crossed six hours · {label} · 1")
+        assert ids.all_inner_texts() == [row[0]]
+        detail = t.locator("#delayRows details")
+        assert "Newer weekly timestamp" in detail.locator("summary").inner_text()
+        detail.locator("summary").press("Enter")
+        assert "Current file · " + label in detail.inner_text()
+        assert "Earlier file · Before kickoff" in detail.inner_text()
+    t.fill("#eventLookup", "Event " + rows[0][0])
+    assert not ids.count()
+    select.select_option("Crossed six hours · Before kickoff")
+    t.locator("#delayRows summary").press("Enter")
+    assert "11:59:59.999999 UTC" in t.inner_text("#delayRows")
+    button = t.locator("#delayRows [data-gap-event]")
+    button.press("Enter")
+    assert "Overdue score" in t.inner_text("#weeklyGap")
+    t.keyboard.press("Escape")
+    expect(button).to_be_focused()
+    assert t.input_value("#eventLookup") == "Event " + rows[0][0]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("window.beforeCrossing===JSON.stringify([d,notes,localStorage])")
+    t.evaluate("delete d.audit.inventory")
+    compare(t, rows, "0 changed events", index=inventory(rows))
+    summary.press("Enter")
+    select.select_option(label="Crossed six hours · Time unknown · 4")
+    assert ids.count() == 4 and not t.locator("#delayRows [data-gap-event]").count()
+
+
 def compare_delays(t):
     # One microsecond separates a due game from one still inside six hours.
     exact = "2026-01-03T12:00:00+00:00"
@@ -2579,6 +2645,7 @@ with sync_playwright() as p:
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)
+            compare_crossed_files(t, sport)
             compare_frozen_listings(t, sport)
         old = [
             fixture(1, [0, 0]),

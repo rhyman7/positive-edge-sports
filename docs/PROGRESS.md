@@ -964,3 +964,17 @@ Both frozen hashes matched. The original 67 games retained 16 grades verified ag
 A private replay advanced only the device clock. All 64 NFL and 45 college reminders matched the source times and expected age labels at 360, 768 and 1280 pixels. Axe-core found no violations in 15 reminder views. Data, notes and storage stayed unchanged. Synthetic tests covered week zero, updates one microsecond either side of kickoff, equality, the 24-hour age boundary, keyboard focus and invalid inventories. All six Chromium suites and 104 unit and release tests passed, including public-file safety.
 
 Next, check for a post-kickoff weekly final and matching original archive score after the December 17, 1:30 a.m. Eastern threshold. Keep the game ungraded without both. In comparisons of games crossing six hours, distinguish weekly files that still predate kickoff from post-kickoff updates without a score, even when the file itself has advanced.
+
+## Reconcile newly overdue games · December 17, 2026
+
+At 1:57 a.m. Eastern the college game had crossed six hours after its scheduled kickoff. The weekly file still predated kickoff and the original archive still lacked a score. The game now accounts for one of 604 result gaps across the two leagues. It remains ungraded. The other 603 gaps were outside the cohort.
+
+Both frozen hashes matched. The 67 games retained 16 grades supported by post-kickoff weekly finals and unique original archive scores, 50 pending and one unverified. All four normalized leagues matched the parent at the same clock, including exclusions and adverse outcomes.
+
+All 16 NFL and 15 college starts in the supplied seven-day window matched their boards by ID, team order and kickoff. One college game was outside the cohort. The relevant weekly files and boards were under 17 hours old. Of 48 later NFL starts outside the cohort, 32 came from files about 39 hours old. All five source heads matched at recheck.
+
+Weekly comparison now groups games crossing six hours by the current file time relative to kickoff. Open the timestamp to compare both updates and review a matching overdue frozen gap. A replay using the same inputs one microsecond before the threshold and after it showed one newly overdue game and zero weekly event changes. Comparing two later builds showed one persistent delay. Both paths preserved the lookup, keyboard focus, data, notes and storage at 360, 768 and 1280 pixels. Axe-core found no violations in the 12 tested comparison and gap views.
+
+All six Chromium suites and 104 unit and release checks passed, including public-file safety. Synthetic cases covered a newer file still before kickoff, kickoff equality, a one-microsecond difference, the six-hour boundary and an unavailable timestamp.
+
+Next, recheck the overdue game when the weekly file or archive advances. Require matching finals before grading. Make it possible to identify persistent delays where the current file still predates kickoff directly in the comparison list, while preserving the newer, same and older timestamp filters.

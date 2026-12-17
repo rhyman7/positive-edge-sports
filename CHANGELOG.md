@@ -357,3 +357,7 @@ Search by team code or event ID in Data health. For revised games with a compari
 ## Weekly file timing on score reminders · December 17, 2026
 
 Compare the weekly update and scheduled kickoff in UTC. Filter reminders by whether the file was updated before, at or after kickoff. The file age updates as the review stays open.
+
+## Review newly overdue scores · December 17, 2026
+
+Filter games crossing six hours by when the current weekly file was updated relative to kickoff. Open the timestamp to compare both files and inspect the current result gap for a matching unverified forecast.

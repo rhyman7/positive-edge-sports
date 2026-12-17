@@ -1182,9 +1182,11 @@ function showElapsed(lookup, prior, current, reasons) {
 function showDelays(lookup, before, after, oldWeeks, newWeeks) {
   const rows = [];
   const subgroups = new Map();
+  const roster = d.forward && performanceRoster();
   let earlier = 0,
     current = 0,
-    crossed = 0;
+    crossed = 0,
+    persistent = 0;
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id),
       b = after.get(id);
@@ -1192,19 +1194,27 @@ function showDelays(lookup, before, after, oldWeeks, newWeeks) {
     if (a?.overdue) earlier++;
     if (b?.overdue) current++;
     const reason = delayReason(a, b);
-    if (reason === "Crossed six hours") crossed++;
     let report = reportChange(a, b, oldWeeks, newWeeks);
-    if (reason === "Still overdue") {
+    if (reason === "Crossed six hours" || reason === "Still overdue") {
       const prior = oldWeeks.get(a.week),
         latest = newWeeks.get(b.week);
-      const direction = fileDirection(prior.updated, latest.updated);
-      subgroups.set(
-        id,
-        reason +
-          " · " +
-          (direction ? direction + " timestamp" : "Time unknown"),
-      );
-      report = kickoffReport(a.start, prior, latest, report);
+      let group;
+      if (reason === "Crossed six hours") {
+        crossed++;
+        // The current file can predate kickoff even if it replaced an older file.
+        group =
+          latest.updated === undefined
+            ? "Time unknown"
+            : weeklyFileTiming(reviewTime(b.start), latest.updated);
+        report += " · Current file · " + group;
+      } else {
+        persistent++;
+        const direction = fileDirection(prior.updated, latest.updated);
+        group = direction ? direction + " timestamp" : "Time unknown";
+      }
+      subgroups.set(id, reason + " · " + group);
+      const action = roster?.get(id)?.row.overdue ? gapButton(id) : "";
+      report = kickoffReport(a.start, prior, latest, report, action);
     }
     rows.push([esc(id), reason, weeklyCell(a), weeklyCell(b), report]);
   }
@@ -1212,8 +1222,8 @@ function showDelays(lookup, before, after, oldWeeks, newWeeks) {
   showReviewRows(
     lookup,
     "delay",
-    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${subgroups.size}`,
-    "Each review flags missing scores six hours after scheduled kickoff. Still overdue requires the same event ID, week, team order and kickoff in both reviews. Filter those games by weekly timestamp and open the timestamp comparison for exact times. A newer file can still predate kickoff. Neither a delay nor a new timestamp establishes a final or adds a changed event.",
+    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}`,
+    "Crossed six hours and Still overdue require the same unscored matchup, week and kickoff in both reviews. Filter newly overdue games by when the current file was updated relative to kickoff. Filter persistent delays by whether the timestamp changed. Open a timestamp to compare both files and review a matching frozen gap when available. A newer file can still predate kickoff. Elapsed time alone cannot confirm a final or add a changed event.",
     "Filter overdue games by reason",
     "Delay review",
     rows,

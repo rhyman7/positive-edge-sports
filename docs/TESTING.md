@@ -245,6 +245,12 @@ Run the season browser suite for both football leagues. A single week-zero file 
 
 For a private replay, independently select timed games without a score at least six hours after kickoff at build time. Compare the IDs in each filter with the weekly files and confirm that the parent produces identical normalized data at the same clock time.
 
+## Newly overdue games by file timing
+
+Run the weekly Chromium suite in both football leagues. Compare unchanged games crossing six hours with newer files updated one microsecond before kickoff, at kickoff, one microsecond later and exactly six hours later. Check each filter, week zero, the count of still overdue games and the absence of changed events. Remove current timestamps and verify that the unknown group has no gap shortcut.
+
+Use exact event search with a conflicting filter, then select the matching timing group. Open both UTC timestamps and follow the matching gap by keyboard. Escape must restore focus, event lookup and the timing selection. In a private replay, use the same source files on both sides of the six-hour threshold. Verify that elapsed time alone cannot change a grade or create a weekly event change.
+
 ## Persistent score delays
 
 Run the weekly browser suite for both football leagues. Compare reordered games in week zero, simultaneous starts, a file advancing by one microsecond before kickoff, identical and older updates, an unresolved pairing and a kickoff revision. Check the parent count, individual IDs and exact UTC details by keyboard. Repeat without an earlier inventory and with zero listing changes. Reject a future file time and clear prior output.
