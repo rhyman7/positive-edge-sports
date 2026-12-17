@@ -413,3 +413,7 @@ Notebook shows the next score check and the number due. Filter saved games by th
 ## Keep notebook score checks after kickoff · December 17, 2026
 
 Opening a review in the first six hours after scheduled kickoff preserves the score reminder when the weekly score is still missing. Closing an evidence dialog no longer saves an unfinished draft. Keyboard focus returns to the schedule filter if the original entry moved out of view.
+
+## Find scores already overdue in a review · December 17, 2026
+
+The Notebook weekly schedule filter separates scores already overdue when the review was built from checks that came due afterward. Search by event or team within either group. Both leave grades unchanged.

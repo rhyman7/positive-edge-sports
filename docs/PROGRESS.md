@@ -1150,3 +1150,15 @@ Separate simulated build clocks and temporary synthetic notebook entries kept 16
 The standalone build, 104 unit and release tests including public-file safety, all six Chromium suites at 360, 768 and 1280 pixels, 36 scoped axe checks and formatting checks for both edited scripts passed.
 
 Next, recheck the 32 later NFL starts when weekly files change. Add a separate notebook filter for games already overdue at build time with a unique matching weekly gap. Keep these distinct from unverified finals and reminders that became due after the build.
+
+## Separate overdue notebook scores from later reminders · December 17, 2026
+
+Notebook now offers **Overdue at build** for saved games already missing a weekly score six hours or more after scheduled kickoff. The saved matchup, weekly listing, file time, missing-score reason and one unique result gap must agree. Notes without estimates qualify for the filter without gaining a grade. Device time cannot move a game into this group or count it again under **Score check due**.
+
+At 3:48 p.m. Eastern, all 16 NFL and 16 college starts within seven days matched the boards by ID, ordered teams and kickoff. The approved football inputs were unchanged from the previous check. Of 48 later NFL starts, 32 still used files older than 24 hours. Both original cohort digests matched. All 17 grades in the original 67 agreed with post-kickoff weekly finals and unique original archive scores. The other 50 remained pending. All 603 gaps were outside the cohort and none were overdue. The four normalized leagues matched the parent at the same clock. Models, exclusions and results were unchanged.
+
+Private simulations moved the build clock to six hours after a scheduled start in each league without changing source files. With temporary synthetic estimates for 64 NFL and 37 college games, the filter identified exactly 33 and 19 overdue games respectively. IDs and counts stayed correct before and at the next deadline, after all checks and on clock rollback. No grades, saved entries, source data or storage changed. Evidence dialogs returned keyboard focus. All 36 scoped axe checks passed.
+
+The standalone build, 104 unit and release tests including public-file safety, all six Chromium suites at 360, 768 and 1280 pixels and formatting for the edited script passed. Synthetic tests cover absent, duplicate and inconsistent gaps, the six-hour boundary, combined filters and an overdue note as the only saved entry.
+
+Next, recheck the 32 later NFL starts when the weekly files change. Let researchers find saved games with an unverified weekly final across the different archive reasons, using unique matching evidence and keeping those games separate from missing scores and verified grades.

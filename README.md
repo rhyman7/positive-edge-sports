@@ -29,12 +29,13 @@ The notebook supports portable JSON backup, import and personal scoring. Export 
 
 In **Notebook**, use **Search saved teams or event ID** to find an entry even after its game leaves the board. A partial ID can match several games. For one game, paste the displayed **Event** label and full ID together. Search uses team names and IDs only. You can combine it with the result filter. If that filter hides the game, choose **Clear result filter** to keep your search. **Clear notebook search** keeps your result filter. The overall Brier score covers all graded entries for the selected league and season.
 
-Use **Weekly schedule recheck** for saved football games that were awaiting kickoff or still lacked a weekly score less than six hours after scheduled kickoff when the review was built. A reminder requires the same event ID, teams in order and exact kickoff, even for notes without estimates. Missing or uncertain matches cannot establish freshness.
+Use **Weekly schedule recheck** for saved football games without a weekly score. A reminder requires the same event ID, teams in order and exact kickoff, even for notes without estimates. Missing or uncertain matches cannot establish freshness.
 
 - Before kickoff, **All pregame rechecks** combines **Recheck before kickoff** for files that would pass 24 hours before game time and **File over 24 hours old** for files already past that mark.
 - At scheduled kickoff, the game enters **First six hours**, even if its file was fresh. Opening a newer review during that interval keeps the original deadline if the weekly score is still missing. At six hours, the game moves to **Score check due**. Check a newer review for a final or schedule change. The reminder cannot establish that play ended or change a grade.
+- **Overdue at build** shows games that already lacked a weekly score at least six hours after scheduled kickoff when the review was built. Each requires one matching weekly gap. Changing your device clock cannot move a game into or out of this group. These games are excluded from the **Score check due** count and next check time.
 
-A game already overdue at build time or carrying an unverified final stays outside these reminders. Use the result filter to inspect those entries. If a reminder changes groups while **Weekly evidence** is open, the dialog keeps the evidence from build time. Closing it returns focus to the schedule filter if the original row is now hidden. Closing a dialog leaves unfinished notes unsaved.
+An unverified final stays outside these reminders. Use the result filter to inspect it. If a reminder changes groups while **Weekly evidence** is open, the dialog keeps the evidence from build time. Closing it returns focus to the schedule filter if the original row is now hidden. Closing a dialog leaves unfinished notes unsaved.
 
 Expand a matchup to see the weekly file time, 24-hour mark and score check in UTC. The device clock updates the reminders. **Result** still describes the review at build time. Counts and the next score check cover this league and season, even with a search or result filter active. Choose **All entries** to clear the schedule filter.
 

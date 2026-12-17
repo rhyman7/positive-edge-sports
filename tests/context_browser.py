@@ -2188,8 +2188,22 @@ def notebook_elapsed(browser, url, width):
     refresh = page.locator("#bookRefresh")
     assert refresh.count() == 1
     page.fill("#note", "Unsaved draft")
-    refresh.select_option(label="First six hours (3)")
     visible = page.locator("#bookRows tbody tr:visible")
+    refresh.select_option(label="Overdue at build (1)")
+    assert "Event 4" in visible.inner_text()
+    assert "Overdue at build · 1" in page.inner_text("#bookScoreChecks")
+    page.select_option("#bookFilter", "Weekly file predates kickoff")
+    visible.locator("[data-book-event]").press("Enter")
+    dialog = page.get_by_role("dialog", name="Weekly evidence")
+    assert "Overdue score" in dialog.inner_text()
+    page.keyboard.press("Escape")
+    dialog.wait_for(state="detached")
+    expect(visible.locator("[data-book-event]")).to_be_focused()
+    page.fill("#bookQuery", "Event 5")
+    assert not visible.count() and "hidden by" in page.inner_text("#bookCount")
+    page.fill("#bookQuery", "")
+    page.select_option("#bookFilter", "")
+    refresh.select_option(label="First six hours (3)")
     assert visible.locator("details").evaluate_all(
         "rows=>rows.map(el=>el.dataset.eventId)"
     ) == ["1", "2", "3"]
@@ -2223,6 +2237,44 @@ def notebook_elapsed(browser, url, width):
     assert page.input_value("#note") == "Unsaved draft"
     assert page.evaluate("""dirty && document.documentElement.scrollWidth<=innerWidth &&
       elapsedState===JSON.stringify([d,notes,localStorage])""")
+    refresh.select_option(label="Overdue at build (1)")
+    # Device time cannot undo a recorded gap or turn it into a future check.
+    page.evaluate("Date.now=()=>Date.parse(data.built)-3600000; updateTimes()")
+    assert "Event 4" in visible.inner_text()
+    assert "Score checks due · 0" in page.inner_text("#bookScoreChecks")
+    assert "Next check · 2026-10-01 12:00:00.000001 UTC" in page.inner_text("#bookScoreChecks")
+    assert page.evaluate("dirty && elapsedState===JSON.stringify([d,notes,localStorage])")
+    # An overdue note alone must keep the filter available without adding a grade.
+    page.evaluate("""() => {
+      for (const key of Object.keys(notes)) if (key!=="cfb/2026/4") delete notes[key];
+      notes["cfb/2026/4"].chance="";
+      render();
+    }""")
+    assert refresh.input_value() == "overdue" and "Note only" in visible.inner_text()
+    assert "Next check" not in page.inner_text("#bookScoreChecks")
+    assert not visible.locator("[data-book-event]").count()
+    assert page.evaluate("""() => {
+      const gap=d.audit.gaps.find(g=>g.id==="4"), check=d.notebookChecks["4"];
+      const linked=()=>notebookRefreshPlans("cfb/2026/").has("4");
+      d.audit.gaps.push(gap);
+      if(linked()) return false;
+      d.audit.gaps.pop();
+      for (const patch of [{away:"X"},{week:9},{pair:["Hosts","Visitors"]},
+          {updated:data.built},{archive:"No entry"},{final:true}]) {
+        const old={...gap};
+        Object.assign(gap,patch);
+        if(linked()) return false;
+        Object.assign(gap,old);
+      }
+      if(!linked()) return false;
+      check.reason=gap.reason="Post-kickoff file missing score";
+      if(linked()) return false;
+      check.reason=gap.reason="Weekly file predates kickoff";
+      d.audit.gaps=[];
+      return !linked();
+    }""")
+    page.evaluate("render()")
+    assert not refresh.count()
     page.close()
     assert not errors, errors
 

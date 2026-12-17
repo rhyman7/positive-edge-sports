@@ -266,7 +266,6 @@ function notebookRefreshPlans(prefix) {
       !check ||
       check.updated !== updated ||
       check.time !== start ||
-      check.overdue !== false ||
       unresolvedTeams(away, home) ||
       !sameBookStart(saved.start, start) ||
       !sameBookTeams(saved, check.pair)
@@ -274,13 +273,20 @@ function notebookRefreshPlans(prefix) {
       continue;
     const kickoff = preciseInstant(start);
     const due = preciseInstant(start, 6);
-    if (due <= built || gaps?.has(id)) continue;
+    const overdue = due <= built;
+    if (check.overdue !== overdue) continue;
+    // A build-time gap needs the same unique evidence as the weekly dialog,
+    // even when the saved entry has no estimate to grade.
+    if (overdue) {
+      if (!gaps?.has(id) || !notebookEvidence(id, saved, check)) continue;
+    } else if (gaps?.has(id)) continue;
     if (kickoff < built) {
       if (!gaps || check.reason !== bookMissingReason(updated, kickoff))
         continue;
     } else if (check.reason !== "Awaiting kickoff") continue;
     plans.set(id, {
       kickoff,
+      overdue,
       limit: preciseInstant(updated, 24),
       updated,
       due,
@@ -295,9 +301,11 @@ const bookRefreshGroups = {
   old: "File over 24 hours old",
   early: "First six hours",
   due: "Score check due",
+  overdue: "Overdue at build",
 };
 
-function bookReminderState({ kickoff, bookLimit, due }, now) {
+function bookReminderState({ kickoff, bookLimit, due, overdue }, now) {
+  if (overdue === "true") return "overdue";
   if (now >= due) return "due";
   if (now >= kickoff) return "early";
   if (kickoff <= bookLimit) return "";
@@ -306,7 +314,9 @@ function bookReminderState({ kickoff, bookLimit, due }, now) {
 
 function updateBookRefresh(now) {
   const select = $("bookRefresh");
-  const counts = { any: 0, planned: 0, old: 0, early: 0, due: 0 };
+  const counts = Object.fromEntries(
+    Object.keys(bookRefreshGroups).map((key) => [key, 0]),
+  );
   let next = null;
   let changed = false;
   for (const label of document.querySelectorAll(
@@ -314,7 +324,7 @@ function updateBookRefresh(now) {
   )) {
     const state = bookReminderState(label.dataset, now);
     const { due } = label.dataset;
-    if (due > now && (!next || due < next)) next = due;
+    if (state !== "overdue" && due > now && (!next || due < next)) next = due;
     if (state) counts[state]++;
     if (state === label.dataset.refresh) continue;
     changed = true;
@@ -326,7 +336,8 @@ function updateBookRefresh(now) {
   counts.any = counts.old + counts.planned;
   setTiming(
     $("bookScoreChecks"),
-    `Score checks due · ${counts.due}` +
+    (counts.overdue ? `Overdue at build · ${counts.overdue} · ` : "") +
+      `Score checks due · ${counts.due}` +
       (next ? ` · Next check · ${bookUTC(next)}` : ""),
   );
   for (const option of select.options)
@@ -404,7 +415,7 @@ function notebook() {
       ${r.start ? `<p>Saved start · ${bookUTC(r.start) ?? "Unverified time"}</p>` : ""}
       ${plan ? `<p>Weekly file · ${bookUTC(plan.updated)}<br>Reaches 24 hours · ${bookUTC(plan.limit)}<br>Score check · ${bookUTC(plan.due)}</p>` : ""}
       <button data-remove="${esc(id)}">Remove entry</button></details>
-      ${plan ? `<span class="warning" data-book-limit="${plan.limit}" data-kickoff="${plan.kickoff}" data-due="${plan.due}"></span>` : ""}`,
+      ${plan ? `<span class="warning" data-book-limit="${plan.limit}" data-kickoff="${plan.kickoff}" data-due="${plan.due}" data-overdue="${plan.overdue}"></span>` : ""}`,
       r.chance === "" ? "—" : esc(r.chance) + "%",
       esc(verdict.label) +
         (verdict.detail
@@ -435,7 +446,7 @@ function notebook() {
     </div>
     ${
       plans.size
-        ? `<p>Pregame reminders flag weekly files that would be over 24 hours old at kickoff. Score reminders include games still awaiting kickoff or missing a weekly score in the first six hours at build time. Check a newer review six hours after the scheduled start. Expand a matchup for times. Reminders use your device clock and cannot confirm a final or change a grade.</p>
+        ? `<p>Pregame reminders flag weekly files that would be over 24 hours old at kickoff. <strong>Score check due</strong> uses your device clock to flag games that reached six hours after scheduled kickoff since this review was built. <strong>Overdue at build</strong> lists games already missing a weekly score at or beyond that point in the review. Expand a matchup for times and check a newer review for results. Reminders cannot confirm a final or change a grade.</p>
     <p id="bookScoreChecks" role="status"></p>`
         : ""
     }
