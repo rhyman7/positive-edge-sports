@@ -549,3 +549,7 @@ Include a saved pregame estimate in the combined result filter only when the wee
 Report the affected side from the weekly record itself. A missing mapped pair alone could reflect ambiguous codes or missing ratings. Keep pending opponents separate and validate each supplied key even if the other is missing. Preserve the archive reason and the full league gap count.
 
 Require the same resolved team identity for notebook outcomes as for football history. This closes a path where another week could supply a name for an unresolved team code. The original prospective evaluation and archive checks remain independent.
+
+## December 17, 2026 · Count games with missing team keys once
+
+The weekly inventory uses the same missing-key test as the result table. Count affected games within each week’s unverified finals and overdue starts. A game with two missing identifiers contributes once. Keep the ordinary Review total intact and offer a separate shortcut only for an affected week. Returning to the inventory preserves the result range. Reopening the shortcut starts at the first range.

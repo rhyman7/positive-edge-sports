@@ -415,7 +415,9 @@ Run the coverage unit tests and the context browser suite. Check away, home and 
 
 In the 56-game fixture, page through the missing-key subset, check side labels and counts, then combine week zero, timing, frozen matchup, team keys, archive status, reason and exact ID. Confirm that a zero-match selection clears by keyboard, the week shortcut resets the key filter, and reviews without flags omit the control.
 
-For a private replay, independently identify named weekly sides with null or empty keys. Compare exact event IDs by week and in Show all, check the complement and confirm no affected event acquires a notebook outcome. Compare normalized league data at the same clock with the parent and investigate any changes beyond the new flags.
+In the context suite, open the week zero **Missing team keys** shortcut by keyboard after applying conflicting filters. Verify 52 affected games within the 56 reviewable games. Count both missing keys on one game only once. Check focus on Weekly team keys, the second range and return to the original shortcut after collapsing the inventory. Reopen with Space to reset the range. Confirm the ordinary Review button still shows all 56. Move one final to another week and flag it. Verify the singular label, separate week totals, updated return target and absence of shortcuts when the flags are removed.
+
+For a private replay, independently identify named weekly sides with null or empty keys. Follow every inventory shortcut and compare exact event IDs by week and in Show all. Check keyboard return, the full-week Review count and the complementary selection. Confirm no affected event acquires a notebook outcome. Compare normalized league data at the same clock with the parent and investigate any changes beyond the new flags.
 
 ## Clear result filters
 

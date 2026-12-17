@@ -1188,3 +1188,15 @@ Independent weekly checks identified 127 missing away keys across eight weeks. I
 The standalone build, 108 unit and release tests including public-file safety, six Chromium suites at 360, 768 and 1280 pixels and formatting for the edited script passed.
 
 Next, recheck the 32 later NFL starts when weekly files advance. Add week-level counts and direct links to missing-key gaps from the weekly inventory, preserving week zero and the full result totals. Linking affected games to team history still depends on complete weekly identifiers.
+
+## Open missing-key result gaps from weekly files · December 17, 2026
+
+The Data health inventory now counts games with missing team keys across the season’s result gaps. Affected weeks have a separate shortcut alongside the full review count. It opens the first matching range, clears conflicting filters and focuses Weekly team keys. Returning to the week preserves the selected range. A game with two missing keys counts once.
+
+Private Chromium checks followed all eight affected college weeks at 360, 768 and 1280 pixels. All 127 IDs matched the named sides missing identifiers in the weekly sources. Each return restored keyboard focus, ordinary Review kept the full week total and no affected game supplied a notebook outcome. The NFL inventory had no missing-key shortcuts. All 27 scoped axe checks passed with no page errors, external requests or changes to data, notes or storage.
+
+At 6:56 p.m. Eastern, all 16 NFL and 16 college starts within seven days matched their boards by ID, teams in order and kickoff. Of 48 later NFL games, 32 still used weekly files over 24 hours old. The college board and archive advanced while the weekly schedules remained unchanged. Both frozen digests matched. The original 67 retained 17 grades independently checked against post-kickoff weekly finals and unique original archive scores, with 50 pending. All 603 gaps remained outside the cohort and none were overdue. The four normalized leagues matched the parent at the same clock. No model, exclusion or result changed.
+
+The standalone build, 108 unit and release tests including public-file safety, all six Chromium suites at three widths and formatting for both edited web files passed. Synthetic cases covered week zero, both sides missing, an individual final in a second week, conflicting filters, pagination, keyboard return and older reviews without flags.
+
+Next, recheck the 32 later NFL starts when weekly files advance. In weekly comparisons, distinguish newly missing or restored team identifiers for unchanged listings when both reviews contain sufficient evidence. Treat absent metadata in older reviews as unknown and keep identity changes separate from score verification.

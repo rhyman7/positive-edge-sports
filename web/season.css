@@ -392,6 +392,7 @@ progress {
   max-height: 55vh;
   overflow: auto;
 }
+#weekInventory [data-key-week],
 #weekInventory [data-older-window],
 #weekInventory [data-older-later] {
   display: block;

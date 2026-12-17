@@ -1832,7 +1832,32 @@ def frozen_gaps(browser, url, width):
     assert rows.count() == 2 and "Event 52" in rows.last.inner_text()
     keys.select_option("away")
     page.click("#weekInventory summary")
+    assert "52 games with missing team keys" in page.inner_text("#weekInventory > summary")
+    shortcut = page.get_by_role("button", name="Missing team keys · 52 games in week 0")
+    assert shortcut.count() == 1 and "Review 56" in page.inner_text("#weekInventory")
+    page.select_option("#gapTiming", "Unverified final")
+    page.select_option("#gapArchive", "No score")
+    page.select_option("#gapReason", "Archive score missing")
+    page.fill("#gapTeam", "Event 56")
+    page.locator("#resultGaps > summary").press("Enter")
+    shortcut.press("Enter")
+    expect(keys).to_be_focused()
+    assert keys.input_value() == "missing" and page.input_value("#gapWeek") == "0"
+    assert "2 active filters" in page.inner_text("#gapActive")
+    assert "52 of 56 games" in page.inner_text("#gapCount")
+    assert rows.count() == 50 and page.input_value("#gapPage") == "0"
+    page.select_option("#gapPage", "50")
+    assert rows.count() == 2 and "Event 52" in rows.last.inner_text()
+    back = page.get_by_role("button", name="Back to week 0 in weekly files")
+    page.locator("#weekInventory > summary").press("Enter")
+    back.press("Enter")
+    expect(shortcut).to_be_focused()
+    assert page.input_value("#gapPage") == "50"
+    shortcut.press("Space")
+    expect(keys).to_be_focused()
+    assert page.input_value("#gapPage") == "0" and rows.count() == 50
     page.locator('[data-review-week="0"]').press("Enter")
+    assert not back.is_visible() and "56 of 56 games" in page.inner_text("#gapCount")
     assert keys.input_value() == ""
     assert select.input_value() == "" and page.input_value("#gapPage") == "0"
     assert page.evaluate("window.savedGapData===JSON.stringify([d,notes])")
@@ -1853,7 +1878,35 @@ def frozen_gaps(browser, url, width):
         page.select_option("#gapPage", "all")
         assert not rows.locator("[data-schedule-event]").count()
         assert "56 of 56" in page.inner_text("#gapCount")
+    # A second week with one final must use its own count and return target.
+    page.evaluate("""() => {
+      const {gaps, inventory}=d.audit;
+      const first=inventory.weeks[0];
+      first.games--;
+      first.unverified--;
+      inventory.weeks.push({...first,week:1,games:1,missing:0,overdue:0,unverified:1});
+      gaps.at(-1).week=d.weeklyV1.at(-1)[1]=1;
+      gaps.at(-1).missingKeySide="home";
+      render();
+    }""")
+    page.locator("#weekInventory > summary").press("Enter")
+    single = page.get_by_role("button", name="Missing team keys · 1 game in week 1")
+    assert "53 games with missing team keys" in page.inner_text("#weekInventory > summary")
+    assert shortcut.count() == 1
+    single.press("Enter")
+    expect(keys).to_be_focused()
+    assert "Event 56" in rows.inner_text() and "1 of 56 games" in page.inner_text("#gapCount")
+    assert not back.is_visible()
+    page.get_by_role("button", name="Back to week 1 in weekly files").press("Enter")
+    expect(single).to_be_focused()
+    page.select_option("#gapWeek", "0")
+    back.press("Enter")
+    expect(shortcut).to_be_focused()
+    page.locator("#clearGaps").press("Enter")
+    assert page.is_hidden("#returnKeyWeek")
     page.evaluate("d.audit.gaps.forEach(g=>delete g.missingKeySide); render()")
+    assert not page.locator("[data-key-week]").count()
+    assert "missing team keys" not in page.inner_text("#weekInventory > summary")
     assert not keys.count()
     page.close()
     assert not errors, errors

@@ -1790,13 +1790,13 @@ function renderGapPage() {
   );
 }
 
-function showGaps(week = "", archive = "") {
+function showGaps(week = "", archive = "", keys = "") {
   $("resultGaps").open = true;
   $("gapWeek").value = week;
   $("gapArchive").value = archive;
   $("gapReason").value = $("gapTeam").value = "";
   if ($("gapTiming")) $("gapTiming").value = "";
-  if ($("gapKeys")) $("gapKeys").value = "";
+  if ($("gapKeys")) $("gapKeys").value = keys;
   if ($("gapFrozen")) $("gapFrozen").value = "";
   filterGaps(true);
 }
@@ -1851,6 +1851,11 @@ function filterGaps(resetRange = false) {
     ? `${active} active filter${active === 1 ? "" : "s"}`
     : "No active filters";
   if ($("gapActive").textContent !== hint) $("gapActive").textContent = hint;
+  const back = $("returnKeyWeek");
+  if (back) {
+    back.hidden = !keys || keys === "other" || !$("keyWeek" + week);
+    if (!back.hidden) setTiming(back, `Back to week ${week} in weekly files`);
+  }
   const previous = displayedGaps.get(panel);
   if (
     previous?.length === rows.length &&
@@ -1920,7 +1925,8 @@ function resultSummary(a) {
     <button type="button" id="clearGaps" aria-controls="gapRows" aria-describedby="gapStatusText">Clear result filters</button>
     <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span><span id="gapRange"></span></p>
     <label id="gapPages" hidden>Result range<select id="gapPage" aria-controls="gapRows" aria-describedby="gapStatusText"></select></label>
-    <div id="gapRows"></div></details>`
+    <div id="gapRows"></div>
+    <button type="button" id="returnKeyWeek" hidden>Back to weekly files</button></details>`
       : ""
   }
   `;
@@ -2311,9 +2317,19 @@ function archiveWeekReview(a) {
   </details>`;
 }
 
-function weekInventory(inventory, laterCounts) {
+function weekInventory(inventory, laterCounts, resultGaps) {
   if (!inventory) return "";
   const { weeks, gaps, unlisted, lastStart, nextStart } = inventory;
+  // Count affected games, not individual keys. These are a subset of
+  // unverified finals and overdue starts, never additional results.
+  const missingByWeek = new Map();
+  let affected = 0;
+  for (const gap of resultGaps) {
+    if (!matchesGapKeys(gap, "missing")) continue;
+    missingByWeek.set(gap.week, (missingByWeek.get(gap.week) || 0) + 1);
+    affected++;
+  }
+  const games = (n) => n + (n === 1 ? " game" : " games");
   return `<h3>Weekly schedule files</h3>
     <p id="weekRange">At build time · ${nextStart ? "Next listed start " + stamp(nextStart) : "No later timed start listed"} · ${lastStart ? "Latest listed start " + stamp(lastStart) : "No confirmed start times"}. The index can omit games or entire weeks.</p>
     ${unlisted.length ? `<p class="warning">Files outside the season index · ${unlisted.map((n) => esc(n) + ".json").join(", ")}. Their contents are excluded from schedules and grading.</p>` : ""}
@@ -2324,8 +2340,9 @@ function weekInventory(inventory, laterCounts) {
       <p id="nextOlderLater" hidden></p>
     </div>
     ${refreshPlan()}
-    <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files<span id="olderUpcoming"></span></summary>
+    <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files<span id="olderUpcoming"></span>${affected ? " · " + games(affected) + " with missing team keys" : ""}</summary>
     <p>Each game counts once under verified, unverified final or no score. Overdue games are part of the no-score count. File age updates on this device. Upcoming counts use the clock on this device and exclude unknown or elapsed kickoffs. For files over 24 hours old, choose a count to review those games in their original window.</p>
+    ${affected ? "<p>In the Review column, choose <strong>Missing team keys</strong> to see just those result gaps. Each affected game counts once in the week’s review total, even if both keys are missing.</p>" : ""}
     ${table(
       [
         "Week",
@@ -2339,6 +2356,8 @@ function weekInventory(inventory, laterCounts) {
       ],
       weeks.map((r, i) => {
         const count = r.unverified + r.overdue;
+        const missing = missingByWeek.get(r.week);
+        const week = esc(r.week);
         return [
           esc(r.week),
           stamp(r.updated) +
@@ -2360,7 +2379,10 @@ function weekInventory(inventory, laterCounts) {
               ? `<br><span class="warning">Overdue · ${esc(r.overdue)}</span>`
               : ""),
           count
-            ? `<button data-review-week="${esc(r.week)}" aria-label="Review ${esc(count)} results for week ${esc(r.week)}">Review ${esc(count)}</button>`
+            ? `<button data-review-week="${week}" aria-label="Review ${esc(count)} results for week ${week}">Review ${esc(count)}</button>` +
+              (missing
+                ? `<button type="button" id="keyWeek${week}" data-key-week="${week}" aria-controls="resultGaps" aria-label="Missing team keys · ${games(missing)} in week ${week}">Missing team keys · ${missing}</button>`
+                : "")
             : "—",
         ];
       }),
@@ -2386,7 +2408,7 @@ function scheduleSummary() {
   ${d.weeklyListings?.length ? "<p>Matchups also lists weekly games with two identified teams and no board entry. These schedule-only listings stay outside the board match count.</p>" : ""}
   ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
   ${startTable(a)}
-  ${weekInventory(a.inventory, laterCounts)}
+  ${weekInventory(a.inventory, laterCounts, a.gaps)}
   ${archiveWeekReview(a)}
   ${duplicateScheduleReview(a.archiveDuplicates)}
   ${listingPanel("later", later, laterCounts)}
@@ -3485,6 +3507,16 @@ document.addEventListener("click", (e) => {
     return auditFilter();
   }
   if (b.id === "clearGaps") return showGaps();
+  if (x.keyWeek !== undefined) {
+    showGaps(x.keyWeek, "", "missing");
+    $("gapKeys").focus();
+    return;
+  }
+  if (b.id === "returnKeyWeek") {
+    $("weekInventory").open = true;
+    $("keyWeek" + $("gapWeek").value).focus();
+    return;
+  }
   if (x.reviewWeek !== undefined || x.uncertainWeek !== undefined) {
     showGaps(
       x.uncertainWeek ?? x.reviewWeek,

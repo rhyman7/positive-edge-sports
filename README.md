@@ -124,6 +124,8 @@ When the review includes a frozen sample, use **Frozen matchup** in the reminder
 
 In a **Revised matchup** reminder, choose **Compare schedules** to check the original and weekly team order, exact UTC kickoffs and age of the weekly file. The six-hour reminder follows the weekly kickoff. A score from a changed listing cannot grade the original forecast. Closing the comparison returns you to the reminder if it is still due.
 
+For a specific week, expand **Data health → Weekly schedule files**. In the Review column, choose **Missing team keys** to open that week’s affected result gaps. The count is part of the full Review total. A game missing both keys counts once. The shortcut clears previous result filters and opens the first range. Use **Back to week** below the results to return to the same shortcut without losing your place in the results. Choose the regular **Review** button for all gaps in that week.
+
 To find college games with incomplete team identifiers, open **Data health → Weekly results across the season** and expand the result gaps. Choose **Any missing key** under **Weekly team keys**. The matchup shows which side lacks an identifier. If several patterns occur, you can filter by away, home or both. Combine this with Week or Archive status to investigate a specific file. **No missing key flagged** does not guarantee a unique team match or a verified result.
 
 A pending opponent does not count as a missing key. A named team without a weekly identifier stays out of team history and personal grading, even if the same abbreviation appears in another week. Check a newer weekly file for both identifiers.

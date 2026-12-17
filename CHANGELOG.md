@@ -425,3 +425,7 @@ The Notebook result filter now groups unverified football finals across archive 
 ## Find missing weekly team identifiers · December 17, 2026
 
 Data health now filters college football result gaps by missing team key and shows the affected side. The notebook requires a resolved weekly matchup before using a verified score for personal grading.
+
+## Open missing-key gaps from the weekly inventory · December 17, 2026
+
+Data health now shows how many result gaps have missing team identifiers. Open an affected week directly and return to its shortcut by keyboard. The full weekly review remains available.
