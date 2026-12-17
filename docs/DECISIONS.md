@@ -457,3 +457,9 @@ When inventory validation fails, keep the reminders searchable and omit the timi
 Classify newly overdue games by the current weekly timestamp relative to the unchanged kickoff. Keep timestamp direction visible independently. A file can advance and still predate kickoff. If the current timestamp is absent, keep the game in the unknown group. Count persistent delays separately.
 
 Offer gap review only for a matching overdue event in the validated current roster. The earlier review supplies comparison context and cannot supply a grade.
+
+## December 17, 2026 · Keep current file timing independent of timestamp direction
+
+Comparing two updates requires both timestamps. Comparing the current update with kickoff requires only the current timestamp. Show that distinction even when the earlier review has no file times. Keep an absent current timestamp unknown.
+
+Limit timing groups to unchanged, identified matchups without a score in both reviews that are overdue in the newer one. Keep the totals independent of event search and reason. Any file timing restores access to other reasons, including changed schedules and completed games.

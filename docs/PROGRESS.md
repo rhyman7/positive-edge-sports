@@ -978,3 +978,17 @@ Weekly comparison now groups games crossing six hours by the current file time r
 All six Chromium suites and 104 unit and release checks passed, including public-file safety. Synthetic cases covered a newer file still before kickoff, kickoff equality, a one-microsecond difference, the six-hour boundary and an unavailable timestamp.
 
 Next, recheck the overdue game when the weekly file or archive advances. Require matching finals before grading. Make it possible to identify persistent delays where the current file still predates kickoff directly in the comparison list, while preserving the newer, same and older timestamp filters.
+
+## Filter persistent delays by current weekly timing · December 17, 2026
+
+Weekly comparisons show the current file timing on persistent delays before the timestamp details are opened. Combine the timing filter with an exact event ID and timestamp direction. File timing remains available when only the earlier timestamp is absent. Timing counts include only unchanged, identified matchups that crossed six hours or stayed overdue without a score.
+
+At 2:57 a.m. Eastern the one overdue college game still had a pre-kickoff weekly file and no original archive score. It remains ungraded. The other 603 result gaps were outside the cohort. Both frozen hashes matched. The original 67 games retained 16 grades verified against post-kickoff weekly finals and unique original archive scores, 50 pending and one unverified. All four normalized leagues matched the parent at the same clock, including exclusions and adverse outcomes.
+
+All 16 NFL and 15 college starts in the supplied seven-day window matched the boards by ID, team order and kickoff. One college start was outside the original sample. The relevant weekly files and boards were under 18 hours old. Of 48 later NFL starts outside the cohort, 32 came from files about 40 hours old. All five source heads matched at recheck.
+
+Two private builds using the same inputs showed one persistent delay and zero weekly event changes. Filtering by unchanged timestamp and pre-kickoff update isolated the correct event. At 360, 768 and 1280 pixels, opening and closing the gap restored the lookup, both filters and keyboard focus. Data, notes and storage stayed unchanged. Axe-core found no violations in nine tested views. Synthetic fixtures covered a newer file still before kickoff, a one-microsecond difference, missing clocks and conflicting filters.
+
+All six Chromium suites and 104 unit and release tests passed, including public-file safety.
+
+Next, recheck the overdue game when the weekly file or archive advances. Require matching finals before grading. For schedule freshness, identify the earliest future kickoff affected by a weekly file over 24 hours old in each schedule window, including when an open review crosses the age threshold.

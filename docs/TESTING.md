@@ -255,6 +255,10 @@ Use exact event search with a conflicting filter, then select the matching timin
 
 Run the weekly browser suite for both football leagues. Compare reordered games in week zero, simultaneous starts, a file advancing by one microsecond before kickoff, identical and older updates, an unresolved pairing and a kickoff revision. Check the parent count, individual IDs and exact UTC details by keyboard. Repeat without an earlier inventory and with zero listing changes. Reject a future file time and clear prior output.
 
+Combine the timestamp direction with the current file timing. Test two kickoffs one microsecond apart in the same week with the update exactly at the earlier start. Confirm both timing labels before expanding the timestamps. Test a conflicting exact ID and restore the matching timing by keyboard. Keep the current timing available without the earlier timestamp. A missing current time must remain unknown.
+
+Mix new and persistent delays with changed listings and verified results. Timing totals should count only unchanged overdue matchups, independently of search and reason. Clear timing to recover the other reasons. Check that an invalid upload removes both filters.
+
 For a private replay, independently match unchanged unscored games in two historical weekly files at fixed review times. Compare each filter’s event IDs with the source intersection. Repeat with the same file in both reviews. Check keyboard expansion, narrow-screen layout and accessibility with timing details open.
 
 ## Changes without a newer weekly timestamp

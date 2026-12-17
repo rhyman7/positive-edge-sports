@@ -1101,13 +1101,17 @@ def compare_persistent_delays(t, sport):
     else:
         rows[4][2] = "Z"
         rows[4][0] = "2026_02_Z_Z"
+    # Two starts a microsecond apart share the same newer week-zero file.
+    rows[1][4] = "2026-01-01T17:59:59.999999+00:00"
     new = deepcopy(rows)
     new[5][4] = "2026-01-01T18:00:00.000001+00:00"
     old_index = inventory(rows)
     old_index["weeks"][0]["updated"] = "2026-01-01T17:59:59.999998+00:00"
+    old_index["weeks"][1]["updated"] = "2026-01-01T18:00:00.000001+00:00"
     current = snapshot(new[::-1])
     index = inventory(new)
     index["weeks"][0]["updated"] = "2026-01-01T17:59:59.999999+00:00"
+    index["weeks"][1]["updated"] = old_index["weeks"][1]["updated"]
     index["weeks"][2]["updated"] = "2026-01-02T17:59:59.999999+00:00"
     current["audit"]["inventory"] = index
     t.evaluate(
@@ -1138,7 +1142,30 @@ def compare_persistent_delays(t, sport):
     t.locator("#delayRows summary").first.press("Enter")
     detail = t.locator("#delayRows details").first.inner_text()
     assert "17:59:59.999998 UTC" in detail and "17:59:59.999999 UTC" in detail
-    assert detail.count("Before kickoff") == 2
+    assert "Earlier file · Before kickoff" in detail
+    timing = t.get_by_role("combobox", name="Current file timing for overdue games")
+    assert timing.locator("option").all_inner_texts() == [
+        "Any file timing", "Before kickoff · 1", "At kickoff · 1",
+        "First six hours · 1", "6+ hours after kickoff · 1",
+    ]
+    timing.press("ArrowDown")
+    expect(timing).to_be_focused()
+    assert ids.all_inner_texts() == [rows[0][0]]
+    assert "Current file · Before kickoff" in t.inner_text("#delayRows summary")
+    lookup.fill(rows[1][0])
+    assert not ids.count() and "Hidden by filters · 1" in t.inner_text("#eventStatus")
+    assert "Choose Any file timing" in t.inner_text("#delayCount")
+    timing.select_option("At kickoff")
+    assert ids.all_inner_texts() == [rows[1][0]]
+    assert "Current file · At kickoff" in t.inner_text("#delayRows summary")
+    assert select.input_value() == "Still overdue · Newer timestamp"
+    lookup.fill("")
+    select.select_option("")
+    for phase, pos in [("First six hours", 2), ("6+ hours after kickoff", 3)]:
+        timing.select_option(phase)
+        assert ids.all_inner_texts() == [rows[pos][0]]
+        assert "Current file · " + phase in t.inner_text("#delayRows summary")
+    timing.select_option("")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     for direction, pos in [("Same", 2), ("Older", 3)]:
         select.select_option(label=f"Still overdue · {direction} timestamp · 1")
@@ -1149,6 +1176,8 @@ def compare_persistent_delays(t, sport):
     select.select_option("Still overdue · Time unknown")
     assert ids.count() == 4
     assert "Newer timestamp" not in select.inner_text()
+    timing.select_option("Before kickoff")
+    assert ids.all_inner_texts() == [rows[0][0]]
     t.locator("#delayRows summary").first.press("Enter")
     assert "Earlier file · Time unavailable" in t.inner_text("#delayRows")
     assert "Current file · Before kickoff" in t.inner_text("#delayRows")
@@ -1158,9 +1187,16 @@ def compare_persistent_delays(t, sport):
     summary.press("Enter")
     select.select_option("Still overdue · Newer timestamp")
     assert ids.count() == 2 and not t.locator("#changeRows table").count()
+    t.evaluate("delete d.audit.inventory")
+    compare(t, rows, "1 changed event", index=old_index)
+    summary.press("Enter")
+    timing.select_option(label="Time unknown · 4")
+    assert ids.all_inner_texts() == [r[0] for r in rows[:4]]
+    assert "Current file · Time unknown" in t.inner_text("#delayRows")
+    t.evaluate("d=JSON.parse(window.beforeDelays)[0]")
     old_index["weeks"][0]["updated"] = CURRENT
     compare(t, rows, "Cannot compare", index=old_index)
-    assert not select.count() and not t.locator("#delayRows").count()
+    assert not select.count() and not timing.count() and not t.locator("#delayRows").count()
     assert t.evaluate("window.beforeDelays===JSON.stringify([d,notes])")
 
 
@@ -1286,6 +1322,15 @@ def compare_delays(t):
     assert "Same weekly timestamp" in rows.first.inner_text()
     assert "Newer weekly timestamp" in rows.last.inner_text()
     assert t.inner_text("#delayCount") == "2 of 9 games"
+    timing = t.locator("#delayTiming")
+    timing.select_option(label="6+ hours after kickoff · 2")
+    assert t.locator("#delayRows tbody th").all_inner_texts() == ["5"]
+    t.select_option("#delayFilter", "")
+    assert t.locator("#delayRows tbody th").all_inner_texts() == ["4", "5"]
+    t.select_option("#delayFilter", "Verified result")
+    assert not rows.count() and "Choose Any file timing" in t.inner_text("#delayCount")
+    timing.select_option("")
+    assert t.locator("#delayRows tbody th").all_inner_texts() == ["6"]
     assert t.locator("#changeRows tbody tr").count() == 6
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     compare(t, new, "0 changed events")

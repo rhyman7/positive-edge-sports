@@ -969,6 +969,23 @@ function scheduleLookup(output) {
   return { output, register };
 }
 
+function delayTimingFilter(times) {
+  if (!times?.size) return "";
+  const counts = new Map();
+  for (const label of times.values())
+    counts.set(label, (counts.get(label) || 0) + 1);
+  const groups = [
+    "Before kickoff",
+    "At kickoff",
+    "First six hours",
+    "6+ hours after kickoff",
+    "Time unknown",
+  ]
+    .filter((label) => counts.has(label))
+    .map((label) => [label, label + " · " + counts.get(label)]);
+  return `<label>Current file timing for overdue games<select id="delayTiming">${options([["", "Any file timing"], ...groups])}</select></label>`;
+}
+
 function showReviewRows(
   { output, register },
   prefix,
@@ -977,7 +994,7 @@ function showReviewRows(
   filterLabel,
   column,
   rows,
-  { columns = ["Weekly report time"], subgroups = new Map() } = {},
+  { columns = ["Weekly report time"], subgroups = new Map(), delayTimes } = {},
 ) {
   const counts = new Map();
   for (const [id, reason] of rows) {
@@ -994,28 +1011,36 @@ function showReviewRows(
     `<details id="${prefix}Changes"><summary>${esc(summary)}</summary>
     <p>${esc(explanation)}</p>
     <label>${esc(filterLabel)}<select id="${prefix}Filter">${options([["", "All reasons"], ...filters])}</select></label>
+    ${delayTimingFilter(delayTimes)}
     <p role="status" id="${prefix}Count"></p><div id="${prefix}Rows"></div></details>`,
   );
   const filter = $(prefix + "Filter");
+  const timing = delayTimes?.size ? $("delayTiming") : null;
   function show(candidates) {
-    const visible = candidates.filter(
+    const matching = candidates.filter(
       ([id, reason]) =>
         !filter.value ||
         filter.value === reason ||
         filter.value === subgroups.get(id),
     );
+    const visible = timing?.value
+      ? matching.filter(([id]) => timing.value === delayTimes.get(id))
+      : matching;
     $(prefix + "Count").textContent =
       visible.length +
       " of " +
       rows.length +
       (rows.length === 1 ? " game" : " games");
+    if (timing?.value && matching.length && !visible.length)
+      $(prefix + "Count").textContent +=
+        " · Choose Any file timing to show matches hidden by timing.";
     $(prefix + "Rows").innerHTML = table(
       ["Event ID", column, "Earlier", "Current", ...columns],
       visible,
     );
     return visible.length;
   }
-  register(prefix, rows, [filter], show);
+  register(prefix, rows, [filter, timing], show);
 }
 
 function kickoffFile(kickoff, week) {
@@ -1182,6 +1207,7 @@ function showElapsed(lookup, prior, current, reasons) {
 function showDelays(lookup, before, after, oldWeeks, newWeeks) {
   const rows = [];
   const subgroups = new Map();
+  const delayTimes = new Map();
   const roster = d.forward && performanceRoster();
   let earlier = 0,
     current = 0,
@@ -1198,15 +1224,18 @@ function showDelays(lookup, before, after, oldWeeks, newWeeks) {
     if (reason === "Crossed six hours" || reason === "Still overdue") {
       const prior = oldWeeks.get(a.week),
         latest = newWeeks.get(b.week);
+      // The direction of a file update and its position relative to
+      // kickoff are independent. Only the former needs the earlier clock.
+      const phase =
+        latest.updated === undefined
+          ? "Time unknown"
+          : weeklyFileTiming(reviewTime(b.start), latest.updated);
+      delayTimes.set(id, phase);
+      report += " · Current file · " + phase;
       let group;
       if (reason === "Crossed six hours") {
         crossed++;
-        // The current file can predate kickoff even if it replaced an older file.
-        group =
-          latest.updated === undefined
-            ? "Time unknown"
-            : weeklyFileTiming(reviewTime(b.start), latest.updated);
-        report += " · Current file · " + group;
+        group = phase;
       } else {
         persistent++;
         const direction = fileDirection(prior.updated, latest.updated);
@@ -1223,11 +1252,11 @@ function showDelays(lookup, before, after, oldWeeks, newWeeks) {
     lookup,
     "delay",
     `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}`,
-    "Crossed six hours and Still overdue require the same unscored matchup, week and kickoff in both reviews. Filter newly overdue games by when the current file was updated relative to kickoff. Filter persistent delays by whether the timestamp changed. Open a timestamp to compare both files and review a matching frozen gap when available. A newer file can still predate kickoff. Elapsed time alone cannot confirm a final or add a changed event.",
+    "Crossed six hours and Still overdue require the same unscored matchup, week and kickoff in both reviews. Current file timing covers both groups. Its counts ignore other filters. For persistent delays, combine it with a timestamp change to see whether the latest update reached kickoff. Open a timestamp to compare both files and review a matching frozen gap when available. A newer file can still predate kickoff. Elapsed time alone cannot confirm a final or add a changed event.",
     "Filter overdue games by reason",
     "Delay review",
     rows,
-    { subgroups },
+    { subgroups, delayTimes },
   );
 }
 

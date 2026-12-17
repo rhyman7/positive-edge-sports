@@ -146,7 +146,9 @@ When either file has overdue games, open **Overdue at build time**. Choose **Cro
 
 Open the timestamp in the last column to compare kickoff and both file times in UTC. Even a newer weekly file can predate kickoff. **Review gap** opens the current evidence when the overdue game also matches an unverified frozen forecast. Crossing the threshold alone cannot confirm a result.
 
-Choose **Still overdue** for games missing a score beyond the threshold in both reviews. The options beneath it separate newer, identical, older and unavailable file times. Open a weekly timestamp in the table to compare both files against scheduled kickoff. A newer report can still predate kickoff.
+Choose **Still overdue** for games missing a score beyond the threshold in both reviews. The options beneath it separate newer, identical, older and unavailable file times. The table shows when the current file was updated relative to kickoff, even if the earlier timestamp is unavailable.
+
+To find newer files that still predate kickoff, choose **Still overdue · Newer timestamp**, then **Before kickoff** under **Current file timing for overdue games**. Timing counts cover all unchanged matchups in **Still overdue** and **Crossed six hours**, regardless of event search or reason. Choose **Any file timing** to include other reasons such as a changed schedule or a verified result.
 
 Open **Persistent archive conflicts** when both reviews flag an archive mismatch for the same weekly game. Choose **All revisions** to see archived kickoffs or team codes that changed. The weekly matchup stays alongside both archive schedules. **Details unavailable** means the comparison lacks enough information to tell whether the conflict changed. These games remain excluded.
 

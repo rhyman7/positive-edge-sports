@@ -361,3 +361,7 @@ Compare the weekly update and scheduled kickoff in UTC. Filter reminders by whet
 ## Review newly overdue scores · December 17, 2026
 
 Filter games crossing six hours by when the current weekly file was updated relative to kickoff. Open the timestamp to compare both files and inspect the current result gap for a matching unverified forecast.
+
+## Filter persistent delays by current file timing · December 17, 2026
+
+Weekly comparisons now show when the latest file was updated relative to kickoff for games still overdue. Combine that timing with the timestamp change to find newer files that still predate kickoff.
