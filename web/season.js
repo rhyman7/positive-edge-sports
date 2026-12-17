@@ -655,31 +655,55 @@ function refreshPlan() {
     .filter((plan) => plan.games.length)
     .sort((a, b) => a.limit.localeCompare(b.limit) || a.week - b.week);
   if (!rows.length) return "";
+  const built = preciseInstant(data.built);
+  const later = rows.filter(({ from }) => from > built);
+  function item({ week, from, limit, games }, advance) {
+    const next = games[0].time;
+    return `<li hidden data-from="${from}" data-limit="${limit}" data-next="${next}" data-count="${games.length}">Week ${week} · Reaches 24 hours ${stamp(limit)} · ${bookUTC(limit)}<br>${advance ? "First affected kickoff" : "Next kickoff"} ${stamp(next)} · ${bookUTC(next)}
+      <br><button data-recheck-week="${week}" aria-haspopup="dialog">Review ${games.length} game${games.length === 1 ? "" : "s"} for week ${week}</button></li>`;
+  }
   return `<div id="refreshPlan" hidden>
     <strong>Weekly files to recheck before kickoff</strong>
     <p>These files are at most 24 hours old. Without an update, each would be over 24 hours old at its next timed kickoff. Build a new review to check for updates.</p>
-    <ul>${rows
-      .map(({ week, from, limit, games }) => {
-        const next = games[0].time;
-        return `<li hidden data-from="${from}" data-limit="${limit}" data-next="${next}">Week ${week} · Reaches 24 hours ${stamp(limit)} · ${bookUTC(limit)}<br>Next kickoff ${stamp(next)} · ${bookUTC(next)}
-          <br><button data-recheck-week="${week}" aria-haspopup="dialog">Review ${games.length} game${games.length === 1 ? "" : "s"} for week ${week}</button></li>`;
-      })
-      .join("")}</ul>
-  </div>`;
+    <ul>${rows.map((row) => item(row, false)).join("")}</ul>
+  </div>${
+    later.length
+      ? `<div id="laterRecheck" hidden>
+        <strong>Plan ahead for later kickoffs</strong>
+        <p>The next game in each week starts within 24 hours of the file update. Without a refresh, the file would be over 24 hours old for the games listed here.</p>
+        <p role="status"></p>
+        <ul>${later.map((row) => item(row, true)).join("")}</ul>
+      </div>`
+      : ""
+  }`;
+}
+
+// A week's shortcut can change groups while the dialog is open or focused.
+function focusRecheck(button) {
+  const week = button.dataset.recheckWeek;
+  const active = document.querySelector(
+    `li:not([hidden]) > [data-recheck-week="${week}"]`,
+  );
+  (active || document.querySelector("#weekInventory summary")).focus();
+}
+
+function recheckVisible({ from, limit }, now, advance) {
+  return now <= limit && (advance ? now < from : now >= from);
 }
 
 function reviewRecheck(button) {
   const week = Number(button.dataset.recheckWeek);
   const plan = refreshPlans().get(week);
-  const { from, limit, next } = button.closest("li").dataset;
+  const { from, limit, next, count } = button.closest("li").dataset;
+  const advance = Boolean(button.closest("#laterRecheck"));
   const now = reviewClock();
   if (
     !plan ||
     plan.from !== from ||
     plan.limit !== limit ||
     plan.games[0]?.time !== next ||
-    now < from ||
-    now > limit
+    plan.games.length !== Number(count) ||
+    !recheckVisible(plan, now, advance)
   ) {
     updateRefreshPlan(now);
     return;
@@ -709,16 +733,28 @@ function reviewRecheck(button) {
 function updateRefreshPlan(now) {
   const panel = $("refreshPlan");
   if (!panel) return;
-  let visible = false;
-  for (const item of panel.querySelectorAll("li")) {
-    const { from, limit } = item.dataset;
-    const expired = now < from || now > limit;
-    if (expired && item.contains(document.activeElement))
-      document.querySelector("#weekInventory summary").focus();
-    item.hidden = expired;
-    if (!expired) visible = true;
+  const focused = document.activeElement;
+  function updateGroup(group, advance) {
+    let total = 0;
+    for (const item of group.querySelectorAll("li")) {
+      item.hidden = !recheckVisible(item.dataset, now, advance);
+      if (!item.hidden) total += Number(item.dataset.count);
+    }
+    group.hidden = !total;
+    if (advance)
+      setTiming(
+        group.querySelector('[role="status"]'),
+        `${total} later game${total === 1 ? "" : "s"} would need a refresh`,
+      );
   }
-  panel.hidden = !visible;
+  updateGroup(panel, false);
+  const later = $("laterRecheck");
+  if (later) updateGroup(later, true);
+  if (
+    focused?.hasAttribute("data-recheck-week") &&
+    focused.closest("li[hidden]")
+  )
+    focusRecheck(focused);
 
   // Keep the list stable while the file ages or a kickoff passes.
   const dialog = $("recheckReview");
@@ -2076,7 +2112,7 @@ function showReview(dialog, button) {
         button.hasAttribute("data-recheck-week") &&
         button.closest("li[hidden]")
       )
-        document.querySelector("#weekInventory summary").focus();
+        focusRecheck(button);
       else if (hidden) $(hidden.dataset.hiddenBy).focus();
       else if (button.closest("#scheduleStarts tr[hidden]"))
         $("startFreshness").focus();

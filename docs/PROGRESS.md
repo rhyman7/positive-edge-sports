@@ -1100,3 +1100,15 @@ Both frozen digests matched. All 17 graded games in the original 67 matched post
 At 360, 768 and 1280 pixels, private replays matched all 64 earlier and 32 remaining older NFL starts by ID. The refreshed recheck dialogs matched 16 NFL and 44 college listings by ID, time and window. The other recent NFL week had a start before its deadline. Simulated expiry preserved focus on return without changing data, notes or storage. All 33 scoped axe checks found no violations. All six Chromium suites and 104 unit and release tests passed, including public-file safety. Synthetic tests covered the exact deadline, microsecond boundaries, week zero, invalid inventory and both keyboard return paths.
 
 Next, recheck the remaining 32 later NFL starts when their files advance. Show how many later games would need a refresh in weeks whose first kickoff still falls within 24 hours of the file update. Keep that advance notice separate from current warnings and next-kickoff reminders.
+
+## Identify later kickoffs before the next game needs a refresh · December 17, 2026
+
+Data health separates later games that would use a file over 24 hours old from weeks where the next kickoff already needs a refresh. The advance notice counts only starts after the deadline and opens the exact affected games. Focus follows the week when the clock moves it between lists, including on return from the dialog. Expiry sends focus to the inventory summary.
+
+At 11:51 a.m. Eastern one NFL week had a next start within the file’s first 24 hours and 15 later starts after that mark. The next-kickoff reminders covered another 16 NFL and 44 college games. The remaining 32 later NFL starts still had older files. All 16 NFL and 15 college starts within seven days matched the boards by event ID, ordered teams and kickoff.
+
+Both frozen hashes matched. Of the original 67 games, all 17 grades matched post-kickoff weekly finals and unique original archive scores. The other 50 were pending and all 603 result gaps were outside the cohort. Normalized data for all four leagues matched the parent at the same clock, preserving models, exclusions and adverse outcomes.
+
+Private Chromium replays at 360, 768 and 1280 pixels verified all 75 reminder entries by ID, time and window and all 32 older starts by ID. Clock changes preserved keyboard return and kept each week in one visible group. All 27 scoped axe checks passed with no page overflow, network requests or changes to data, notes or storage. Synthetic tests covered shared deadlines, a one-microsecond difference, clock rollback and expiry. After an initial timeout, the test now waits for dialog removal before reopening. Three consecutive focused runs and all six Chromium suites passed. All 104 unit and release tests passed, including public-file safety.
+
+Next, recheck the 32 later NFL starts when their files advance. In the notebook, flag saved upcoming football matchups whose weekly file would be over 24 hours old at kickoff. Require an exact weekly match and keep freshness separate from estimate eligibility and grading.

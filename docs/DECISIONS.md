@@ -511,3 +511,9 @@ Filter on the current archive status to support follow-up. Leave the earlier sta
 A single weekly file can cover starts on either side of the seven-day cutoff. Open a read-only dialog to show both groups without replacing the reviewer’s filters. Use only validated weekly listings with timed starts strictly after the file’s 24-hour mark. Preserve unknown opponents and exclude untimed rows from this time-based list.
 
 Recheck the inventory, deadline and next kickoff on activation. Keep the original windows fixed to the build. Update age and kickoff labels without removing rows or implying a result. If the shortcut expires, return focus to the inventory summary where older-file counts are available.
+
+## December 17, 2026 · Separate later kickoffs from next-game reminders
+
+Use the last scheduled start at or before a file’s 24-hour mark to decide when the next kickoff needs a refresh. Until then, count starts strictly after the deadline in a separate advance notice. Both views use the same validated games. Each week appears in at most one visible group, and neither group adds to the count of files already over 24 hours old.
+
+Keep the week as the keyboard return target across clock changes. Return to the inventory summary when neither shortcut is available. Opening either list rechecks the source inventory, deadline, first affected start and game count.

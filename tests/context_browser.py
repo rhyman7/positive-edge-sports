@@ -495,14 +495,16 @@ def upcoming_files(browser, url, width):
     assert "4 upcoming" in dialog.get_by_role("status").inner_text()
     assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
     page.keyboard.press("Escape")
+    expect(page.locator("#recheckReview")).to_have_count(0)
     expect(review).to_be_focused()
-    assert not dialog.count()
     planned.last.locator("button").press("Enter")
     other = page.get_by_role("dialog", name="Week 2 schedule recheck")
     assert "Event 7 ·" in other.locator("li").inner_text()
     other.get_by_role("button", name="Close").press("Enter")
+    expect(page.locator("#recheckReview")).to_have_count(0)
     expect(planned.last.locator("button")).to_be_focused()
     review.press("Enter")
+    expect(dialog).to_be_visible()
     near = page.locator('[data-older-window="0"]')
     later = page.locator('[data-older-later="0"]')
     assert "0 upcoming" in count.inner_text()
@@ -511,6 +513,7 @@ def upcoming_files(browser, url, width):
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     assert "over 24 hours old" in dialog.get_by_role("status").inner_text()
     page.keyboard.press("Escape")
+    expect(page.locator("#recheckReview")).to_have_count(0)
     expect(summary).to_be_focused()
     assert "4 upcoming" in count.inner_text()
     assert planned.count() == 1 and "Week 2" in planned.inner_text()
@@ -583,7 +586,32 @@ def upcoming_files(browser, url, width):
       configure();
     }""")
     assert planned.count() == 1 and "Week 2" in planned.inner_text()
+    advance = page.locator("#laterRecheck")
+    assert advance.count() == 1 and advance.is_visible()
+    assert "3 later games" in advance.get_by_role("status").inner_text()
+    assert "2026-10-02 12:00:00.000001 UTC" in advance.inner_text()
+    assert "0 upcoming" in count.inner_text()
+    shortcut = advance.get_by_role("button", name="Review 3 games for week 0")
+    shortcut.press("Enter")
+    assert games.count() == 3
+    for i, key in enumerate(["2", "4", "5"]):
+        assert f"Event {key} ·" in games.nth(i).inner_text()
+    page.keyboard.press("Escape")
+    expect(page.locator("#recheckReview")).to_have_count(0)
+    expect(shortcut).to_be_focused()
+    # The clock can cross the last covered start with the dialog open.
+    shortcut.press("Enter")
+    expect(dialog).to_be_visible()
     page.evaluate("Date.now=()=>Date.parse(data.built)+86400000; updateTimes()")
+    assert advance.is_hidden()
+    page.keyboard.press("Escape")
+    expect(page.locator("#recheckReview")).to_have_count(0)
+    expect(planned.first.locator("button")).to_be_focused()
+    # Rolling back before that start transfers focus in the other direction.
+    page.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
+    expect(shortcut).to_be_focused()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+86400000; updateTimes()")
+    expect(planned.first.locator("button")).to_be_focused()
     assert planned.count() == 2 and "Week 0" in planned.first.inner_text()
     assert "2026-10-02 12:00:00.000001 UTC" in planned.first.inner_text()
     assert "0 upcoming" in count.inner_text()
@@ -594,6 +622,7 @@ def upcoming_files(browser, url, width):
     assert "2 upcoming" in dialog.get_by_role("status").inner_text()
     assert "Kickoff reached" in games.first.inner_text()
     dialog.get_by_role("button", name="Close").press("Enter")
+    expect(page.locator("#recheckReview")).to_have_count(0)
     expect(summary).to_be_focused()
     assert plan.is_hidden() and "3 upcoming" in count.inner_text()
     # Revalidate on activation. Do not open a stale plan after a file change.
@@ -606,12 +635,38 @@ def upcoming_files(browser, url, width):
     only.focus()
     page.evaluate("Date.now=()=>Date.parse(data.built)+86400001; updateTimes()")
     expect(summary).to_be_focused()
+    # Two weeks have different last covered starts. Count affected games
+    # once, even when both files reach 24 hours at the same instant.
+    page.evaluate("""() => {
+      Date.now=()=>Date.parse(data.built);
+      const time="2026-10-01T18:00:00+00:00";
+      d.weeklyV1.push(["8",2,"V","H",time,null]);
+      d.notebookChecks["8"]={time,pair:["Visitors","Hosts"]};
+      d.audit.weeklyCount++;
+      const file=d.audit.inventory.weeks[2];
+      file.games++;
+      file.missing++;
+      d.audit.starts.push({...d.audit.starts[0],time,id:"8"});
+      d.audit.expected++;
+      d.audit.matched++;
+      d.games.push({...d.games[0],time,id:"8"});
+      configure();
+    }""")
+    assert plan.is_hidden() and "4 later games" in advance.inner_text()
+    assert advance.locator("li:visible").count() == 2
+    page.evaluate("Date.now=()=>Date.parse(data.built)+6*3600000; updateTimes()")
+    assert "3 later games" in advance.inner_text()
+    assert "Week 2" in planned.inner_text() and "0 upcoming" in count.inner_text()
+    shortcut.focus()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+86400001; updateTimes()")
+    expect(summary).to_be_focused()
+    assert advance.is_hidden() and plan.is_hidden()
     page.evaluate("""() => {
       Date.now=()=>Date.parse(data.built);
       d.audit.inventory.weeks[2].games++;
       configure();
     }""")
-    assert not planned.count()
+    assert not planned.count() and not advance.count()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.close()
     assert not errors, errors

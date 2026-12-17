@@ -397,3 +397,7 @@ Performance shows both archive statuses beside the weekly file times. Reviewers 
 ## Inspect games behind a weekly schedule reminder · December 17, 2026
 
 Open a pre-kickoff reminder in Data health to see affected games across both windows. The list keeps its order while the file ages and kickoffs pass. Keyboard focus returns to the reminder or to the weekly inventory if the reminder expired.
+
+## Plan a refresh for later games in the same week · December 17, 2026
+
+Data health now counts later kickoffs that would use a file over 24 hours old even when the next game is within that limit. Open the week to see the affected games. Keyboard focus follows the week as it moves to the next-kickoff reminders.
