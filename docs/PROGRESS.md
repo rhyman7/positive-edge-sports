@@ -1088,3 +1088,15 @@ At 360, 768 and 1280 pixels, replaying the earlier source revisions found the or
 All 104 unit and release tests passed, including the public-file safety check.
 
 Next, verify the 32 later NFL starts against refreshed weekly files when available. Add keyboard links from the pre-kickoff recheck list to the affected week’s games so reviewers can inspect the next kickoff and return without losing their place.
+
+## Inspect starts behind a weekly recheck · December 17, 2026
+
+Data health now opens the affected games for each pre-kickoff file reminder. The dialog shows both original schedule windows in kickoff order, with event IDs, pending opponents and exact UTC times. File age and upcoming counts update in place. Escape and Close restore keyboard focus to the reminder or the inventory summary if it expired.
+
+At 10:53 a.m. Eastern all 64 upcoming NFL starts used weekly files over 24 hours old. Weeks 15 and 16 refreshed during testing. At 10:55 a.m. the 16 NFL starts within seven days and 16 later starts had recent files. The other 32 later starts still had older files. Weekly listings and scores were unchanged. All 16 NFL and 15 college starts in the seven-day window matched the boards by ID, team order and kickoff. A subsequent NFL revision changed no approved input hashes and only revision metadata differed at the same clock.
+
+Both frozen digests matched. All 17 graded games in the original 67 matched post-kickoff weekly finals and unique original archive scores. The other 50 were pending. All 603 result gaps were outside the sample. All four normalized leagues matched the parent at each build clock. No model, exclusion or grade changed.
+
+At 360, 768 and 1280 pixels, private replays matched all 64 earlier and 32 remaining older NFL starts by ID. The refreshed recheck dialogs matched 16 NFL and 44 college listings by ID, time and window. The other recent NFL week had a start before its deadline. Simulated expiry preserved focus on return without changing data, notes or storage. All 33 scoped axe checks found no violations. All six Chromium suites and 104 unit and release tests passed, including public-file safety. Synthetic tests covered the exact deadline, microsecond boundaries, week zero, invalid inventory and both keyboard return paths.
+
+Next, recheck the remaining 32 later NFL starts when their files advance. Show how many later games would need a refresh in weeks whose first kickoff still falls within 24 hours of the file update. Keep that advance notice separate from current warnings and next-kickoff reminders.

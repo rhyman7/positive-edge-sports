@@ -505,3 +505,9 @@ Keep the timing count separate from audit changes, final transitions and grades.
 For unchanged frozen matchups still unverified in both reviews, display the validated archive label from each audit. Keep an absent legacy label distinct from an explicit missing score. Weekly generation times cannot establish when archive evidence changed.
 
 Filter on the current archive status to support follow-up. Leave the earlier status visible for comparison and keep any gap action tied to the current review. Grade eligibility still requires matching result evidence.
+
+## December 17, 2026 · Keep both schedule windows in the weekly recheck
+
+A single weekly file can cover starts on either side of the seven-day cutoff. Open a read-only dialog to show both groups without replacing the reviewer’s filters. Use only validated weekly listings with timed starts strictly after the file’s 24-hour mark. Preserve unknown opponents and exclude untimed rows from this time-based list.
+
+Recheck the inventory, deadline and next kickoff on activation. Keep the original windows fixed to the build. Update age and kickoff labels without removing rows or implying a result. If the shortcut expires, return focus to the inventory summary where older-file counts are available.

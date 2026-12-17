@@ -63,6 +63,8 @@ Open **Nearby weekly starts** in Matchups or inside a later game's **Compare his
 
 In **Data health → Weekly schedule files**, look for **Weekly files to recheck before kickoff**. It lists recent files that would be over 24 hours old at their next timed start if unchanged. Each week shows when its file reaches 24 hours and when its next game starts, in Eastern time and exact UTC. Rebuild the private review to check for a newer update.
 
+Select **Review games** for a week to see its affected starts in kickoff order. Each listing includes the event ID, team codes, Eastern and UTC times and its original seven-day or later window. The list stays open as time passes. **Kickoff reached** refers to the scheduled time only. Close the list with Escape or **Close** to return to the same button. If the reminder has expired, focus moves to the weekly inventory summary.
+
 A kickoff exactly at 24 hours still counts as recent. When that game starts, the list considers the next timed game in the week. Once the file is over 24 hours old, check the older-file counts below the list in the inventory summary.
 
 ## Find upcoming games from older weekly files

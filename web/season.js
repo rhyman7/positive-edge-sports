@@ -625,38 +625,85 @@ function updateScoreChecks(now) {
 
 // The next kickoff is beyond the 24-hour mark only once every earlier
 // kickoff through that mark has passed. Compute this interval once per file.
-function refreshPlan() {
+function refreshPlans() {
   const files = reminderFiles();
-  if (!files) return "";
-  const built = preciseInstant(data.built);
   const plans = new Map();
+  if (!files) return plans;
+  const built = preciseInstant(data.built);
   for (const [week, file] of files) {
     const limit = preciseInstant(file.updatedText, 24);
     if (limit >= built)
-      plans.set(week, { week, limit, from: built, next: null });
+      plans.set(week, { week, limit, from: built, games: [] });
   }
-  for (const [, week, , , start, result] of d.weeklyV1) {
+  for (const [id, week, away, home, start, result] of d.weeklyV1) {
     const plan = plans.get(week);
     if (!plan || !start || result !== null) continue;
     const time = preciseInstant(start);
     if (time <= plan.limit) {
       if (time > plan.from) plan.from = time;
-    } else if (!plan.next || time < plan.next) plan.next = time;
+    } else plan.games.push({ id, away, home, time });
   }
-  const rows = [...plans.values()]
-    .filter((plan) => plan.next)
+  for (const { games } of plans.values())
+    games.sort(
+      (a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id),
+    );
+  return plans;
+}
+
+function refreshPlan() {
+  const rows = [...refreshPlans().values()]
+    .filter((plan) => plan.games.length)
     .sort((a, b) => a.limit.localeCompare(b.limit) || a.week - b.week);
   if (!rows.length) return "";
   return `<div id="refreshPlan" hidden>
     <strong>Weekly files to recheck before kickoff</strong>
     <p>These files are at most 24 hours old. Without an update, each would be over 24 hours old at its next timed kickoff. Build a new review to check for updates.</p>
     <ul>${rows
-      .map(
-        ({ week, from, limit, next }) =>
-          `<li hidden data-from="${from}" data-limit="${limit}">Week ${week} · Reaches 24 hours ${stamp(limit)} · ${bookUTC(limit)}<br>Next kickoff ${stamp(next)} · ${bookUTC(next)}</li>`,
-      )
+      .map(({ week, from, limit, games }) => {
+        const next = games[0].time;
+        return `<li hidden data-from="${from}" data-limit="${limit}" data-next="${next}">Week ${week} · Reaches 24 hours ${stamp(limit)} · ${bookUTC(limit)}<br>Next kickoff ${stamp(next)} · ${bookUTC(next)}
+          <br><button data-recheck-week="${week}" aria-haspopup="dialog">Review ${games.length} game${games.length === 1 ? "" : "s"} for week ${week}</button></li>`;
+      })
       .join("")}</ul>
   </div>`;
+}
+
+function reviewRecheck(button) {
+  const week = Number(button.dataset.recheckWeek);
+  const plan = refreshPlans().get(week);
+  const { from, limit, next } = button.closest("li").dataset;
+  const now = reviewClock();
+  if (
+    !plan ||
+    plan.from !== from ||
+    plan.limit !== limit ||
+    plan.games[0]?.time !== next ||
+    now < from ||
+    now > limit
+  ) {
+    updateRefreshPlan(now);
+    return;
+  }
+  const end = preciseInstant(data.built, 7 * 24);
+  const dialog = document.createElement("dialog");
+  dialog.id = "recheckReview";
+  dialog.dataset.limit = limit;
+  dialog.setAttribute("aria-labelledby", "recheckTitle");
+  dialog.innerHTML = `
+    <div class="row"><h2 id="recheckTitle">Week ${week} schedule recheck</h2>
+      <button autofocus>Close</button></div>
+    <p>File reaches 24 hours at ${stamp(limit)} · ${bookUTC(limit)}. These timed listings start after that mark. Windows are measured from the original build. A scheduled kickoff cannot confirm a result.</p>
+    <p id="recheckStatus" role="status"></p>
+    <ol>${plan.games
+      .map(
+        ({ id, away, home, time }) =>
+          `<li><strong>${schedulePair(away, home)}</strong>${unresolvedTeams(away, home) ? " · Opponent pending" : ""}
+        <br>Event ${esc(id)} · ${time <= end ? "7-day window" : "Beyond 7 days"}
+        <br>${stamp(time)} · ${bookUTC(time)} · <span data-recheck-time="${time}"></span></li>`,
+      )
+      .join("")}</ol>`;
+  document.body.append(dialog);
+  showReview(dialog, button);
 }
 
 function updateRefreshPlan(now) {
@@ -665,10 +712,27 @@ function updateRefreshPlan(now) {
   let visible = false;
   for (const item of panel.querySelectorAll("li")) {
     const { from, limit } = item.dataset;
-    item.hidden = now < from || now > limit;
-    if (!item.hidden) visible = true;
+    const expired = now < from || now > limit;
+    if (expired && item.contains(document.activeElement))
+      document.querySelector("#weekInventory summary").focus();
+    item.hidden = expired;
+    if (!expired) visible = true;
   }
   panel.hidden = !visible;
+
+  // Keep the list stable while the file ages or a kickoff passes.
+  const dialog = $("recheckReview");
+  if (!dialog) return;
+  let upcoming = 0;
+  for (const label of dialog.querySelectorAll("[data-recheck-time]")) {
+    const future = now < label.dataset.recheckTime;
+    if (future) upcoming++;
+    setTiming(label, future ? "Upcoming" : "Kickoff reached");
+  }
+  setTiming(
+    $("recheckStatus"),
+    `${upcoming} upcoming · ${now > dialog.dataset.limit ? "File over 24 hours old" : "File at most 24 hours old"}`,
+  );
 }
 
 function addOlderStart(groups, week, start) {
@@ -2008,6 +2072,11 @@ function showReview(dialog, button) {
       const hidden = button.closest("#laterRows tr[hidden]");
       if (button.dataset.scoreRevision)
         focusReminder(button.dataset.scoreRevision);
+      else if (
+        button.hasAttribute("data-recheck-week") &&
+        button.closest("li[hidden]")
+      )
+        document.querySelector("#weekInventory summary").focus();
       else if (hidden) $(hidden.dataset.hiddenBy).focus();
       else if (button.closest("#scheduleStarts tr[hidden]"))
         $("startFreshness").focus();
@@ -3278,6 +3347,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const x = b.dataset;
+  if (x.recheckWeek !== undefined) return reviewRecheck(b);
   if (x.gradeEvent !== undefined) return reviewGrade(b);
   if (x.scheduleEvent !== undefined) return reviewSchedule(b);
   if (x.duplicateEvent !== undefined) return reviewDuplicate(b);

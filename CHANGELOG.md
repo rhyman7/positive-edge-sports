@@ -393,3 +393,7 @@ Performance now counts games whose weekly files moved past kickoff while both re
 ## Compare archive evidence for unverified games · December 17, 2026
 
 Performance shows both archive statuses beside the weekly file times. Reviewers can filter by current archive status, including games with a recorded archive score that still lack a verified weekly result.
+
+## Inspect games behind a weekly schedule reminder · December 17, 2026
+
+Open a pre-kickoff reminder in Data health to see affected games across both windows. The list keeps its order while the file ages and kickoffs pass. Keyboard focus returns to the reminder or to the weekly inventory if the reminder expired.
