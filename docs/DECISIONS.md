@@ -543,3 +543,9 @@ Use the review timestamp to identify weekly scores already missing six hours aft
 ## December 17, 2026 · Group unverified weekly finals by evidence
 
 Include a saved pregame estimate in the combined result filter only when the weekly evidence dialog can link it to one unverified final. Use the same archive status and reason mapping as weekly comparisons. Matching text alone cannot establish a link. Keep individual result labels and exclusions intact. A weekly final cannot also be a missing-score reminder.
+
+## December 17, 2026 · Separate team identification from archive verification
+
+Report the affected side from the weekly record itself. A missing mapped pair alone could reflect ambiguous codes or missing ratings. Keep pending opponents separate and validate each supplied key even if the other is missing. Preserve the archive reason and the full league gap count.
+
+Require the same resolved team identity for notebook outcomes as for football history. This closes a path where another week could supply a name for an unresolved team code. The original prospective evaluation and archive checks remain independent.

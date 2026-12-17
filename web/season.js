@@ -1634,6 +1634,58 @@ function gapMatchup(id, match) {
   return text + gapButton(id);
 }
 
+// Only an explicit weekly field identifies the missing side. An absent
+// team pair can also reflect ambiguous codes or incomplete ratings.
+const missingKeyLabels = new Map([
+  ["away", "Away only"],
+  ["home", "Home only"],
+  ["both", "Both teams"],
+]);
+
+function gapKeyFilter(rows) {
+  const counts = new Map();
+  let missing = 0;
+  for (const { missingKeySide: side } of rows) {
+    if (!missingKeyLabels.has(side)) continue;
+    counts.set(side, (counts.get(side) || 0) + 1);
+    missing++;
+  }
+  if (!missing) return "";
+  const choices = [
+    ["", "All games"],
+    ["missing", `Any missing key (${missing})`],
+  ];
+  if (counts.size > 1)
+    for (const [side, label] of missingKeyLabels)
+      if (counts.has(side))
+        choices.push([side, `${label} (${counts.get(side)})`]);
+  if (missing < rows.length)
+    choices.push([
+      "other",
+      `No missing key flagged (${rows.length - missing})`,
+    ]);
+  return `<label>Weekly team keys<select id="gapKeys" aria-describedby="gapKeyHelp">${options(choices)}</select></label>
+    <p id="gapKeyHelp">A missing team key means the weekly file names a team but lacks its identifier. These games stay in this list without a team history link. Pending opponents do not count as missing keys. Archive status is checked separately.</p>`;
+}
+
+function matchesGapKeys(row, selection) {
+  if (!selection) return true;
+  const missing = missingKeyLabels.has(row.missingKeySide);
+  if (selection === "other") return !missing;
+  return (
+    missing && (selection === "missing" || selection === row.missingKeySide)
+  );
+}
+
+function gapKeyWarning(side) {
+  if (!missingKeyLabels.has(side)) return "";
+  const label =
+    side === "both"
+      ? "Missing team keys · Both"
+      : "Missing team key · " + (side === "away" ? "Away" : "Home");
+  return `<br><span class="warning">${label}</span>`;
+}
+
 function gapTable(rows, label, groups) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
@@ -1652,6 +1704,7 @@ function gapTable(rows, label, groups) {
         " vs " +
         esc(r.home || "?") +
         (r.pair ? "<br>" + r.pair.map(name).join(" vs ") : "") +
+        gapKeyWarning(r.missingKeySide) +
         gapMatchup(r.id, groups?.get(r.id)),
       stamp(r.time),
       stamp(r.updated),
@@ -1743,6 +1796,7 @@ function showGaps(week = "", archive = "") {
   $("gapArchive").value = archive;
   $("gapReason").value = $("gapTeam").value = "";
   if ($("gapTiming")) $("gapTiming").value = "";
+  if ($("gapKeys")) $("gapKeys").value = "";
   if ($("gapFrozen")) $("gapFrozen").value = "";
   filterGaps(true);
 }
@@ -1771,6 +1825,7 @@ function filterGaps(resetRange = false) {
   const frozen = $("gapFrozen")?.value;
   const week = $("gapWeek").value;
   const timing = $("gapTiming")?.value;
+  const keys = $("gapKeys")?.value;
   const reason = $("gapReason").value;
   const archive = $("gapArchive").value;
   const q = $("gapTeam").value.trim().toLowerCase();
@@ -1780,6 +1835,7 @@ function filterGaps(resetRange = false) {
       (!frozen || groups.get(r.id).group === frozen) &&
       (!week || String(r.week) === week) &&
       matchesGapTiming(r, timing) &&
+      matchesGapKeys(r, keys) &&
       (!reason || reason === r.reason) &&
       (!archive ||
         archive === r.archive ||
@@ -1788,7 +1844,7 @@ function filterGaps(resetRange = false) {
       matchesWeeklyEvent(r, groups?.get(r.id), q, exactId),
   );
   // A filter can match every row. Update its status even if the table stays put.
-  const active = [week, timing, frozen, reason, archive, q].filter(
+  const active = [week, timing, frozen, keys, reason, archive, q].filter(
     Boolean,
   ).length;
   const hint = active
@@ -1856,6 +1912,7 @@ function resultSummary(a) {
     ${d.forward ? '<div id="gapFrozenControls"></div>' : ""}
     ${gapTimingFilter(a)}
     <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
+    ${gapKeyFilter(a.gaps)}
     ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     <label>Find a team code, mapped name or event ID<input type="search" id="gapTeam" aria-describedby="gapSearchHelp"></label>
@@ -3602,9 +3659,14 @@ document.addEventListener("change", (e) => {
     return compareReview(e.target);
   if (e.target.id === "gapPage") return renderGapPage();
   if (
-    ["gapWeek", "gapReason", "gapArchive", "gapTiming", "gapFrozen"].includes(
-      e.target.id,
-    )
+    [
+      "gapWeek",
+      "gapReason",
+      "gapArchive",
+      "gapTiming",
+      "gapFrozen",
+      "gapKeys",
+    ].includes(e.target.id)
   )
     return filterGaps();
   if (

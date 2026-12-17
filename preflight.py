@@ -68,9 +68,12 @@ def inspect(league, manifest, week, now):
             placeholders = pending_opponents(game)
             keys = [game[x]["key"] for x in ("away","home")]
             sides = [game[x]["name"] for x in ("away","home")]
-            if any(k is None or k == "" for k in keys):
+            present = [k for k in keys if k is not None and k != ""]
+            if any(not isinstance(k, str) or not k.strip() for k in present):
+                raise ValueError("Invalid college keys")
+            if len(present) < 2:
                 unresolved += 1
-            elif keys[0] == keys[1] or any(not isinstance(k,str) or not k.strip() for k in keys):
+            elif keys[0] == keys[1]:
                 raise ValueError("Invalid college keys")
         else:
             if (week["schedule"]["week"] != number or

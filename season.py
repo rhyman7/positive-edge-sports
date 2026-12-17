@@ -97,6 +97,17 @@ def schedules(folder, league, manifest, now):
                 week=entry["week"],
                 generated=utc(week["generatedAt"]),
             )
+            if college:
+                # A TBD slot has no named team to identify. Never borrow a
+                # missing key from the same abbreviation in another week.
+                missing = [
+                    side for side in SIDES
+                    if g[side]["name"] != "TBD" and not g[side]["key"]
+                ]
+                if missing:
+                    events[g["id"]]["missing_key_side"] = (
+                        "both" if len(missing) == 2 else missing[0]
+                    )
     return events, names, unresolved
 
 
@@ -228,6 +239,8 @@ def result_gaps(
             reason=reason,
             final=event["score"] is not None,
         )
+        if "missing_key_side" in event:
+            row["missingKeySide"] = event["missing_key_side"]
         if row["archive"] == "No entry" and archive_weeks is not None:
             row["archiveWeek"] = archive_weeks.status(event["week"])
         # Only a unique original archive entry can carry this status.
@@ -320,6 +333,18 @@ def football_history(events, names, teams, verified):
 
 def unresolved_reason(event):
     return "Opponent pending" if "TBD" in event["codes"] else "Missing weekly team key"
+
+
+def notebook_outcomes(events, names, teams, verified):
+    """A verified score still needs a unique, resolved matchup for personal grading."""
+    outcomes = {}
+    for gid, event in events.items():
+        if gid not in verified or not event["resolved"] or event["score"] is None:
+            continue
+        pair, reason = resolve_pair(event["codes"], names, teams)
+        if not reason:
+            outcomes[gid] = [event["time"].isoformat(), *pair, *event["score"]]
+    return outcomes
 
 
 def notebook_checks(events, names, teams, outcomes, verified, checks, archive, now):
@@ -543,16 +568,7 @@ def integrate(base, league, now):
         archive_weeks=archive_weeks,
     )
     history, pairs = football_history(events, names, teams, verified)
-    outcomes = {}
-    for gid, e in events.items():
-        if gid not in verified or e["score"] is None:
-            continue
-        pair = [
-            next(iter(names[c])) if len(names[c]) == 1 else None for c in e["codes"]
-        ]
-        if not all(t in teams for t in pair):
-            continue
-        outcomes[gid] = [e["time"].isoformat(), *pair, *e["score"]]
+    outcomes = notebook_outcomes(events, names, teams, verified)
     statuses = {}
     report_time = None
     injury_file = folder / "injuries.json"

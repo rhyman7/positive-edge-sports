@@ -300,3 +300,9 @@ An empty list means no observed cross-week IDs among supplied listings. Null ind
 Private football audit.archiveDuplicates groups repeated archive IDs with an indexed weekly listing. Each row contains id, weekly and entries. Both schedules use week, away, home and UTC time. Each archive entry also carries a reconstructed flag. The archive week is the file week. Missing or invalid codes and kickoffs can be null. The entries array preserves every occurrence, including identical schedules. Its order has no evidentiary priority.
 
 An empty array indicates no linked duplicate IDs. Null means archive week headers or filenames could not be validated. Older reviews omit this field. IDs absent from the weekly index have no weekly schedule to compare and are outside this panel.
+
+## Weekly team keys in result gaps
+
+Private college football audit.gaps rows may include `missingKeySide` with value `away`, `home` or `both`. A named team has a missing key when its own weekly key is null or empty. Explicit TBD opponents are excluded from this flag. An absent flag gives no assurance that codes resolve uniquely. The flag contains no team identifiers or scores. Archive status, verification and frozen dispositions remain independent.
+
+Football notebook outcomes require a verified final, a resolved weekly pairing and two distinct teams mapped uniquely to the ratings. A different week cannot supply a missing team key.

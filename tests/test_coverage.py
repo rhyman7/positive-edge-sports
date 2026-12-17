@@ -12,6 +12,7 @@ from season import (
     adjacent_starts,
     football_history,
     notebook_checks,
+    notebook_outcomes,
     matchups,
     result_gaps,
     schedule_audit,
@@ -95,6 +96,39 @@ class PendingOpponents(unittest.TestCase):
                 self.assertEqual((audit["expected"], audit["hidden"]), (1, 1))
                 self.assertEqual(audit["starts"][0]["reason"], "Opponent pending")
 
+    def test_result_gaps_identify_missing_keys_without_assigning_teams(self):
+        for away, home, side in [
+            (None, "Beta", "away"), ("Alpha", "", "home"), ("", None, "both"),
+            ("Alpha", "Beta", None),
+        ]:
+            with self.subTest(side=side):
+                events, names, _ = self.load(
+                    start=event(-8)["time"].isoformat(), completed=True,
+                    away=dict(self.team, key=away, score=7),
+                    home=dict(name="Beta", abbr="B", key=home, score=10),
+                )
+                # Another week's codes cannot fill a missing key for this game.
+                names["A"].add("Alpha")
+                names["B"].add("Beta")
+                teams = {"Alpha", "Beta"}
+                _, pairs = football_history(events, names, teams, set())
+                gap, = result_gaps(events, set(), {"101": "Score conflict"}, NOW, pairs=pairs)
+                self.assertEqual(gap.get("missingKeySide"), side)
+                self.assertEqual(gap["reason"], "Score conflict")
+                self.assertEqual(gap["pair"], None if side else ["Alpha", "Beta"])
+                self.assertFalse(result_gaps(events, {"101"}, {}, NOW))
+                self.assertEqual(weekly_index(events, set())[0][-1], "unverified")
+
+    def test_overdue_placeholder_is_not_a_missing_team_key(self):
+        start = event(-6)["time"].isoformat()
+        events, _, _ = self.load(start=start)
+        gap, = result_gaps(events, set(), {}, NOW)
+        self.assertNotIn("missingKeySide", gap)
+        events, _, _ = self.load(start=start, home=dict(self.team, key=None))
+        gap, = result_gaps(events, set(), {}, NOW)
+        self.assertEqual(gap["missingKeySide"], "home")
+        self.assertFalse(gap["final"])
+
     def test_start_and_opponent_can_both_be_pending(self):
         self.game.update(timeTbd=True, start=None)
         events, _, _ = self.load()
@@ -102,6 +136,11 @@ class PendingOpponents(unittest.TestCase):
         self.assertEqual(
             weekly_index(events, set()), [["101", 20, "TBD", "TBD", None, None]]
         )
+
+    def test_missing_key_does_not_hide_malformed_other_key(self):
+        for bad in ("  ", 0, False, []):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.load(home=dict(self.team, key=bad))
 
     def test_invalid_placeholders_and_duplicate_real_names_rejected(self):
         for patch in [
@@ -466,6 +505,25 @@ class NotebookChecks(unittest.TestCase):
             {"X": ArchiveEntry("Score recorded", row["time"], "A", "B")},
             NOW,
         )
+
+    def test_verified_notebook_outcomes_require_resolved_distinct_teams(self):
+        games = {
+            "missing": dict(event(-8, [7, 0]), resolved=False),
+            "matched": dict(event(-8, [0, 7]), resolved=True),
+            "unverified": dict(event(-8, [7, 3]), resolved=True),
+        }
+        verified = {"missing", "matched"}
+        outcomes = notebook_outcomes(games, self.names, self.teams, verified)
+        self.assertEqual(outcomes, {
+            "matched": [games["matched"]["time"].isoformat(), "Visitors", "Hosts", 0, 7]
+        })
+        checks = notebook_checks(games, self.names, self.teams, outcomes, verified, {}, {}, NOW)
+        self.assertEqual(checks["missing"]["reason"], "Missing weekly team key")
+        self.assertIsNone(checks["missing"]["pair"])
+        self.assertEqual(verified, {"missing", "matched"})
+        for invalid in ({"Visitors"}, {"Hosts", "Other"}, {"Other"}):
+            self.names["B"] = invalid
+            self.assertFalse(notebook_outcomes(games, self.names, self.teams, verified))
 
     def test_unconfirmed_score_never_copied(self):
         final = event(-8, [24, 21])

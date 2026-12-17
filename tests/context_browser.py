@@ -1704,6 +1704,9 @@ def frozen_gaps(browser, url, width):
         id:String(i+1), week:0, away:"V", home:"H", time, updated,
         final:i===55, archive:"No score", reason:"Archive score missing"
       }));
+      for (const g of gaps.slice(0,50)) g.missingKeySide="away";
+      gaps[50].missingKeySide="home";
+      gaps[51].missingKeySide="both";
       d.weeklyV1=gaps.map(g=>[g.id,g.week,g.away,g.home,time,g.final?"unverified":null]);
       d.notebookChecks=Object.fromEntries(gaps.map(g=>[g.id,{
         time,updated,overdue:!g.final,archive:g.archive
@@ -1736,6 +1739,32 @@ def frozen_gaps(browser, url, width):
         "Revised matchup (2)",
         "Outside sample (52)",
     ]
+    keys = page.get_by_role("combobox", name="Weekly team keys")
+    assert keys.count() == 1
+    keys.select_option(label="Any missing key (52)")
+    assert "52 of 56 games" in page.inner_text("#gapCount")
+    assert "Missing team key · Away" in rows.first.inner_text()
+    page.select_option("#gapPage", "50")
+    assert "Missing team key · Home" in rows.first.inner_text()
+    assert "Missing team keys · Both" in rows.last.inner_text()
+    assert not rows.locator("[data-gap-event]").count()
+    keys.select_option(label="Home only (1)")
+    assert "Event 51" in rows.inner_text()
+    keys.select_option(label="Both teams (1)")
+    assert "Event 52" in rows.inner_text()
+    keys.select_option(label="Away only (50)")
+    select.select_option("outside")
+    page.select_option("#gapWeek", "0")
+    page.select_option("#gapTiming", "overdue")
+    page.select_option("#gapArchive", "No score")
+    page.select_option("#gapReason", "Archive score missing")
+    page.fill("#gapTeam", "Event 1")
+    assert rows.count() == 1 and "7 active filters" in page.inner_text("#gapActive")
+    keys.select_option(label="No missing key flagged (4)")
+    assert not rows.count()
+    page.locator("#clearGaps").press("Enter")
+    assert keys.input_value() == "" and page.input_value("#gapPage") == "0"
+    assert "No active filters" in page.inner_text("#gapActive")
     page.select_option("#gapPage", "50")
     compare = page.get_by_role("button", name="Compare schedules for event 53", exact=True)
     compare.press("Enter")
@@ -1801,8 +1830,10 @@ def frozen_gaps(browser, url, width):
     select.select_option("outside")
     page.select_option("#gapPage", "50")
     assert rows.count() == 2 and "Event 52" in rows.last.inner_text()
+    keys.select_option("away")
     page.click("#weekInventory summary")
     page.locator('[data-review-week="0"]').press("Enter")
+    assert keys.input_value() == ""
     assert select.input_value() == "" and page.input_value("#gapPage") == "0"
     assert page.evaluate("window.savedGapData===JSON.stringify([d,notes])")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -1822,6 +1853,8 @@ def frozen_gaps(browser, url, width):
         page.select_option("#gapPage", "all")
         assert not rows.locator("[data-schedule-event]").count()
         assert "56 of 56" in page.inner_text("#gapCount")
+    page.evaluate("d.audit.gaps.forEach(g=>delete g.missingKeySide); render()")
+    assert not keys.count()
     page.close()
     assert not errors, errors
 

@@ -1174,3 +1174,17 @@ An independent review of weekly and archive records reproduced all gap reasons. 
 The standalone build, 104 unit and release tests including public-file safety, all six Chromium suites at 360, 768 and 1280 pixels, 21 scoped axe checks and formatting for both edited scripts passed. Synthetic tests cover inconsistent archive labels, duplicate gaps, cutoff and schedule exclusions, a graded loss, draft retention and removal of stale filter options.
 
 Next, recheck the 32 later NFL starts when weekly files change. Make weekly gaps with missing team keys easy to isolate in Data health so researchers can distinguish mapping problems from archive discrepancies. Keep these games unlinked until the weekly evidence supports an exact matchup.
+
+## Identify missing weekly team keys in Data health · December 17, 2026
+
+The result gap table now flags which named college team lacks a weekly identifier. The Weekly team keys filter works with week, timing, archive, frozen matchup, reason and event search. It distinguishes pending opponents from missing identifiers and retains the original archive reason. Preflight rejects malformed keys even if the other team has no key.
+
+A synthetic regression reproduced a personal grading risk when another week supplied a name for an unresolved code. Notebook outcomes now require a resolved weekly pairing and distinct, uniquely mapped rated teams. No model, archive verification rule, prospective exclusion or recorded result changed.
+
+At 5:59 p.m. Eastern, all 16 NFL and 16 college starts within seven days matched the boards by ID, ordered teams and kickoff. Of 48 later NFL starts, 32 still used files older than 24 hours. Both frozen hashes matched and all 17 grades agreed with post-kickoff weekly finals and unique original archive scores. The other 50 of the original 67 remained pending. All 603 gaps were outside the cohort and none were overdue.
+
+Independent weekly checks identified 127 missing away keys across eight weeks. In a private Chromium replay, the filter returned the exact IDs for each week and all 127 together, leaving 393 other college gaps. None of the affected games supplied a notebook outcome. The NFL review omitted the control. Nine scoped axe checks passed. No external requests, page errors, storage changes or changes to saved records occurred. After a college basketball update, a fresh build and parent comparison at the same clock again found only the 127 new side flags across the four normalized leagues.
+
+The standalone build, 108 unit and release tests including public-file safety, six Chromium suites at 360, 768 and 1280 pixels and formatting for the edited script passed.
+
+Next, recheck the 32 later NFL starts when weekly files advance. Add week-level counts and direct links to missing-key gaps from the weekly inventory, preserving week zero and the full result totals. Linking affected games to team history still depends on complete weekly identifiers.

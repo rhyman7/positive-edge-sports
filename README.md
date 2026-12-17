@@ -124,6 +124,10 @@ When the review includes a frozen sample, use **Frozen matchup** in the reminder
 
 In a **Revised matchup** reminder, choose **Compare schedules** to check the original and weekly team order, exact UTC kickoffs and age of the weekly file. The six-hour reminder follows the weekly kickoff. A score from a changed listing cannot grade the original forecast. Closing the comparison returns you to the reminder if it is still due.
 
+To find college games with incomplete team identifiers, open **Data health → Weekly results across the season** and expand the result gaps. Choose **Any missing key** under **Weekly team keys**. The matchup shows which side lacks an identifier. If several patterns occur, you can filter by away, home or both. Combine this with Week or Archive status to investigate a specific file. **No missing key flagged** does not guarantee a unique team match or a verified result.
+
+A pending opponent does not count as a missing key. A named team without a weekly identifier stays out of team history and personal grading, even if the same abbreviation appears in another week. Check a newer weekly file for both identifiers.
+
 For unverified finals and games already overdue at build time, expand the weekly result gaps. Choose **Exact matchup** under **Frozen matchup in result gaps** to find the original forecasts that still need confirmation. To find weekly finals awaiting an archive score, combine that choice with **No score** under **Archive status** and **Unverified final** under **Status and weekly file timing** when available. Menu counts cover the entire season’s gaps. The table count reflects all active filters. Games missing from the weekly index appear in the Performance audit only if they belong to the frozen sample.
 
 For a **Revised matchup**, choose **Compare schedules** in the gap row. Check the original and weekly team order, exact UTC kickoffs and weekly update time. You can search by an original or replacement team code, “team order reversed” or “kickoff changed”. Close the comparison to return to the same row, filters and range. A result from the revised game cannot grade the original forecast.

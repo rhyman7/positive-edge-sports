@@ -409,6 +409,14 @@ Run the context and season Chromium suites. The 520-row synthetic case checks Ea
 
 To profile locally, use the synthetic gaps in large_gap_filters at 360 pixels with a running device clock. Measure performance.now() around filterGaps plus a read of the result panel’s offsetHeight. Select week 2, reset to all weeks and repeat the unchanged selection. Discard the first cycle and take medians of five more. Alternate build order and use the same browser. These are local observations, without a hardware-specific pass threshold. Verify all week subsets, event order, kickoff labels, full reset and unchanged review data separately.
 
+## Weekly team keys in result gaps
+
+Run the coverage unit tests and the context browser suite. Check away, home and both missing keys, a pending opponent, a malformed key beside a missing one and a named team without a key beside a placeholder. Reuse a code that resolves in another week. Confirm a verified score still requires a resolved weekly pair and two distinct rated teams to enter notebook outcomes. Preserve archive verification and the original gap reason.
+
+In the 56-game fixture, page through the missing-key subset, check side labels and counts, then combine week zero, timing, frozen matchup, team keys, archive status, reason and exact ID. Confirm that a zero-match selection clears by keyboard, the week shortcut resets the key filter, and reviews without flags omit the control.
+
+For a private replay, independently identify named weekly sides with null or empty keys. Compare exact event IDs by week and in Show all, check the complement and confirm no affected event acquires a notebook outcome. Compare normalized league data at the same clock with the parent and investigate any changes beyond the new flags.
+
 ## Clear result filters
 
 Run the context and season browser suites. In the 520-row synthetic review, use Tab from search and Space to clear an all-matching query. Verify that the active filter count changes and the table stays mounted. Clear a zero-match search and week with Enter, Tab to Result range, choose Show all, check all IDs in order and Tab to the table. In the overdue fixture, combine all five controls including week zero, then click Clear result filters. Verify the optional timing control, week shortcuts, comparison state, notebook and grades.

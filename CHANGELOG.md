@@ -421,3 +421,7 @@ The Notebook weekly schedule filter separates scores already overdue when the re
 ## Review saved estimates with unverified finals · December 17, 2026
 
 The Notebook result filter now groups unverified football finals across archive reasons. Each entry keeps its own reason and links to weekly evidence. Grades remain unchanged.
+
+## Find missing weekly team identifiers · December 17, 2026
+
+Data health now filters college football result gaps by missing team key and shows the affected side. The notebook requires a resolved weekly matchup before using a verified score for personal grading.
