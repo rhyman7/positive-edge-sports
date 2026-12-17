@@ -428,8 +428,36 @@ function updateScoreChecks(now) {
   filterScoreChecks();
 }
 
+// The two shortcuts count only starts that can still be reviewed as upcoming.
+// Their destinations stay tied to the original build window as time moves.
+function updateOlderWeeks(inWindow, beyond) {
+  const summary = $("olderUpcoming");
+  if (!summary) return;
+  let total = 0;
+  for (const button of document.querySelectorAll(
+    "#weekInventory [data-older-window], #weekInventory [data-older-later]",
+  )) {
+    const { olderWindow, olderLater } = button.dataset;
+    const week = olderWindow ?? olderLater;
+    const current = olderWindow !== undefined;
+    const count = (current ? inWindow : beyond).get(Number(week)) || 0;
+    total += count;
+    if (count)
+      setTiming(
+        button,
+        `Week ${week} · ${current ? "7-day window" : "Beyond 7 days"} · ${count} upcoming`,
+      );
+    else if (button === document.activeElement)
+      document.querySelector("#weekInventory summary").focus();
+    if (button.hidden !== !count) button.hidden = !count;
+  }
+  setTiming(summary, ` · ${total} upcoming from files over 24 hours old`);
+  summary.classList.toggle("warning", total > 0);
+}
+
 // The weekly index stays fixed. Only the device's view of kickoff times moves.
-function updateCoverage(now, weekAges) {
+function updateCoverage(now, weekAges, olderWindow) {
+  const olderLater = new Map();
   const end = d.audit.end ? reviewTime(d.audit.end) : null;
   const horizon = now + 7 * 86400 * 1_000_000;
   const phase = (start) =>
@@ -447,6 +475,8 @@ function updateCoverage(now, weekAges) {
       const age = weekAges.get(week);
       totals[""]++;
       totals[age]++;
+      if (age === "old" && kickoff > now && ageFilter)
+        olderLater.set(week, (olderLater.get(week) || 0) + 1);
       if (phase(kickoff) === "soon") {
         entering++;
         if (age === "old") enteringOld++;
@@ -454,6 +484,7 @@ function updateCoverage(now, weekAges) {
     }
   }
   if (ageFilter) updateAgeCounts(ageFilter, totals);
+  updateOlderWeeks(olderWindow, olderLater);
   const notices = [];
   if (expired)
     notices.push(
@@ -491,12 +522,15 @@ function updateCoverage(now, weekAges) {
     const row = label.closest("#laterRows tr");
     if (!row) continue;
     const age = weekAges.get(Number(label.dataset.startWeek));
-    const excludedBy =
-      timing.value && timing.value !== state
-        ? timing
-        : ageFilter.value && ageFilter.value !== age
-          ? ageFilter
-          : null;
+    const matchesTime =
+      !timing.value ||
+      timing.value === state ||
+      (timing.value === "upcoming" && state !== "passed");
+    const excludedBy = !matchesTime
+      ? timing
+      : ageFilter.value && ageFilter.value !== age
+        ? ageFilter
+        : null;
     if (excludedBy) {
       if (!row.hidden) fallback = excludedBy;
       if (row.contains(document.activeElement)) excludedBy.focus();
@@ -543,7 +577,7 @@ function updateTimes() {
   if (!d.audit) return;
   updateScoreChecks(now);
   const { starts } = d.audit;
-  updateStartAges(now);
+  const olderWindow = updateStartAges(now);
   const weekAges = new Map(
     (d.audit.inventory?.weeks || []).map(({ week, updated }) => [
       week,
@@ -556,7 +590,11 @@ function updateTimes() {
     setTiming(label, startAgeLabels[age]);
     label.classList.toggle("warning", age === "old" && row.missing > 0);
   }
-  updateCoverage(Math.max(deviceTime * 1000, reviewTime(data.built)), weekAges);
+  updateCoverage(
+    Math.max(deviceTime * 1000, reviewTime(data.built)),
+    weekAges,
+    olderWindow,
+  );
   for (const label of document.querySelectorAll("[data-start-index]")) {
     setTiming(
       label,
@@ -612,18 +650,29 @@ function updateStartAges(now = reviewClock()) {
       : "",
   );
   summary.classList.toggle("warning", counts.old > 0);
+  const olderWindow = new Map();
   const filter = $("startFreshness");
-  if (!filter) return;
+  if (!filter) return olderWindow;
   updateAgeCounts(filter, counts);
   for (const label of document.querySelectorAll("[data-weekly-age]")) {
-    const age = ages[label.dataset.weeklyAge];
+    const index = label.dataset.weeklyAge;
+    const age = ages[index];
+    const week = Number(label.dataset.windowWeek);
+    if (
+      age === "old" &&
+      Number.isInteger(week) &&
+      !startPassed(starts[index].time, now)
+    )
+      olderWindow.set(week, (olderWindow.get(week) || 0) + 1);
     setTiming(label, startAgeLabels[age]);
     label.classList.toggle("warning", age !== "recent");
   }
-  filterStarts(ages);
+  filterStarts(ages, now);
+  return olderWindow;
 }
 
-function filterStarts(ages) {
+function filterStarts(ages, now) {
+  const upcoming = $("startUpcoming")?.value;
   const freshness = $("startFreshness");
   const q = $("startQuery").value.trim().toLowerCase();
   const date = $("startDate").value;
@@ -639,6 +688,10 @@ function filterStarts(ages) {
     const { names, codes } = startTeams(row);
     const hide = Boolean(
       (freshness.value && ages[i] !== freshness.value) ||
+      (upcoming &&
+        (tr.querySelector("[data-weekly-age]").dataset.windowWeek !==
+          upcoming ||
+          startPassed(row.time, now))) ||
       (missing && !row.hidden) ||
       (status && status !== row.status) ||
       (frozen &&
@@ -707,6 +760,7 @@ function openStart(index) {
     status: $("startStatus").value,
     freshness: $("startFreshness").value,
     frozen: $("startFrozen")?.value,
+    upcoming: $("startUpcoming")?.value,
     top: scroll.scrollTop,
     left: scroll.scrollLeft,
   };
@@ -721,13 +775,7 @@ function returnToStarts() {
   const previous = auditReturn;
   page = "Health";
   configure();
-  showStarts(
-    previous.search,
-    previous.date,
-    previous.status,
-    previous.freshness,
-    previous.frozen,
-  );
+  showStarts(previous.search, previous.date, previous);
   const scroll = $("scheduleStarts").querySelector(".scroll");
   scroll.scrollTo(previous.left, previous.top);
   const link = scroll.querySelector(`[data-open-start="${previous.index}"]`);
@@ -738,9 +786,7 @@ function returnToStarts() {
 function showStarts(
   search = "",
   date = "",
-  status = "",
-  freshness = "",
-  frozen = "",
+  { status = "", freshness = "", frozen = "", upcoming = "" } = {},
 ) {
   $("scheduleStarts").open = true;
   $("startQuery").value = search;
@@ -752,9 +798,10 @@ function showStarts(
   $("startStatus").value = status;
   $("startFreshness").value = freshness;
   if ($("startFrozen")) $("startFrozen").value = frozen;
+  if ($("startUpcoming")) $("startUpcoming").value = upcoming;
   if ($("onlyMissing")) $("onlyMissing").checked = false;
   updateStartAges();
-  $("startQuery").focus();
+  $(upcoming ? "startUpcoming" : "startQuery").focus();
 }
 
 const startGroups = {
@@ -825,6 +872,31 @@ function startTable({ starts, hidden }) {
   if (!starts.length) return "";
   const dates = [...new Set(starts.map((r) => day(r.time)))];
   const statuses = [...new Set(starts.map((r) => r.status))];
+  // A board-only start has no source week. Link a weekly row only
+  // when a unique indexed listing agrees with its identity and file.
+  const files = new Map(
+    (d.audit.inventory?.weeks || []).map((w) => [w.week, w.updated]),
+  );
+  const byId = new Map();
+  for (const [id, week, away, home, start, result] of d.weeklyV1 || [])
+    byId.set(
+      id,
+      byId.has(id) || result !== null ? null : { week, away, home, start },
+    );
+  const weeks = starts.map((row) => {
+    const game = byId.get(row.id);
+    return row.weeklyAt &&
+      game &&
+      game.start === row.time &&
+      game.away === row.away &&
+      game.home === row.home &&
+      files.get(game.week) === row.weeklyAt
+      ? game.week
+      : null;
+  });
+  const choices = [...new Set(weeks.filter(Number.isInteger))].sort(
+    (a, b) => a - b,
+  );
   const frozen = frozenStarts(starts);
   scheduleGroups.set(starts, frozen);
   return `<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
@@ -842,6 +914,7 @@ function startTable({ starts, hidden }) {
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
     <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}</select></label>
     ${frozen ? `<label class="startGroupFilter">Frozen matchup in schedule<select id="startFrozen" aria-describedby="startFrozenHelp">${options(frozen.choices)}</select></label>` : ""}
+    ${choices.length ? `<label>Weekly kickoffs<select id="startUpcoming">${options([["", "All starts"], ...choices.map((w) => [w, "Week " + w + " · upcoming"])])}</select></label>` : ""}
     <label>Weekly file age<select id="startFreshness">${options(Object.entries(startAgeLabels))}</select></label>
     <button id="clearStarts">Clear filters</button></div>
     ${hidden ? `<label class="missingStarts"><input id="onlyMissing" type="checkbox"> Show only starts missing from Matchups (${hidden})</label>` : ""}
@@ -878,7 +951,7 @@ function startTable({ starts, hidden }) {
           stamp(row.time) +
             `<span class="warning" data-start-index="${i}"></span>`,
           row.weeklyAt ? stamp(row.weeklyAt) : "—",
-          `<span data-weekly-age="${i}"></span>`,
+          `<span data-weekly-age="${i}"${weeks[i] !== null ? ` data-window-week="${esc(weeks[i])}"` : ""}></span>`,
         ];
       }),
     )}</details>`;
@@ -1450,6 +1523,7 @@ function listingPanel(kind, rows, counts) {
         ? `<label>Kickoff date (ET)<select id="laterDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
     <label>Kickoff timing on this device<select id="laterTiming">${options([
       ["", "All starts"],
+      ["upcoming", "All upcoming"],
       ["soon", "Within 7 days"],
       ["later", "More than 7 days away"],
       ["passed", "Start passed"],
@@ -1654,14 +1728,18 @@ function showReview(dialog, button) {
   dialog.showModal();
 }
 
-function openListings(kind, week, query = "", timing = "") {
+function openListings(
+  kind,
+  week,
+  { query = "", timing = "", freshness = "" } = {},
+) {
   $(kind + "Starts").open = true;
   $(kind + "Week").value = week;
   $(kind + "Query").value = query;
   if (kind === "later") {
     $("laterDate").value = "";
     $("laterTiming").value = timing;
-    $("laterFreshness").value = "";
+    $("laterFreshness").value = freshness;
     if ($("laterFrozen")) $("laterFrozen").value = "";
   }
   filterListings(kind);
@@ -1780,8 +1858,8 @@ function weekInventory(inventory, laterCounts) {
     <p id="weekRange">At build time · ${nextStart ? "Next listed start " + stamp(nextStart) : "No later timed start listed"} · ${lastStart ? "Latest listed start " + stamp(lastStart) : "No confirmed start times"}. The index can omit games or entire weeks.</p>
     ${unlisted.length ? `<p class="warning">Files outside the season index · ${unlisted.map((n) => esc(n) + ".json").join(", ")}. Their contents are excluded from schedules and grading.</p>` : ""}
     ${gaps.length ? `<p class="warning">Week numbers with no index entry or file · ${gaps.map(esc).join(", ")}. A numbering gap alone cannot establish whether games were scheduled.</p>` : ""}
-    <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files</summary>
-    <p>Each game counts once under verified, unverified final or no score. Overdue games are part of the no-score count. File age updates on this device. An old file may cover a completed week.</p>
+    <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files<span id="olderUpcoming"></span></summary>
+    <p>Each game counts once under verified, unverified final or no score. Overdue games are part of the no-score count. File age updates on this device. Upcoming counts use the clock on this device and exclude unknown or elapsed kickoffs. For files over 24 hours old, choose a count to review those games in their original window.</p>
     ${table(
       [
         "Week",
@@ -1797,7 +1875,10 @@ function weekInventory(inventory, laterCounts) {
         const count = r.unverified + r.overdue;
         return [
           esc(r.week),
-          stamp(r.updated) + `<br><span data-file-age="${i}"></span>`,
+          stamp(r.updated) +
+            `<br><span data-file-age="${i}"></span>
+          <button hidden data-older-window="${esc(r.week)}" aria-controls="scheduleStarts"></button>
+          <button hidden data-older-later="${esc(r.week)}" aria-controls="laterStarts"></button>`,
           (r.lastStart ? stamp(r.lastStart) : "Unknown") +
             (r.undated
               ? `<br><button data-pending-week="${r.week}" aria-label="Time unknown · ${r.undated} · Review week ${r.week}">Time unknown · ${r.undated}</button>`
@@ -2766,6 +2847,13 @@ document.addEventListener("click", (e) => {
   if (x.historyEvent !== undefined) return compareListing(b);
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);
+  if (x.olderWindow !== undefined)
+    return showStarts("", "", { freshness: "old", upcoming: x.olderWindow });
+  if (x.olderLater !== undefined)
+    return openListings("later", x.olderLater, {
+      timing: "upcoming",
+      freshness: "old",
+    });
   if (x.laterWeek !== undefined) return openListings("later", x.laterWeek);
   if (b.id === "clearBookSearch" || b.id === "clearBookResult") {
     $(b.id === "clearBookSearch" ? "bookQuery" : "bookFilter").value = "";
@@ -2867,7 +2955,7 @@ document.addEventListener("click", (e) => {
       page = "Health";
       configure();
     }
-    openListings("later", "", "", "soon");
+    openListings("later", "", { timing: "soon" });
     return;
   }
   if (b.id === "browseStarts" || b.id === "browseLater") {
@@ -2876,7 +2964,7 @@ document.addEventListener("click", (e) => {
     page = "Health";
     configure();
     if (b.id === "browseStarts") showStarts(search, date);
-    else openListings("later", "", search);
+    else openListings("later", "", { query: search });
     return;
   }
   if (b.id === "weeklyLab") {
@@ -2942,6 +3030,7 @@ document.addEventListener("change", (e) => {
       "startStatus",
       "startDate",
       "startFreshness",
+      "startUpcoming",
       "startFrozen",
     ].includes(e.target.id)
   )

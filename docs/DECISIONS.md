@@ -415,3 +415,9 @@ Reuse the Performance schedule dialog and its keyboard return behavior. Keep tea
 Use the same validated weekly event and frozen record to explain revisions in both tables. A withheld game can have enough weekly evidence to compare schedules even when a conflicting board entry prevents opening a matchup. A board-only card can differ from the frozen forecast but cannot establish a weekly revision. Keep unresolved teams separate.
 
 Keep copies of each revised pair with its schedule filters. Validate the window and both schedules again on activation. The clock may move the triggering row out of the selected file age while a dialog is open. In that case return keyboard focus to the age filter. Neither a comparison nor a change in file age can award a grade.
+
+## December 16, 2026 · Count future kickoffs by source week
+
+Keep the original coverage window fixed while the device clock advances. A week can span the cutoff, so give each group its own shortcut into the existing schedule filters. Use the full list before search and filtering. Count only files older than 24 hours and scheduled starts strictly after the review clock. Exclude undated games, elapsed kickoffs and board-only entries.
+
+For the seven-day table, require a unique weekly ID, ordered teams, exact kickoff and matching file timestamp before assigning a week. Withheld starts can still have a valid weekly listing. Preserve the upcoming week on return from Matchups. When a focused shortcut expires, move focus to the inventory summary. Leave historical coverage, pending results and grading tied to the build.

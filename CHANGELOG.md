@@ -333,3 +333,7 @@ Later football listings now show what changed since the forecast. Reviewers can 
 ## Compare changes in the seven-day schedule · December 16, 2026
 
 Data health now shows which teams or kickoffs changed from the frozen forecast, including on weekly games withheld from Matchups. Search by the original team code or change reason and compare both schedules without losing your place.
+
+## Find upcoming games in older football files · December 16, 2026
+
+The weekly inventory counts future kickoffs from files over 24 hours old. Open a count to review just those games in the seven-day or later schedule. Counts drop as kickoffs pass.

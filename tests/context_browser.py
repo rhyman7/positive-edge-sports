@@ -357,6 +357,94 @@ def score_reminders(browser, url, width):
     assert not errors, errors
 
 
+def upcoming_files(browser, url, width):
+    """Count only future timed starts and route each week to the right window."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const updated="2026-09-30T12:00:00+00:00";
+      const past="2026-09-28T12:00:00+00:00";
+      const end="2026-10-08T12:00:00+00:00";
+      const first="2026-10-08T12:00:00.000001+00:00";
+      const last="2026-10-09T12:00:00+00:00";
+      const time=d.games[0].time;
+      const game={...d.games[0],id:"1",weeklyAt:updated,codes:["V","H"]};
+      d.games=[game,{...game,id:"10",matched:false,weeklyAt:null}];
+      d.weeklyListings=[];
+      const row={time,weeklyAt:updated,away:"V",home:"H",hidden:false,
+        status:"Shown",reason:"Teams and kickoff agree"};
+      const starts=[{...row,id:"1"},
+        {...row,id:"10",away:"Visitors",home:"Hosts",codes:["V","H"],
+          status:"Board only",weeklyAt:null,reason:"No weekly listing"},
+        {...row,id:"2",hidden:true,time:end,status:"Withheld",reason:"Opponent pending"}];
+      d.weeklyV1=[["5",0,"V","H",last,null],["4",0,"TBD","H",first,null],
+        ["1",0,"V","H",time,null],["2",0,"TBD","H",end,null],
+        ["3",0,"V","H",null,null],["6",1,"V","H",past,[2,3]],
+        ["7",2,"V","H",last,null]];
+      d.notebookChecks=Object.fromEntries(d.weeklyV1.map(([id,week,away,home,time])=>
+        [id,{time,pair:away==="TBD"?null:["Visitors","Hosts"],reason:"Opponent pending"}]));
+      starts[2].away="TBD";
+      const weeks=[0,1,2].map(week=>({week,updated:[updated,past,data.built][week],
+        games:week?1:5,verified:week===1?1:0,unverified:0,missing:[5,0,1][week],
+        overdue:0,undated:week?0:1,lastStart:week===1?past:last}));
+      d.audit={starts,end,expected:2,matched:1,absent:0,withheld:1,hidden:1,onlyBoard:1,
+        weeklyCount:7,verified:1,overdue:0,undated:1,gaps:[],
+        inventory:{weeks,gaps:[],unlisted:[],lastStart:last,nextStart:time}};
+      window.initialWeekly=JSON.stringify([d,notes,query]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    summary = page.locator("#weekInventory summary")
+    summary.press("Enter")
+    count = page.locator("#olderUpcoming")
+    near = page.locator('[data-older-window="0"]')
+    later = page.locator('[data-older-later="0"]')
+    assert "0 upcoming" in count.inner_text()
+    assert not near.is_visible() and not later.is_visible()
+    page.clock.fast_forward(1)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert "4 upcoming" in count.inner_text()
+    assert "2" in near.inner_text() and "2" in later.inner_text()
+    assert not page.locator('[data-older-later="1"]:visible').count()
+    near.press("Enter")
+    week = page.locator("#startUpcoming")
+    expect(week).to_be_focused()
+    assert week.input_value() == "0" and page.input_value("#startFreshness") == "old"
+    rows = page.locator("#scheduleStarts tbody tr:visible")
+    assert rows.count() == 2 and "Withheld" in rows.last.inner_text()
+    page.locator('[data-open-start="0"]').press("Enter")
+    page.locator("#returnStarts").press("Enter")
+    assert rows.count() == 2 and week.input_value() == "0"
+    summary.press("Enter")
+    page.clock.fast_forward(30 * HOUR - 1)
+    assert "1" in near.inner_text() and rows.count() == 1
+    assert "4 upcoming" in count.inner_text()
+    page.locator("#clearStarts").press("Enter")
+    assert week.input_value() == "" and rows.count() == 3
+    later.press("Enter")
+    expect(page.locator("#laterTiming")).to_be_focused()
+    assert page.input_value("#laterFreshness") == "old"
+    assert page.input_value("#laterWeek") == "0"
+    visible = page.locator("#laterRows tbody tr:visible")
+    assert visible.locator("td:nth-child(3)").all_inner_texts() == ["4","5"]
+    near.focus()
+    page.clock.fast_forward(138 * HOUR)
+    expect(summary).to_be_focused()
+    assert "3 upcoming" in count.inner_text() and visible.count() == 2
+    page.clock.fast_forward(1)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert "2 upcoming" in count.inner_text() and "5" in visible.inner_text()
+    page.locator("#clearLater").press("Enter")
+    assert visible.count() == 3 and page.input_value("#laterFreshness") == ""
+    page.clock.fast_forward(24 * HOUR)
+    assert "0 upcoming" in count.inner_text() and not later.is_visible()
+    assert page.evaluate("window.initialWeekly===JSON.stringify([d,notes,query])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.close()
+    assert not errors, errors
+
+
 def frozen_starts(browser, url, width):
     """Keep schedule identity independent of board availability and file age."""
     errors = []
@@ -1902,6 +1990,7 @@ if __name__ == "__main__":
         )
         for width in [360, 768, 1280]:
             coverage_navigation(browser, path.as_uri(), width)
+            upcoming_files(browser, path.as_uri(), width)
             frozen_starts(browser, path.as_uri(), width)
             frozen_later(browser, path.as_uri(), width)
             schedule_context(browser, path.as_uri(), width)

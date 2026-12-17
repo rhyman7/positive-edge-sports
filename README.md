@@ -59,6 +59,15 @@ A college game can have a scheduled start before either opponent is known. Look 
 
 Open **Nearby weekly starts** in Matchups or inside a later game's **Compare histories** dialog. Each team has its own earlier and later listings with opponent, Eastern kickoff, event ID and weekly update time. A missing listing does not establish a bye. Check conflicting or incomplete listings in Data health before using the schedule.
 
+## Find upcoming games from older weekly files
+
+In **Data health → Weekly schedule files**, the inventory summary counts future kickoffs from files over 24 hours old. Expand the inventory and select an upcoming count under **File updated**. A week can have two shortcuts if its games fall on both sides of the original seven-day cutoff.
+
+- **7-day window** opens the scheduled starts table with **Weekly kickoffs** set to that week’s upcoming games.
+- **Beyond 7 days** opens the later schedule with that week and **All upcoming** selected.
+
+Both shortcuts set **Weekly file age** to **Over 24 hours** and clear other filters in the destination table. Counts use your device clock and exclude unknown or elapsed kickoffs. A withheld weekly listing can still count. Board-only games have no weekly file to check. Rebuild the private review to obtain new source data.
+
 ## Find football games beyond seven days
 
 When later weekly games come within seven days, select **Review these starts** in Matchups or Data health. This opens the full set behind the alert and clears any previous filters on the later games list. **Kickoff timing on this device** lets you narrow that list to upcoming games within seven days, games farther away or starts that have passed. You can combine timing with a week, Eastern date or team search.

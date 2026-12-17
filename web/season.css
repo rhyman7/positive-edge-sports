@@ -392,6 +392,13 @@ progress {
   max-height: 55vh;
   overflow: auto;
 }
+#weekInventory [data-older-window],
+#weekInventory [data-older-later] {
+  display: block;
+  margin-top: 6px;
+  max-width: 220px;
+  white-space: normal;
+}
 #scheduleStarts .missingStarts {
   display: flex;
   align-items: center;

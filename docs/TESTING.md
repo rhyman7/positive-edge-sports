@@ -103,6 +103,10 @@ For a private replay, compare the entire HTML against the parent using the same 
 
 ## Weekly file coverage
 
+Run the context browser suite at 360, 768 and 1280 pixels. The synthetic week zero spans both schedule windows and contains an untimed game. Check the 24-hour boundary and one millisecond later. Include a completed week, a board-only card, a withheld opponent and two kickoffs one microsecond apart across the cutoff. Use both shortcuts with Enter. Check the week and age filters after returning from Matchups and clear both lists. When the last kickoff behind a focused shortcut passes, focus must return to the inventory summary.
+
+For a private replay, independently group future timed starts by source week and original window. Use the file timestamp and simulated device times to compare the inventory total, each count and the exact IDs reached through every visible shortcut. Check for horizontal page overflow, changes to notes or storage, and accessibility violations with the inventory open.
+
 Run coverage unit tests and the season browser suite. Synthetic fixtures include an unreadable extra file, a padded duplicate name, a number gap, a missing required file, an untimed week and a next start beyond seven days. Verify the exact 24-hour file age boundary and one millisecond later. Check that week totals reconcile to the season and each review button count equals that week's unresolved result rows. Activate with Enter, check focus and combine the week with another filter before restoring all rows. Compare normalized football fields with the parent at the same build time, excluding only audit.inventory.
 
 ## Changes in weekly coverage
