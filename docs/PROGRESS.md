@@ -1006,3 +1006,17 @@ Across 360, 768 and 1280 pixels, both windows matched independent calculations i
 All six Chromium suites and 104 unit and release tests passed, including public-file safety.
 
 Next, recheck the overdue game when the weekly file or archive advances. Require matching finals before grading. For schedule freshness, identify which currently recent files would cross 24 hours before their next kickoff if the source stays unchanged. Keep that projection separate from observed file age.
+
+## Plan football schedule rechecks before kickoff · December 17, 2026
+
+Data health now lists recent weekly files that would be over 24 hours old at their next timed kickoff if unchanged. Entries show both instants in Eastern time and exact UTC, sorted by the 24-hour mark and week. The list updates while open and requires a validated weekly index and inventory. Current age counts stay separate.
+
+At 4:53 a.m. Eastern two NFL files and one college file met this condition. All 16 NFL and 15 college starts in the seven-day window matched their boards by ID, team order and kickoff. The relevant files and boards were under 20 hours old. Of 48 later NFL starts, 32 were already in files over 24 hours old. All five source heads matched at recheck.
+
+The original 67 retained 16 grades verified against post-kickoff weekly finals and unique original archive scores, 50 pending and one unverified. The overdue college game still had a pre-kickoff file and no original archive score. The other 603 result gaps were outside the cohort. Both frozen hashes matched. All four normalized leagues matched the parent at the same clock, including exclusions and adverse outcomes.
+
+At 360, 768 and 1280 pixels, independent calculations matched the planned rechecks and observed older counts at 660 simulated clock settings across both leagues. All 36 shortcut checks returned the expected IDs. Axe-core found no violations in 12 scoped views. The replay showed no page overflow, external requests or changes to data, notes or storage. Synthetic tests covered a kickoff at 24 hours followed by one a microsecond later, equal deadlines and inconsistent inventory counts.
+
+All six Chromium suites and 104 unit and release tests passed, including public-file safety.
+
+Next, recheck the overdue game when either source advances. Require matching finals before grading. For pending forecasts, identify exact frozen matchups whose weekly files would cross 24 hours before kickoff, keeping those separate from files already over 24 hours old and from revised listings.

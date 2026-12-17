@@ -623,6 +623,54 @@ function updateScoreChecks(now) {
   if (focusedId) focusReminder(focusedId);
 }
 
+// The next kickoff is beyond the 24-hour mark only once every earlier
+// kickoff through that mark has passed. Compute this interval once per file.
+function refreshPlan() {
+  const files = reminderFiles();
+  if (!files) return "";
+  const built = preciseInstant(data.built);
+  const plans = new Map();
+  for (const [week, file] of files) {
+    const limit = preciseInstant(file.updatedText, 24);
+    if (limit >= built)
+      plans.set(week, { week, limit, from: built, next: null });
+  }
+  for (const [, week, , , start, result] of d.weeklyV1) {
+    const plan = plans.get(week);
+    if (!plan || !start || result !== null) continue;
+    const time = preciseInstant(start);
+    if (time <= plan.limit) {
+      if (time > plan.from) plan.from = time;
+    } else if (!plan.next || time < plan.next) plan.next = time;
+  }
+  const rows = [...plans.values()]
+    .filter((plan) => plan.next)
+    .sort((a, b) => a.limit.localeCompare(b.limit) || a.week - b.week);
+  if (!rows.length) return "";
+  return `<div id="refreshPlan" hidden>
+    <strong>Weekly files to recheck before kickoff</strong>
+    <p>These files are at most 24 hours old. Without an update, each would be over 24 hours old at its next timed kickoff. Build a new review to check for updates.</p>
+    <ul>${rows
+      .map(
+        ({ week, from, limit, next }) =>
+          `<li hidden data-from="${from}" data-limit="${limit}">Week ${week} · Reaches 24 hours ${stamp(limit)} · ${bookUTC(limit)}<br>Next kickoff ${stamp(next)} · ${bookUTC(next)}</li>`,
+      )
+      .join("")}</ul>
+  </div>`;
+}
+
+function updateRefreshPlan(now) {
+  const panel = $("refreshPlan");
+  if (!panel) return;
+  let visible = false;
+  for (const item of panel.querySelectorAll("li")) {
+    const { from, limit } = item.dataset;
+    item.hidden = now < from || now > limit;
+    if (!item.hidden) visible = true;
+  }
+  panel.hidden = !visible;
+}
+
 function addOlderStart(groups, week, start) {
   const time = preciseInstant(start);
   if (!time) return;
@@ -808,6 +856,7 @@ function updateTimes() {
   if ($("pendingRecheck") || $("auditScoreChecks")) updateAuditChecks(now);
   if (!d.audit) return;
   updateScoreChecks(now);
+  updateRefreshPlan(now);
   const { starts } = d.audit;
   const olderWindow = updateStartAges(now);
   const weekAges = new Map(
@@ -2105,6 +2154,7 @@ function weekInventory(inventory, laterCounts) {
       <p id="nextOlderWindow" hidden></p>
       <p id="nextOlderLater" hidden></p>
     </div>
+    ${refreshPlan()}
     <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files<span id="olderUpcoming"></span></summary>
     <p>Each game counts once under verified, unverified final or no score. Overdue games are part of the no-score count. File age updates on this device. Upcoming counts use the clock on this device and exclude unknown or elapsed kickoffs. For files over 24 hours old, choose a count to review those games in their original window.</p>
     ${table(

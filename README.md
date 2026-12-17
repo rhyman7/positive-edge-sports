@@ -59,6 +59,12 @@ A college game can have a scheduled start before either opponent is known. Look 
 
 Open **Nearby weekly starts** in Matchups or inside a later game's **Compare histories** dialog. Each team has its own earlier and later listings with opponent, Eastern kickoff, event ID and weekly update time. A missing listing does not establish a bye. Check conflicting or incomplete listings in Data health before using the schedule.
 
+## Plan a schedule recheck before kickoff
+
+In **Data health → Weekly schedule files**, look for **Weekly files to recheck before kickoff**. It lists recent files that would be over 24 hours old at their next timed start if unchanged. Each week shows when its file reaches 24 hours and when its next game starts, in Eastern time and exact UTC. Rebuild the private review to check for a newer update.
+
+A kickoff exactly at 24 hours still counts as recent. When that game starts, the list considers the next timed game in the week. Once the file is over 24 hours old, check the older-file counts below the list in the inventory summary.
+
 ## Find upcoming games from older weekly files
 
 In **Data health → Weekly schedule files**, the inventory summary counts future kickoffs from files over 24 hours old. Above the inventory, look for the next affected kickoff in each window. The time appears in Eastern time and exact UTC, with the number of games starting together and their week numbers. As files age or games start, these lines update even if the inventory stays closed.

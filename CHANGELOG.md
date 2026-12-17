@@ -369,3 +369,7 @@ Weekly comparisons now show when the latest file was updated relative to kickoff
 ## Next kickoffs from older weekly files · December 17, 2026
 
 Data health shows which weekly files to check first in each football schedule window. The next affected kickoff, simultaneous starts and week numbers stay visible with the inventory closed. Each weekly shortcut includes its next start.
+
+## Plan weekly schedule rechecks · December 17, 2026
+
+Data health lists recent football files that would pass 24 hours before their next timed kickoff if unchanged. Each entry shows when the file reaches 24 hours and when the next game starts. The list updates while the review stays open.

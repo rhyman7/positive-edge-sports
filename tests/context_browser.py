@@ -454,12 +454,13 @@ def upcoming_files(browser, url, width):
       d.notebookChecks=Object.fromEntries(d.weeklyV1.map(([id,week,away,home,time])=>
         [id,{time,pair:away==="TBD"?null:["Visitors","Hosts"],reason:"Opponent pending"}]));
       starts[2].away="TBD";
-      const weeks=[0,1,2].map(week=>({week,updated:[updated,past,data.built][week],
+      const weeks=[0,1,2].map(week=>({week,updated:[updated,updated,data.built][week],
         games:week?1:5,verified:week===1?1:0,unverified:0,missing:[5,0,1][week],
         overdue:0,undated:week?0:1,lastStart:week===1?past:last}));
       d.audit={starts,end,expected:2,matched:1,absent:0,withheld:1,hidden:1,onlyBoard:1,
         weeklyCount:7,verified:1,overdue:0,undated:1,gaps:[],
         inventory:{weeks,gaps:[],unlisted:[],lastStart:last,nextStart:time}};
+      d.evaluation.finals=1;
       window.initialWeekly=JSON.stringify([d,notes,query]);
       configure();
     }""")
@@ -471,6 +472,13 @@ def upcoming_files(browser, url, width):
     upcoming = page.locator("#nextOlderWindow")
     beyond = page.locator("#nextOlderLater")
     assert panel.count() == 1 and panel.is_hidden()
+    plan = page.locator("#refreshPlan")
+    planned = plan.locator("li:visible")
+    assert planned.count() == 2
+    assert "Week 0" in planned.first.inner_text()
+    assert "2026-10-01 12:00:00 UTC" in planned.first.inner_text()
+    assert "2026-10-02 18:00:00 UTC" in planned.first.inner_text()
+    assert "Week 2" in planned.last.inner_text()
     near = page.locator('[data-older-window="0"]')
     later = page.locator('[data-older-later="0"]')
     assert "0 upcoming" in count.inner_text()
@@ -478,6 +486,8 @@ def upcoming_files(browser, url, width):
     page.clock.fast_forward(1)
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     assert "4 upcoming" in count.inner_text()
+    assert planned.count() == 1 and "Week 2" in planned.inner_text()
+    assert "2026-10-09 12:00:00 UTC" in planned.inner_text()
     assert "2 upcoming" in near.inner_text() and "2 upcoming" in later.inner_text()
     assert "7-day window · 1 game at" in upcoming.inner_text()
     assert "2026-10-02 18:00:00 UTC · Week 0" in upcoming.inner_text()
@@ -498,6 +508,7 @@ def upcoming_files(browser, url, width):
     assert rows.count() == 2 and week.input_value() == "0"
     summary.press("Enter")
     page.clock.fast_forward(30 * HOUR - 1)
+    assert plan.is_hidden()
     assert "1 upcoming" in near.inner_text() and rows.count() == 1
     # The total stays constant as one start passes and a different file ages.
     assert "2026-10-08 12:00:00 UTC · Week 0" in upcoming.inner_text()
@@ -527,6 +538,36 @@ def upcoming_files(browser, url, width):
     assert "0 upcoming" in count.inner_text() and not later.is_visible()
     assert panel.is_hidden() and not beyond.text_content()
     assert page.evaluate("window.initialWeekly===JSON.stringify([d,notes,query])")
+
+    # Two starts straddle the same file's 24-hour mark by one microsecond.
+    # The later game must not mask the earlier kickoff at the threshold.
+    page.evaluate("""() => {
+      Date.now=()=>Date.parse(data.built);
+      const limit="2026-10-02T12:00:00+00:00";
+      const after="2026-10-02T12:00:00.000001+00:00";
+      const file=d.audit.inventory.weeks[0];
+      file.updated=data.built;
+      for (const [id,time] of [["1",limit],["2",after]]) {
+        d.weeklyV1.find(r=>r[0]===id)[4]=time;
+        d.notebookChecks[id].time=time;
+        Object.assign(d.audit.starts.find(r=>r.id===id),{time,weeklyAt:data.built});
+      }
+      Object.assign(d.games[0],{time:limit,weeklyAt:data.built});
+      configure();
+    }""")
+    assert planned.count() == 1 and "Week 2" in planned.inner_text()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+86400000; updateTimes()")
+    assert planned.count() == 2 and "Week 0" in planned.first.inner_text()
+    assert "2026-10-02 12:00:00.000001 UTC" in planned.first.inner_text()
+    assert "0 upcoming" in count.inner_text()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+86400001; updateTimes()")
+    assert plan.is_hidden() and "3 upcoming" in count.inner_text()
+    page.evaluate("""() => {
+      Date.now=()=>Date.parse(data.built);
+      d.audit.inventory.weeks[2].games++;
+      configure();
+    }""")
+    assert not planned.count()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.close()
     assert not errors, errors

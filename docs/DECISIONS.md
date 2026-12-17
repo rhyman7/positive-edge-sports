@@ -469,3 +469,9 @@ Limit timing groups to unchanged, identified matchups without a score in both re
 Use the same future listings for each shortcut and the summary above it. Preserve each listing’s original seven-day window assignment so reviewers can find it as the device clock moves. Compare exact UTC instants before grouping simultaneous starts. Eastern display times can round different instants to the same minute.
 
 Refresh both summaries even if the total stays fixed. One game can start as a different weekly file crosses 24 hours. File age alone cannot establish a schedule change or a final score.
+
+## December 17, 2026 · Separate planned rechecks from observed file age
+
+A weekly file can be recent now and too old at the next kickoff. Check its earliest future timed listing across both windows, including withheld opponents. Require a validated weekly index and inventory. Leave out untimed games and entries with scores.
+
+Compute each file’s display interval once per review. Wait for all kickoffs through the 24-hour mark to pass before showing the first later kickoff. A file is still recent at exactly 24 hours. After that instant the existing age counts apply. The offline clock cannot establish whether a newer file exists.
