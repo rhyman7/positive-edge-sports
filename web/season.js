@@ -1549,7 +1549,7 @@ function showGapReview(button, { gap: g, index, early }, personal = false) {
   const status = g.final
     ? "Unverified final"
     : early
-      ? "First six hours · No score"
+      ? "At build · First six hours · No score"
       : "Overdue score";
   const next = early
     ? "Check for a weekly final in a newer review. Six-hour check · " +
@@ -2101,7 +2101,11 @@ function compareListing(button) {
 function showReview(dialog, button) {
   dialog
     .querySelector("button[autofocus]")
-    .addEventListener("click", () => dialog.close());
+    .addEventListener("click", (event) => {
+      // Closing evidence must not reach the navigation handler and save a draft.
+      event.stopPropagation();
+      dialog.close();
+    });
   dialog.addEventListener(
     "close",
     () => {
@@ -2115,6 +2119,8 @@ function showReview(dialog, button) {
       )
         focusRecheck(button);
       else if (hidden) $(hidden.dataset.hiddenBy).focus();
+      else if (button.closest("#bookRows tr[hidden]") && $("bookRefresh"))
+        $("bookRefresh").focus();
       else if (button.closest("#scheduleStarts tr[hidden]"))
         $("startFreshness").focus();
       else button.focus({ preventScroll: true });

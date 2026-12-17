@@ -529,3 +529,9 @@ Use a strict 24-hour boundary. Classify a file as old only after that instant, a
 Use the same validated pending matchup for pregame and post-kickoff reminders. A weekly file can still be recent at kickoff, so include those matches in score checks even when no pregame reminder applies.
 
 Use six elapsed hours from scheduled kickoff, consistent with Data health and Performance. Count checks across the selected league and season independently of search. Keep the original result text, exclusions and grade. A review built before kickoff needs newer evidence to confirm a score.
+
+## December 17, 2026 · Preserve the original score-check deadline
+
+Use scheduled kickoff plus six elapsed hours even if a new review was built partway through that interval. For an elapsed start, require a missing weekly score, consistent file timing and no existing result gap. Keep already overdue games and unverified finals in the build evidence. Advancing the clock cannot add a grade.
+
+Keep the evidence dialog tied to the build. A timer can hide its originating row, so return focus to the schedule filter in that case. Handle the Close action inside the dialog to prevent the page navigation handler from saving an unfinished draft.

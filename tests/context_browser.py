@@ -2142,6 +2142,91 @@ def notebook_refresh(browser, url, width):
     assert not errors, errors
 
 
+def notebook_elapsed(browser, url, width):
+    """Carry a score check across a rebuild during the first six hours."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const first="2026-10-01T06:00:00.000001+00:00";
+      const past="2026-10-01T05:00:00+00:00";
+      const exact="2026-10-01T06:00:00+00:00";
+      const middle="2026-10-01T09:00:00+00:00";
+      const pre="Weekly file predates kickoff";
+      const post="Post-kickoff file missing score";
+      d.outcomes={};
+      d.weeklyV1=[];
+      d.notebookChecks={};
+      const weeks=[],gaps=[];
+      for(const [id,time,updated,reason] of [
+        ["1",first,past,pre],
+        ["2",middle,middle,"Kickoff-time file missing score"],
+        ["3",middle,data.built,post],
+        ["4",exact,past,pre],
+        ["5",middle,data.built,"Score conflict"],
+        ["6",middle,past,post],
+        ["7",middle,past,pre],
+      ]) {
+        const week=Number(id), final=id==="5", overdue=id==="4";
+        const pair=["Visitors","Hosts"];
+        const check={time,updated,reason,pair,overdue,archive:final?"Score recorded":"No score"};
+        d.notebookChecks[id]=check;
+        d.weeklyV1.push([id,week,"V","H",time,final?"unverified":null]);
+        weeks.push({week,updated,games:1,verified:0,missing:+!final,unverified:+final,overdue:+overdue});
+        if(overdue || final || id==="7") gaps.push({...check,id,week,away:"V",home:"H",final});
+        notes["cfb/2026/"+id]={away:pair[0],home:pair[1],start:time,
+          forecastAt:past,chance:id==="3"?"":"40",note:"Original"};
+      }
+      d.games[0].id="1";
+      d.games[0].time=first;
+      d.evaluation.finals=1;
+      d.audit={starts:[],expected:0,weeklyCount:7,verified:0,overdue:1,
+        inventory:{weeks,gaps:[],unlisted:[]},gaps};
+      window.elapsedState=JSON.stringify([d,notes,localStorage]);
+    }""")
+    page.click("nav [data-page=Saved]")
+    refresh = page.locator("#bookRefresh")
+    assert refresh.count() == 1
+    page.fill("#note", "Unsaved draft")
+    refresh.select_option(label="First six hours (3)")
+    visible = page.locator("#bookRows tbody tr:visible")
+    assert visible.locator("details").evaluate_all(
+        "rows=>rows.map(el=>el.dataset.eventId)"
+    ) == ["1", "2", "3"]
+    assert "Next check · 2026-10-01 12:00:00.000001 UTC" in page.inner_text("#bookScoreChecks")
+    page.fill("#bookQuery", "Event 1")
+    button = visible.locator("[data-book-event]")
+    button.press("Enter")
+    dialog = page.get_by_role("dialog", name="Weekly evidence")
+    expect(dialog).to_be_visible()
+    page.clock.fast_forward(1)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert "First six hours" in dialog.inner_text() and "remains ungraded" in dialog.inner_text()
+    page.keyboard.press("Escape")
+    dialog.wait_for(state="detached")
+    expect(refresh).to_be_focused()
+    assert not visible.count() and "hidden by" in page.inner_text("#bookCount")
+    refresh.select_option(label="Score check due (1)")
+    assert "Event 1" in visible.inner_text()
+    button.press("Enter")
+    dialog.get_by_role("button", name="Close").press("Enter")
+    dialog.wait_for(state="detached")
+    expect(button).to_be_focused()
+    assert page.evaluate("dirty && elapsedState===JSON.stringify([d,notes,localStorage])")
+    page.fill("#bookQuery", "")
+    page.clock.fast_forward(3 * HOUR - 1)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    expect(visible).to_have_count(3)
+    assert "Next check" not in page.inner_text("#bookScoreChecks")
+    assert visible.locator("[data-book-event]").count() == 2
+    assert "0 graded" in page.inner_text(".record")
+    assert page.input_value("#note") == "Unsaved draft"
+    assert page.evaluate("""dirty && document.documentElement.scrollWidth<=innerWidth &&
+      elapsedState===JSON.stringify([d,notes,localStorage])""")
+    page.close()
+    assert not errors, errors
+
+
 def notebook_evidence(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -2644,6 +2729,7 @@ if __name__ == "__main__":
             notebook_results(browser, path.as_uri(), width)
             notebook_lookup(browser, path.as_uri(), width)
             notebook_refresh(browser, path.as_uri(), width)
+            notebook_elapsed(browser, path.as_uri(), width)
             notebook_evidence(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)
             notebook_comparison(browser, path.as_uri(), width)

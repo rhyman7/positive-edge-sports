@@ -409,3 +409,7 @@ Notebook now separates games with older weekly files from games that would need 
 ## Check saved football results after kickoff · December 17, 2026
 
 Notebook shows the next score check and the number due. Filter saved games by the first six hours after scheduled kickoff or by checks already due. The clock leaves results and grades unchanged.
+
+## Keep notebook score checks after kickoff · December 17, 2026
+
+Opening a review in the first six hours after scheduled kickoff preserves the score reminder when the weekly score is still missing. Closing an evidence dialog no longer saves an unfinished draft. Keyboard focus returns to the schedule filter if the original entry moved out of view.

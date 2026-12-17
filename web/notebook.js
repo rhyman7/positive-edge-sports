@@ -237,6 +237,15 @@ function notebookVerdict(game, record) {
   };
 }
 
+// A review built after kickoff can still precede the six-hour check.
+// Require the reason to agree with the weekly generation time.
+function bookMissingReason(updated, kickoff) {
+  const file = preciseInstant(updated);
+  if (file < kickoff) return "Weekly file predates kickoff";
+  if (file === kickoff) return "Kickoff-time file missing score";
+  return "Post-kickoff file missing score";
+}
+
 // A schedule warning belongs to the saved matchup, including a note without
 // an estimate. Never infer identity from the card currently on the board.
 function notebookRefreshPlans(prefix) {
@@ -245,13 +254,16 @@ function notebookRefreshPlans(prefix) {
   const weeks = reminderFiles();
   if (!weeks) return plans;
   const built = preciseInstant(data.built);
+  const gaps = Array.isArray(d.audit.gaps)
+    ? new Set(d.audit.gaps.map((gap) => gap.id))
+    : null;
   for (const [id, week, away, home, start, result] of d.weeklyV1) {
     const saved = notes[prefix + id];
     if (!saved || !start || result !== null || d.outcomes[id]) continue;
     const check = d.notebookChecks[id];
     const updated = weeks.get(week).updatedText;
     if (
-      check?.reason !== "Awaiting kickoff" ||
+      !check ||
       check.updated !== updated ||
       check.time !== start ||
       check.overdue !== false ||
@@ -261,10 +273,18 @@ function notebookRefreshPlans(prefix) {
     )
       continue;
     const kickoff = preciseInstant(start);
-    const limit = preciseInstant(updated, 24);
-    // Even a file still current at kickoff needs a later result check.
-    if (kickoff >= built)
-      plans.set(id, { kickoff, limit, updated, due: preciseInstant(start, 6) });
+    const due = preciseInstant(start, 6);
+    if (due <= built || gaps?.has(id)) continue;
+    if (kickoff < built) {
+      if (!gaps || check.reason !== bookMissingReason(updated, kickoff))
+        continue;
+    } else if (check.reason !== "Awaiting kickoff") continue;
+    plans.set(id, {
+      kickoff,
+      limit: preciseInstant(updated, 24),
+      updated,
+      due,
+    });
   }
   return plans;
 }
@@ -415,7 +435,7 @@ function notebook() {
     </div>
     ${
       plans.size
-        ? `<p>Pregame reminders flag weekly files that would be over 24 hours old at kickoff. For games awaiting kickoff at build time, check a newer review for a score or schedule change six hours after the scheduled start. Expand a matchup for times. Reminders use your device clock and cannot confirm a final or change a grade.</p>
+        ? `<p>Pregame reminders flag weekly files that would be over 24 hours old at kickoff. Score reminders include games still awaiting kickoff or missing a weekly score in the first six hours at build time. Check a newer review six hours after the scheduled start. Expand a matchup for times. Reminders use your device clock and cannot confirm a final or change a grade.</p>
     <p id="bookScoreChecks" role="status"></p>`
         : ""
     }
