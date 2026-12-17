@@ -529,6 +529,14 @@ Accept an equivalent kickoff offset. Reject a one-nanosecond mismatch, an unreso
 
 For a private replay, use synthetic estimates in memory. Compare every linked ID with the independent list of gaps having confirmed team mappings. Check representative dialogs against the weekly files and run accessibility checks at all three widths.
 
+## Unverified finals in the notebook
+
+Run the context suite at all three widths. Combine archive conflicts, missing entries, incomplete scores and reconstructed records. Select **All unverified finals** and compare the exact event IDs and individual reasons. Exclude a duplicate gap, an archive label inconsistent with its reason, notes without estimates, a cutoff-time estimate, a one-nanosecond schedule mismatch, an overdue game and a graded loss. The original reason filters must remain available.
+
+Combine exact ID search with a schedule filter and check the recovery instructions. Open weekly evidence by keyboard, close it and check focus, the draft, storage and the existing loss. Advance the clock, redraw the board and then remove all gap evidence. Confirm the group disappears and the result filter returns to all entries.
+
+For private checks, independently reconcile weekly team codes, kickoff and original archive entries. Use temporary synthetic estimates for every final with unique team mappings, including verified games. Compare the group IDs and reasons with the independently identified unverified subset. Inspect one dialog per reason and league at each width. Verify accessibility, focus, no external requests and unchanged totals.
+
 ## Saved and revised matchup comparison
 
 Run the context Chromium suite. Use the Schedule changed filter and an exact ID to compare a result with reversed teams and a weekly listing with a new opponent. Include missing team or time information, equivalent offsets, a one-nanosecond change and estimates before, at and after the revised start. Confirm that an original cutoff exclusion and a graded loss have no comparison button.

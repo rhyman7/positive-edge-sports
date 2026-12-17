@@ -1162,3 +1162,15 @@ Private simulations moved the build clock to six hours after a scheduled start i
 The standalone build, 104 unit and release tests including public-file safety, all six Chromium suites at 360, 768 and 1280 pixels and formatting for the edited script passed. Synthetic tests cover absent, duplicate and inconsistent gaps, the six-hour boundary, combined filters and an overdue note as the only saved entry.
 
 Next, recheck the 32 later NFL starts when the weekly files change. Let researchers find saved games with an unverified weekly final across the different archive reasons, using unique matching evidence and keeping those games separate from missing scores and verified grades.
+
+## Find unverified football finals across archive reasons · December 17, 2026
+
+Notebook now groups saved pregame estimates under **All unverified finals** when the weekly listing and one matching gap support the evidence dialog. Archive status and reason must agree with the same rules used in weekly comparisons. Each entry keeps its own reason. Selecting a schedule reminder alongside this group explains how to restore the results. No score or grade comes from this filter.
+
+At 4:53 p.m. Eastern, all 16 NFL and 16 college starts within seven days matched the boards by ID, ordered teams and kickoff. Of 48 later NFL starts, 32 still used weekly files older than 24 hours. Both frozen digests matched. The original 67 retained 17 grades verified against post-kickoff weekly finals and unique original archive scores, with 50 pending. All 603 gaps remained outside the cohort and none were overdue. All four normalized leagues matched the parent at the same clock. Models, exclusions and outcomes were unchanged.
+
+An independent review of weekly and archive records reproduced all gap reasons. A private replay used synthetic estimates for 208 NFL and 778 college finals with mapped teams. The combined filter matched exactly 83 NFL and 393 college IDs and reasons. The remaining 127 college gaps lacked a weekly team key and stayed outside the group. At each width, a dialog for each represented reason in each league returned focus correctly. Counts, personal scoring, saved entries and storage stayed unchanged. No external requests or page errors occurred.
+
+The standalone build, 104 unit and release tests including public-file safety, all six Chromium suites at 360, 768 and 1280 pixels, 21 scoped axe checks and formatting for both edited scripts passed. Synthetic tests cover inconsistent archive labels, duplicate gaps, cutoff and schedule exclusions, a graded loss, draft retention and removal of stale filter options.
+
+Next, recheck the 32 later NFL starts when weekly files change. Make weekly gaps with missing team keys easy to isolate in Data health so researchers can distinguish mapping problems from archive discrepancies. Keep these games unlinked until the weekly evidence supports an exact matchup.

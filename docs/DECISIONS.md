@@ -539,3 +539,7 @@ Keep the evidence dialog tied to the build. A timer can hide its originating row
 ## December 17, 2026 · Distinguish missing results at build time from later reminders
 
 Use the review timestamp to identify weekly scores already missing six hours after scheduled kickoff. Require the same unique matchup, weekly record and gap used by the evidence dialog, with a reason consistent with the weekly timestamp. Keep this group fixed when the device clock changes. It also covers notes without estimates, which remain ineligible for grading. Only a newer review can establish a result.
+
+## December 17, 2026 · Group unverified weekly finals by evidence
+
+Include a saved pregame estimate in the combined result filter only when the weekly evidence dialog can link it to one unverified final. Use the same archive status and reason mapping as weekly comparisons. Matching text alone cannot establish a link. Keep individual result labels and exclusions intact. A weekly final cannot also be a missing-score reminder.

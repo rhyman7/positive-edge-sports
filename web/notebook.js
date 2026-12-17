@@ -92,6 +92,7 @@ function notebookEvidence(game, record, check) {
   const [, week, away, home, kickoff, result] = rows[0];
   const final = result === "unverified";
   if (
+    (final && (!reason || unverifiedReasons.get(archive) !== reason)) ||
     kickoff !== time ||
     unresolvedTeams(away, home) ||
     (final ? file <= start : result !== null) ||
@@ -349,6 +350,8 @@ function updateBookRefresh(now) {
   if (changed && select.value) filterNotebook();
 }
 
+const unverifiedGroup = "All unverified finals";
+
 function filterNotebook() {
   const filter = $("bookFilter").value;
   const refresh = $("bookRefresh")?.value;
@@ -359,7 +362,8 @@ function filterNotebook() {
     visible = 0;
   // Match only the displayed identity. A note may mention another game.
   for (const row of rows) {
-    const { eventId, teams, verdict } = row.querySelector("details").dataset;
+    const { eventId, teams, verdict, unverified } =
+      row.querySelector("details").dataset;
     const id = eventId.toLowerCase();
     const match = exactId
       ? id === exactId
@@ -369,7 +373,9 @@ function filterNotebook() {
       refresh && row.querySelector("[data-book-limit]")?.dataset.refresh;
     const hidden =
       !match ||
-      (filter !== "" && verdict !== filter) ||
+      (filter === unverifiedGroup
+        ? !unverified
+        : filter !== "" && verdict !== filter) ||
       (refresh === "any"
         ? state !== "planned" && state !== "old"
         : Boolean(refresh && state !== refresh));
@@ -379,7 +385,10 @@ function filterNotebook() {
     if (row.hidden !== hidden) row.hidden = hidden;
   }
   let status = visible + " of " + rows.length + " entries";
-  if (exactId && !visible)
+  if (refresh && filter === unverifiedGroup && matches)
+    status +=
+      " · Choose All entries under Weekly schedule recheck to see unverified finals.";
+  else if (exactId && !visible)
     status += matches
       ? refresh
         ? " · This event is hidden by the selected filters."
@@ -394,6 +403,7 @@ function notebook() {
   const counts = new Map();
   const prefix = league + "/" + d.season + "/";
   const plans = notebookRefreshPlans(prefix);
+  let unverifiedCount = 0;
   const rows = [],
     scores = [];
   for (const [id, r] of Object.entries(notes)) {
@@ -401,6 +411,9 @@ function notebook() {
     const game = id.slice(prefix.length);
     const plan = plans.get(game);
     const verdict = notebookVerdict(game, r);
+    // Keep each reason as its own result. Only linked weekly finals join the group.
+    const unverified = verdict.evidence?.gap.final === true;
+    if (unverified) unverifiedCount++;
     const status = Number.isFinite(verdict.score) ? "Graded" : verdict.label;
     counts.set(status, (counts.get(status) || 0) + 1);
     if (Number.isFinite(verdict.score)) scores.push(verdict.score);
@@ -410,7 +423,7 @@ function notebook() {
       ? teams + "<br><small>Event " + esc(game) + "</small>"
       : "Event " + esc(game);
     rows.push([
-      `<details data-verdict="${esc(status)}" data-event-id="${esc(game)}" data-teams="${teams}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
+      `<details${unverified ? ' data-unverified="true"' : ""} data-verdict="${esc(status)}" data-event-id="${esc(game)}" data-teams="${teams}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
       <p>${r.forecastAt && r.chance !== "" ? "Estimate saved " + (bookUTC(r.forecastAt) ?? "Unverified time") : "No dated estimate"}</p>
       ${r.start ? `<p>Saved start · ${bookUTC(r.start) ?? "Unverified time"}</p>` : ""}
       ${plan ? `<p>Weekly file · ${bookUTC(plan.updated)}<br>Reaches 24 hours · ${bookUTC(plan.limit)}<br>Score check · ${bookUTC(plan.due)}</p>` : ""}
@@ -430,6 +443,14 @@ function notebook() {
       val(verdict.score, 4),
     ]);
   }
+  const results = [["", "All results"]];
+  if (unverifiedCount)
+    results.push([
+      unverifiedGroup,
+      unverifiedGroup + " (" + unverifiedCount + ")",
+    ]);
+  for (const [label, n] of counts)
+    results.push([label, label + " (" + n + ")"]);
   return `<article class="record"><small>PERSONAL RESEARCH · ${league.toUpperCase()}</small>
     <h2>${rows.length} saved · ${scores.length} graded</h2>
     <p>${scores.length ? "Mean Brier score " + val(scores.reduce((x, y) => x + y, 0) / scores.length, 4) + ". Lower is better. A constant 50% forecast scores 0.2500." : "Enter a probability before the scheduled start. A later snapshot with a matching final can score it."}</p>
@@ -440,7 +461,7 @@ function notebook() {
     <div class="startFilters">
     <label>Search saved teams or event ID<input id="bookQuery" data-scope="${esc(prefix)}" type="search" maxlength="120" aria-describedby="bookHint" autocomplete="off"></label>
     <button type="button" id="clearBookSearch" hidden>Clear notebook search</button>
-    <label>Filter saved entries by result<select id="bookFilter">${options([["", "All results"], ...Array.from(counts, ([k, n]) => [k, k + " (" + n + ")"])])}</select></label>
+    <label>Filter saved entries by result<select id="bookFilter">${options(results)}</select></label>
     <button type="button" id="clearBookResult" hidden>Clear result filter</button>
     ${plans.size ? `<label>Weekly schedule recheck<select id="bookRefresh"><option value="">All entries</option>${options(Object.entries(bookRefreshGroups))}</select></label>` : ""}
     </div>

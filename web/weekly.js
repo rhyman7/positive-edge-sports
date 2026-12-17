@@ -1325,19 +1325,21 @@ function listingChange([, label, before, after]) {
   return before && after ? "Other weekly changes" : label;
 }
 
+// Shared by current notebook evidence and weekly comparisons.
+const unverifiedReasons = new Map([
+  ["No entry", "Archive entry missing"],
+  ["No score", "Archive score missing"],
+  ["Incomplete score", "Archive score missing"],
+  ["Invalid score", "Score conflict"],
+  ["Score recorded", "Score conflict"],
+  ["Different kickoff or teams", "Kickoff or identity conflict"],
+  ["Ambiguous event identity", "Ambiguous event identity"],
+  ["Reconstructed archive", "Reconstructed archive"],
+]);
+
 // A gap explains a current weekly final only after gapLabels validated
 // its identity and archive status. Never use text from the imported review.
 function changedFinals(changes, current) {
-  const expected = new Map([
-    ["No entry", "Archive entry missing"],
-    ["No score", "Archive score missing"],
-    ["Incomplete score", "Archive score missing"],
-    ["Invalid score", "Score conflict"],
-    ["Score recorded", "Score conflict"],
-    ["Different kickoff or teams", "Kickoff or identity conflict"],
-    ["Ambiguous event identity", "Ambiguous event identity"],
-    ["Reconstructed archive", "Reconstructed archive"],
-  ]);
   const reasons = new Map();
   for (const [id, , , game] of changes)
     if (game?.result === "unverified")
@@ -1345,7 +1347,7 @@ function changedFinals(changes, current) {
   if (!reasons.size) return reasons;
   for (const gap of d.audit.gaps || []) {
     if (!gap.final || !reasons.has(gap.id)) continue;
-    const label = expected.get(current.labels?.get(gap.id));
+    const label = unverifiedReasons.get(current.labels?.get(gap.id));
     if (label && gap.reason === label) reasons.set(gap.id, gap);
   }
   return reasons;

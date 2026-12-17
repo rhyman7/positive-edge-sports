@@ -2279,6 +2279,99 @@ def notebook_elapsed(browser, url, width):
     assert not errors, errors
 
 
+def notebook_unverified(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const time="2026-10-01T06:00:00+00:00", updated="2026-10-01T06:00:00.000001+00:00";
+      const pair=["Visitors","Hosts"];
+      const record={away:pair[0],home:pair[1],start:time,
+        chance:"0",forecastAt:"2026-10-01T05:00:00Z",note:"Synthetic"};
+      d.games[0].id="1";
+      d.games[0].time=time;
+      d.outcomes={LOSS:[time,...pair,0,7]};
+      notes["cfb/2026/LOSS"]=record;
+      d.weeklyV1=[];
+      d.notebookChecks={};
+      const gaps=[];
+      for (const [id,reason,archive] of [
+        ["1","Score conflict","Score recorded"],
+        ["10","Archive entry missing","No entry"],
+        ["2","Reconstructed archive","Reconstructed archive"],
+        ["3","Archive score missing","Incomplete score"],
+        ["4","Score conflict","No entry"],
+        ["5","Archive entry missing","No entry"],
+        ["6","Archive entry missing","No entry"],
+        ["7","Archive entry missing","No entry"],
+        ["8","Archive entry missing","No entry"],
+        ["9","Post-kickoff file missing score","No score"]
+      ]) {
+        const final=id!=="9";
+        const check={time,updated,pair,reason,archive,overdue:!final};
+        d.notebookChecks[id]=check;
+        d.weeklyV1.push([id,1,"V","H",time,final?"unverified":null]);
+        const gap={...check,id,week:1,away:"V",home:"H",final};
+        gaps.push(gap);
+        if (id==="5") gaps.push(gap);
+        notes["cfb/2026/"+id]={...record};
+      }
+      notes["cfb/2026/6"].chance="";
+      notes["cfb/2026/7"].forecastAt=time;
+      notes["cfb/2026/8"].start="2026-10-01T06:00:00.000000001Z";
+      d.evaluation.finals=9;
+      d.audit={starts:[],expected:0,weeklyCount:10,verified:0,overdue:1,gaps,
+        inventory:{unlisted:[],gaps:[],weeks:[
+          {week:1,updated,games:10,missing:1,verified:0,unverified:9,overdue:1}]}};
+      window.beforeFinals=JSON.stringify([d,notes,localStorage]);
+    }""")
+    page.click("nav [data-page=Saved]")
+    page.fill("#note", "Unfinished draft")
+    result = page.locator("#bookFilter")
+    visible = page.locator("#bookRows tbody tr:visible")
+    group = "All unverified finals (4)"
+    assert group in result.inner_text()
+    result.select_option(label=group)
+    assert visible.locator("details").evaluate_all(
+        "items=>items.map(el=>el.dataset.eventId)"
+    ) == ["1", "10", "2", "3"]
+    assert visible.locator("[data-book-event]").count() == 4
+    assert "Score conflict" in visible.first.inner_text()
+    assert "Archive score missing" in visible.last.inner_text()
+    page.fill("#bookQuery", "Event 1")
+    assert page.inner_text("#bookCount") == "1 of 11 entries"
+    page.select_option("#bookRefresh", "overdue")
+    assert not visible.count() and "All entries" in page.inner_text("#bookCount")
+    page.select_option("#bookRefresh", "")
+    button = visible.locator("[data-book-event]")
+    button.press("Enter")
+    dialog = page.get_by_role("dialog", name="Weekly evidence")
+    assert "Unverified final" in dialog.inner_text() and "scores disagree" in dialog.inner_text()
+    dialog.get_by_role("button", name="Close").press("Enter")
+    dialog.wait_for(state="detached")
+    expect(button).to_be_focused()
+    page.clock.fast_forward(48 * HOUR)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert group == result.locator("option:checked").inner_text()
+    assert page.input_value("#note") == "Unfinished draft"
+    assert page.evaluate("dirty && beforeFinals===JSON.stringify([d,notes,localStorage])")
+    assert "Mean Brier score 1.0000" in page.inner_text(".record")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.fill("#search", "no matches")
+    assert result.locator("option:checked").inner_text() == group
+    assert visible.count() == 1
+    page.fill("#bookQuery", "")
+    assert visible.count() == 4
+    result.select_option("Score conflict")
+    assert visible.count() == 2 and visible.locator("[data-book-event]").count() == 1
+    result.select_option(label=group)
+    page.evaluate("d.audit.gaps=[]; render()")
+    assert result.input_value() == "" and "All unverified finals" not in result.inner_text()
+    assert visible.count() == 11
+    page.close()
+    assert not errors, errors
+
+
 def notebook_evidence(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -2782,6 +2875,7 @@ if __name__ == "__main__":
             notebook_lookup(browser, path.as_uri(), width)
             notebook_refresh(browser, path.as_uri(), width)
             notebook_elapsed(browser, path.as_uri(), width)
+            notebook_unverified(browser, path.as_uri(), width)
             notebook_evidence(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)
             notebook_comparison(browser, path.as_uri(), width)
