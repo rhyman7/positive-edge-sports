@@ -511,6 +511,10 @@ In an isolated private replay, add synthetic notes in memory only. Match each fo
 
 ## Weekly evidence from the notebook
 
+Run the context suite with upcoming estimates and notes. Check a kickoff at the 24-hour mark and another one microsecond later. Accept an equivalent offset. Exclude changed team order, unresolved teams, a missing pair, duplicate weekly IDs, an inconsistent file time and a one-nanosecond change to the saved start. Combine the schedule and result filters with exact event search. Advance the clock through the file deadline and kickoff, roll it back and confirm focus, open notes, draft text, storage and a graded loss remain intact.
+
+For private verification, use temporary synthetic entries for upcoming football listings with confirmed team mappings. Independently compute the two reminder groups from weekly generation times and scheduled starts. Compare every visible ID and count at build time, after expiry and after kickoff. Verify that the board redraw preserves same-league filters.
+
 Run the context Chromium suite. Check a missing score exactly six hours after kickoff, another one microsecond short and an unverified final with a score conflict. Verify UTC timestamps, file age, follow-up text and return focus after Escape. Preserve the exact ID search, result filter, draft, notes and storage.
 
 Accept an equivalent kickoff offset. Reject a one-nanosecond mismatch, an unresolved or reordered team pair, an estimate at kickoff, a note without a probability, duplicate weekly listings, duplicate gap rows, duplicate weeks and inconsistent evidence. Remove the underlying gap after rendering and verify that opening the stale button cannot show the previous evidence.

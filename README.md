@@ -29,6 +29,10 @@ The notebook supports portable JSON backup, import and personal scoring. Export 
 
 In **Notebook**, use **Search saved teams or event ID** to find an entry even after its game leaves the board. A partial ID can match several games. For one game, paste the displayed **Event** label and full ID together. Search uses team names and IDs only. You can combine it with the result filter. If that filter hides the game, choose **Clear result filter** to keep your search. **Clear notebook search** keeps your result filter. The overall Brier score covers all graded entries for the selected league and season.
 
+For upcoming football entries, **Weekly schedule recheck** appears when the review identifies a matching file that would be over 24 hours old at kickoff. Choose **Recheck before kickoff** for files still within 24 hours or **File over 24 hours old** for files already past that mark. **All rechecks** combines both. Counts cover the whole notebook for that league and season. The table also applies your search and result filter. Choose **All entries** to clear the schedule filter.
+
+Expand a saved matchup to check the weekly update and its 24-hour mark in UTC. A reminder requires the same event ID, teams in order and exact kickoff, even for notes without estimates. Missing or uncertain matches cannot establish freshness. The device clock updates reminders and removes them at kickoff. Build a new review for updated evidence.
+
 Notebook estimates must be saved strictly before kickoff. Expand an entry to compare its saved times in UTC. A different start, even within the same millisecond, keeps an estimate out of scoring. Leave the probability field blank when editing a note on a revised matchup to preserve the original estimate.
 
 If the notebook marks an estimate **Schedule changed**, choose **Compare schedules** in the Result column. Compare the original team order and UTC start with the result record or football weekly listing that caused the exclusion. For a moved start, check whether you saved the estimate before, at or after the revised time. Press Escape to return to the same entry. The original estimate stays excluded from your Brier score.

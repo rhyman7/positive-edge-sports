@@ -2026,6 +2026,96 @@ def notebook_results(browser, url, width):
     assert not errors, errors
 
 
+def notebook_refresh(browser, url, width):
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const early="2026-09-30T11:00:00+00:00";
+      d.games[0].id="1";
+      const limit="2026-10-02T12:00:00+00:00";
+      const later="2026-10-02T12:00:00.000001+00:00";
+      d.games[0].time=later;
+      const past="2026-09-30T06:00:00+00:00";
+      notes["cfb/2026/9"]={start:past,away:"Visitors",home:"Hosts",chance:"0",
+        forecastAt:"2026-09-29T12:00:00Z",note:"Earlier loss"};
+      d.outcomes={"9":[past,"Visitors","Hosts",0,7]};
+      d.notebookChecks={};
+      d.weeklyV1=[];
+      d.evaluation.finals=0;
+      const weeks=[data.built,early].map((updated,week)=>({
+        week,updated,verified:0,unverified:0,missing:0,games:0}));
+      for (const id of ["1","10","2","3","4","5","6","7"]) {
+        const week=id==="10"?1:0;
+        const time=id==="2"?limit:later;
+        weeks[week].games++;
+        weeks[week].missing++;
+        d.weeklyV1.push([id,week,id==="5"?"TBD":"V","H",time,null]);
+        d.notebookChecks[id]={time,pair:["Visitors","Hosts"],reason:"Awaiting kickoff",
+          updated:weeks[week].updated,overdue:false,archive:"No score"};
+        notes["cfb/2026/"+id]={away:"Visitors",home:"Hosts",start:time,note:"Original",
+          forecastAt:data.built,chance:id==="10"?"":"40"};
+      }
+      d.audit={starts:[],expected:0,weeklyCount:8,verified:0,overdue:0,
+        inventory:{weeks,gaps:[],unlisted:[]}};
+      notes["cfb/2026/1"].start="2026-10-02T08:00:00.000001-04:00";
+      notes["cfb/2026/3"].start="2026-10-02T12:00:00.000001001Z";
+      d.notebookChecks["4"].pair.reverse();
+      d.notebookChecks["6"].updated=early;
+      d.notebookChecks["7"].pair=null;
+      window.initialBook=JSON.stringify([d,notes,localStorage]);
+    }""")
+    page.click("nav [data-page=Saved]")
+    refresh = page.get_by_role("combobox", name="Weekly schedule recheck")
+    assert refresh.count() == 1
+    page.fill("#note", "Unsaved draft")
+    visible = page.locator("#bookRows tbody tr:visible")
+    refresh.select_option(label="All rechecks (2)")
+    assert visible.count() == 2
+    page.select_option("#bookFilter", "Note only")
+    assert "Event 10" in visible.inner_text() and "File over 24 hours old" in visible.inner_text()
+    page.select_option("#bookFilter", "")
+    page.fill("#bookQuery", "Event 1")
+    refresh.select_option("planned")
+    assert "Recheck before kickoff" in visible.inner_text()
+    summary = visible.locator("summary")
+    summary.press("Enter")
+    assert "2026-10-02 12:00:00 UTC" in visible.inner_text()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+86400000; updateTimes()")
+    expect(summary).to_be_focused()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+86400001; updateTimes()")
+    assert visible.count() == 0 and "hidden by" in page.inner_text("#bookCount")
+    expect(refresh).to_be_focused()
+    page.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
+    assert "Original" in visible.inner_text()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+24*3600000-1;updateTimes()")
+    assert visible.count() == 1
+    assert "Mean Brier score 1.0000" in page.inner_text(".record")
+    assert "1 of 9 entries" in page.inner_text("#bookCount")
+    assert page.input_value("#note") == "Unsaved draft"
+    assert page.evaluate("""dirty && document.documentElement.scrollWidth<=innerWidth &&
+      initialBook===JSON.stringify([d,notes,localStorage])""")
+    page.fill("#search", "no matches")
+    assert refresh.input_value() == "planned" and visible.count() == 1
+    # Give the kickoff more time after the file deadline to observe both states.
+    page.evaluate("""() => {
+      const start="2026-10-03T12:00:00+00:00";
+      notes["cfb/2026/1"].start=d.notebookChecks["1"].time=d.weeklyV1[0][4]=start;
+      render();
+    }""")
+    page.evaluate("Date.now=()=>Date.parse(data.built)+86400001;updateTimes()")
+    assert not visible.count()
+    refresh.select_option(label="File over 24 hours old (1)")
+    assert "Event 1" in visible.inner_text()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+172800000;updateTimes()")
+    assert not visible.count() and "All rechecks (0)" in refresh.inner_text()
+    assert "Mean Brier score 1.0000" in page.inner_text(".record")
+    page.evaluate("d.weeklyV1.push(d.weeklyV1[0]);render()")
+    assert not refresh.count() and not page.locator("[data-book-limit]").count()
+    page.close()
+    assert not errors, errors
+
+
 def notebook_evidence(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -2527,6 +2617,7 @@ if __name__ == "__main__":
             frozen_gaps(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)
             notebook_lookup(browser, path.as_uri(), width)
+            notebook_refresh(browser, path.as_uri(), width)
             notebook_evidence(browser, path.as_uri(), width)
             notebook_schedule_change(browser, path.as_uri(), width)
             notebook_comparison(browser, path.as_uri(), width)

@@ -66,17 +66,23 @@ function grade(record, final) {
   return { label: x + "–" + y, score: (p - Number(y > x)) ** 2 };
 }
 
+function sameBookTeams(record, pair) {
+  return (
+    Array.isArray(pair) &&
+    pair.length === 2 &&
+    pair.every((team) => typeof team === "string") &&
+    pair[0] === record.away &&
+    pair[1] === record.home &&
+    !unresolvedTeams(pair[0], pair[1])
+  );
+}
+
 // Use the saved team names and exact instant, never just an event ID.
 // A missing score in the first six hours has no result-gap row yet.
 function notebookEvidence(game, record, check) {
   const { time, updated, reason, archive, overdue } = check;
-  const matches = (pair) =>
-    Array.isArray(pair) &&
-    pair.length === 2 &&
-    pair[0] === record.away &&
-    pair[1] === record.home &&
-    !unresolvedTeams(pair[0], pair[1]);
-  if (!matches(check.pair) || !sameBookStart(record.start, time)) return;
+  if (!sameBookTeams(record, check.pair) || !sameBookStart(record.start, time))
+    return;
   const start = preciseInstant(time),
     built = preciseInstant(data.built),
     file = preciseInstant(updated);
@@ -124,7 +130,7 @@ function notebookEvidence(game, record, check) {
   if (gaps?.length !== 1) return;
   const gap = gaps[0];
   if (
-    matches(gap.pair) &&
+    sameBookTeams(record, gap.pair) &&
     gap.week === week &&
     gap.away === away &&
     gap.home === home &&
@@ -231,8 +237,78 @@ function notebookVerdict(game, record) {
   };
 }
 
+// A schedule warning belongs to the saved matchup, including a note without
+// an estimate. Never infer identity from the card currently on the board.
+function notebookRefreshPlans(prefix) {
+  const plans = new Map();
+  if (!football || !d.audit?.inventory || !d.notebookChecks) return plans;
+  const weeks = reminderFiles();
+  if (!weeks) return plans;
+  const built = preciseInstant(data.built);
+  for (const [id, week, away, home, start, result] of d.weeklyV1) {
+    const saved = notes[prefix + id];
+    if (!saved || !start || result !== null || d.outcomes[id]) continue;
+    const check = d.notebookChecks[id];
+    const updated = weeks.get(week).updatedText;
+    if (
+      check?.reason !== "Awaiting kickoff" ||
+      check.updated !== updated ||
+      check.time !== start ||
+      check.overdue !== false ||
+      unresolvedTeams(away, home) ||
+      !sameBookStart(saved.start, start) ||
+      !sameBookTeams(saved, check.pair)
+    )
+      continue;
+    const kickoff = preciseInstant(start);
+    const limit = preciseInstant(updated, 24);
+    if (kickoff > built && kickoff > limit)
+      plans.set(id, { kickoff, limit, updated });
+  }
+  return plans;
+}
+
+const bookRefreshGroups = {
+  any: "All rechecks",
+  planned: "Recheck before kickoff",
+  old: "File over 24 hours old",
+};
+
+function updateBookRefresh(now) {
+  const select = $("bookRefresh");
+  const counts = { any: 0, planned: 0, old: 0 };
+  let changed = false;
+  for (const label of document.querySelectorAll(
+    "#bookRows [data-book-limit]",
+  )) {
+    const state =
+      now >= label.dataset.kickoff
+        ? ""
+        : now > label.dataset.bookLimit
+          ? "old"
+          : "planned";
+    if (state) {
+      counts.any++;
+      counts[state]++;
+    }
+    if (state === label.dataset.refresh) continue;
+    changed = true;
+    label.dataset.refresh = state;
+    label.hidden = !state;
+    setTiming(label, bookRefreshGroups[state] || "");
+  }
+  for (const option of select.options)
+    if (option.value)
+      setTiming(
+        option,
+        bookRefreshGroups[option.value] + " (" + counts[option.value] + ")",
+      );
+  if (changed && select.value) filterNotebook();
+}
+
 function filterNotebook() {
   const filter = $("bookFilter").value;
+  const refresh = $("bookRefresh")?.value;
   const q = $("bookQuery").value.trim().toLowerCase();
   const exactId = exactEventId(q);
   const rows = document.querySelectorAll("#bookRows tbody tr");
@@ -246,16 +322,25 @@ function filterNotebook() {
       ? id === exactId
       : !q || id.includes(q) || teams.toLowerCase().includes(q);
     if (match) matches++;
-    const hidden = !match || (filter !== "" && verdict !== filter);
+    const state =
+      refresh && row.querySelector("[data-book-limit]")?.dataset.refresh;
+    const hidden =
+      !match ||
+      (filter !== "" && verdict !== filter) ||
+      Boolean(refresh && (!state || (refresh !== "any" && state !== refresh)));
+    if (hidden && row.contains(document.activeElement))
+      $("bookRefresh")?.focus();
     if (!hidden) visible++;
     if (row.hidden !== hidden) row.hidden = hidden;
   }
   let status = visible + " of " + rows.length + " entries";
   if (exactId && !visible)
     status += matches
-      ? " · This event is hidden by the result filter."
+      ? refresh
+        ? " · This event is hidden by the selected filters."
+        : " · This event is hidden by the result filter."
       : " · This event is not saved for this league and season.";
-  $("bookCount").textContent = status;
+  setTiming($("bookCount"), status);
   $("clearBookResult").hidden = !filter;
   $("clearBookSearch").hidden = !$("bookQuery").value;
 }
@@ -263,11 +348,13 @@ function filterNotebook() {
 function notebook() {
   const counts = new Map();
   const prefix = league + "/" + d.season + "/";
+  const plans = notebookRefreshPlans(prefix);
   const rows = [],
     scores = [];
   for (const [id, r] of Object.entries(notes)) {
     if (!id.startsWith(prefix)) continue;
     const game = id.slice(prefix.length);
+    const plan = plans.get(game);
     const verdict = notebookVerdict(game, r);
     const status = Number.isFinite(verdict.score) ? "Graded" : verdict.label;
     counts.set(status, (counts.get(status) || 0) + 1);
@@ -281,7 +368,9 @@ function notebook() {
       `<details data-verdict="${esc(status)}" data-event-id="${esc(game)}" data-teams="${teams}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
       <p>${r.forecastAt && r.chance !== "" ? "Estimate saved " + (bookUTC(r.forecastAt) ?? "Unverified time") : "No dated estimate"}</p>
       ${r.start ? `<p>Saved start · ${bookUTC(r.start) ?? "Unverified time"}</p>` : ""}
-      <button data-remove="${esc(id)}">Remove entry</button></details>`,
+      ${plan ? `<p>Weekly file · ${bookUTC(plan.updated)}<br>Reaches 24 hours · ${bookUTC(plan.limit)}</p>` : ""}
+      <button data-remove="${esc(id)}">Remove entry</button></details>
+      ${plan ? `<span class="warning" data-book-limit="${plan.limit}" data-kickoff="${plan.kickoff}"></span>` : ""}`,
       r.chance === "" ? "—" : esc(r.chance) + "%",
       esc(verdict.label) +
         (verdict.detail
@@ -308,7 +397,9 @@ function notebook() {
     <button type="button" id="clearBookSearch" hidden>Clear notebook search</button>
     <label>Filter saved entries by result<select id="bookFilter">${options([["", "All results"], ...Array.from(counts, ([k, n]) => [k, k + " (" + n + ")"])])}</select></label>
     <button type="button" id="clearBookResult" hidden>Clear result filter</button>
+    ${plans.size ? `<label>Weekly schedule recheck<select id="bookRefresh"><option value="">All entries</option>${options(Object.entries(bookRefreshGroups))}</select></label>` : ""}
     </div>
+    ${plans.size ? "<p>Rechecks count saved games with matching weekly listings whose files would be over 24 hours old at kickoff without an update. Expand a matchup for file times. Rebuild the review to check for changes. These reminders do not affect scoring.</p>" : ""}
     <p role="status" id="bookCount">${rows.length} of ${rows.length} entries</p>
     <div id="bookRows">${table(["Matchup and note", "Second team wins", "Result", "Brier"], rows, "Saved research entries")}</div>`
         : ""

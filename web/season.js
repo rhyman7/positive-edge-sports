@@ -953,6 +953,7 @@ function updateTimes() {
         : "Schedule over 24 hours old · "
       : "",
   );
+  if ($("bookRefresh")) updateBookRefresh(now);
   if ($("pendingRecheck") || $("auditScoreChecks")) updateAuditChecks(now);
   if (!d.audit) return;
   updateScoreChecks(now);
@@ -3290,7 +3291,8 @@ function render() {
   // The board and notebook share a view. Keep notebook filters local to
   // the current league and season across board edits, searches and imports.
   const priorQuery = $("bookQuery"),
-    priorResult = $("bookFilter")?.value;
+    priorResult = $("bookFilter")?.value,
+    priorRefresh = $("bookRefresh")?.value;
   $("view").innerHTML = {
     Board: board,
     Saved: notebook,
@@ -3308,6 +3310,7 @@ function render() {
     const result = $("bookFilter");
     result.value = priorResult;
     if (result.selectedIndex < 0) result.value = "";
+    if ($("bookRefresh")) $("bookRefresh").value = priorRefresh || "";
     filterNotebook();
   }
   if (page === "Board" && auditReturn) {
@@ -3608,7 +3611,8 @@ document.addEventListener("change", (e) => {
     ].includes(e.target.id)
   )
     return auditFilter();
-  if (e.target.id === "bookFilter") return filterNotebook();
+  if (["bookFilter", "bookRefresh"].includes(e.target.id))
+    return filterNotebook();
   if (e.target.id === "importBook") {
     importBook(e.target);
     return;

@@ -517,3 +517,9 @@ Recheck the inventory, deadline and next kickoff on activation. Keep the origina
 Use the last scheduled start at or before a file’s 24-hour mark to decide when the next kickoff needs a refresh. Until then, count starts strictly after the deadline in a separate advance notice. Both views use the same validated games. Each week appears in at most one visible group, and neither group adds to the count of files already over 24 hours old.
 
 Keep the week as the keyboard return target across clock changes. Return to the inventory summary when neither shortcut is available. Opening either list rechecks the source inventory, deadline, first affected start and game count.
+
+## December 17, 2026 · Keep schedule freshness independent of notebook grading
+
+Match a saved football entry by event ID, ordered team names and precise kickoff. Require a validated weekly inventory, matching file timestamp, resolved team codes and a pending weekly listing without a result. Missing identity evidence cannot establish freshness. Notes without a probability qualify for the same reminders as estimates.
+
+Use a strict 24-hour boundary. Classify a file as old only after that instant, and remove the reminder at scheduled kickoff. The device clock can change this display without writing to the notebook or deciding results. Keep search and result filters independent and return focus to the schedule filter when the focused entry leaves its group.

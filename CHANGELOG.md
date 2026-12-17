@@ -401,3 +401,7 @@ Open a pre-kickoff reminder in Data health to see affected games across both win
 ## Plan a refresh for later games in the same week · December 17, 2026
 
 Data health now counts later kickoffs that would use a file over 24 hours old even when the next game is within that limit. Open the week to see the affected games. Keyboard focus follows the week as it moves to the next-kickoff reminders.
+
+## Check weekly file age for saved football games · December 17, 2026
+
+Notebook now separates games with older weekly files from games that would need a refresh before kickoff. Combine these reminders with event search and result filters. Expand a matchup for the update time and 24-hour deadline.
