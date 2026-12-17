@@ -1052,12 +1052,12 @@ function kickoffFile(kickoff, week) {
 }
 
 // Compare file clocks only after matching the same game in both reviews.
-function kickoffReport(start, earlier, current, change, action = "") {
+function kickoffReport(start, earlier, current, change, action = "", archives) {
   const kickoff = reviewTime(start);
   return `<details class="gapTiming"><summary>${change}</summary>
     <p>Scheduled kickoff<br>${reviewUTC(start)}</p>
-    <p>Earlier file · ${kickoffFile(kickoff, earlier)}</p>
-    <p>Current file · ${kickoffFile(kickoff, current)}${action}</p></details>`;
+    <p>Earlier file · ${kickoffFile(kickoff, earlier)}${archives ? "<br>Earlier archive · " + esc(archives.earlier) : ""}</p>
+    <p>Current file · ${kickoffFile(kickoff, current)}${archives ? "<br>Current archive · " + esc(archives.current) : ""}${action}</p></details>`;
 }
 
 // Call only after validating the original matchup against the current weekly row.
@@ -2039,18 +2039,39 @@ function showFrozenFiles(
     const n = files.filter(({ direction }) => direction === label).length;
     if (n) choices.push([label, label + " (" + n + ")"]);
   }
-  const counts = new Map();
-  for (const { timing } of files)
-    if (timing) counts.set(timing, (counts.get(timing) || 0) + 1);
-  const timingOptions = [
-    ["", "All weekly evidence"],
-    ...Array.from(counts, ([label, n]) => [label, label + " (" + n + ")"]),
-  ];
+  function groupedOptions(values, all) {
+    const counts = new Map();
+    for (const label of values)
+      if (label) counts.set(label, (counts.get(label) || 0) + 1);
+    if (!counts.size) return "";
+    return options([
+      ["", all],
+      ...Array.from(counts, ([label, n]) => [label, label + " (" + n + ")"]),
+    ]);
+  }
+  const timingOptions = groupedOptions(
+    files.map((file) => file.timing),
+    "All weekly evidence",
+  );
+  const archiveOptions = groupedOptions(
+    files.map((file) => file.archives?.current),
+    "All archive statuses",
+  );
   const entries = files.map(
-    ({ id, event, earlier, current, direction, label, grade, timing }) => {
+    ({
+      id,
+      event,
+      earlier,
+      current,
+      direction,
+      label,
+      grade,
+      timing,
+      archives,
+    }) => {
       const summary = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${esc(label)}${timing ? " · " + esc(timing) : ""}`;
       const action = grade ? gradeButton(grade) : gapButton(id);
-      return `<li>${kickoffReport(event.start, earlier, current, summary, action)}</li>`;
+      return `<li>${kickoffReport(event.start, earlier, current, summary, action, archives)}</li>`;
     },
   );
   output.insertAdjacentHTML(
@@ -2060,9 +2081,15 @@ function showFrozenFiles(
     <p>${description}</p>
     <label>${filterLabel}<select id="${filterId}">${options(choices)}</select></label>
     ${
-      counts.size
-        ? `<label>File timing without a score<select id="frozenMissingTiming">${options(timingOptions)}</select></label>
-    <p>Timing groups require a missing weekly score in both reviews. Advanced past kickoff means the earlier file was generated at or before the scheduled start and the current file came later than that start.</p>
+      timingOptions
+        ? `<label>File timing without a score<select id="frozenMissingTiming">${timingOptions}</select></label>
+    <p>Timing groups require a missing weekly score in both reviews. Advanced past kickoff means the earlier file was generated at or before the scheduled start and the current file came later than that start.</p>`
+        : ""
+    }
+    ${
+      archiveOptions
+        ? `<label>Current archive status<select id="frozenArchive">${archiveOptions}</select></label>
+    <p>Expand a game to compare archive statuses. A recorded score alone cannot verify a result. Status unavailable means the review omitted the archive label.</p>
     <p id="frozenMissingCount" role="status"></p>`
         : ""
     }
@@ -2071,15 +2098,17 @@ function showFrozenFiles(
   const filter = $(filterId);
   const items = $(section).querySelectorAll("li");
   const timing = $(section).querySelector("#frozenMissingTiming");
+  const archive = $(section).querySelector("#frozenArchive");
   function show() {
     let visible = 0;
     items.forEach((item, i) => {
       item.hidden =
         (!!filter.value && files[i].direction !== filter.value) ||
-        (!!timing?.value && files[i].timing !== timing.value);
+        (!!timing?.value && files[i].timing !== timing.value) ||
+        (!!archive?.value && files[i].archives.current !== archive.value);
       if (!item.hidden) visible++;
     });
-    if (timing)
+    if (archive)
       setTiming(
         $("frozenMissingCount"),
         `${visible} of ${files.length} unverified games shown`,
@@ -2087,6 +2116,7 @@ function showFrozenFiles(
   }
   filter.addEventListener("change", show);
   timing?.addEventListener("change", show);
+  archive?.addEventListener("change", show);
   show();
 }
 
@@ -2297,6 +2327,10 @@ function compareFrozen(earlier, earlierTime, status, output) {
         ...times,
         label: evidence.label,
         timing: scorelessFileTiming(a, b, times),
+        archives: {
+          earlier: a.row.archive ?? "Status unavailable",
+          current: b.row.archive ?? "Status unavailable",
+        },
       });
     const change = frozenChange(a, b, evidence);
     const correction = times && sameWinnerChange(a, b);

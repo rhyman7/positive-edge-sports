@@ -499,3 +499,9 @@ Keep the comparison open while temporarily clearing conflicting audit filters. R
 Use the two weekly generation times for an unchanged, unverified matchup with no weekly score in either review. Count an advance only when the earlier file was generated at or before kickoff and the current file strictly after it. Group a return to kickoff or earlier separately so a regression stays visible. The comparison describes the two selected snapshots and cannot establish when the game ended or whether an intervening file had a score.
 
 Keep the timing count separate from audit changes, final transitions and grades. Apply the timestamp direction and timing filters together without changing the underlying counts or closing expanded evidence.
+
+## December 17, 2026 · Keep archive evidence separate from weekly timing
+
+For unchanged frozen matchups still unverified in both reviews, display the validated archive label from each audit. Keep an absent legacy label distinct from an explicit missing score. Weekly generation times cannot establish when archive evidence changed.
+
+Filter on the current archive status to support follow-up. Leave the earlier status visible for comparison and keep any gap action tied to the current review. Grade eligibility still requires matching result evidence.

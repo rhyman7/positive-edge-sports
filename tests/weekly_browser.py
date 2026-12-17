@@ -2162,6 +2162,53 @@ def compare_panel(t):
     assert not files.count()
     t.evaluate("d=JSON.parse(window.baseline)")
 
+    # Archive updates can arrive independently of the weekly file. A missing
+    # label in a legacy review cannot establish that a score was absent.
+    prior = file_snapshot(False)
+    latest = file_snapshot(True)
+    for sample, labels in [
+        (prior, ["No score", None, "Score recorded"]),
+        (latest, ["Score recorded", "Score recorded", "Ambiguous event identity"]),
+    ]:
+        for row, label in zip(sample["forward"]["audit"], labels):
+            if label:
+                row["archive"] = label
+    prior["forward"]["audit"].reverse()
+    install_current(latest)
+    t.evaluate("window.beforeArchives=JSON.stringify([d,notes])")
+    upload(prior, "2 of 5 games changed")
+    files.locator(":scope > summary").press("Enter")
+    archive = files.get_by_role("combobox", name="Current archive status")
+    assert archive.count() == 1
+    archive.select_option(label="Score recorded (2)")
+    assert entries.count() == 2
+    timing.select_option("Current file before kickoff")
+    direction.select_option("Newer")
+    assert "Event 0" in entries.inner_text()
+    entries.locator("summary").press("Enter")
+    assert "Earlier archive · No score" in entries.inner_text()
+    assert "Current archive · Score recorded" in entries.inner_text()
+    direction.select_option("Same")
+    assert "0 of 3" in files.get_by_role("status").inner_text()
+    timing.select_option("")
+    entries.locator("summary").press("Enter")
+    assert "Earlier archive · Status unavailable" in entries.inner_text()
+    assert "Current archive · Score recorded" in entries.inner_text()
+    direction.select_option("")
+    archive.select_option("Ambiguous event identity")
+    entries.locator("summary").press("Enter")
+    assert "Earlier archive · Score recorded" in entries.inner_text()
+    assert "Current archive · Ambiguous event identity" in entries.inner_text()
+    archive.select_option("")
+    assert entries.count() == 3 and entries.locator("details[open]").count() == 3
+    assert "New grades 0" in t.inner_text("#panelStatus")
+    assert t.evaluate("window.beforeArchives===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    prior["forward"]["audit"][-1]["archive"] = "<img src=x>"
+    upload(prior, "Cannot compare")
+    assert not files.count()
+    t.evaluate("d=JSON.parse(window.baseline)")
+
     # Compare the file clocks, even when neither audit disposition changes.
     def scoreless_files(offsets):
         sample = frozen_snapshot([None] * len(offsets))
@@ -2692,7 +2739,9 @@ def compare_panel(t):
     upload(bad, "0 of 6 games changed")
     # Three unconfirmed finals share one weekly file. Count games, not weeks.
     assert files.locator("li").count() == 3
-    assert "Newer (3)" in files.locator("select").text_content()
+    assert "Newer (3)" in files.locator("#frozenDirection").text_content()
+    assert not timing.count()
+    assert "3 of 3" in files.locator("#frozenMissingCount").text_content()
     bad["forward"]["audit"][1]["archive"] = "No score"
     upload(bad, "Cannot compare")
     assert not t.locator("#panelRows table").count()

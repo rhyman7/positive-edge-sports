@@ -389,3 +389,7 @@ Reviewers can now open one pending game in the current forecast audit and check 
 ## Find weekly updates that passed kickoff without a score · December 17, 2026
 
 Performance now counts games whose weekly files moved past kickoff while both reviews still lacked a score. Filter by file timing and timestamp direction together, even when no frozen grades changed.
+
+## Compare archive evidence for unverified games · December 17, 2026
+
+Performance shows both archive statuses beside the weekly file times. Reviewers can filter by current archive status, including games with a recorded archive score that still lack a verified weekly result.

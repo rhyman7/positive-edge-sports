@@ -479,6 +479,8 @@ Run the weekly Chromium suite. Compare identical unverified matchups with earlie
 
 Keep both weekly scores missing. Move one file from just before kickoff and one from kickoff to one microsecond after kickoff. Expect two advances past kickoff. A newer file still before kickoff, one landing at kickoff, a rollback to kickoff and two files already after kickoff must fall into separate groups. Combine the timing and direction filters, check the empty count, then restore the selection and confirm expanded details stay open. Exclude games with an unverified final in either review from these groups.
 
+Reverse the earlier audit and vary archive labels independently of the file clocks. Check a newly recorded score, a missing legacy label and an ambiguous identity. Filter by current archive status, timestamp direction and file timing together. Confirm the visible count reaches zero and expanded details survive clearing filters. Test unverified finals without a timing selector. Reject unknown labels and clear all previous rows. Verify that archive labels alone never add a grade.
+
 Exclude missing listings, week changes, placeholders, revised schedules and grade transitions. Reject a future clock and clear the previous results. Replay the same files across the six-hour threshold and check that the overdue change appears alongside an unchanged weekly timestamp. Confirm neither league data nor notebook entries change. Open a matching current gap by keyboard. Check that Escape returns focus to the button without clearing the timestamp filter. An earlier review alone must never supply a gap link.
 
 ## Unverified final transitions in Performance

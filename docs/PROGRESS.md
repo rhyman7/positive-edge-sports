@@ -1074,3 +1074,17 @@ Both frozen digests matched. Of the original 67 games, 16 grades agreed with pos
 Synthetic cases covered advances one microsecond past kickoff, rollbacks, unchanged dispositions and unverified finals. In the private comparison the unchanged pre-kickoff filter found the one overdue game and no game advanced past kickoff without a score. At 360, 768 and 1280 pixels, opening the gap and pressing Escape restored focus. A simulated clock advance preserved both filters. Twelve scoped axe checks found no violations. The replay showed no page overflow, external requests or changes to data, notes or storage. All six Chromium suites and 104 unit and release tests passed, including public-file safety.
 
 Next, recheck the overdue game when its weekly file or original archive advances. Require matching finals before grading. Within the filtered missing-score list, show the earlier and current archive labels beside the file times so a reviewer can see whether the archive has a score without leaving the list.
+
+## Reconcile the overdue game and compare archive evidence · December 17, 2026
+
+At 9:56 a.m. Eastern the previously overdue college game had a completed weekly final generated after kickoff and a matching score in a unique original archive entry. Both matched the frozen event ID, team order and kickoff. Both cohort digests matched. Independent checks of the original 67 found 17 graded and 50 pending. All 16 previous grades retained the same scores and outcomes. The remaining 603 result gaps were outside the cohort. No models, exclusions or grading rules changed.
+
+All 16 NFL and 15 college starts in the seven-day window matched the boards by ID, team order and kickoff. Of 48 later NFL starts, 32 still used files over 24 hours old. All four normalized leagues matched the parent at the same clock. A subsequent board revision left all 32 approved board inputs unchanged. A same-clock rebuild differed only in source revision metadata.
+
+Performance now shows earlier and current archive labels beside weekly file times for games still unverified in both reviews. Filter by current archive status alongside file timing and direction. Synthetic cases covered a missing legacy label, ambiguous identity, reordered rows, invalid markup and empty intersections.
+
+At 360, 768 and 1280 pixels, replaying the earlier source revisions found the original gap with all three filters. Comparing against the updated sources showed one new grade and opened the correct grade evidence. Escape restored focus and a simulated clock advance preserved the comparison. Twelve scoped axe checks found no violations. No page overflow, external requests or data, notebook or storage changes were observed. All six Chromium suites passed.
+
+All 104 unit and release tests passed, including the public-file safety check.
+
+Next, verify the 32 later NFL starts against refreshed weekly files when available. Add keyboard links from the pre-kickoff recheck list to the affected week’s games so reviewers can inspect the next kickoff and return without losing their place.
