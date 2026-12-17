@@ -385,3 +385,7 @@ Performance now shows which pending forecasts gained a weekly file recent enough
 ## Open the current forecast from a pending comparison · December 17, 2026
 
 Reviewers can now open one pending game in the current forecast audit and check its latest clock warnings. Returning restores the prior audit filters and keyboard focus in the comparison.
+
+## Find weekly updates that passed kickoff without a score · December 17, 2026
+
+Performance now counts games whose weekly files moved past kickoff while both reviews still lacked a score. Filter by file timing and timestamp direction together, even when no frozen grades changed.

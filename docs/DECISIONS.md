@@ -493,3 +493,9 @@ Require weekly inventories, identical event ID, week, ordered teams and kickoff,
 Use the current audit’s exact event search to show clock warnings. Revalidate the original matchup, weekly listing and file time before opening it. The imported review cannot supply current forecast evidence.
 
 Keep the comparison open while temporarily clearing conflicting audit filters. Restore the earlier audit search, selections, open state and visible timestamp details on return or replacement upload. Focus the originating button on return, or the search field if the reviewer filtered out that game.
+
+## December 17, 2026 · Compare missing scores at the scheduled kickoff
+
+Use the two weekly generation times for an unchanged, unverified matchup with no weekly score in either review. Count an advance only when the earlier file was generated at or before kickoff and the current file strictly after it. Group a return to kickoff or earlier separately so a regression stays visible. The comparison describes the two selected snapshots and cannot establish when the game ended or whether an intervening file had a score.
+
+Keep the timing count separate from audit changes, final transitions and grades. Apply the timestamp direction and timing filters together without changing the underlying counts or closing expanded evidence.

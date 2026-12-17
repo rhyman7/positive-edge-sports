@@ -1062,3 +1062,15 @@ At 360, 768 and 1280 pixels, all 150 visits opened the intended forecast, showed
 All six Chromium suites and 104 unit and release tests passed, including public-file safety. The board repository advanced at recheck. All approved input hashes matched and only the board revision metadata changed in a same-clock rebuild.
 
 Next, check the overdue college game when its weekly or original archive evidence advances. Require matching finals before grading. For games still unverified in both frozen reviews, show when a weekly file first advances past kickoff without a score, separately from timestamp changes that still predate kickoff.
+
+## Find weekly files that advanced past kickoff without a score · December 17, 2026
+
+Performance now counts unchanged unverified matchups whose weekly file moved from at or before kickoff to after kickoff while both weekly scores were missing. Filter by that transition, a rollback, two post-kickoff files, or a current file still at or before kickoff. Combining this with timestamp direction reports the visible count and preserves expanded details. Timing alone changes no disposition or grade.
+
+At 8:51 a.m. Eastern, all 16 NFL and 15 college starts in the seven-day window matched the boards by ID, team order and kickoff. Of 48 later NFL starts, 32 came from files over 24 hours old. The NFL and board revisions advanced since the previous check. Only the NFL injury input changed. Both football weekly indexes and frozen audits matched across the two private builds.
+
+Both frozen digests matched. Of the original 67 games, 16 grades agreed with post-kickoff weekly finals and original archive scores, 50 were pending and one overdue college game still had a pre-kickoff weekly file and no archive score. The other 603 gaps fell outside the cohort. All four leagues matched the parent at the same clock, preserving exclusions and adverse results.
+
+Synthetic cases covered advances one microsecond past kickoff, rollbacks, unchanged dispositions and unverified finals. In the private comparison the unchanged pre-kickoff filter found the one overdue game and no game advanced past kickoff without a score. At 360, 768 and 1280 pixels, opening the gap and pressing Escape restored focus. A simulated clock advance preserved both filters. Twelve scoped axe checks found no violations. The replay showed no page overflow, external requests or changes to data, notes or storage. All six Chromium suites and 104 unit and release tests passed, including public-file safety.
+
+Next, recheck the overdue game when its weekly file or original archive advances. Require matching finals before grading. Within the filtered missing-score list, show the earlier and current archive labels beside the file times so a reviewer can see whether the archive has a score without leaving the list.

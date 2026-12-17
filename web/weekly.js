@@ -1906,6 +1906,22 @@ function frozenFileTimes(a, b) {
   };
 }
 
+// Compare source timestamps, not review clocks. A file generated exactly
+// at the scheduled start is still on the pre-result side of the boundary.
+const advancedPastKickoff = "Advanced past kickoff";
+function scorelessFileTiming(a, b, times) {
+  if (a.event.result !== null || b.event.result !== null) return "";
+  const kickoff = reviewTime(b.event.start);
+  const before = times.earlier.updated;
+  const current = times.current.updated;
+  if (current > kickoff)
+    return before <= kickoff ? advancedPastKickoff : "Both after kickoff";
+  if (before > kickoff) return "Back to kickoff or earlier";
+  return current === kickoff
+    ? "Current file at kickoff"
+    : "Current file before kickoff";
+}
+
 function frozenWeeklyEvidence(a, b) {
   const hadFinal = a.event.result === "unverified";
   const hasFinal = b.event.result === "unverified";
@@ -2023,9 +2039,16 @@ function showFrozenFiles(
     const n = files.filter(({ direction }) => direction === label).length;
     if (n) choices.push([label, label + " (" + n + ")"]);
   }
+  const counts = new Map();
+  for (const { timing } of files)
+    if (timing) counts.set(timing, (counts.get(timing) || 0) + 1);
+  const timingOptions = [
+    ["", "All weekly evidence"],
+    ...Array.from(counts, ([label, n]) => [label, label + " (" + n + ")"]),
+  ];
   const entries = files.map(
-    ({ id, event, earlier, current, direction, label, grade }) => {
-      const summary = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${esc(label)}`;
+    ({ id, event, earlier, current, direction, label, grade, timing }) => {
+      const summary = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${esc(label)}${timing ? " · " + esc(timing) : ""}`;
       const action = grade ? gradeButton(grade) : gapButton(id);
       return `<li>${kickoffReport(event.start, earlier, current, summary, action)}</li>`;
     },
@@ -2036,15 +2059,35 @@ function showFrozenFiles(
     <summary>${title} · ${files.length}</summary>
     <p>${description}</p>
     <label>${filterLabel}<select id="${filterId}">${options(choices)}</select></label>
+    ${
+      counts.size
+        ? `<label>File timing without a score<select id="frozenMissingTiming">${options(timingOptions)}</select></label>
+    <p>Timing groups require a missing weekly score in both reviews. Advanced past kickoff means the earlier file was generated at or before the scheduled start and the current file came later than that start.</p>
+    <p id="frozenMissingCount" role="status"></p>`
+        : ""
+    }
     <ol>${entries.join("")}</ol></details>`,
   );
   const filter = $(filterId);
   const items = $(section).querySelectorAll("li");
-  filter.addEventListener("change", () => {
+  const timing = $(section).querySelector("#frozenMissingTiming");
+  function show() {
+    let visible = 0;
     items.forEach((item, i) => {
-      item.hidden = !!filter.value && files[i].direction !== filter.value;
+      item.hidden =
+        (!!filter.value && files[i].direction !== filter.value) ||
+        (!!timing?.value && files[i].timing !== timing.value);
+      if (!item.hidden) visible++;
     });
-  });
+    if (timing)
+      setTiming(
+        $("frozenMissingCount"),
+        `${visible} of ${files.length} unverified games shown`,
+      );
+  }
+  filter.addEventListener("change", show);
+  timing?.addEventListener("change", show);
+  show();
 }
 
 // Compare each file at the same frozen kickoff. The device clock must
@@ -2248,7 +2291,13 @@ function compareFrozen(earlier, earlierTime, status, output) {
         ? frozenWeeklyEvidence(a, b)
         : null;
     if (evidence)
-      files.push({ id, event: b.event, ...times, label: evidence.label });
+      files.push({
+        id,
+        event: b.event,
+        ...times,
+        label: evidence.label,
+        timing: scorelessFileTiming(a, b, times),
+      });
     const change = frozenChange(a, b, evidence);
     const correction = times && sameWinnerChange(a, b);
     if (correction)
@@ -2280,6 +2329,11 @@ function compareFrozen(earlier, earlierTime, status, output) {
   status.textContent = `Compared with ${stamp(earlierTime)} · ${changes.length} of ${after.size} games changed in the frozen audit. Weekly listings added ${added} · Removed ${removed}. Graded games went from ${earlier.forward.graded} to ${d.forward.graded}. New grades ${count("New grade")} · Withdrawn ${count("Grade withdrawn")} · Reversed winners ${count("Winner reversed")}.`;
   if (files.length)
     status.textContent += ` Unverified finals added ${count(finalAdded)} · Removed ${count(finalRemoved)} on games still unverified in both reviews.`;
+  const advanced = files.filter(
+    (file) => file.timing === advancedPastKickoff,
+  ).length;
+  if (advanced)
+    status.textContent += ` Advanced past kickoff without a score · ${advanced}.`;
   if (corrections.length)
     status.textContent += ` Score changes with the same winner · ${corrections.length}.`;
   if (warnings.length)

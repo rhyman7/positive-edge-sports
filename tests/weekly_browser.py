@@ -2147,12 +2147,58 @@ def compare_panel(t):
         assert f"Current file · {phase}\n2026-01-01 {current} UTC" in entries.inner_text()
     direction.select_option("")
     assert entries.count() == 3
+    timing = files.get_by_role("combobox", name="File timing without a score")
+    assert timing.count() == 1
+    for i, label in enumerate(["Current file before kickoff", "Current file at kickoff", "Both after kickoff"]):
+        timing.select_option(label=f"{label} (1)")
+        assert entries.count() == 1 and f"Event {i}" in entries.inner_text()
+        assert entries.locator("details").evaluate("el=>el.open")
+    timing.select_option("")
     assert t.evaluate("window.beforeFiles===JSON.stringify([d,notes])")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     invalid = deepcopy(prior)
     invalid["forward"]["audit"][0]["weeklyAt"] = CURRENT
     upload(invalid, "Cannot compare")
     assert not files.count()
+    t.evaluate("d=JSON.parse(window.baseline)")
+
+    # Compare the file clocks, even when neither audit disposition changes.
+    def scoreless_files(offsets):
+        sample = frozen_snapshot([None] * len(offsets))
+        for i, (event, row) in enumerate(zip(sample["weeklyV1"], sample["forward"]["audit"])):
+            event[1] = i
+            stamp = datetime.fromisoformat(START) + timedelta(microseconds=offsets[i])
+            row.update(weeklyAt=stamp.isoformat(), overdue=True, reason="No verified score")
+        return sample
+
+    prior = scoreless_files([-1, 0, -2, 1, 1, -1])
+    prior["forward"]["audit"].reverse()
+    install_current(scoreless_files([1, 1, -1, 0, 2, 0]))
+    t.evaluate("window.beforeClocks=JSON.stringify([d,notes])")
+    upload(prior, "0 of 6 games changed")
+    summary = t.inner_text("#panelStatus")
+    assert "Advanced past kickoff without a score · 2" in summary
+    assert not t.locator("#panelFilter").count()
+    files.locator(":scope > summary").press("Enter")
+    timing.select_option(label="Advanced past kickoff (2)")
+    assert entries.count() == 2
+    assert all(f"Event {i}" in entries.nth(i).inner_text() for i in range(2))
+    entries.last.locator("summary").press("Enter")
+    assert "18:00:00.000001 UTC" in entries.last.inner_text()
+    direction.select_option("Older")
+    assert not entries.count() and "0 of 6" in files.get_by_role("status").inner_text()
+    timing.select_option("Back to kickoff or earlier")
+    assert "Event 3" in entries.inner_text()
+    direction.select_option("Newer")
+    for label, key in [("Current file before kickoff", 2), ("Both after kickoff", 4),
+                       ("Current file at kickoff", 5)]:
+        timing.select_option(label)
+        assert f"Event {key}" in entries.inner_text()
+    timing.select_option("Advanced past kickoff")
+    assert entries.last.locator("details").evaluate("el=>el.open")
+    assert t.inner_text("#panelStatus") == summary
+    assert t.evaluate("window.beforeClocks===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     t.evaluate("d=JSON.parse(window.baseline)")
 
     # A final can change without changing the winner or the frozen disposition.
@@ -2315,6 +2361,10 @@ def compare_panel(t):
     assert entries.count() == 3 and "Unverified final added" in files.inner_text()
     assert "Still no score" in files.inner_text()
     assert "Final still unverified" in files.inner_text()
+    timing.select_option("Both after kickoff")
+    assert entries.count() == 1 and "Event 3" in entries.inner_text()
+    assert "Advanced past kickoff" not in timing.inner_text()
+    timing.select_option("")
     assert flagged.count() == 1 and "Event 1" in flagged.inner_text()
     assert t.evaluate("window.beforeResults===JSON.stringify([d,notes])")
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
