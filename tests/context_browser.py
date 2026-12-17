@@ -349,6 +349,12 @@ def score_reminders(browser, url, width):
     assert not page.text_content("#nextScoreCheck")
     assert page.evaluate("document.activeElement === document.querySelector('#scoreChecks summary')")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    search = page.get_by_role("searchbox", name="Search score reminders")
+    search.fill("<img")
+    assert page.locator("#scoreChecks li:visible").count() == 1
+    assert not page.locator("img").count()
+    search.fill("Event OLD")
+    assert "No reminder" in page.inner_text("#scoreCheckCount")
     assert page.evaluate("window.snapshot === JSON.stringify([d,notes])")
     page.click("[data-league=cfb]")
     assert not page.locator("#scoreChecks").count()
@@ -832,6 +838,14 @@ def frozen_score_checks(browser, url, width):
     page.evaluate("Date.now=()=>Date.parse(data.built)+5*3600000+1; updateTimes()")
     expect(first).to_be_focused()
     assert buttons.count() == 2
+    search = page.get_by_role("searchbox", name="Search score reminders")
+    shown = page.locator("#scoreChecks li:visible")
+    status = page.locator("#scoreCheckCount")
+    search.fill("1")
+    assert shown.count() == 2
+    search.fill("  eVeNt  1 ")
+    assert shown.count() == 1 and first.is_visible()
+    assert "Exact matchup (2)" in group.inner_text()
     first.press("Enter")
     assert page.input_value("#auditQuery") == "Event 1"
     assert rows.count() == 1 and "Unverified" in rows.inner_text()
@@ -843,11 +857,25 @@ def frozen_score_checks(browser, url, width):
     back.press("Enter")
     expect(first).to_be_focused()
     assert group.input_value() == "exact" and buttons.count() == 3
+    assert search.input_value() == "  eVeNt  1 " and shown.count() == 1
+    assert "1 of 5" in status.inner_text()
+    search.fill("Event 5")
+    assert not shown.count() and "hidden" in status.inner_text()
+    group.select_option("revised")
+    assert shown.count() == 1
+    for term in ("v", "X", "away team differs"):
+        search.fill(term)
+        assert shown.count() == 1
+    search.fill("Event V")
+    assert not shown.count() and "No reminder" in status.inner_text()
+    page.get_by_role("button", name="Clear reminder search").press("Enter")
+    expect(search).to_be_focused()
+    assert search.input_value() == "" and group.input_value() == "revised"
     for label in ("revised", "outside"):
         group.select_option(label)
         assert page.locator("#scoreChecks li:visible").count() == 1
         assert not page.locator("#scoreChecks [data-score-event]:visible").count()
-        assert page.locator("#scoreChecks button:visible").count() == int(label == "revised")
+        assert page.locator("#scoreChecks li button:visible").count() == int(label == "revised")
     group.select_option("")
     pending = page.get_by_role("button", name="Review forecast for event 2", exact=True)
     pending.press("Enter")
@@ -941,12 +969,20 @@ def frozen_reminders(browser, url, width):
     assert " · 1 · " in items.inner_text()
     assert "Exact matchup" in items.inner_text()
     # A legacy review without weekly inventory cannot confirm a shortcut.
-    assert not page.locator("#scoreChecks button").count()
+    assert not page.locator("#scoreChecks li button").count()
     select.focus()
     page.clock.fast_forward(2 * HOUR)
     expect(select).to_be_focused()
     assert items.count() == 2 and " · 5 · " in items.last.inner_text()
     assert "2 of 5" in page.inner_text("#scoreCheckCount")
+    search = page.locator("#scoreQuery")
+    search.fill("Event 5")
+    page.evaluate("Date.now=()=>Date.parse(data.built)+5*3600000; updateTimes()")
+    assert not items.count()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+7*3600000; updateTimes()")
+    expect(search).to_be_focused()
+    assert items.count() == 1 and " · 5 · " in items.inner_text()
+    search.fill("")
     assert "Recheck 5 games" in page.inner_text("#scoreReminder")
     assert page.evaluate("window.savedChecks===JSON.stringify([d,notes])")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -1013,6 +1049,9 @@ def frozen_reminders(browser, url, width):
         assert items.count() == 5
         assert "could not be validated" in page.inner_text("#scoreChecks")
         assert "Exact matchup" not in page.inner_text("#scoreChecks")
+        search.fill("Event 1")
+        assert items.count() == (1 if duplicate_roster else 2)
+        assert "could not be validated" in page.inner_text("#scoreChecks")
     page.close()
     assert not errors, errors
 

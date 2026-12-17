@@ -349,3 +349,7 @@ Use **Review forecast** on an exact six-hour reminder in Data health to open jus
 ## Compare changed schedules from score reminders · December 16, 2026
 
 Revised reminders in Data health now identify what changed. Choose **Compare schedules** to see the frozen and weekly listings together. Closing the dialog returns to the reminder even if another check arrived while it was open.
+
+## Search score reminders · December 16, 2026
+
+Search by team code or event ID in Data health. For revised games with a comparison, search by the original code or the change as well. The reminder count identifies matches hidden by the selected group. Returning from Performance keeps your search.

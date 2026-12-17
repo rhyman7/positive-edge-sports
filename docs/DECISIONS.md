@@ -439,3 +439,9 @@ Use the exact event search in Performance. Keep the return target and group loca
 A reminder follows the listed weekly game. The forecast belongs to the original matchup. When these differ, offer the existing schedule comparison and keep the forecast ungraded. Require a validated inventory, an unchanged weekly timestamp, both original and weekly listings as displayed, and a six-hour check still due for a game with no weekly score.
 
 The reminder list can rebuild while the dialog is open. Find the current button by event ID on close. If the clock moved back, use the same focus fallback as the exact forecast review.
+
+## December 16, 2026 · Search the full due list before filtering by matchup
+
+Use the result gap search rules for reminders. A bare query matches part of a team code or ID. The Event prefix restricts the search to a full ID. Match only the weekly fields and validated comparison evidence so that a date, week number or button label cannot create a match.
+
+Keep each weekly reminder separate even when duplicate IDs prevent roster validation. Count search matches before applying the matchup group. Keep group totals independent of the search. Store the search only for the current view and its return from Performance.

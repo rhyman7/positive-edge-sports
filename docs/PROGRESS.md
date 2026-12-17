@@ -938,3 +938,17 @@ Both frozen hashes matched. The 67 games retained 16 grades verified against wee
 No frozen schedule revisions appeared in this snapshot. Synthetic tests covered reversed teams, a one-microsecond kickoff change, stale comparisons, clock rollback and focus return. Advancing the private clock reproduced the expected 51 exact reminder IDs at each width. Axe-core found no violations in 15 reminder and comparison views across 360, 768 and 1280 pixels. All six Chromium suites and 104 unit and release tests passed, including public-file safety.
 
 Next, check for a post-kickoff weekly final and matching original archive score. The six-hour check falls at 1:30 a.m. Eastern on December 17. Keep the game ungraded without both. Add event ID and team search to longer reminder lists, including the original team codes for revised listings, and retain the search when returning from Performance.
+
+## Find score reminders by event or team · December 16, 2026
+
+Data health now searches due reminders by team code, partial ID or exact Event label. Validated revisions also match the original codes and schedule differences. The status distinguishes matches hidden by the selected group from a search with no matches. Returning from Performance restores the query, group and focus. Invalid rosters retain the warning and weekly search, including duplicate IDs.
+
+At 11:56 p.m. Eastern the seven-day window contained 16 NFL and 15 college starts. All matched their supplied boards by ID, ordered teams and kickoff. One college start was outside the original cohort. The boards and relevant weekly files were under 15 hours old. Of 48 later NFL starts, 32 came from files about 37 hours old. All 48 were outside the cohort. All five source heads matched at recheck.
+
+Both frozen hashes matched. All four normalized leagues matched the parent at the same clock, including exclusions and adverse results. The 67 games retained 16 grades verified against post-kickoff weekly finals and unique original archive scores, 50 pending and one unverified. None of the 603 historical gaps involved this sample. The unverified college game still had a weekly file from before kickoff and no original archive score.
+
+A simulated clock brought all 51 ungraded games to their check times. At each of 360, 768 and 1280 pixels, all 51 exact ID and 102 team code searches matched the expected games. Axe-core found no violations in 12 filtered reminder views. At the college game's simulated six-hour boundary the shortcut appeared and the forecast remained unverified. The replay left data, notes and storage unchanged. Synthetic fixtures covered revised games, overlapping and duplicate IDs, clock rollback and keyboard navigation.
+
+All six Chromium suites and 104 unit and release tests passed, including public-file safety.
+
+Next, check for a post-kickoff weekly file and matching original archive score at the December 17, 1:30 a.m. Eastern reminder. Keep the game ungraded without both. Show the weekly update time alongside due reminders so reviewers can distinguish pre-kickoff files from later updates that still lack a score.

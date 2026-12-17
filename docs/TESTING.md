@@ -403,6 +403,12 @@ Verify that the overdue option disappears without flagged rows. When a weekly re
 
 For a private replay, look up every frozen ID in each league using the displayed Event label. Compare each visible row with its original text and position in the unfiltered list. Apply a conflicting outcome when available and clear it. Compare the complete ordered table, underlying league and notes after removing the search. Check the expanded panel with axe-core at all three widths.
 
+## Search six-hour score reminders
+
+Run the context browser suite at 360, 768 and 1280 pixels. Compare a partial search for 1 with an exact search for Event 1 when event 10 is also due. Check mixed case and whitespace, an ID hidden by the group, an absent ID and full group counts. Open Performance, change the audit search and return. Check the original reminder search, filter and button focus.
+
+Search by either team code or the change description for a revised game. Clear the search by keyboard without changing the group. Keep focus in the search field as the clock adds and removes matching reminders. Test a weekly list without forecasts, inert markup and duplicate IDs. An invalid roster must keep its warning and allow searches of every weekly row.
+
 ## Compare revised schedules from a score reminder
 
 Run the context browser suite at all three widths. Under **Revised matchup**, compare reversed teams and kickoffs one microsecond apart. Check week zero, exact UTC timestamps, the warning about grading and the absence of forecast links. Verify that an outside game and a review without weekly inventory have no shortcut.
