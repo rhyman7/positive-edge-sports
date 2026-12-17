@@ -2047,9 +2047,97 @@ function showFrozenFiles(
   });
 }
 
+// Compare each file at the same frozen kickoff. The device clock must
+// never change what an earlier review would have shown at that instant.
+function pendingFileChange(start, times) {
+  const kickoff = preciseInstant(start);
+  const earlier = preciseInstant(times.earlier.updatedText, 24);
+  const current = preciseInstant(times.current.updatedText, 24);
+  const label =
+    current < kickoff
+      ? earlier < kickoff
+        ? "Still over 24 hours"
+        : "Now over 24 hours"
+      : earlier < kickoff
+        ? "Now within 24 hours"
+        : "Still within 24 hours";
+  return { earlier, current, label };
+}
+
+function showPendingFiles(output, files) {
+  if (!files.length) return;
+  function choices(all, field) {
+    const counts = new Map();
+    for (const file of files)
+      counts.set(file[field], (counts.get(file[field]) || 0) + 1);
+    return options([
+      ["", all],
+      ...Array.from(counts, ([key, n]) => [key, `${key} (${n})`]),
+    ]);
+  }
+  const items = files.map(
+    ({ id, event, direction, label, earlier, current, times }) =>
+      `<li><details class="gapTiming">
+      <summary>Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${label}</summary>
+      <p>Scheduled kickoff<br>${reviewUTC(event.start)}</p>
+      <p>Earlier file · ${reviewUTC(times.earlier.updatedText)}<br>Reaches 24 hours · ${bookUTC(earlier)}</p>
+      <p>Current file · ${reviewUTC(times.current.updatedText)}<br>Reaches 24 hours · ${bookUTC(current)}</p>
+    </details></li>`,
+  );
+  output.insertAdjacentHTML(
+    "beforeend",
+    `<details id="pendingFiles">
+    <summary>File age at kickoff for pending forecasts · ${files.length}</summary>
+    <p>Each game was pending in both reviews with the same week, teams and kickoff. Compare how old each file would be at kickoff without another update. Exactly 24 hours counts as within the limit. A newer file can still need a refresh.</p>
+    <div class="startFilters">
+      <label>File age at kickoff<select id="pendingAge">${choices("All ages", "label")}</select></label>
+      <label>Pending file timestamp<select id="pendingDirection">${choices("All timestamps", "direction")}</select></label>
+      <label>Team code or event ID<input id="pendingSearch" type="search" maxlength="120" aria-describedby="pendingHint"></label>
+    </div>
+    <p id="pendingHint">For an exact match, enter Event followed by a space and the full ID.</p>
+    <p id="pendingFileCount" role="status"></p><ol>${items.join("")}</ol></details>`,
+  );
+  const age = $("pendingAge"),
+    direction = $("pendingDirection"),
+    query = $("pendingSearch");
+  const rows = $("pendingFiles").querySelectorAll("li");
+  function filter() {
+    const q = query.value.trim().toLowerCase();
+    const exact = exactEventId(q);
+    let count = 0;
+    files.forEach((file, i) => {
+      const matches = exact
+        ? file.id.toLowerCase() === exact
+        : [file.id, file.event.away, file.event.home].some((value) =>
+            value.toLowerCase().includes(q),
+          );
+      const visible =
+        matches &&
+        (!age.value || age.value === file.label) &&
+        (!direction.value || direction.value === file.direction);
+      rows[i].hidden = !visible;
+      if (visible) count++;
+    });
+    setTiming(
+      $("pendingFileCount"),
+      `${count} of ${files.length} pending games shown`,
+    );
+  }
+  age.addEventListener("change", filter);
+  direction.addEventListener("change", filter);
+  query.addEventListener("input", filter);
+  filter();
+}
+
 function compareFrozen(earlier, earlierTime, status, output) {
   const before = frozenMap(earlier, league, reviewTime(earlierTime), d.forward);
-  const after = frozenMap(d, league, reviewTime(data.built), d.forward);
+  const built = reviewTime(data.built);
+  const after = frozenMap(d, league, built, d.forward);
+  const pending = [];
+  const indexed =
+    earlier.audit.inventory &&
+    d.audit.inventory &&
+    reviewTime(d.forward.generated) <= reviewTime(d.forward.cutoff);
   const changes = [],
     files = [],
     corrections = [],
@@ -2064,6 +2152,21 @@ function compareFrozen(earlier, earlierTime, status, output) {
     if (a.row.weeklyAt && !b.row.weeklyAt) removed++;
     // File clocks can move in either direction without a disposition change.
     const times = frozenFileTimes(a, b);
+    if (
+      indexed &&
+      times &&
+      a.row.status === "Pending" &&
+      b.row.status === "Pending" &&
+      reviewTime(b.row.time) > built
+    ) {
+      pending.push({
+        id,
+        event: b.event,
+        times,
+        direction: times.direction,
+        ...pendingFileChange(b.row.time, times),
+      });
+    }
     const evidence =
       times && a.row.status === "Unverified" && b.row.status === "Unverified"
         ? frozenWeeklyEvidence(a, b)
@@ -2130,6 +2233,7 @@ function compareFrozen(earlier, earlierTime, status, output) {
     filterLabel: "Compare weekly timestamps",
     filterId: "frozenDirection",
   });
+  showPendingFiles(output, pending);
 }
 
 // The imported review describes an earlier state, not when a score arrived.

@@ -377,3 +377,7 @@ Data health lists recent football files that would pass 24 hours before their ne
 ## Plan pending forecast rechecks · December 17, 2026
 
 Performance now shows which pending games would have weekly files over 24 hours old at kickoff if unchanged. The new filter shows exact matches only. The summary gives the next 24-hour mark and each row shows its own timing.
+
+## Compare pending file age at kickoff · December 17, 2026
+
+Performance now shows which pending forecasts gained a weekly file recent enough to last through kickoff, which still need a refresh and which lost coverage. Filter by timestamp change and search by team code or exact event ID.

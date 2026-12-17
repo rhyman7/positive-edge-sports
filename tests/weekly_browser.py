@@ -1951,8 +1951,8 @@ def compare_panel(t):
     }""")
     t.click("#panelChanges summary")
 
-    def upload(snapshot, expected):
-        payload = json.dumps(dict(built=EARLIER, leagues=dict(cfb=snapshot)))
+    def upload(snapshot, expected, built=EARLIER):
+        payload = json.dumps(dict(built=built, leagues=dict(cfb=snapshot)))
         html = f"<script>const data={payload};\nwindow.executed=true;</script>"
         t.set_input_files(
             "#priorPanel",
@@ -1960,6 +1960,82 @@ def compare_panel(t):
         )
         expect(t.locator("#priorPanel")).to_have_value("")
         expect(t.locator("#panelStatus")).to_contain_text(expected)
+
+    # File times change while the frozen statuses and kickoffs stay fixed.
+    prior_build = "2026-01-03T13:00:00+00:00"
+    exact = "2026-01-03T12:00:00+00:00"
+    short = "2026-01-03T11:59:59.999999+00:00"
+
+    def pending_snapshot(current):
+        sample = frozen_snapshot([None] * 8)
+        clocks = [exact, short, exact, short, short, exact, exact, exact] if current else [
+            short, EARLIER, exact, exact, short, exact, exact, exact
+        ]
+        for i, (event, row) in enumerate(zip(sample["weeklyV1"], sample["forward"]["audit"])):
+            event[1] = 9 if current and i == 5 else i
+            event[4] = CURRENT if i == 6 else "2026-01-04T12:00:00+00:00"
+            row.update(time=event[4], weeklyAt=clocks[i], status="Pending", reason="Awaiting kickoff")
+            if i == 7:
+                event[2] = "OTHER"
+                row["status"] = "Schedule changed"
+        sample["forward"]["counts"] = {"Pending": 7, "Schedule changed": 1}
+        index = inventory(sample["weeklyV1"])
+        for file, updated in zip(index["weeks"], clocks):
+            file["updated"] = updated
+        sample["audit"]["inventory"] = index
+        return sample
+
+    prior = pending_snapshot(False)
+    prior["forward"]["audit"].reverse()
+    install_current(pending_snapshot(True))
+    t.evaluate("window.beforePending=JSON.stringify([d,notes])")
+    upload(prior, "0 of 8 games changed", prior_build)
+    panel = t.locator("#pendingFiles")
+    assert panel.count() == 1 and not t.locator("#panelFilter").count()
+    panel.locator(":scope > summary").press("Enter")
+    age = panel.get_by_role("combobox", name="File age at kickoff")
+    direction = panel.get_by_role("combobox", name="Pending file timestamp")
+    query = panel.get_by_role("searchbox")
+    entries = panel.locator("li:visible")
+    assert entries.count() == 5
+    age.select_option("Now within 24 hours")
+    assert entries.count() == 1 and "Event 0" in entries.inner_text()
+    entries.locator("summary").press("Enter")
+    assert "2026-01-03 11:59:59.999999 UTC" in entries.inner_text()
+    assert "2026-01-04 11:59:59.999999 UTC" in entries.inner_text()
+    assert "2026-01-04 12:00:00 UTC" in entries.inner_text()
+    age.select_option("Still over 24 hours")
+    assert entries.count() == 2
+    direction.select_option("Newer")
+    assert "Event 1" in entries.inner_text()
+    query.fill("Event 4")
+    assert not entries.count() and "0 of 5" in panel.get_by_role("status").inner_text()
+    direction.select_option("Same")
+    assert "Event 4" in entries.inner_text()
+    query.fill("")
+    age.select_option("Still within 24 hours")
+    assert "Event 2" in entries.inner_text()
+    direction.select_option("Older")
+    age.select_option("Now over 24 hours")
+    assert "Event 3" in entries.inner_text()
+    assert t.evaluate("window.beforePending===JSON.stringify([d,notes])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    invalid = deepcopy(prior)
+    invalid["audit"]["inventory"]["weeks"][0]["updated"] = exact
+    upload(invalid, "Cannot compare", prior_build)
+    assert not panel.count()
+    missing = deepcopy(prior)
+    missing["weeklyV1"].pop(0)
+    missing["audit"]["weeklyCount"] -= 1
+    missing["audit"]["inventory"]["weeks"].pop(0)
+    missing["forward"]["audit"][-1]["weeklyAt"] = None
+    upload(missing, "Weekly listings added 1", prior_build)
+    assert panel.locator("li").count() == 4
+    assert "Event 0" not in panel.text_content()
+    del prior["audit"]["inventory"]
+    upload(prior, "0 of 8 games changed", prior_build)
+    assert not panel.count()
+    t.evaluate("d=JSON.parse(window.baseline)")
 
     # Three identical weekly matchups have newer, identical and older files.
     # A week reassignment and a placeholder must stay out of that comparison.

@@ -75,6 +75,12 @@ Run the forward and coverage tests through unit discovery. Check source generati
 
 Run `python tests/weekly_browser.py /path/to/private-review.html` for synthetic grade changes, including a withdrawal offset by a new grade, a winner reversal, a tie, reordered rows and an unchanged winner. Check that malformed IDs, wrong cohorts, altered counts and unsupported dispositions fail without retaining earlier rows. In both leagues, compare two current builds in Performance, then select the current file itself and confirm rejection. The normalized league data must remain unchanged after each selection.
 
+## Pending file age across frozen reviews
+
+Run the weekly Chromium suite. With no grade changes, compare pending games on either side of 24 hours at kickoff. Include an update one microsecond short, an update exactly at the limit, a rollback and an unchanged timestamp. Intersect the age and timestamp filters with an exact event search. Verify the empty count, expanded UTC details, keyboard navigation and unchanged notes and grades. Exclude moved weeks, revised teams, missing listings and kickoffs at the current build. An invalid weekly timestamp must clear prior results. A compatible review without an inventory should retain the ordinary grade comparison.
+
+For a private replay, independently match the frozen IDs, team order, weeks and kickoffs. Compare each kickoff with both file timestamps plus 24 hours. Verify the ordered rows, exact ID searches, unchanged counts as device time advances, focus and page width at 360, 768 and 1280 pixels. Reject a same-build upload without leaving earlier results visible.
+
 ## Independent archive checks
 
 Use unit discovery for absent weekly listings, overdue games, scoreless ties, partial and malformed results, equivalent kickoff offsets, changed teams, reconstruction and repeated college IDs. Run the season and weekly browser suites. Combine archive status with the reason and team filters in Data health and Performance. Check that an archive change alone affects the comparison count without changing grades. Earlier compatible files without this label must still compare. Replay the parent revision with the same files and clock and compare every normalized field after removing only the new archive labels.

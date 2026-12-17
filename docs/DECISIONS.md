@@ -481,3 +481,9 @@ Compute each file’s display interval once per review. Wait for all kickoffs th
 A weekly file can cover games on both sides of its 24-hour mark. In Performance, compare that mark with each pending forecast’s own kickoff. Data health continues to use the next timed kickoff per week.
 
 Use the validated frozen roster and weekly inventory. Require the same ID, ordered teams and kickoff with no weekly score. Exclude kickoffs exactly at the 24-hour mark. The advance list lasts through that mark and then yields to the existing older-file warning. Keep current counts, build dispositions and scoring independent of the advance list.
+
+## December 17, 2026 · Compare file ages at one fixed kickoff
+
+For a pending game in two validated reviews, compare each weekly update plus 24 hours with the same kickoff. Equality stays within the limit. An update can advance and still fall short. Keep timestamp direction independent of the age comparison and keep both out of grade change counts.
+
+Require weekly inventories, identical event ID, week, ordered teams and kickoff, and a start after the newer build. Keep this historical view fixed as device time advances. The current Performance warnings continue to use the device clock.
