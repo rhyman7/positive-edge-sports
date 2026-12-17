@@ -349,7 +349,25 @@ function frozenGroup(roster, id, event) {
 // searchable when the frozen roster cannot be validated.
 const reminderRows = new WeakMap();
 
+// Validate weekly evidence independently of frozen membership. This covers
+// games outside the sample without borrowing a clock from a forecast.
+function reminderFiles() {
+  if (!d.audit.inventory) return null;
+  try {
+    const built = reviewTime(data.built);
+    const games = weeklyMap(d, league, built);
+    const weeks = weekCounts(d, games, built);
+    d.audit.inventory.weeks.forEach(({ week }, index) => {
+      weeks.get(week).index = index;
+    });
+    return weeks;
+  } catch {
+    return null;
+  }
+}
+
 function filterScoreChecks() {
+  const timing = $("scoreTiming").value;
   const filter = $("scoreFrozen");
   const invalid = filter?.closest("label").hidden;
   const group = !invalid && filter?.value;
@@ -363,13 +381,16 @@ function filterScoreChecks() {
     const { reminder, revision } = reminderRows.get(item);
     const found = matchesWeeklyEvent(reminder, revision, query, exactId);
     if (found) matched++;
-    item.hidden = !found || Boolean(group && item.dataset.group !== group);
+    item.hidden =
+      !found ||
+      Boolean(group && item.dataset.group !== group) ||
+      Boolean(timing && item.dataset.timingGroup !== timing);
     if (!item.hidden) shown++;
   }
   let status = `${shown} of ${items.length} reminders shown`;
   if (query && !shown)
     status += matched
-      ? " · Matching reminders are hidden by the matchup filter."
+      ? " · Matching reminders are hidden by the selected filters."
       : " · No reminder matches this search yet.";
   if (invalid)
     status +=
@@ -457,6 +478,7 @@ function openScoreReview(button, reminder, original) {
   }
   const group = $("scoreFrozen").value;
   const search = $("scoreQuery").value;
+  const timing = $("scoreTiming").value;
   page = "Performance";
   configure();
   $("forwardAudit").open = true;
@@ -473,6 +495,8 @@ function openScoreReview(button, reminder, original) {
       const filter = $("scoreFrozen");
       if (filter && !filter.closest("label").hidden) filter.value = group;
       $("scoreQuery").value = search;
+      if (!$("scoreTiming").closest("label").hidden)
+        $("scoreTiming").value = timing;
       filterScoreChecks();
     }
     focusReminder(reminder.id);
@@ -519,6 +543,8 @@ function updateScoreChecks(now) {
   const roster = filter && currentFrozenRoster(reviewTime(data.built));
   const validated = roster ? performanceRoster(roster) : new Map();
   const checks = frozenScoreTimes(validated);
+  const files = reminderFiles();
+  const times = new Map([["", count]]);
   const totals = { "": count, exact: 0, revised: 0, outside: 0 };
   due.sort((a, b) => a.check.localeCompare(b.check));
   list.replaceChildren(
@@ -526,6 +552,20 @@ function updateScoreChecks(now) {
       const { id, week, away, home, start, check } = reminder;
       const item = document.createElement("li");
       item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
+      if (files) {
+        const file = files.get(week);
+        const timing = kickoffTiming(reviewTime(start), file.updated);
+        item.dataset.timingGroup = timing;
+        times.set(timing, (times.get(timing) || 0) + 1);
+        const age = document.createElement("span");
+        age.dataset.fileAge = file.index;
+        item.append(
+          document.createElement("br"),
+          `Weekly file · ${timing} · ${bookUTC(file.updatedText)} · `,
+          age,
+          ` · Scheduled kickoff ${bookUTC(start)}`,
+        );
+      }
       const searchRow = { reminder };
       reminderRows.set(item, searchRow);
       if (roster) {
@@ -562,6 +602,15 @@ function updateScoreChecks(now) {
       return item;
     }),
   );
+  const timingFilter = $("scoreTiming");
+  timingFilter.closest("label").hidden = !files;
+  $("scoreTimeHelp").hidden = !files;
+  $("scoreTimeMissing").hidden = !!files;
+  if (!files) timingFilter.value = "";
+  for (const option of timingFilter.options) {
+    const key = option.value;
+    setTiming(option, `${key || "All file times"} (${times.get(key) || 0})`);
+  }
   if (filter) {
     filter.closest("label").hidden = !roster;
     $("scoreFrozenHelp").hidden = !roster;
@@ -1600,9 +1649,12 @@ function resultSummary(a) {
       : ""
   }
   <div class="row">
+    <label>Weekly file timing for reminders<select id="scoreTiming" aria-describedby="scoreTimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Search score reminders<input type="search" id="scoreQuery" aria-describedby="scoreQueryHelp"></label>
     <button type="button" id="clearScoreQuery" hidden>Clear reminder search</button>
   </div>
+  <p id="scoreTimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.</p>
+  <p id="scoreTimeMissing" hidden>Weekly file time unavailable. This review has no validated weekly inventory.</p>
   <p id="scoreQueryHelp">Enter a team code or part of an event ID. For an exact match, type Event followed by a space and the full ID.</p>
   <p role="status" id="scoreCheckCount"></p>
   <ol></ol></details>
@@ -2592,6 +2644,10 @@ function unverifiedTiming(row) {
   const built = preciseInstant(data.built);
   if (!start || !file || !built) return "Timing unavailable";
   if (file > built) return "After review build";
+  return kickoffTiming(start, file);
+}
+
+function kickoffTiming(start, file) {
   if (file === start) return "At kickoff";
   return file < start ? "Before kickoff" : "After kickoff";
 }
@@ -3257,7 +3313,8 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "scoreFrozen") return filterScoreChecks();
+  if (e.target.id === "scoreFrozen" || e.target.id === "scoreTiming")
+    return filterScoreChecks();
   if (e.target.id === "pendingWeek") return filterListings("pending");
   if (["laterTiming", "laterFreshness"].includes(e.target.id))
     return updateTimes();

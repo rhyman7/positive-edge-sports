@@ -403,6 +403,12 @@ Verify that the overdue option disappears without flagged rows. When a weekly re
 
 For a private replay, look up every frozen ID in each league using the displayed Event label. Compare each visible row with its original text and position in the unfiltered list. Apply a conflicting outcome when available and clear it. Compare the complete ordered table, underlying league and notes after removing the search. Check the expanded panel with axe-core at all three widths.
 
+## Weekly file timing on score reminders
+
+Run the context browser suite at all three widths. In week zero, compare a file time with kickoffs one microsecond earlier, equal and one microsecond later. Check the displayed UTC values. Select a group with no reminders and keep keyboard focus as the first matching game becomes due. Compare the file age at exactly 24 hours and one millisecond later. Combine the timing filter with a conflicting ID and check that menu counts still cover all reminders. Return from Performance with both filters and the search intact.
+
+Keep reminders available without a frozen roster. Hide timing and age labels for duplicate weekly IDs, mismatched inventory counts, updates after the review build and missing inventory. In a private replay, advance the device clock only and compare every due reminder with its own weekly file and listed kickoff. Check that grades, notes and storage stay unchanged.
+
 ## Search six-hour score reminders
 
 Run the context browser suite at 360, 768 and 1280 pixels. Compare a partial search for 1 with an exact search for Event 1 when event 10 is also due. Check mixed case and whitespace, an ID hidden by the group, an absent ID and full group counts. Open Performance, change the audit search and return. Check the original reminder search, filter and button focus.

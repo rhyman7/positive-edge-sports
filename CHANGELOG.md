@@ -353,3 +353,7 @@ Revised reminders in Data health now identify what changed. Choose **Compare sch
 ## Search score reminders · December 16, 2026
 
 Search by team code or event ID in Data health. For revised games with a comparison, search by the original code or the change as well. The reminder count identifies matches hidden by the selected group. Returning from Performance keeps your search.
+
+## Weekly file timing on score reminders · December 17, 2026
+
+Compare the weekly update and scheduled kickoff in UTC. Filter reminders by whether the file was updated before, at or after kickoff. The file age updates as the review stays open.

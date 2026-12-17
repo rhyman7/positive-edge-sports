@@ -952,3 +952,15 @@ A simulated clock brought all 51 ungraded games to their check times. At each of
 All six Chromium suites and 104 unit and release tests passed, including public-file safety.
 
 Next, check for a post-kickoff weekly file and matching original archive score at the December 17, 1:30 a.m. Eastern reminder. Keep the game ungraded without both. Show the weekly update time alongside due reminders so reviewers can distinguish pre-kickoff files from later updates that still lack a score.
+
+## Weekly file timing for score reminders · December 17, 2026
+
+Data health now shows the weekly update and scheduled kickoff in UTC, with a file age indicator. Filter by updates before, at or after the weekly kickoff. The timing filter works with search and frozen matchup groups and survives a return from Performance. Without a validated inventory the review retains searchable reminders and withholds timing.
+
+At 12:53 a.m. Eastern all 16 NFL and 15 college starts in the supplied seven-day window matched their boards by ID, team order and kickoff. One college start was outside the frozen sample. The boards and relevant weekly files were under 16 hours old. Of 48 later NFL games outside the cohort, 32 came from files about 38 hours old. All five source heads matched at recheck.
+
+Both frozen hashes matched. The original 67 games retained 16 grades verified against post-kickoff weekly finals and unique original archive scores, 50 pending and one unverified. The college game still had a pre-kickoff weekly file and no original archive score. None of the 603 historical gaps involved the cohort. All four normalized leagues matched the parent at the same clock, including exclusions and adverse outcomes.
+
+A private replay advanced only the device clock. All 64 NFL and 45 college reminders matched the source times and expected age labels at 360, 768 and 1280 pixels. Axe-core found no violations in 15 reminder views. Data, notes and storage stayed unchanged. Synthetic tests covered week zero, updates one microsecond either side of kickoff, equality, the 24-hour age boundary, keyboard focus and invalid inventories. All six Chromium suites and 104 unit and release tests passed, including public-file safety.
+
+Next, check for a post-kickoff weekly final and matching original archive score after the December 17, 1:30 a.m. Eastern threshold. Keep the game ungraded without both. In comparisons of games crossing six hours, distinguish weekly files that still predate kickoff from post-kickoff updates without a score, even when the file itself has advanced.

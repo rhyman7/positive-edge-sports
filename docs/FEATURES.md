@@ -6,7 +6,7 @@ The original order is a starting point for prioritization, not an immutable deve
 
 | Rank | Feature | Initial phase | Build scope |
 |---|---|---| --- |
-| 1 | Data freshness and source labels | MVP | Dated snapshots, precise age warnings, upcoming counts and links by week for older football files, pending forecast rechecks by kickoff, file age and missing listing, six-hour score checks since build for unchanged frozen matchups in Performance, offline score reminders filtered by frozen matchup with links to exact forecasts, schedule comparisons for revised games and keyboard return to the selected reminder, football source timestamp comparisons, warnings for changes without newer files, overdue scores across weekly updates and earlier review timing for verified results |
+| 1 | Data freshness and source labels | MVP | Dated snapshots, precise age warnings, upcoming counts and links by week for older football files, pending forecast rechecks by kickoff, file age and missing listing, six-hour score checks since build for unchanged frozen matchups in Performance, offline score reminders with UTC timestamps and file age, filtered by weekly update timing and frozen matchup with links to exact forecasts, schedule comparisons for revised games and keyboard return to the selected reminder, football source timestamp comparisons, warnings for changes without newer files, overdue scores across weekly updates and earlier review timing for verified results |
 | 2 | Matchup overview | MVP | Four leagues in private build |
 | 3 | Opponent-adjusted team ratings | MVP | Adapted upstream ratings |
 | 4 | Player role and opportunity statistics | Expansion | Basketball rotation summaries |

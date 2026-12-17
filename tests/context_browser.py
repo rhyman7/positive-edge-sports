@@ -311,6 +311,69 @@ def fractional_freshness(browser, url, width):
     assert not errors, errors
 
 
+def reminder_timing(browser, url, width):
+    """Compare the weekly file with the listed kickoff at full precision."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const starts=["10:59:59.999999","11:00:00","11:00:00.000001"];
+      d.weeklyV1=starts.map((time,i)=>[String(i+1),0,"V","H",
+        "2026-10-01T"+time+"+00:00",null]);
+      d.evaluation.finals=0;
+      d.audit={starts:[],weeklyCount:3,verified:0,expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:"2026-10-08T12:00:00+00:00",
+        overdue:0,undated:0,gaps:[],inventory:{weeks:[{week:0,games:3,
+          verified:0,missing:3,unverified:0,overdue:0,undated:0,
+          updated:"2026-10-01T11:00:00+00:00"}],gaps:[],unlisted:[]}};
+      window.savedTiming=JSON.stringify([d,notes,localStorage]);
+      Date.now=()=>Date.parse(data.built)+5*3600000;
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    page.locator("#scoreChecks summary").press("Enter")
+    timing = page.get_by_role("combobox", name="Weekly file timing for reminders")
+    items = page.locator("#scoreChecks li:visible")
+    assert items.count() == 2
+    assert "Weekly file · After kickoff" in items.first.inner_text()
+    assert "Weekly file · At kickoff" in items.last.inner_text()
+    assert "2026-10-01 11:00:00 UTC" in items.first.inner_text()
+    assert "10:59:59.999999 UTC" in items.first.inner_text()
+    timing.select_option("Before kickoff")
+    assert not items.count()
+    timing.focus()
+    page.evaluate("Date.now=()=>Date.parse(data.built)+5*3600000+1; updateTimes()")
+    expect(timing).to_be_focused()
+    assert items.count() == 1 and " · 3 · " in items.inner_text()
+    assert timing.locator("option").all_text_contents() == [
+        "All file times (3)", "Before kickoff (1)", "At kickoff (1)", "After kickoff (1)"
+    ]
+    page.fill("#scoreQuery", "Event 2")
+    assert not items.count() and "hidden" in page.inner_text("#scoreCheckCount")
+    timing.select_option("At kickoff")
+    assert items.count() == 1 and " · 2 · " in items.inner_text()
+    age = items.locator("[data-file-age]")
+    page.evaluate("Date.now=()=>Date.parse(data.built)+23*3600000; updateTimes()")
+    assert age.inner_text() == "Within 24 hours"
+    page.evaluate("Date.now=()=>Date.parse(data.built)+23*3600000+1; updateTimes()")
+    assert age.inner_text() == "Over 24 hours"
+    assert page.evaluate("window.savedTiming===JSON.stringify([d,notes,localStorage])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for change in (
+        'd.audit.inventory.weeks[0].updated="2026-10-01T12:00:00.000001+00:00"',
+        'd.audit.inventory.weeks[0].missing=2',
+        'd.weeklyV1[1][0]="1"',
+        'delete d.audit.inventory',
+    ):
+        page.evaluate("() => {d=JSON.parse(savedTiming)[0];" + change + ";render()}")
+        page.locator("#scoreChecks summary").press("Enter")
+        assert timing.is_hidden() and items.count() == 3
+        assert not items.locator("[data-file-age]").count()
+        assert "Weekly file time unavailable" in page.inner_text("#scoreChecks")
+    page.close()
+    assert not errors, errors
+
+
 def score_reminders(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -846,6 +909,7 @@ def frozen_score_checks(browser, url, width):
     search.fill("  eVeNt  1 ")
     assert shown.count() == 1 and first.is_visible()
     assert "Exact matchup (2)" in group.inner_text()
+    page.select_option("#scoreTiming", "After kickoff")
     first.press("Enter")
     assert page.input_value("#auditQuery") == "Event 1"
     assert rows.count() == 1 and "Unverified" in rows.inner_text()
@@ -859,6 +923,8 @@ def frozen_score_checks(browser, url, width):
     assert group.input_value() == "exact" and buttons.count() == 3
     assert search.input_value() == "  eVeNt  1 " and shown.count() == 1
     assert "1 of 5" in status.inner_text()
+    assert page.input_value("#scoreTiming") == "After kickoff"
+    page.select_option("#scoreTiming", "")
     search.fill("Event 5")
     assert not shown.count() and "hidden" in status.inner_text()
     group.select_option("revised")
@@ -2217,6 +2283,7 @@ if __name__ == "__main__":
             frozen_later(browser, path.as_uri(), width)
             schedule_context(browser, path.as_uri(), width)
             fractional_freshness(browser, path.as_uri(), width)
+            reminder_timing(browser, path.as_uri(), width)
             score_reminders(browser, path.as_uri(), width)
             frozen_score_checks(browser, path.as_uri(), width)
             frozen_reminders(browser, path.as_uri(), width)

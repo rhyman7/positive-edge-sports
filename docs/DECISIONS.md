@@ -445,3 +445,9 @@ The reminder list can rebuild while the dialog is open. Find the current button 
 Use the result gap search rules for reminders. A bare query matches part of a team code or ID. The Event prefix restricts the search to a full ID. Match only the weekly fields and validated comparison evidence so that a date, week number or button label cannot create a match.
 
 Keep each weekly reminder separate even when duplicate IDs prevent roster validation. Count search matches before applying the matchup group. Keep group totals independent of the search. Store the search only for the current view and its return from Performance.
+
+## December 17, 2026 · Compare the weekly file with its own listing
+
+Validate the weekly index and inventory independently of the frozen roster. This keeps timing available for games outside the cohort. Use the listed kickoff even if the forecast has a different start. Compare times to the microsecond and use the device clock only to determine when reminders become due and files age.
+
+When inventory validation fails, keep the reminders searchable and omit the timing filter and age labels. A file update alone cannot confirm a score or change the original grade.

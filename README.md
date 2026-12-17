@@ -92,7 +92,9 @@ In a private NFL or college football review, open Data health. When a weekly fil
 
 Open **Data health → Weekly results across the season** for the next score check. If the status line says **Recheck**, expand the reminder to find the games, IDs and check times. Your device clock drives these reminders. Build a newer private review to check for a postponement or a score. The open file cannot fetch results.
 
-Use **Search score reminders** to find a team code or part of an event ID. Type `Event 1` to match ID 1 exactly and leave out ID 10. Where **Compare schedules** is available, you can also search by the original team code or a change such as `kickoff changed`. **Clear reminder search** keeps the matchup filter. Returning from Performance restores both the search and the filter.
+Choose **Weekly file timing for reminders** to see which files were updated before, at or after the listed kickoff. Compare the two UTC times and check whether the file is over 24 hours old. A post-kickoff file can still lack a final score. The menu counts all due reminders, including games outside the frozen sample. If the weekly inventory cannot be validated, the timing filter is unavailable and you can still search the reminders.
+
+Use **Search score reminders** to find a team code or part of an event ID. Type `Event 1` to match ID 1 exactly and leave out ID 10. Where **Compare schedules** is available, you can also search by the original team code or a change such as `kickoff changed`. **Clear reminder search** keeps the filters. Returning from Performance restores the search and both filters.
 
 When the review includes a frozen sample, use **Frozen matchup** in the reminder list. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** means the ID matches but the teams or start changed. **Outside sample** shows other weekly games. Each count covers the full reminder list. If the roster fails validation, you can still search all weekly reminders. The matchup filter is unavailable.
 
