@@ -403,6 +403,12 @@ Verify that the overdue option disappears without flagged rows. When a weekly re
 
 For a private replay, look up every frozen ID in each league using the displayed Event label. Compare each visible row with its original text and position in the unfiltered list. Apply a conflicting outcome when available and clear it. Compare the complete ordered table, underlying league and notes after removing the search. Check the expanded panel with axe-core at all three widths.
 
+## Compare revised schedules from a score reminder
+
+Run the context browser suite at all three widths. Under **Revised matchup**, compare reversed teams and kickoffs one microsecond apart. Check week zero, exact UTC timestamps, the warning about grading and the absence of forecast links. Verify that an outside game and a review without weekly inventory have no shortcut.
+
+Advance the clock while the dialog is open to add a reminder. Escape should restore focus to the replacement button in the same group. Check Close too. Roll back until no reminders remain and confirm focus returns to the next check. Change either the frozen or weekly team after rendering and verify that the stale comparison stays closed. Data, notes and storage must remain unchanged.
+
 ## Open a frozen forecast from a score reminder
 
 Run the context browser suite at 360, 768 and 1280 pixels. With **Exact matchup** selected, focus the first shortcut and advance the clock until another check arrives. Open event 1 by keyboard and verify that event 10 stays out of the audit. Change the search, then return and check the original filter and button focus. Repeat from **All reminders** with a pending game.

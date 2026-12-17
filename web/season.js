@@ -366,15 +366,18 @@ function scoreCheckTime(start, result, built) {
   return check && check > built ? check : null;
 }
 
+function reminderId(button) {
+  return button?.dataset.scoreEvent ?? button?.dataset.scoreRevision;
+}
+
 function focusReminder(id) {
   const panel = $("scoreChecks");
   if (panel.hidden) {
     $("nextScoreCheck").focus();
     return;
   }
-  const target = [...panel.querySelectorAll("[data-score-event]")].find(
-    (button) =>
-      button.dataset.scoreEvent === id && !button.closest("li").hidden,
+  const target = [...panel.querySelectorAll("button")].find(
+    (button) => reminderId(button) === id && !button.closest("li").hidden,
   );
   const filter = $("scoreFrozen");
   (
@@ -385,22 +388,41 @@ function focusReminder(id) {
   ).focus();
 }
 
-function openScoreForecast(button, reminder) {
+function sameOriginal(row, saved) {
+  return (
+    row.weeklyAt === saved.weeklyAt &&
+    row.time === saved.time &&
+    row.away === saved.away &&
+    row.home === saved.home
+  );
+}
+
+function openScoreReview(button, reminder, original) {
+  const revised = original.status === "Schedule changed";
   if (
     !button.isConnected ||
-    button.dataset.scoreEvent !== reminder.id ||
-    !canMove()
+    reminderId(button) !== reminder.id ||
+    (!revised && !canMove())
   )
     return;
   // Recheck both the weekly listing and the frozen roster. A matching ID
   // alone cannot justify a shortcut after the clock or evidence changes.
   const roster = performanceRoster();
   const entry = roster.get(reminder.id);
+  const listing = revised && entry && changedListing(entry.row);
+  const check = revised
+    ? scoreCheckTime(
+        entry?.event?.start,
+        entry?.event?.result,
+        preciseInstant(data.built),
+      )
+    : frozenScoreTimes(roster).get(reminder.id);
   if (
     !entry?.event ||
     !sameListing(entry.event, reminder) ||
-    entry.row.weeklyAt !== reminder.weeklyAt ||
-    frozenScoreTimes(roster).get(reminder.id) !== reminder.check ||
+    !sameOriginal(entry.row, original) ||
+    (revised && !listing) ||
+    check !== reminder.check ||
     reminder.check > reviewClock()
   ) {
     updateTimes();
@@ -408,6 +430,10 @@ function openScoreForecast(button, reminder) {
       $("scoreCheckCount"),
       "This reminder could not be confirmed. Check a newer review.",
     );
+    return;
+  }
+  if (revised) {
+    showSchedule(button, entry.row, listing);
     return;
   }
   const group = $("scoreFrozen").value;
@@ -461,7 +487,7 @@ function updateScoreChecks(now) {
   );
   const list = panel.querySelector("ol");
   if (list.childElementCount === count) return;
-  const focusedId = document.activeElement?.dataset.scoreEvent;
+  const focusedId = reminderId(document.activeElement);
   if (!count && panel.contains(document.activeElement))
     $("nextScoreCheck").focus();
   panel.hidden = !count;
@@ -472,9 +498,8 @@ function updateScoreChecks(now) {
   }
   const filter = $("scoreFrozen");
   const roster = filter && currentFrozenRoster(reviewTime(data.built));
-  const checks = roster
-    ? frozenScoreTimes(performanceRoster(roster))
-    : new Map();
+  const validated = roster ? performanceRoster(roster) : new Map();
+  const checks = frozenScoreTimes(validated);
   const totals = { "": count, exact: 0, revised: 0, outside: 0 };
   due.sort((a, b) => a.check.localeCompare(b.check));
   list.replaceChildren(
@@ -487,14 +512,27 @@ function updateScoreChecks(now) {
         totals[group]++;
         item.dataset.group = group;
         item.append(" · " + scoreGroups[group]);
-        if (group === "exact" && checks.get(id) === check) {
+        const row = validated.get(id)?.row;
+        const revision = group === "revised" && row && changedListing(row);
+        if (revision) {
+          item.append(" · " + revision.changes.join(" · "));
+        }
+        if (revision || checks.get(id) === check) {
           const button = document.createElement("button");
-          button.dataset.scoreEvent = id;
-          button.textContent = "Review forecast";
-          button.setAttribute("aria-label", "Review forecast for event " + id);
-          const weeklyAt = roster.get(id).row.weeklyAt;
+          if (revision) {
+            button.dataset.scoreRevision = id;
+            button.setAttribute("aria-haspopup", "dialog");
+          } else button.dataset.scoreEvent = id;
+          button.textContent = revision
+            ? "Compare schedules"
+            : "Review forecast";
+          button.setAttribute(
+            "aria-label",
+            button.textContent + " for event " + id,
+          );
+          const original = { ...row };
           button.addEventListener("click", () =>
-            openScoreForecast(button, { ...reminder, weeklyAt }),
+            openScoreReview(button, reminder, original),
           );
           item.append(" ", button);
         }
@@ -1810,7 +1848,9 @@ function showReview(dialog, button) {
     () => {
       dialog.remove();
       const hidden = button.closest("#laterRows tr[hidden]");
-      if (hidden) $(hidden.dataset.hiddenBy).focus();
+      if (button.dataset.scoreRevision)
+        focusReminder(button.dataset.scoreRevision);
+      else if (hidden) $(hidden.dataset.hiddenBy).focus();
       else if (button.closest("#scheduleStarts tr[hidden]"))
         $("startFreshness").focus();
       else button.focus({ preventScroll: true });
@@ -2342,7 +2382,6 @@ function reviewSchedule(button) {
   if (panel && row !== frozenGapGroups.get(panel)?.get(id)?.original) return;
   const listing = row && changedListing(row);
   if (!listing) return;
-  const { event, changes, index } = listing;
   if (schedule) {
     const key =
       schedule.id === "scheduleStarts"
@@ -2352,14 +2391,15 @@ function reviewSchedule(button) {
     if (
       !saved ||
       button.closest("[data-revised-event]")?.dataset.revisedEvent !== id ||
-      row.weeklyAt !== saved.original.weeklyAt ||
-      row.time !== saved.original.time ||
-      row.away !== saved.original.away ||
-      row.home !== saved.original.home ||
-      !sameListing(saved.event, event)
+      !sameOriginal(row, saved.original) ||
+      !sameListing(saved.event, listing.event)
     )
       return;
   }
+  showSchedule(button, row, listing);
+}
+
+function showSchedule(button, row, { event, changes, index }) {
   const dialog = document.createElement("dialog");
   dialog.id = "scheduleReview";
   dialog.setAttribute("aria-labelledby", "scheduleTitle");

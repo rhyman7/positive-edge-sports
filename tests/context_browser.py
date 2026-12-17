@@ -846,7 +846,8 @@ def frozen_score_checks(browser, url, width):
     for label in ("revised", "outside"):
         group.select_option(label)
         assert page.locator("#scoreChecks li:visible").count() == 1
-        assert not page.locator("#scoreChecks button:visible").count()
+        assert not page.locator("#scoreChecks [data-score-event]:visible").count()
+        assert page.locator("#scoreChecks button:visible").count() == int(label == "revised")
     group.select_option("")
     pending = page.get_by_role("button", name="Review forecast for event 2", exact=True)
     pending.press("Enter")
@@ -952,6 +953,52 @@ def frozen_reminders(browser, url, width):
     page.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
     expect(page.locator("#nextScoreCheck")).to_be_focused()
     assert page.locator("#scoreChecks").is_hidden()
+    # An inventory backs both file timestamps and schedule comparisons.
+    page.evaluate("""() => {
+      d.audit.end="2026-10-08T12:00:00+00:00";
+      d.audit.inventory={weeks:[{week:0,games:5,verified:0,missing:5,unverified:0,
+        overdue:0,undated:0,updated:data.built}],gaps:[],unlisted:[]};
+      window.withInventory=JSON.stringify([d,notes,localStorage]);
+      Date.now=()=>Date.parse(data.built)+5*3600000;
+      render();
+    }""")
+    page.locator("#scoreChecks summary").press("Enter")
+    select.select_option("revised")
+    reverse = page.get_by_role("button", name="Compare schedules for event 2", exact=True)
+    moved = page.get_by_role("button", name="Compare schedules for event 3", exact=True)
+    modal = page.get_by_role("dialog", name="Schedule changed")
+    assert items.locator("button").count() == 2
+    assert "Team order reversed" in items.first.inner_text()
+    reverse.press("Enter")
+    assert "V vs H" in modal.locator("section").first.inner_text()
+    assert "H vs V" in modal.locator("section").last.inner_text()
+    assert "without a grade" in modal.inner_text()
+    assert modal.evaluate("el=>el.scrollWidth<=el.clientWidth")
+    # Another reminder replaces the list while the dialog has focus.
+    page.evaluate("Date.now=()=>Date.parse(data.built)+7*3600000; updateTimes()")
+    page.keyboard.press("Escape")
+    expect(reverse).to_be_focused()
+    assert select.input_value() == "revised"
+    moved.press("Enter")
+    assert "11:00:00.000001 UTC" in modal.locator("section").first.inner_text()
+    assert "11:00:00 UTC" in modal.locator("section").last.inner_text()
+    modal.get_by_role("button", name="Close").press("Enter")
+    expect(moved).to_be_focused()
+    # Both changes still describe a revision but invalidate the saved comparison.
+    for field, replacement, original in (
+        ("d.forward.audit[2].away", "OLD", "V"),
+        ("d.weeklyV1[2][2]", "NEW", "V"),
+    ):
+        page.evaluate(f'{field}="{replacement}"')
+        moved.press("Enter")
+        assert not modal.count()
+        assert "could not be confirmed" in page.inner_text("#scoreCheckCount")
+        page.evaluate(f'{field}="{original}"')
+    moved.press("Enter")
+    page.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
+    page.keyboard.press("Escape")
+    expect(page.locator("#nextScoreCheck")).to_be_focused()
+    assert page.evaluate("window.withInventory===JSON.stringify([d,notes,localStorage])")
     # Reject duplicate IDs on either side without dropping weekly reminders.
     for duplicate_roster in (True, False):
         page.evaluate("""change => {

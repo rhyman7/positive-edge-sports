@@ -345,3 +345,7 @@ Performance now shows the next score check and filters games that crossed six ho
 ## Open a forecast from a score reminder · December 16, 2026
 
 Use **Review forecast** on an exact six-hour reminder in Data health to open just that event in Performance. **Back to score reminders** restores the selected group and keyboard focus.
+
+## Compare changed schedules from score reminders · December 16, 2026
+
+Revised reminders in Data health now identify what changed. Choose **Compare schedules** to see the frozen and weekly listings together. Closing the dialog returns to the reminder even if another check arrived while it was open.

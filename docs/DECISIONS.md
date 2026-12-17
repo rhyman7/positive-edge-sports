@@ -433,3 +433,9 @@ Use the later of the build and device clocks. Count newly due games across the f
 Offer a shortcut only when Performance confirms the same six-hour check as Data health. On activation, validate the roster again and compare the week, teams, kickoff, weekly file timestamp and due time with the original reminder. A revised listing can reuse an event ID.
 
 Use the exact event search in Performance. Keep the return target and group local to this visit. If the clock moves back and the reminder disappears, focus the group selector or the next check. Keep all grading tied to the saved review.
+
+## December 16, 2026 · Use the weekly kickoff for revised reminders
+
+A reminder follows the listed weekly game. The forecast belongs to the original matchup. When these differ, offer the existing schedule comparison and keep the forecast ungraded. Require a validated inventory, an unchanged weekly timestamp, both original and weekly listings as displayed, and a six-hour check still due for a game with no weekly score.
+
+The reminder list can rebuild while the dialog is open. Find the current button by event ID on close. If the clock moved back, use the same focus fallback as the exact forecast review.
