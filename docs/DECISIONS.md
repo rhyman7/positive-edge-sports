@@ -627,3 +627,7 @@ A weekly file can stay unchanged while its archive gains a score. Show the remai
 ## Separate missing archive entries from overdue weekly results
 
 Start the weekly breakdown from the existing season-wide ID check. An absent week file calls for a different follow-up than an available file missing one ID. Neither week numbering nor a similar matchup can establish a result. Keep the general No entry filter inclusive of overdue games. Combine it with the missing-entry reason and week for the finals shortcut. Use the same follow-up guidance as the individual gap review and withhold specific file advice when evidence conflicts.
+
+## Explain the interval before a frozen score becomes overdue
+
+A frozen forecast can be unverified after kickoff while Data health correctly reports no overdue score. Reuse the validated weekly listing and archive check to explain the interval in Performance without creating a result gap. Revalidate when the evidence button opens. If the device clock causes the active filter to rebuild the table, return focus to the same event or to the status filter when that event is no longer visible.

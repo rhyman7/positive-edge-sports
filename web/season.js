@@ -1549,7 +1549,8 @@ function reviewGap(button) {
 }
 
 function showGapReview(button, { gap: g, index, early }, personal = false) {
-  const formatTime = personal ? bookUTC : stamp;
+  const precise = personal || early;
+  const formatTime = precise ? bookUTC : stamp;
   const status = g.final
     ? "Unverified final"
     : early
@@ -1563,14 +1564,14 @@ function showGapReview(button, { gap: g, index, early }, personal = false) {
   dialog.id = "weeklyGap";
   dialog.setAttribute("aria-labelledby", "gapTitle");
   dialog.innerHTML = `
-    <div class="row"><h2 id="gapTitle">${personal ? "Weekly evidence" : "Weekly result gap"}</h2>
+    <div class="row"><h2 id="gapTitle">${precise ? "Weekly evidence" : "Weekly result gap"}</h2>
     <button autofocus>Close</button></div>
     <small>Week ${g.week} · Event ${esc(g.id)}</small>
     <h3>${esc(g.away)} vs ${esc(g.home)}</h3>
     <p>Scheduled kickoff · ${formatTime(g.time)}</p>
     <p><strong>Weekly report</strong> · ${status}<br>
     Updated ${formatTime(g.updated)} · <span data-file-age="${index}"></span></p>
-    ${personal ? `<p>Review built · ${bookUTC(data.built)}</p>` : ""}
+    ${precise ? `<p>Review built · ${bookUTC(data.built)}</p>` : ""}
     <p><strong>Archive</strong> · ${esc(g.archive)}</p>${archiveDetails(g)}
     <p class="warning">${esc(g.reason)}</p>
     <p>${esc(next)}</p>
@@ -2232,7 +2233,10 @@ function showReview(dialog, button) {
     () => {
       dialog.remove();
       const hidden = button.closest("#laterRows tr[hidden]");
-      if (button.dataset.scoreRevision)
+      // A due-time filter may have replaced the row while the dialog was open.
+      if (button.dataset.earlyEvent && !button.isConnected)
+        (earlyTrigger(button.dataset.earlyEvent) || $("auditFilter"))?.focus();
+      else if (button.dataset.scoreRevision)
         focusReminder(button.dataset.scoreRevision);
       else if (
         button.hasAttribute("data-recheck-week") &&
@@ -2982,6 +2986,12 @@ function scoreCheckLabel(id, due) {
     : "";
 }
 
+function earlyTrigger(id) {
+  return document.querySelector(
+    `#auditRows [data-early-event="${CSS.escape(id)}"]`,
+  );
+}
+
 function updateAuditChecks(now) {
   const selected = $("auditFilter").selectedOptions[0];
   const previous = selected.textContent;
@@ -3000,7 +3010,12 @@ function updateAuditChecks(now) {
     const active = document.activeElement?.closest(
       "#auditRows [data-audit-file]",
     )?.dataset.auditFile;
+    const earlyId = document.activeElement?.dataset.earlyEvent;
     auditFilter(checks);
+    if (earlyId)
+      (earlyTrigger(earlyId) || $("auditFilter")).focus({
+        preventScroll: true,
+      });
     let restore;
     for (const file of files()) {
       if (open.has(file.dataset.auditFile)) file.open = true;
@@ -3152,6 +3167,54 @@ function reviewGrade(button) {
   showReview(dialog, button);
 }
 
+// Between kickoff and the six-hour check there is no result-gap row.
+// Only the current validated weekly listing can supply this evidence.
+let auditEarly = new Map();
+function earlyEvidence(roster) {
+  const links = new Map();
+  if (!d.notebookChecks || !Array.isArray(d.audit?.gaps)) return links;
+  for (const [id, { row, event }] of roster) {
+    if (
+      row.status !== "Unverified" ||
+      event?.missingWindow !== "First six hours" ||
+      !row.archive ||
+      row.reason !== bookMissingReason(row.weeklyAt, preciseInstant(row.time))
+    )
+      continue;
+    const index = d.audit.inventory.weeks.findIndex(
+      (w) => w.week === event.week,
+    );
+    links.set(id, {
+      index,
+      early: true,
+      gap: {
+        id,
+        week: event.week,
+        away: event.away,
+        home: event.home,
+        time: event.start,
+        updated: row.weeklyAt,
+        reason: row.reason,
+        archive: row.archive,
+        final: false,
+      },
+    });
+  }
+  return links;
+}
+
+function earlyButton(id) {
+  if (!auditEarly.has(id)) return "";
+  return `<br><button type="button" data-early-event="${esc(id)}" aria-haspopup="dialog" aria-label="Weekly evidence for event ${esc(id)}">Weekly evidence</button>`;
+}
+
+function reviewEarly(button) {
+  const link = earlyEvidence(performanceRoster()).get(
+    button.dataset.earlyEvent,
+  );
+  if (link) showGapReview(button, link);
+}
+
 function auditTable(
   rows,
   { pending = new Map(), due = new Set(), planned = new Set() } = {},
@@ -3171,7 +3234,11 @@ function auditTable(
         " vs " +
         esc(r.home) +
         (r.id
-          ? "<br>Event " + esc(r.id) + gapButton(r.id) + scheduleButton(r)
+          ? "<br>Event " +
+            esc(r.id) +
+            gapButton(r.id) +
+            earlyButton(r.id) +
+            scheduleButton(r)
           : ""),
       esc(r.status) +
         (r.status === "Pending"
@@ -3221,6 +3288,7 @@ function auditFilter(checks = refreshAuditChecks(reviewClock())) {
   });
   function matchesStatus(row) {
     if (filter === "planRefresh") return checks.planned.has(row.id);
+    if (filter === "earlyScore") return auditEarly.has(row.id);
     if (filter === "scoreDue") return checks.due.has(row.id);
     if (filter === "recheck") return checks.pending.has(row.id);
     if (Object.hasOwn(pendingMessages, filter))
@@ -3250,6 +3318,7 @@ function forwardPanel(f) {
   const labels = ["Raw board", "Adjusted board", "Market"];
   const roster = performanceRoster();
   auditGrades = confirmedGrades(roster);
+  auditEarly = earlyEvidence(roster);
   auditScoreTimes = frozenScoreTimes(roster);
   auditFileLimits = pendingFileLimits(roster);
   const outcomes = new Map();
@@ -3271,6 +3340,11 @@ function forwardPanel(f) {
   ]);
   if (f.counts.Pending) statuses.push(...Object.entries(pendingFilters));
   if (auditFileLimits.size) statuses.push(["planRefresh", planLabel]);
+  if (auditEarly.size)
+    statuses.push([
+      "earlyScore",
+      `First six hours at build (${auditEarly.size})`,
+    ]);
   if (auditScoreTimes.size) statuses.push(["scoreDue", scoreDueLabel]);
   if (late)
     statuses.push(["overdue", `Score missing after 6+ hours (${late})`]);
@@ -3312,6 +3386,7 @@ function forwardPanel(f) {
     <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
     ${f.counts.Pending ? "<p>Under Filter by status, choose Recheck pending games for current warnings, or select a pending group by kickoff, weekly file age or missing listing. A game can appear in two groups and counts once in the total. These reminders update on this device and cannot confirm a result.</p>" : ""}
     ${auditFileLimits.size ? `<p>Select <strong>${planLabel}</strong> for recent files that would pass 24 hours before the frozen kickoff. Only matching IDs, team order and kickoffs qualify. These games stay separate from current warnings. Rebuild the review to check for updates.</p>` : ""}
+    ${auditEarly.size ? "<p>Choose <strong>First six hours at build</strong> to find games still awaiting a weekly score shortly after scheduled kickoff. Open <strong>Weekly evidence</strong> for the file time, archive status and six-hour check. The check cannot confirm a final.</p>" : ""}
     ${auditScoreTimes.size ? `<p>Select <strong>${scoreDueLabel}</strong> to find games whose six-hour mark has passed since this review was built. Only weekly listings matching the frozen ID, team order and kickoff qualify. These reminders exclude games already overdue at build time. Build a new review to check for scores.</p>` : ""}
     <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Filter counts cover the full sample.</p>
     <p>Archive status checks the original teams and kickoff independently. A recorded score alone cannot confirm a final. The board update does not tell us when a score was added.</p>
@@ -3546,6 +3621,7 @@ document.addEventListener("click", (e) => {
   if (x.gradeEvent !== undefined) return reviewGrade(b);
   if (x.scheduleEvent !== undefined) return reviewSchedule(b);
   if (x.duplicateEvent !== undefined) return reviewDuplicate(b);
+  if (x.earlyEvent !== undefined) return reviewEarly(b);
   if (x.gapEvent !== undefined) return reviewGap(b);
   if (x.bookSchedule !== undefined) return reviewBookSchedule(b);
   if (x.bookEvent !== undefined) return reviewNotebookEvidence(b);

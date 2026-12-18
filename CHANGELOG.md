@@ -501,3 +501,7 @@ The private football comparison now flags newly recorded archive scores still aw
 ## Review weekly finals missing from the archive · December 18, 2026
 
 Football Data health now groups missing archive entries by week, shows the next check and opens the affected finals directly. A keyboard return button restores focus to the selected week.
+
+## Check frozen games before a score is overdue · December 18, 2026
+
+Performance now filters frozen football games that still lacked a weekly score during the first six hours after kickoff. Weekly evidence shows the exact UTC timeline, archive status and next score check. The filter preserves the original build status when a reminder comes due.

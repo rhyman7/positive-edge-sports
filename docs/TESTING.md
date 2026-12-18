@@ -654,3 +654,9 @@ For late finals, test equal clocks and a one-microsecond difference in either di
 Use the season browser suite in both leagues. Include week zero, unordered gaps, an overdue game and a different exclusion in the same week. Verify the denominator, unavailable and conflicting file evidence, inert markup, exact subset after stale filters, keyboard focus in both directions and clearing the return button. Confirm no panel appears without qualifying finals.
 
 For private replay, compare weekly final IDs against all archive files before grouping absent IDs by schedule week. Inspect file headers, cross-week IDs and reconstruction flags. Verify the exact set of games behind every shortcut, including at mobile width. Check the expanded summary and filtered results with axe-core. Keep all source material outside the checkout.
+
+## Frozen evidence in the first six hours
+
+In both football leagues run the season browser suite with a build one microsecond before a six-hour check, another game exactly six hours old, a game at kickoff and a reversed matchup. Filter by weekly file timing before, at and after kickoff. Combine with exact ID search. Check that a recorded archive score cannot provide a grade. Exercise Escape and Close as a reminder becomes due and the table changes. Move the device clock back and verify focus returns to the filter if the row disappears.
+
+Reject missing checks, a mismatched archive label, a changed start, inconsistent gaps and an absent inventory. Change the reason after rendering to check that stale controls cannot open evidence. For private replay compare each displayed timestamp with the weekly file, kickoff and build. Check for external requests, page overflow and changes to the roster, notes or storage. Keep the review outside version control.

@@ -386,3 +386,9 @@ The new archive score count requires a continuing delay, a known earlier archive
 The numerator counts weekly finals with archive status No entry and reason Archive entry missing. The denominator counts all unverified finals in that weekly schedule week, including other exclusions. Games awaiting a weekly score contribute to neither count. Only weeks with missing entries appear. The summary counts affected finals and distinct weeks in the active league before filtering.
 
 The archive week label requires consistent recognized file status across No entry gaps in the week. Conflicting, missing or unsupported labels produce Status unavailable. A known disagreement in week numbering retains Week mapping uncertain.
+
+## First six hours at build in Performance
+
+Count a frozen event once when the validated roster marks it Unverified, its unchanged weekly listing has no score and the build is strictly after scheduled kickoff but less than six hours later. Require a consistent inventory time, archive check and missing-score reason. At exact kickoff the frozen event is still Pending. At exactly six hours a continued absence falls under the overdue check. A weekly final awaiting archive confirmation belongs to neither scoreless group.
+
+The six-hour check uses the scheduled kickoff plus six elapsed hours in UTC, retaining fractional seconds. A device reminder can overlap this fixed group. Never add their counts or treat the check as evidence of a final.

@@ -1414,3 +1414,13 @@ All 16 NFL and 16 college starts in the next seven days matched the board by ID,
 All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. All 14 week shortcuts returned the expected IDs and restored focus at 360, 768 and 1280 pixels. All 12 scoped axe checks passed. No page errors, external browser requests, page overflow or changes to review data, notes or storage occurred in that replay.
 
 Next, recheck the elapsed college start against a post-kickoff weekly final and original archive evidence when sources advance. The missing historical entries require original records before verification. Keep uncertain week mappings and reconstructed records excluded.
+
+## Inspect frozen games before the six-hour check · December 18, 2026
+
+Performance now isolates original matchups still awaiting a weekly score during the first six hours after scheduled kickoff. Weekly evidence shows the exact UTC timeline, archive status and next check. Opening the dialog revalidates the sources. The build group stays fixed across reminder changes, including when the active filter replaces the row.
+
+At 12:54 p.m. Eastern, all 16 NFL and 16 college starts in the next seven days matched the board by ID, ordered teams and kickoff. Both frozen digests matched. Independent source checks confirmed 18 grades, 48 pending games with weekly files within 24 hours and one unverified college game in the original 67. Only that game qualified for early evidence. Its weekly file still predated kickoff and neither source supplied a score. The 208 historical finals without archive entries remained excluded. A subsequent NFL revision left all 21 approved file hashes unchanged.
+
+All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. At 360, 768 and 1280 pixels, the private replay matched each timestamp and retained the same ID when the device reminder became due. Six scoped axe checks passed. Keyboard focus returned correctly without overflow, page errors, external browser requests or changes to review data, notes or storage.
+
+Next, recheck the college game when the weekly or archive source advances. Require a matching post-kickoff weekly final and original archive evidence. If the game remains scoreless at six hours, check the transition to the overdue review without changing the frozen sample or treating a delay as a result.

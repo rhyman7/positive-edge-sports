@@ -85,6 +85,91 @@ def check_verified_outcomes(t):
     t.evaluate("() => { d = window.previousLeague; render(); }")
 
 
+def check_early_evidence(t):
+    """A clock reminder cannot turn early evidence into an overdue gap or a grade."""
+    t.evaluate("""() => {
+      window.beforeEarly={d,built:data.built,now:Date.now};
+      data.built="2026-12-13T20:00:00+00:00";
+      Date.now=()=>Date.parse(data.built);
+      const cutoff="2026-12-12T12:00:00+00:00";
+      const starts=["14:00:00.000001","18:00:00","19:00:00","14:00:00","20:00:00","17:00:00"];
+      const updates=["13:00:00","18:00:00","19:30:00","13:00:00","13:00:00","13:00:00"];
+      const reasons=["Weekly file predates kickoff","Kickoff-time file missing score",
+        "Post-kickoff file missing score","Weekly file predates kickoff","Awaiting kickoff",
+        "Team order or kickoff differs"];
+      const utc=s=>"2026-12-13T"+s+"+00:00";
+      const weeks=[],weeklyV1=[],notebookChecks={},gaps=[];
+      const audit=starts.map((start,i)=>{
+        const id=league==="cfb"?String(i+1):"2026_0"+i+"_A_B";
+        const time=utc(start),updated=utc(updates[i]),overdue=i===3;
+        const archive=i===0?"Score recorded":"No score";
+        const reason=reasons[i];
+        weeks.push({week:i,updated,games:1,verified:0,missing:1,unverified:0,overdue:+overdue});
+        weeklyV1.push([id,i,"A","B",time,null]);
+        notebookChecks[id]={time,updated,archive,overdue,reason};
+        if(overdue) gaps.push({id,week:i,away:"A",home:"B",time,updated,archive,reason,final:false});
+        return {id,away:i===5?"B":"A",home:i===5?"A":"B",time,weeklyAt:updated,archive,
+          reason,overdue,outcome:null,status:i===4?"Pending":i===5?"Schedule changed":"Unverified"};
+      });
+      d={...d,season:2026,weeklyV1,notebookChecks,evaluation:{...d.evaluation,finals:0},
+        audit:{weeklyCount:6,overdue:1,verified:0,gaps,starts:[],expected:0,inventory:{weeks,unlisted:[],gaps:[]}},
+        forward:{snapshotDigest:"b".repeat(64),cutoff,generated:cutoff,graded:0,size:6,
+          counts:{Unverified:4,Pending:1,"Schedule changed":1},audit}};
+      window.earlyFixture=JSON.stringify([d,notes,localStorage]);
+      render();
+    }""")
+    t.locator("#forwardAudit > summary").press("Enter")
+    status = t.locator("#auditFilter")
+    status.select_option(label="First six hours at build (3)")
+    buttons = t.locator("#auditRows [data-early-event]")
+    assert buttons.count() == 3 and t.inner_text("#auditCount") == "3 of 6 games"
+    assert not t.locator("#auditRows [data-gap-event], #auditRows [data-grade-event]").count()
+    for label in ("After kickoff", "At kickoff", "Before kickoff"):
+        t.select_option("#auditTiming", label)
+        assert buttons.count() == 1
+    event = buttons.get_attribute("data-early-event")
+    t.fill("#auditQuery", "Event " + event)
+    buttons.press("Enter")
+    dialog = t.get_by_role("dialog", name="Weekly evidence")
+    for text in ("First six hours", "Score recorded", "without a grade",
+                 "14:00:00.000001 UTC", "20:00:00.000001 UTC", "13:00:00 UTC"):
+        assert text in dialog.inner_text()
+    assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth")
+    t.evaluate("Date.now=()=>Date.parse(data.built)+1; updateTimes()")
+    assert "First six hours" in dialog.inner_text()
+    t.keyboard.press("Escape")
+    t.locator("#weeklyGap").wait_for(state="detached")
+    assert buttons.evaluate("b=>b===document.activeElement")
+    assert t.input_value("#auditQuery") == "Event " + event
+    status.select_option("scoreDue")
+    buttons.press("Enter")
+    # Replacing the filtered table while a modal is open must not lose focus.
+    t.evaluate("Date.now=()=>Date.parse(data.built)+6*3600000; updateTimes()")
+    dialog.get_by_role("button", name="Close").press("Enter")
+    t.locator("#weeklyGap").wait_for(state="detached")
+    assert buttons.evaluate("b=>b===document.activeElement")
+    t.evaluate("Date.now=()=>Date.parse(data.built)+1; updateTimes()")
+    assert buttons.evaluate("b=>b===document.activeElement")
+    buttons.press("Enter")
+    t.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
+    t.keyboard.press("Escape")
+    t.locator("#weeklyGap").wait_for(state="detached")
+    assert status.evaluate("e=>e===document.activeElement")
+    status.select_option("earlyScore")
+    assert t.evaluate("earlyFixture===JSON.stringify([d,notes,localStorage])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("d.forward.audit[0].reason='unrelated'")
+    buttons.press("Enter")
+    assert not dialog.count()
+    for change in ("delete d.notebookChecks", "d.weeklyV1[0][4]=d.weeklyV1[3][4]",
+                   "d.audit.gaps.push(d.audit.gaps[0])", "delete d.audit.inventory",
+                   "d.forward.audit[0].archive='No score'"):
+        t.evaluate("()=>{d=JSON.parse(earlyFixture)[0];" + change + ";render()}")
+        assert not t.locator('#auditFilter option[value="earlyScore"]').count()
+    t.evaluate("""()=>{d=beforeEarly.d;data.built=beforeEarly.built;
+      Date.now=beforeEarly.now;render()}""")
+
+
 def check_grade_evidence(t):
     """Only confirmed non-ties with complete build evidence get a review."""
     t.evaluate("""() => {
@@ -1596,6 +1681,7 @@ with sync_playwright() as p:
                         "d.forward.audit[0].weeklyAt ? stamp(d.forward.audit[0].weeklyAt) : 'No listing'"
                     )
                 fits()
+                check_early_evidence(t)
                 if lg == "nfl":
                     check_verified_outcomes(t)
                     check_grade_evidence(t)
