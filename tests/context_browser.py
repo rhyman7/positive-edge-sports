@@ -374,6 +374,70 @@ def reminder_timing(browser, url, width):
     assert not errors, errors
 
 
+def early_score_checks(browser, url, width):
+    """A new kickoff can replace a due game without changing the early count."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const utc=s=>"2026-10-01T"+s+"+00:00";
+      const times=["12:00:00.000001","12:00:00","06:00:00.000001","12:00:00",
+                   "06:00:00","09:00:00",null];
+      d.weeklyV1=times.map((s,i)=>[String(i+1),0,i===3?"<img src=x>":"V","H",
+        s&&utc(s),i===5?"unverified":null]);
+      d.evaluation.finals=1;
+      const updated=utc("11:00:00");
+      d.audit={starts:[],weeklyCount:7,verified:0,expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:"2026-10-08T12:00:00+00:00",
+        overdue:1,undated:1,gaps:[],inventory:{weeks:[{week:0,games:7,
+          verified:0,missing:6,unverified:1,overdue:1,undated:1,updated}],gaps:[],unlisted:[]}};
+      d.notebookChecks=Object.fromEntries(d.weeklyV1.map(([id,,,,time])=>
+        [id,{time,updated,overdue:id==="5",archive:id==="3"?"Score recorded":"No score"}]));
+      d.notebookChecks["4"].updated=utc("11:00:00.000001");
+      window.savedEarly=JSON.stringify([d,notes,localStorage]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    panel = page.locator("#earlyScoreChecks")
+    summary = panel.locator("summary")
+    summary.press("Enter")
+    items = panel.locator("li")
+    assert items.count() == 3
+    assert " · 3 · Kickoff" in items.first.inner_text()
+    assert "12:00:00.000001 UTC" in items.first.inner_text()
+    assert "Weekly file · After kickoff" in items.first.inner_text()
+    assert "Archive · Score recorded" in items.first.inner_text()
+    assert "Weekly file · Before kickoff" in items.nth(1).inner_text()
+    assert "Archive · No score" in items.nth(1).inner_text()
+    assert "Archive · Status unavailable" in items.last.inner_text()
+    assert "<img src=x>" in items.last.inner_text() and not panel.locator("img").count()
+    assert not page.locator("#scoreChecks li").count()
+    page.clock.fast_forward(1)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert items.count() == 3 and " · 1 · Kickoff" in items.last.inner_text()
+    assert " · 3 · Kickoff" not in panel.inner_text()
+    assert "Score recorded" in page.locator("#scoreChecks li").text_content()
+    expect(summary).to_be_focused()
+    page.clock.fast_forward(6 * HOUR - 1)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert items.count() == 1 and " · 1 · Kickoff" in items.inner_text()
+    assert page.locator("#scoreChecks li").count() == 3
+    page.clock.fast_forward(1)
+    page.evaluate("updateTimes()")
+    assert panel.is_hidden() and not items.count()
+    expect(page.locator("#scoreChecks summary")).to_be_focused()
+    assert page.locator("#scoreChecks li").count() == 4
+    page.evaluate("Date.now=()=>Date.parse(data.built); updateTimes()")
+    assert items.count() == 3 and page.locator("#scoreChecks").is_hidden()
+    assert page.evaluate("savedEarly===JSON.stringify([d,notes,localStorage])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.evaluate("delete d.audit.inventory;render()")
+    assert "Weekly file time unavailable" in panel.text_content()
+    assert "Score recorded" not in panel.text_content()
+    page.close()
+    assert not errors, errors
+
+
 def score_reminders(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -1257,7 +1321,16 @@ def frozen_reminders(browser, url, width):
       configure();
     }""")
     page.click("nav [data-page=Health]")
-    page.clock.fast_forward(5 * HOUR)
+    page.locator("#earlyScoreChecks summary").press("Enter")
+    early = page.locator("#earlyScoreChecks li")
+    assert [item.split(" · ")[-1] for item in early.all_text_contents()] == [
+        "Exact matchup", "Revised matchup", "Revised matchup", "Outside sample",
+    ]
+    page.clock.fast_forward(HOUR)
+    assert early.count() == 5 and " · 5 · " in early.last.inner_text()
+    assert not page.locator("#scoreChecks li").count()
+    page.clock.fast_forward(4 * HOUR)
+    assert early.count() == 1 and " · 5 · " in early.inner_text()
     page.locator("#scoreChecks summary").press("Enter")
     select = page.get_by_role("combobox", name="Frozen matchup", exact=True)
     items = page.locator("#scoreChecks li:visible")
@@ -2325,7 +2398,7 @@ def notebook_elapsed(browser, url, width):
     page.fill("#bookQuery", "")
     # Simulate a suspended page. Move directly to the six-hour deadline
     # without firing interval callbacks before the pageshow handler.
-    page.clock.set_system_time(BASE + timedelta(hours=3))
+    page.evaluate("Date.now=()=>Date.parse(data.built)+3*3600000")
     assert visible.count() == 1
     page.evaluate("window.dispatchEvent(new Event('pageshow'))")
     expect(visible).to_have_count(3)
@@ -2962,6 +3035,7 @@ if __name__ == "__main__":
             schedule_context(browser, path.as_uri(), width)
             fractional_freshness(browser, path.as_uri(), width)
             reminder_timing(browser, path.as_uri(), width)
+            early_score_checks(browser, path.as_uri(), width)
             score_reminders(browser, path.as_uri(), width)
             pending_file_plans(browser, path.as_uri(), width)
             frozen_score_checks(browser, path.as_uri(), width)

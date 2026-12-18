@@ -116,6 +116,8 @@ In a private NFL or college football review, open Data health. When a weekly fil
 
 Open **Data health → Weekly results across the season** for the next score check. If the status line says **Recheck**, expand the reminder to find the games, IDs and check times. Your device clock drives these reminders. Build a newer private review to check for a postponement or a score. The open file cannot fetch results.
 
+Expand **First six hours** to see weekly games awaiting scores in order of their next check, including games outside the frozen sample. Compare the kickoff with the weekly file time and archive status. At six hours after scheduled kickoff the game moves into **Recheck**. A recorded archive score alone cannot confirm a final.
+
 Choose **Weekly file timing for reminders** to see which files were updated before, at or after the listed kickoff. Compare the two UTC times and check whether the file is over 24 hours old. A post-kickoff file can still lack a final score. The menu counts all due reminders, including games outside the frozen sample. If the weekly inventory cannot be validated, the timing filter is unavailable and you can still search the reminders.
 
 Use **Search score reminders** to find a team code or part of an event ID. Type `Event 1` to match ID 1 exactly and leave out ID 10. Where **Compare schedules** is available, you can also search by the original team code or a change such as `kickoff changed`. **Clear reminder search** keeps the filters. Returning from Performance restores the search and both filters.

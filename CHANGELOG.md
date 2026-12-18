@@ -509,3 +509,7 @@ Performance now filters frozen football games that still lacked a weekly score d
 ## Find unverified games across football reviews · December 18, 2026
 
 Performance can now find a frozen game even when its status stayed the same. Filter by current weekly result, search by team code or event ID and open the current evidence without leaving the comparison. Exact searches identify filters hiding the requested game.
+
+## Find football games awaiting scores · December 18, 2026
+
+Data health lists weekly games from scheduled kickoff until their six-hour reminder. Both lists now show checked archive status alongside weekly file timing when evidence is available.

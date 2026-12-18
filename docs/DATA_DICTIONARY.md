@@ -398,3 +398,9 @@ The six-hour check uses the scheduled kickoff plus six elapsed hours in UTC, ret
 The denominator includes games unverified in both reviews with the same event ID, week, ordered teams and kickoff as each other and a matchup consistent with the original forecast. Each review uses its own build time. First six hours means a weekly score is absent after scheduled kickoff and before the six-hour threshold. Overdue begins at exactly six hours if the score is still missing. An unverified final has a weekly score without confirmation.
 
 Each game contributes once to the current result filter. A result group can span several weekly update times and archive statuses. Changing a filter does not change the number of games with a changed frozen disposition.
+
+## First six hours in Data health
+
+Include weekly games with a known start and a null result from scheduled kickoff inclusive until kickoff plus six hours exclusive. Use the later of build time and device time. At the deadline, games move to the reminder list unless already overdue at build. A weekly final awaiting verification has a result and belongs to neither list.
+
+Use the weekly inventory for file time and age. Validate the archive label against the event ID, kickoff, weekly timestamp and overdue flag at build. A failed check leaves archive status unavailable. The same event may also appear in Performance or Notebook. Counts across views overlap.

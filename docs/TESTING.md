@@ -666,3 +666,7 @@ Reject missing checks, a mismatched archive label, a changed start, inconsistent
 Run both season and weekly browser suites. Include unchanged games, a changed archive label, an unconfirmed final and a score crossing the six-hour threshold by one microsecond. Combine current result, weekly timestamp, file timing, archive and team or exact ID filters. Confirm the status names every blocking filter for a hidden exact ID. Check IDs outside the comparison, changed schedules and missing archive metadata. Open early evidence from both the changes table and the unverified list. Verify Escape restores focus and preserves the search.
 
 For a private replay, compare two builds with unchanged evidence. Then advance only the simulated build clock to the six-hour threshold. Check that the same event opens the overdue dialog without changing grades. Check keyboard return, narrow layouts, local storage and scoped axe results. Keep private reviews outside version control.
+
+## Weekly games before the score reminder
+
+Run the context browser suite. At scheduled kickoff, check the early list even when the due count stays constant. At six hours, check that the game moves exactly once and a simultaneous new start replaces it. Include fractional kickoffs, unavailable files, inconsistent archive evidence, unverified finals, games already overdue at build and revised or absent frozen matchups. Verify keyboard focus as the last early game leaves, clock rollback, narrow layouts and unchanged grades and notes.

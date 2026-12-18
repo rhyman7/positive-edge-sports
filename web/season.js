@@ -505,15 +505,55 @@ function openScoreReview(button, reminder, original) {
   $("auditRows").querySelector(".scroll").focus();
 }
 
+function scoreCheckItem(reminder, files) {
+  const { id, week, away, home, start, check } = reminder;
+  const item = document.createElement("li");
+  item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
+  if (!files) {
+    item.append(" · Weekly file time unavailable");
+    return item;
+  }
+  const file = files.get(week);
+  const timing = kickoffTiming(reviewTime(start), file.updated);
+  item.dataset.timingGroup = timing;
+  const age = document.createElement("span");
+  age.dataset.fileAge = file.index;
+  let archive;
+  try {
+    // Both lists exclude games already overdue when the review was built.
+    archive = archiveLabel(
+      d.notebookChecks,
+      id,
+      { week, start, overdue: false, result: null },
+      files,
+      reviewTime(data.built),
+    );
+  } catch {
+    archive = "Status unavailable";
+  }
+  item.append(
+    document.createElement("br"),
+    `Weekly file · ${timing} · ${bookUTC(file.updatedText)} · `,
+    age,
+    ` · Scheduled kickoff ${bookUTC(start)} · Archive · ${archive}`,
+  );
+  return item;
+}
+
 function updateScoreChecks(now) {
   const built = preciseInstant(data.built);
   const due = [];
+  const early = [];
   let next = null;
   for (const [id, week, away, home, start, result] of d.weeklyV1 || []) {
     const check = scoreCheckTime(start, result, built);
     if (!check) continue;
     if (check <= now) due.push({ id, week, away, home, start, check });
-    else if (!next || check < next) next = check;
+    else {
+      if (!next || check < next) next = check;
+      if (preciseInstant(start) <= now)
+        early.push({ id, week, away, home, start, check });
+    }
   }
   const count = due.length;
   const title = count
@@ -529,43 +569,54 @@ function updateScoreChecks(now) {
       : "",
   );
   const list = panel.querySelector("ol");
-  if (list.childElementCount === count) return;
+  const earlyPanel = $("earlyScoreChecks");
+  const waiting = earlyPanel.querySelector("ol");
+  // In a fixed snapshot a check can leave the early list at the same
+  // instant another enters. The due count catches that replacement.
+  const dueChanged = list.childElementCount !== count;
+  if (!dueChanged && waiting.childElementCount === early.length) return;
   const focusedId = reminderId(document.activeElement);
   if (!count && panel.contains(document.activeElement))
     $("nextScoreCheck").focus();
   panel.hidden = !count;
   setTiming(panel.querySelector("summary"), title);
+  const filter = $("scoreFrozen");
+  const roster = filter && currentFrozenRoster(reviewTime(data.built));
+  const files = reminderFiles();
+  const byCheck = (a, b) => a.check.localeCompare(b.check);
+  if (!early.length && earlyPanel.contains(document.activeElement))
+    (count ? panel.querySelector("summary") : $("nextScoreCheck")).focus();
+  earlyPanel.hidden = !early.length;
+  setTiming(
+    earlyPanel.querySelector("summary"),
+    `First six hours · ${early.length} awaiting a weekly score`,
+  );
+  waiting.replaceChildren(
+    ...early.sort(byCheck).map((reminder) => {
+      const item = scoreCheckItem(reminder, files);
+      if (roster)
+        item.append(
+          " · " + scoreGroups[frozenGroup(roster, reminder.id, reminder)],
+        );
+      return item;
+    }),
+  );
+  if (!dueChanged) return;
   if (!count) {
     list.replaceChildren();
     return;
   }
-  const filter = $("scoreFrozen");
-  const roster = filter && currentFrozenRoster(reviewTime(data.built));
   const validated = roster ? performanceRoster(roster) : new Map();
   const checks = frozenScoreTimes(validated);
-  const files = reminderFiles();
   const times = new Map([["", count]]);
   const totals = { "": count, exact: 0, revised: 0, outside: 0 };
-  due.sort((a, b) => a.check.localeCompare(b.check));
+  due.sort(byCheck);
   list.replaceChildren(
     ...due.map((reminder) => {
-      const { id, week, away, home, start, check } = reminder;
-      const item = document.createElement("li");
-      item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
-      if (files) {
-        const file = files.get(week);
-        const timing = kickoffTiming(reviewTime(start), file.updated);
-        item.dataset.timingGroup = timing;
-        times.set(timing, (times.get(timing) || 0) + 1);
-        const age = document.createElement("span");
-        age.dataset.fileAge = file.index;
-        item.append(
-          document.createElement("br"),
-          `Weekly file · ${timing} · ${bookUTC(file.updatedText)} · `,
-          age,
-          ` · Scheduled kickoff ${bookUTC(start)}`,
-        );
-      }
+      const { id, check } = reminder;
+      const item = scoreCheckItem(reminder, files);
+      const timing = item.dataset.timingGroup;
+      if (timing) times.set(timing, (times.get(timing) || 0) + 1);
       const searchRow = { reminder };
       reminderRows.set(item, searchRow);
       if (roster) {
@@ -1945,8 +1996,11 @@ function resultSummary(a) {
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
   return `<h3>Weekly results across the season</h3>
   <p id="nextScoreCheck" tabindex="-1"></p>
+  <details id="earlyScoreChecks" hidden><summary></summary>
+  <p>These games have no weekly score in this file. The device clock places them between scheduled kickoff and the six-hour check. Check a newer review at the listed time. Archive evidence alone cannot confirm a final.</p>
+  <ol></ol></details>
   <details id="scoreChecks" hidden><summary></summary>
-  <p>These weekly games had no score in this file. According to this device’s clock, each game reached six hours past scheduled kickoff after this review was built. Check a newer snapshot for schedule changes or results. The overdue count and grades recorded at build time stay fixed.</p>
+  <p>These weekly games had no score in this file. According to this device’s clock, each game reached six hours past scheduled kickoff after this review was built. Check a newer snapshot for schedule changes or results. Archive evidence, overdue counts and grades stay fixed at build time.</p>
   ${
     d.forward
       ? `<label>Frozen matchup<select id="scoreFrozen" aria-describedby="scoreFrozenHelp">${options(Object.entries(scoreGroups))}</select></label>

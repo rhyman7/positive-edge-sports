@@ -1434,3 +1434,13 @@ At 1:57 p.m. Eastern, 17 NFL and 16 college starts in the next seven days matche
 A private comparison found that game with zero frozen changes. A separate simulation advanced only the build clock to exactly six hours after kickoff. The same ID then opened the overdue review with no grade or metric change. Both paths passed at 360, 768 and 1280 pixels, including keyboard return, 12 scoped axe checks, unchanged data and storage, no page overflow, no page errors and no external requests.
 
 All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. Next, recheck the college start when source records advance. Follow the first confirmed weekly final through the frozen comparison and preserve all exclusions if a score or identity differs.
+
+## Weekly football games awaiting scores · December 18, 2026
+
+Data health now lists games from scheduled kickoff to the six-hour check in deadline order. It includes weekly games outside the frozen sample. Early and due checks share file age, kickoff timing and validated archive evidence. Keyboard focus moves to the due summary when the last early game leaves.
+
+At 2:51 p.m. Eastern, the next seven days matched by ID, ordered teams and kickoff for 17 NFL and 15 college starts. Both original digests matched. Independent checks across the 67 forecasts confirmed 18 grades, 47 pending games with weekly files within 24 hours and two unverified college games. Both weekly files predated kickoff and neither game had an archive score.
+
+A private clock replay checked both deadlines and the additional game entering the list. The displayed IDs and order matched the weekly schedule at 360, 768 and 1280 pixels. Neither expanded list had a scoped axe violation. Stored notes and review data stayed unchanged. All four normalized leagues matched the parent at the same build time.
+
+The standalone build, 110 unit and release tests including public-file safety, and six Chromium suites passed. A repeat run missed the Notebook deadline once. The isolated test passed 12 times. The suspended-page test now pins the clock to the exact deadline before dispatching the page event. Next, reconcile both college games when the weekly and archive sources advance. Keep each ungraded until matching evidence confirms a final and inspect any game still missing a score at six hours in a new build.

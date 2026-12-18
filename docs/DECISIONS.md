@@ -635,3 +635,7 @@ A frozen forecast can be unverified after kickoff while Data health correctly re
 ## Keep unchanged unverified games searchable
 
 A weekly file can remain unchanged while a game crosses six hours after scheduled kickoff. Show both build statuses separately from the weekly file timestamps. Search all games still unverified in both reviews, including unchanged games. Distinguish an exact ID hidden by filters from an ID outside that comparison. Only the current review supplies an evidence dialog. An earlier file cannot award a grade.
+
+## Keep the early score list independent of the frozen sample
+
+A weekly game can need a score check even if it has no frozen forecast or saved estimate. Use the weekly kickoff for its reminder and label frozen membership only when the roster validates. Keep the early list separate from due reminders so an upcoming check cannot inflate the due count. Neither the passage of time nor an archive entry can confirm a weekly final.
