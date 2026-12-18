@@ -166,6 +166,8 @@ Look for **Unverified finals without an archive entry** under **Current result f
 
 When a changed game has an unverified final, choose **Filter by current verification reason**. Combine it with the week and listing filters. Open the reason in the **Current** column to see the archive status and what to check next. **Reason unavailable** means the review cannot safely match the explanation. Unconfirmed scores stay hidden.
 
+For college games, use **Filter by listing change** to follow pending opponents. **Both teams now named** means the last TBD slot or both slots gained team codes. **One team now named** means one of two TBD slots filled. **Team back to TBD** means at least one named side became pending again. Compare the weekly timestamps and check for missing team keys before relying on a new code. A change to kickoff, week or an already named opponent needs separate review.
+
 For college games, **Weekly confirmation** means a newly listed weekly event matches an earlier board-only card by ID, ordered team codes and exact kickoff. **Now board only** marks the reverse. Use **Filter by listing change** with the week selector to separate these from new listings, conflicts, unresolved matchups and other weekly changes. A schedule match alone cannot verify a score.
 
 Open **Upcoming board-only changes** to see college games missing from both weekly indexes, including games beyond seven days. Choose **All revisions** for changes to teams or kickoff, or filter for added or missing cards. Check the board timestamp against **Source update times** before relying on a change. A missing card alone cannot establish a cancellation.

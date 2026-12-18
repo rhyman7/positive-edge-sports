@@ -82,6 +82,108 @@ def inventory(rows, updated=EARLIER):
     return {"weeks": weeks}
 
 
+def compare_opponents(t):
+    """A named team can still lack a weekly key. Keep revisions separate."""
+    start = "2026-01-15T18:00:00+00:00"
+    moved = "2026-01-15T18:00:00.000001+00:00"
+    pairs = [
+        (("TBD", "H"), ("A", "H")),
+        (("B", "TBD"), ("B", "H")),
+        (("TBD", "TBD"), ("C", "H")),
+        (("TBD", "TBD"), ("D", "TBD")),
+        (("E", "H"), ("TBD", "H")),
+        (("F", "TBD"), ("TBD", "TBD")),
+        (("TBD", "H"), ("G", "Z")),  # Named side also changed.
+        (("TBD", "H"), ("H", "TBD")),
+        (("TBD", "H"), ("h", "H")),
+        (("TBD", "H"), (" tba ", "H")),
+        (("TBD", "H"), (None, "H")),
+        (("TBD", "H"), ("K", "H")),  # Different kickoff.
+        (("TBD", "H"), ("L", "H")),  # Different week.
+        (("TBD", "H"), ("M", "H")),  # No kickoff.
+        (("TBD", "H"), ("TBD", "H")),
+    ]
+
+    def review(side):
+        rows = [
+            fixture(i, away=pair[side][0], home=pair[side][1],
+                    week=int(i == 2), start=None if i == 14 else start)
+            for i, pair in enumerate(pairs, 1)
+        ]
+        if side:
+            rows[11][4] = moved
+            rows[12][1] = 1
+        result = snapshot(rows)
+        keys = [[r[0], "pending" if "TBD" in r[2:4] else "present"] for r in rows]
+        if side:
+            keys[0][1] = "away"
+        index = inventory(rows)
+        if side:
+            index["weeks"][1]["updated"] = CURRENT
+        result["audit"].update(inventory=index, weeklyKeysV1=keys[::-1])
+        return result
+
+    before, after = review(0), review(1)
+    t.evaluate("""([review,built])=>{
+        d=review;
+        data.built=built;
+        window.savedOpponents=JSON.stringify([d,notes,localStorage]);
+    }""", [after, CURRENT])
+    compare(t, before["weeklyV1"], "14 changed events", sources=before)
+    control = t.get_by_role("combobox", name="Filter by listing change")
+    assert control.count() == 1
+    status = t.inner_text("#changeStatus")
+    assert "Newly verified IDs · 0" in status
+    assert "Prior board-only games confirmed" not in status
+    assert not t.locator("#changeKeys").count()
+    shown = t.locator("#changeRows tbody th")
+    for label, ids in [
+        ("Both teams now named", ["1", "2", "3"]),
+        ("One team now named", ["4"]),
+        ("Team back to TBD", ["5", "6"]),
+        ("Other weekly changes", [str(i) for i in range(7, 15)]),
+    ]:
+        control.select_option(label=f"{label} · {len(ids)}")
+        assert shown.all_inner_texts() == ids
+    control.select_option("Both teams now named")
+    assert "Away key missing" in t.inner_text("#changeRows")
+    assert "Both keys present" in t.inner_text("#changeRows")
+    assert "18:00:00 UTC" in t.inner_text("#changeRows")
+    t.select_option("#changeClock", "Same")
+    assert shown.all_inner_texts() == ["1", "3"]
+    t.select_option("#changeClock", "")
+    t.select_option("#changeWeek", "1")
+    assert shown.all_inner_texts() == ["2"]
+    t.select_option("#changeWeek", "")
+    t.fill("#eventLookup", "Event 4")
+    t.get_by_role("button", name="Weekly changes (filtered)", exact=True).press("Enter")
+    expect(control).to_be_focused()
+    control.select_option("One team now named")
+    assert shown.all_inner_texts() == ["4"]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("savedOpponents===JSON.stringify([d,notes,localStorage])")
+    del before["audit"]["weeklyKeysV1"]
+    compare(t, before["weeklyV1"], "14 changed events", sources=before)
+    control.select_option("Team back to TBD")
+    assert "Both keys present" not in t.inner_text("#changeRows")
+    assert shown.all_inner_texts() == ["5", "6"]
+
+    # A final in the newer file belongs to a revised listing. The earlier
+    # pending matchup cannot earn a verification from the new team codes.
+    pending = [fixture(1, away="TBD"), fixture(2, away="TBD", home="TBD")]
+    named = [fixture(1, [0, 7]), fixture(2, "unverified")]
+    t.evaluate("review=>{d=review}", snapshot(named))
+    compare(t, pending, "2 changed events")
+    control.select_option(label="Both teams now named · 2")
+    t.select_option("#changeResult", "gained")
+    assert shown.all_inner_texts() == ["1"]
+    assert "Verified on revised listing" in t.inner_text("#changeRows")
+    t.select_option("#changeResult", "")
+    assert "Unverified score added" in t.inner_text("#changeRows")
+    compare(t, named, "0 changed events")
+    assert not control.count()
+
+
 def compare_team_keys(t):
     """Compare presence only, independently of archive verification."""
     old = [fixture(i, week=0) for i in range(1, 10)]
@@ -3530,6 +3632,7 @@ with sync_playwright() as p:
             # inventory before swapping in smaller synthetic schedules.
             t.evaluate('document.querySelector("#view").replaceChildren(document.querySelector("#weeklyChanges"))')
             if sport == "cfb":
+                compare_opponents(t)
                 compare_team_keys(t)
                 compare_persistent_keys(t)
                 compare_key_results(t)

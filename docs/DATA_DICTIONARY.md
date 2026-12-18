@@ -331,6 +331,10 @@ Private football audit.archiveDuplicates groups repeated archive IDs with an ind
 
 An empty array indicates no linked duplicate IDs. Null means archive week headers or filenames could not be validated. Older reviews omit this field. IDs absent from the weekly index have no weekly schedule to compare and are outside this panel.
 
+## College opponent changes
+
+Compare explicit TBD slots in weeklyV1 by event ID with the same week and exact known kickoff. All changes must go in the same direction. Any named side common to both reviews must retain the same code and position. Exclude blank, ambiguous or repeated codes from these categories. Compare the availability of keys using each review’s own weeklyKeysV1 when present. Naming a team supplies no verification of a score or a key. Each changed ID still counts once, including when a result also changes.
+
 ## Weekly team keys in result gaps
 
 Private college football audit.gaps rows may include `missingKeySide` with value `away`, `home` or `both`. A named team has a missing key when its own weekly key is null or empty. Explicit TBD opponents are excluded from this flag. An absent flag gives no assurance that codes resolve uniquely. The flag contains no team identifiers or scores. Archive status, verification and frozen dispositions remain independent.

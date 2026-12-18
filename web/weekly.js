@@ -101,11 +101,15 @@ function weeklyMap(snapshot, sport, built) {
   return games;
 }
 
+function unresolvedCode(code) {
+  return !code?.trim() || /^(TBD|TBA)$/i.test(code.trim());
+}
+
 function unresolvedTeams(away, home) {
   return (
-    [away, home].some(
-      (code) => !code?.trim() || /^(TBD|TBA)$/i.test(code.trim()),
-    ) || away.trim().toUpperCase() === home.trim().toUpperCase()
+    unresolvedCode(away) ||
+    unresolvedCode(home) ||
+    away.trim().toUpperCase() === home.trim().toUpperCase()
   );
 }
 
@@ -257,7 +261,32 @@ function keyChangeFilter(changes) {
     <label>Filter by weekly team key change<select id="changeKeys">${options(choices)}</select></label>`;
 }
 
+// Only an explicit college TBD can turn into a named side. If a known
+// opponent also changes or switches sides, keep the general revision.
+function opponentTransition(a, b) {
+  if (league !== "cfb" || !a.start || a.start !== b.start || a.week !== b.week)
+    return;
+  let added = 0,
+    removed = 0;
+  for (const side of ["away", "home"]) {
+    if (a[side] === b[side]) continue;
+    if (a[side] === "TBD") added++;
+    else if (b[side] === "TBD") removed++;
+    else return;
+  }
+  if ((!added && !removed) || (added && removed)) return;
+  const named = added ? b : a;
+  const partial = named.away === "TBD" || named.home === "TBD";
+  if (partial) {
+    const code = named.away === "TBD" ? named.home : named.away;
+    if (unresolvedCode(code)) return;
+  } else if (unresolvedTeams(named.away, named.home)) return;
+  if (removed) return "Team back to TBD";
+  return partial ? "One team now named" : "Both teams now named";
+}
+
 function weeklyDiff(prior, current) {
+  const opponents = new Map();
   const keyChanges = new Map();
   const persistentKeys = new Map();
   const results = new Map();
@@ -296,7 +325,11 @@ function weeklyDiff(prior, current) {
         if (keys.restored) reasons.push("Team key restored");
       }
       const sameTeams = a.away === b.away && a.home === b.home;
-      if (!sameTeams) reasons.push("Team order or identity changed");
+      if (!sameTeams) {
+        const opponent = opponentTransition(a, b);
+        if (opponent) opponents.set(id, opponent);
+        reasons.push(opponent || "Team order or identity changed");
+      }
       if (a.week !== b.week) reasons.push("Week changed");
       if (a.start !== b.start) {
         if (a.start === null) reasons.push("Kickoff time added");
@@ -311,7 +344,7 @@ function weeklyDiff(prior, current) {
     }
     if (reasons.length) changes.push([id, reasons.join(" · "), a, b]);
   }
-  return { changes, results, timing, keyChanges, persistentKeys };
+  return { changes, results, timing, keyChanges, persistentKeys, opponents };
 }
 
 // Derive membership from checked event IDs, including reviews made before
@@ -1747,10 +1780,6 @@ function compareSourceTimes(earlier, priorBuild, currentBuild) {
   };
 }
 
-function listingChange([, label, before, after]) {
-  return before && after ? "Other weekly changes" : label;
-}
-
 // Shared by current notebook evidence and weekly comparisons.
 const unverifiedReasons = new Map([
   ["No entry", "Archive entry missing"],
@@ -1946,10 +1975,8 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const current = scheduleSnapshot(d, currentBuild);
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
-  const { changes, results, timing, keyChanges, persistentKeys } = weeklyDiff(
-    prior,
-    current,
-  );
+  const { changes, results, timing, keyChanges, persistentKeys, opponents } =
+    weeklyDiff(prior, current);
   const keySummary =
     league !== "cfb"
       ? ""
@@ -1971,13 +1998,16 @@ function compareSchedule(earlier, earlierTime, status, output) {
     ? `Changed events currently unverified · ${reasons.size}. `
     : "";
   const kinds = new Map();
-  if (changes.some(([, , , , link]) => link)) {
+  const boardLinks = changes.some(([, , , , link]) => link);
+  const listingChange = ([id, label, before, after]) =>
+    before && after ? opponents.get(id) || "Other weekly changes" : label;
+  if (boardLinks || opponents.size) {
     for (const change of changes) {
       const kind = listingChange(change);
       kinds.set(kind, (kinds.get(kind) || 0) + 1);
     }
   }
-  const confirmation = kinds.size
+  const confirmation = boardLinks
     ? `Prior board-only games confirmed · ${kinds.get("Weekly confirmation") || 0}. `
     : "";
   const evidence = archiveDiff(prior, current);
@@ -2112,9 +2142,14 @@ function compareSchedule(earlier, earlierTime, status, output) {
     "beforeend",
     `<label>Filter changed events by earlier or current week<select id="changeWeek">${options([["", "All changed events"], ...coverage.filterWeeks.map((w) => [w, "Week " + w])])}</select></label>
     ${
+      opponents.size
+        ? "<p>Check which TBD slots gained or lost a team code. The week, kickoff and any other named team must stay the same. A team code alone cannot confirm a team key or result.</p>"
+        : ""
+    }
+    ${boardLinks ? `<p><strong>Weekly confirmation</strong> means the event ID, team order and kickoff match a prior board-only game. This confirms the schedule only. <strong>Now board only</strong> means the weekly listing disappeared but the same matchup remains on the board.</p>` : ""}
+    ${
       kinds.size
-        ? `<p><strong>Weekly confirmation</strong> means the event ID, team order and kickoff match a prior board-only game. This confirms the schedule only. <strong>Now board only</strong> means the weekly listing disappeared but the same matchup remains on the board.</p>
-    <label>Filter by listing change<select id="changeType">${options([["", "All changes"], ...Array.from(kinds, ([label, n]) => [label, label + " · " + n])])}</select></label>`
+        ? `<label>Filter by listing change<select id="changeType">${options([["", "All changes"], ...Array.from(kinds, ([label, n]) => [label, label + " · " + n])])}</select></label>`
         : ""
     }
     ${frozenListingFilter(links)}
@@ -2182,7 +2217,12 @@ function compareSchedule(earlier, earlierTime, status, output) {
     $("changeRows").innerHTML = table(
       ["Event ID", "Change", "Weekly report", "Earlier", "Current"],
       rows.map(([id, why, a, b, link]) => {
-        const keys = keyChanges.get(id);
+        const keys =
+          keyChanges.get(id) ||
+          (opponents.has(id) && {
+            before: prior.keys?.get(id),
+            after: current.keys?.get(id),
+          });
         const exact = Boolean(
           keys || link || links?.has(id) || (a && b && a.start !== b.start),
         );
@@ -2197,14 +2237,14 @@ function compareSchedule(earlier, earlierTime, status, output) {
           !a && link
             ? link.cell
             : weeklyCell(a, exact) +
-              (keys ? "<br>" + keyLabels.get(keys.before) : "") +
+              (keys?.before ? "<br>" + keyLabels.get(keys.before) : "") +
               (timing.has(id)
                 ? earlierTiming(a, earlierTime, oldWeeks.get(a.week))
                 : ""),
           !b && link
             ? link.cell
             : weeklyCell(b, exact) +
-              (keys ? "<br>" + keyLabels.get(keys.after) : "") +
+              (keys?.after ? "<br>" + keyLabels.get(keys.after) : "") +
               verificationDetails(reasons.get(id)),
         ];
       }),

@@ -585,3 +585,7 @@ Show the earlier reason only when the gap matches the earlier weekly final by ID
 ## Measure later schedule freshness at each saved build
 
 Compare weekly timestamps independently of board coverage and frozen membership. Games outside the prospective sample also need reliable schedules. A file can move forward and still be stale, or cross the age limit while its timestamp stays fixed. Keep both filters available and report excluded listings so missing evidence cannot imply freshness. Count affected weeks separately because one file can cover many games.
+
+## Track pending college opponents separately from key changes
+
+A named team can lack a weekly identifier. Use the existing listing filter for explicit TBD changes, show each available key status beside its own listing and preserve the independent result and timestamp warnings. A changed kickoff or a different known opponent prevents attributing the revision to a pending slot alone.

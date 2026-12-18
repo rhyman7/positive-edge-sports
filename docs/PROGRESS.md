@@ -1292,3 +1292,15 @@ Using the same sources at two build times, the full and filtered ID order matche
 Both frozen digests matched. The original 67 retained 17 graded outcomes checked against post-kickoff weekly finals and unique original archive scores, 49 pending and one unverified NFL start with a pre-kickoff weekly file and no archive score. All 603 result gaps remained outside the cohort with none overdue. Models, exclusions and adverse outcomes were unchanged.
 
 The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Next, recheck the NFL final and original archive score when the sources advance. Track updates to the two older NFL files and distinguish newly resolved college opponents from other listing changes as the seven pending matchups acquire teams.
+
+## Track pending college opponents across reviews · December 18, 2026
+
+Weekly comparisons now distinguish partial, complete and reversed changes to pending college matchups. The listing filter shows available weekly key status and retains independent timestamp and result warnings. Revised kickoffs, moved weeks and conflicting opponents stay under ordinary changes.
+
+At 2:48 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two older weekly files still covered 32 of 47 later NFL starts. Of 27 later college games, four had one TBD and three had two. The unchanged-source comparison showed zero changed events. Simulated changes in both directions matched the seven expected IDs with no verification gains. All 12 scoped axe checks passed across 360, 768 and 1280 pixels with no overflow, page errors, external requests or changes to data, notes or storage.
+
+Both frozen digests matched. The original 67 retained 17 graded outcomes independently checked against post-kickoff weekly finals and unique original archive scores, 49 pending and one unverified NFL start. That start crossed six hours with a pre-kickoff weekly file and no archive score. It was the only overdue game and the only frozen ID among 604 result gaps. Models, exclusions and adverse outcomes were unchanged.
+
+All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed.
+
+Next, recheck the overdue NFL game for a post-kickoff final and matching original archive score as sources advance. Show the current archive status alongside weekly timing in the overdue comparison so an archive score without a weekly final can be identified directly.

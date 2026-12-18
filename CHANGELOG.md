@@ -461,3 +461,7 @@ Weekly comparisons now show why a vanished entry was previously excluded and whe
 ## Compare weekly file age beyond seven days · December 18, 2026
 
 Data health now shows which later football games gained recent files, stayed stale or crossed the 24-hour limit between reviews. Filter by update direction, check affected week counts and find a game by event ID.
+
+## Follow pending college opponents · December 18, 2026
+
+Weekly comparisons now distinguish one newly named team, a fully named matchup and a return to TBD. The listing filter works with week, timestamp warning and exact event ID filters.
