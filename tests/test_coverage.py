@@ -794,6 +794,31 @@ class MatchupReasons(unittest.TestCase):
                 )
                 self.assertEqual(audit["starts"][0]["reason"], reason)
 
+    def test_withheld_board_evidence_is_scoped_to_the_weekly_window(self):
+        # An older copy must not override the single upcoming board row.
+        later = event(9 * 24)["time"].isoformat()
+        timed = dict(self.game, kickoff=later, away="B", home="A",
+                     wind={"source": "forecast", "mph": 14}, note="synthetic")
+        old = dict(self.game, kickoff=NOW.isoformat())
+        for copies in [(old, timed), (timed, old)]:
+            games, listings, audit, _, _ = self.build(*copies)
+            row, = audit["starts"]
+            self.assertFalse(games or listings)
+            self.assertEqual(row["time"], self.game["kickoff"])
+            self.assertEqual(row["boardMatchup"], dict(time=later, away="B", home="A"))
+            self.assertEqual((audit["expected"], audit["withheld"]), (1, 1))
+        for other in (old, self.game, dict(self.game, home_name="Other")):
+            self.assertNotIn("boardMatchup", self.build(other)[2]["starts"][0])
+        self.events["ONE"]["time"] = event(8 * 24)["time"]
+        self.assertFalse(self.build(self.game)[2]["starts"])
+
+    def test_board_evidence_does_not_copy_malformed_codes(self):
+        for invalid in (["B"], "X" * 41, " ", None):
+            with self.subTest(code=invalid):
+                row, = self.build(dict(self.game, home=invalid))[2]["starts"]
+                self.assertEqual(row["reason"], "Teams or order differ")
+                self.assertIsNone(row["boardMatchup"]["home"])
+
     def test_absent_timed_row_and_old_copy_precedence(self):
         for kickoff, reason in [
             (None, "Board kickoff missing"),
@@ -854,6 +879,8 @@ class MatchupReasons(unittest.TestCase):
         starts = {r["id"]: r for r in audit["starts"]}
         self.assertEqual(set(starts), {"42", "43", "44", "45"})
         self.assertEqual(starts["42"]["away"], "A")
+        self.assertEqual(starts["42"]["boardMatchup"]["away"], "B")
+        self.assertNotIn("boardMatchup", starts["45"])
         self.assertEqual(starts["45"]["codes"], ["A", "B"])
         self.assertEqual(games[0]["codes"], ["A", "B"])
         self.assertEqual([g["id"] for g in listings], ["44"])

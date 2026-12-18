@@ -651,3 +651,7 @@ A fresh weekly file can still lack a score after six hours. Use one validation p
 ## Distinguish hidden result gaps from games without gaps
 
 A reviewer following an event across snapshots needs to know why a search returned zero rows. Check full IDs across the whole gap list before applying dropdown filters. Clear a blocking filter only on request and only for a unique exact match. Keep a partial search unchanged. For games outside the list, explain the original weekly evidence using the build clock. Device reminders can advance separately.
+
+## Keep board discrepancies separate from frozen schedule changes
+
+A weekly listing can still match the frozen forecast when the current board disagrees. Show both current listings inline on the withheld row so readers can check the discrepancy without opening a game card. Keep the weekly date and count the start once, even if the board places it beyond seven days. File order helps identify what to recheck but cannot resolve the conflict or change a grade.

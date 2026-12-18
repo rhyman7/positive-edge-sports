@@ -63,7 +63,9 @@ Use **Frozen matchup in schedule** to check which starts belong to the original 
 
 For revised weekly games, search by the original team code or a change such as “team order reversed” or “kickoff changed”. Choose **Compare schedules** to check both listings in away-first order, including exact UTC kickoffs. This works even if Matchups withheld the game. Board-only starts and unresolved opponents lack the weekly evidence needed for this comparison. Closing the dialog keeps your filters.
 
-Combine this filter with **Board status** or **Weekly file age**. An exact board-only matchup still lacks weekly confirmation. A withheld listing can match a frozen game even if the current board disagrees. The filter covers scheduled starts in this window only. Use **Performance** for the full sample.
+If the board lists different teams or a different kickoff, select **Withheld** and open **Compare board and week**. Check the away and home codes, exact UTC kickoffs and when each file was updated. Search either listing’s codes or try “board kickoff later” or “weekly file newer”. The date filter follows the weekly kickoff. The newer file alone cannot settle a disagreement.
+
+Combine the frozen matchup filter with **Board status** or **Weekly file age**. An exact board-only matchup still lacks weekly confirmation. A withheld listing can match a frozen game even if the current board disagrees. The filter covers scheduled starts in this window only. Use **Performance** for the full sample.
 
 Use **Weekly file age** to find games with files **Over 24 hours** old. Select **No weekly listing** to see board entries without weekly confirmation. The menu counts cover the full seven-day window. The count above the table reflects all active filters. If a weekly file crosses the threshold and its row leaves your selection, focus returns to the age filter when you come back from that game.
 

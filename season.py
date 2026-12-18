@@ -480,6 +480,7 @@ def matchups(league, board, events, names, teams, now):
     games = []
     ids = set()
     blocked = {}
+    board_differences = {}
     conflicts = 0
     undated = 0
     for g in board["slate"]["games"]:
@@ -507,10 +508,10 @@ def matchups(league, board, events, names, teams, now):
             reason = "No weekly NFL listing"
         elif event and not event["resolved"]:
             reason = unresolved_reason(event)
-        elif event and event["time"] != ko:
-            reason = "Kickoffs differ"
-        elif event and event["codes"] != codes:
-            reason = "Teams or order differ"
+        elif event and (event["time"] != ko or event["codes"] != codes):
+            reason = "Kickoffs differ" if event["time"] != ko else "Teams or order differ"
+            if in_window(event, now):
+                board_differences[gid] = schedule_keys(ko, *codes)
         elif event and event["score"] is not None:
             reason = "Weekly score already present"
         else:
@@ -540,6 +541,9 @@ def matchups(league, board, events, names, teams, now):
         events, ids | blocked.keys(), names, teams, now
     )
     audit = schedule_audit(events, games, ids, now, blocked | unresolved)
+    for row in audit["starts"]:
+        if row["id"] in board_differences:
+            row["boardMatchup"] = board_differences[row["id"]]
     check(audit["matched"] + len(listings) + audit["hidden"] == audit["expected"])
     return games, listings, audit, conflicts, undated
 

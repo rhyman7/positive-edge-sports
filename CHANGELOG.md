@@ -525,3 +525,7 @@ The weekly preflight check now flags overdue scores even in recent files. Prefli
 ## Locate missing football results · December 18, 2026
 
 An exact event search in Data health now identifies filters hiding a result gap. Show this event keeps compatible filters. For games outside the gap table, the search reports weekly status at build time when the schedule can be validated.
+
+## Compare conflicting football schedules · December 18, 2026
+
+Data health now shows both listings when a team or kickoff disagreement keeps a game out of Matchups. Search by either set of team codes, the difference or which file was updated last.

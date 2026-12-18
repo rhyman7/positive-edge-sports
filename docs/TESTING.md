@@ -688,3 +688,7 @@ For a private replay, independently count each weekly category and compare it wi
 Run the context browser suite with simultaneous filters, week zero, an ID beyond the first range and overlapping ID prefixes. Confirm that Show this event clears only the blocking controls, keeps the exact query and focuses the table. Check consecutive empty results for a verified tie, early and future starts, unknown kickoff and absent ID. Cover a duplicate weekly ID, harmless markup, a fractional deadline and a device clock change.
 
 In a private review, search all frozen IDs across both football leagues. Check weekly status independently of forecast grades. For an overdue game, hide it with multiple filters, restore it by keyboard and open its evidence. Verify focus after Escape and compare the review and notebook before and after.
+
+## Withheld football starts
+
+Use the synthetic cases in test_coverage.py and context_browser.py. Check that an upcoming board copy beyond seven days leaves the in-window weekly row withheld and carries only the two codes and kickoff. Combine the missing and withheld filters, search for reversed teams or a board-only code and expand the comparison with Enter. Check microseconds, earlier and later kickoffs, equal and unequal file times, weekly date filtering, focus after refresh and literal rendering of markup. Inconsistent inventory or weekly identity should hide the comparison. Confirm no game opens and notes, storage and review data stay unchanged.

@@ -1474,3 +1474,11 @@ At 5:54 p.m. Eastern, all 18 NFL and 15 college starts in the next seven days ma
 All 67 ID searches passed in the private review at 360, 768 and 1280 pixels. The overdue event reopened with its compatible week filter intact. Escape restored focus. Twelve scoped axe checks found no violations. Review data, notes and storage stayed unchanged. All four normalized leagues matched the parent at the same clock and pinned revisions.
 
 The standalone build, 119 unit and release tests including public-file safety, six Chromium suites and formatting passed. Next, check both college IDs against the next weekly and archive updates. Keep overdue games ungraded until the evidence agrees.
+
+## Compare withheld football starts · December 18, 2026
+
+Data health now shows both ordered team pairs, kickoffs and file times when the board and weekly schedule disagree. Search either listing or the difference. The weekly start determines coverage and the game remains withheld.
+
+At 6:46 p.m. Eastern, all 18 NFL and 15 college starts in the seven-day window matched by ID, team order and kickoff. All four normalized leagues matched the parent at the same time and revisions. Both frozen digests matched. Independent checks of the original 67 confirmed 18 graded, 47 pending with weekly files within 24 hours and two unverified college games. One was overdue. Both weekly files predated kickoff and both archive scores were missing.
+
+The standalone build, 121 unit and release tests including public-file safety and six Chromium suites passed. Simulated conflicts in both leagues at 360, 768 and 1280 pixels stayed withheld despite exact frozen matches. Six scoped axe checks found no violations. A second check at 6:51 p.m. Eastern found no scores for either game in the updated archive. Recheck both games after the next weekly or archive update. Keep them ungraded until the evidence agrees.

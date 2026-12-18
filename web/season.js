@@ -1114,7 +1114,7 @@ function filterStarts(ages, now) {
   const missing = $("onlyMissing")?.checked;
   let count = 0;
   const starts = d.audit.starts;
-  const revisions = scheduleGroups.get(starts)?.revisions;
+  const { revisions, conflicts } = scheduleGroups.get(starts) || {};
   // Keep the original indexes so age and kickoff labels stay linked.
   document.querySelectorAll("#scheduleStarts tbody tr").forEach((tr, i) => {
     const row = starts[i];
@@ -1137,6 +1137,7 @@ function filterStarts(ages, now) {
           ...names,
           ...codes,
           ...revisionTerms(revisions?.get(row.id)),
+          ...(conflicts?.[i]?.terms || []),
         ].some((v) =>
           String(v ?? "")
             .toLowerCase()
@@ -1301,6 +1302,67 @@ function frozenStarts(starts) {
   return { groups, choices, revisions };
 }
 
+// Compare the current board with the weekly row independently of any
+// frozen forecast. Only the weekly kickoff determines window membership.
+function boardConflict(row, week) {
+  const board = row.boardMatchup;
+  if (
+    !board ||
+    !Number.isInteger(week) ||
+    week < 0 ||
+    week > 99 ||
+    row.status !== "Withheld" ||
+    row.hidden !== true ||
+    !["Kickoffs differ", "Teams or order differ"].includes(row.reason) ||
+    ![row.away, row.home, board.away, board.home].every(
+      (code) => typeof code === "string" && code.trim() && code.length <= 40,
+    )
+  )
+    return null;
+  try {
+    const built = reviewTime(data.built);
+    const kickoff = reviewTime(row.time);
+    const other = reviewTime(board.time);
+    const weeklyAt = reviewTime(row.weeklyAt);
+    const boardAt = reviewTime(d.generated);
+    if (
+      kickoff <= built ||
+      kickoff > reviewTime(d.audit.end) ||
+      other <= built ||
+      weeklyAt > built ||
+      boardAt > built ||
+      (row.reason === "Kickoffs differ") !== (other !== kickoff)
+    )
+      return null;
+    const changes = teamDifferences(row, board);
+    if (other !== kickoff)
+      changes.push(
+        other < kickoff ? "Board kickoff earlier" : "Board kickoff later",
+      );
+    if (!changes.length) return null;
+    const updateOrder =
+      boardAt === weeklyAt
+        ? "Same file time"
+        : boardAt > weeklyAt
+          ? "Board file newer"
+          : "Weekly file newer";
+    return {
+      terms: [board.away, board.home, ...changes, updateOrder],
+      html: `<details class="boardConflict">
+        <summary>Compare board and week ${week} · Event ${esc(row.id)}</summary>
+        <p>${changes.join(" · ")}</p>
+        <p><strong>Weekly</strong> · ${schedulePair(row.away, row.home)}<br>
+        Kickoff · ${bookUTC(row.time)}<br>Updated · ${bookUTC(row.weeklyAt)}</p>
+        <p><strong>Board</strong> · ${schedulePair(board.away, board.home)}<br>
+        Kickoff · ${bookUTC(board.time)}<br>Updated · ${bookUTC(d.generated)}</p>
+        <p>${updateOrder}. File timing alone cannot confirm the schedule.</p>
+      </details>`,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function startTable({ starts, hidden }) {
   if (!starts.length) return "";
   const dates = [...new Set(starts.map((r) => day(r.time)))];
@@ -1331,7 +1393,8 @@ function startTable({ starts, hidden }) {
     (a, b) => a - b,
   );
   const frozen = frozenStarts(starts);
-  scheduleGroups.set(starts, frozen);
+  const conflicts = starts.map((row, i) => boardConflict(row, weeks[i]));
+  scheduleGroups.set(starts, { ...frozen, conflicts });
   return `<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. Age counts include all starts in this window. A recent file cannot guarantee a correct kickoff.</p>
     ${
@@ -1342,6 +1405,7 @@ function startTable({ starts, hidden }) {
           : ""
     }
     ${frozen?.revisions.size ? revisionHelp : ""}
+    ${conflicts.some(Boolean) ? "<p>Open <strong>Compare board and week</strong> on a withheld game for both schedules, away team first. Search either team code or a difference such as “board kickoff later”. The date filter uses the weekly kickoff for these games.</p>" : ""}
     <div class="startFilters">
     <label>Team name, code or event ID<input type="search" id="startQuery"></label>
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
@@ -1380,7 +1444,7 @@ function startTable({ starts, hidden }) {
           );
         return [
           labels.join("<br>"),
-          `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}`,
+          `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}${conflicts[i]?.html || ""}`,
           stamp(row.time) +
             `<span class="warning" data-start-index="${i}"></span>`,
           row.weeklyAt ? stamp(row.weeklyAt) : "—",

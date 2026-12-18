@@ -736,6 +736,89 @@ def upcoming_files(browser, url, width):
     assert not errors, errors
 
 
+def board_conflicts(browser, url, width):
+    """Review board differences without changing the weekly schedule or opening a card."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const time="2026-10-02T12:00:00+00:00";
+      const weeklyAt="2026-10-01T11:59:59.999999+00:00";
+      const base={time,weeklyAt,away:"V",home:"H",hidden:true,
+        status:"Withheld",reason:"Kickoffs differ"};
+      const starts=[
+        {...base,id:"1",boardMatchup:{time:"2026-10-02T12:00:00.000001+00:00",away:"H",home:"V"}},
+        {...base,id:"2",reason:"Teams or order differ",boardMatchup:{time,away:"<img src=x>",home:"ALT"}},
+        {...base,id:"3",boardMatchup:{time:"2026-10-01T12:00:00+00:00",away:"V",home:"H"}},
+        {...base,id:"4"},
+        {...base,id:"5",boardMatchup:{time,away:"V",home:"H"}}
+      ];
+      d.games=[];
+      d.weeklyV1=starts.map(r=>[r.id,0,r.away,r.home,time,null]);
+      d.evaluation.finals=0;
+      d.audit={starts,expected:5,matched:0,absent:0,withheld:5,onlyBoard:0,hidden:5,
+        weeklyCount:5,verified:0,overdue:0,undated:0,gaps:[],end:"2026-10-08T12:00:00+00:00",
+        inventory:{gaps:[],unlisted:[],weeks:[{week:0,games:5,updated:weeklyAt,
+          verified:0,unverified:0,missing:5,overdue:0,undated:0}]}};
+      window.originalBoard=JSON.stringify([d,notes,localStorage]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    page.locator("#scheduleStarts > summary").press("Enter")
+    comparisons = page.locator("#scheduleStarts .boardConflict")
+    assert comparisons.count() == 2
+    assert not page.locator("[data-open-start]").count()
+    page.select_option("#startStatus", "Withheld")
+    page.check("#onlyMissing")
+    page.fill("#startQuery", "reVERsed")
+    visible = page.locator("#scheduleStarts tbody tr:visible")
+    assert visible.count() == 1 and "Event 1" in visible.inner_text()
+    trigger = visible.locator("summary")
+    trigger.press("Enter")
+    detail = visible.locator(".boardConflict").inner_text()
+    for text in ("Team order reversed", "Board kickoff later", "V vs H", "H vs V",
+                 "12:00:00.000001 UTC", "11:59:59.999999 UTC", "Board file newer"):
+        assert text in detail, text
+    page.clock.fast_forward(30000)
+    expect(trigger).to_be_focused()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.fill("#startQuery", "aLt")
+    assert visible.count() == 1 and "Event 2" in visible.inner_text()
+    visible.locator("summary").press("Enter")
+    assert "<img src=x> vs ALT" in visible.inner_text()
+    assert not page.locator("img").count()
+    assert "Away team differs" in visible.inner_text()
+    page.click("#clearStarts")
+    assert visible.count() == 5
+    assert page.evaluate("originalBoard===JSON.stringify([d,notes,localStorage])")
+    page.evaluate("""() => {
+      d.generated=d.audit.starts[0].weeklyAt;
+      d.audit.starts[0].boardMatchup.time="2026-10-01T23:00:00+00:00";
+      render();
+    }""")
+    page.locator("#scheduleStarts > summary").press("Enter")
+    page.fill("#startQuery", "Board kickoff earlier")
+    page.select_option("#startDate", "2026-10-02")
+    assert visible.count() == 1 and "Event 1" in visible.inner_text()
+    assert "Same file time" in visible.locator(".boardConflict").text_content()
+    page.evaluate("""() => {
+      d.generated="2026-10-01T10:00:00+00:00";
+      render();
+    }""")
+    page.locator("#scheduleStarts > summary").press("Enter")
+    page.fill("#startQuery", "weekly file newer")
+    assert visible.count() == 2
+    page.evaluate("""() => {
+      d.weeklyV1[0][2]="OTHER";
+      d.audit.starts[1].weeklyAt=data.built;
+      render();
+    }""")
+    page.locator("#scheduleStarts > summary").press("Enter")
+    assert not comparisons.count()
+    page.close()
+    assert not errors, errors
+
+
 def frozen_starts(browser, url, width):
     """Keep schedule identity independent of board availability and file age."""
     errors = []
@@ -3125,6 +3208,7 @@ if __name__ == "__main__":
         for width in [360, 768, 1280]:
             coverage_navigation(browser, path.as_uri(), width)
             upcoming_files(browser, path.as_uri(), width)
+            board_conflicts(browser, path.as_uri(), width)
             frozen_starts(browser, path.as_uri(), width)
             frozen_later(browser, path.as_uri(), width)
             schedule_context(browser, path.as_uri(), width)

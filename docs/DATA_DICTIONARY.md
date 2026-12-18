@@ -434,3 +434,7 @@ A weekly final requires a known kickoff strictly before file generation and two 
 The search reads the mounted review only. A gap is an unverified weekly final or an overdue start at build time. Every other weekly event has a verified final, an unknown kickoff, a future kickoff or a start within the first six hours. The last group shows scheduled kickoff plus six hours in UTC, preserving fractional seconds. These labels describe weekly results independently of forecast eligibility.
 
 An ID absent from the checked weekly index is outside that schedule. An inconsistent index, inventory or gap comparison leaves weekly status unavailable. Lookup adds no event, score or grade.
+
+## Board details for withheld football starts
+
+In a private review, a seven-day weekly start withheld for differing teams or kickoff can carry `boardMatchup`. It contains only the future board kickoff (`time`, UTC) and the ordered codes (`away`, `home`, up to 40 characters each, null if invalid). The row retains the weekly values. The comparison uses the league’s `generated` and the row’s `weeklyAt` for file times. Missing or invalid codes, inconsistent times or a missing unique weekly index and inventory match suppress the comparison.
