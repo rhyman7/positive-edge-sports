@@ -1994,6 +1994,84 @@ def compare_delay_archives(t, sport):
     assert not t.locator("#delayRows, #scheduleComparison img").count()
 
 
+def compare_late_finals(t, sport):
+    """A weekly final can end a delay while still failing verification."""
+    rows = [fixture(f"2026_{i:02}_V_H" if sport == "nfl" else i+1, week=i)
+            for i in range(7)]
+    ids = [row[0] for row in rows]
+    new = deepcopy(rows)
+    for row in new[:-1]:
+        row[-1] = "unverified"
+    new[5][4] = "2026-01-01T18:00:00.000001+00:00"
+    prior = {key: dict(time=START, updated=START, overdue=True, archive="No score")
+             for key in ids}
+    prior[ids[0]]["archive"] = "No entry"
+    labels = ["No score", "Score recorded", "No entry", "Reconstructed archive",
+              "No score", "No score", "No score"]
+    reasons = ["Archive score missing", "Score conflict", "Archive entry missing",
+               "Reconstructed archive", "<img src=x>", "Archive score missing",
+               "Score missing"]
+    checks = {r[0]: dict(time=r[4], updated=CURRENT, overdue=r[-1] is None, archive=label)
+              for r, label in zip(new, labels)}
+    gaps = [dict(g, id=key, reason=why)
+            for g, key, why in zip(gap_rows(new, checks), ids, reasons)]
+    gaps[2]["archiveWeek"] = "present"
+    current = snapshot(new)
+    current["audit"].update(inventory=inventory(new, CURRENT), gaps=gaps[::-1])
+    current["notebookChecks"] = checks
+    forward = frozen_snapshot([None])["forward"]
+    forward["audit"][0].update(id=ids[0], away="V", home="H", time=START,
+        weeklyAt=CURRENT, overdue=False, archive=labels[0], reason=reasons[0])
+    current["forward"] = forward
+    t.evaluate("""([review,built])=>{
+      data.built=built;
+      d=review;
+      d.games=[]; d.generated=built; d.audit.starts=[]; d.audit.expected=0;
+      window.savedLate=JSON.stringify([d,notes,localStorage]);
+    }""", [current, CURRENT])
+    compare(t, rows, "6 changed events", index=inventory(rows, START), checks=prior)
+    assert "Newly verified IDs · 0" in t.inner_text("#changeStatus")
+    summary = t.locator("#delayChanges > summary")
+    summary.press("Enter")
+    control = t.locator("#delayFilter")
+    panel = t.locator("#delayRows")
+    shown = panel.locator("tbody th")
+    control.select_option(label="Unverified score · 5")
+    assert shown.all_inner_texts() == ids[:5]
+    assert "Archive · No entry" in panel.locator("tbody tr").first.inner_text()
+    assert not panel.locator("img").count() and "<img" not in panel.inner_text()
+    assert "No score · 1" in t.locator("#delayArchive").inner_text()
+    for i, reason in enumerate(reasons[:4] + ["Reason unavailable"]):
+        control.select_option(label=f"Unverified score · {reason} · 1")
+        assert shown.all_inner_texts() == [ids[i]]
+        if i < 4:
+            panel.get_by_text(reason, exact=True).press("Enter")
+            assert "Archive · " + labels[i] in panel.inner_text()
+        if i == 2:
+            assert "Check the event ID" in panel.inner_text()
+    t.fill("#eventLookup", ids[0])
+    t.get_by_role("button", name="Overdue games (filtered)", exact=True).press("Enter")
+    expect(control).to_be_focused()
+    control.select_option("Unverified score")
+    panel.locator(".gapTiming summary").press("Enter")
+    assert "Earlier file · At kickoff" in panel.inner_text()
+    assert "Current file · 6+ hours after kickoff" in panel.inner_text()
+    button = panel.locator("[data-gap-event]")
+    button.press("Enter")
+    assert "Archive score missing" in t.inner_text("#weeklyGap")
+    t.keyboard.press("Escape")
+    expect(button).to_be_focused()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("savedLate===JSON.stringify([d,notes,localStorage])")
+
+    t.evaluate("()=>{for(const g of d.audit.gaps) delete g.id}")
+    compare(t, rows, "6 changed events")
+    summary.press("Enter")
+    control.select_option(label="Unverified score · Reason unavailable · 5")
+    assert panel.inner_text().count("Archive · Status unavailable") == 5
+    assert not panel.locator("[data-gap-event]").count()
+
+
 def compare_crossed_files(t, sport):
     """Moving past six hours does not require a newer file or a score."""
     start = "2026-01-03T12:00:00+00:00"
@@ -3730,6 +3808,7 @@ with sync_playwright() as p:
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)
             compare_delay_archives(t, sport)
+            compare_late_finals(t, sport)
             compare_crossed_files(t, sport)
             compare_frozen_listings(t, sport)
         old = [

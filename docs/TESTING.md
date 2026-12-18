@@ -149,6 +149,12 @@ Run the weekly Chromium suite in both leagues. Pair a game crossing six hours wi
 
 In a private replay, compare the actual overdue ID against both source files. Simulate a recorded archive score by changing only the status labels in a disposable copy. Check that the same ID is still overdue with zero verification gains. Check accessibility, offline behavior, storage, data and overflow at all three widths.
 
+## Late unverified finals
+
+Run the weekly browser suite in both leagues. Compare overdue listings with late finals excluded for missing archive scores, conflicting scores, absent entries and reconstructed records. Include a one-microsecond kickoff change, a continuing delay, shuffled gaps, unsupported reason text and legacy metadata. Check exact ID navigation, earlier and current timestamps, gap dialog focus and unchanged verification totals.
+
+For private replay, supply a synthetic final and a post-kickoff weekly timestamp in memory while leaving the original archive unchanged. Confirm the delay clears with no grade, no notebook outcome and identical frozen metrics. Check the exclusion and earlier evidence against the source files. Verify keyboard return, accessibility, viewport overflow, offline behavior and unchanged data, notes and storage at all three widths.
+
 ## Archive status changes between private reviews
 
 Run the weekly browser suite at all three widths. Test simultaneous kickoffs and reversed input order with no weekly changes. Check gains, losses and other status changes, an unchanged unverified final and a verified tie. Exercise keyboard filtering, independent weekly totals, a legacy file without the index and changes to week, kickoff or team. Reject inconsistent clocks, delay flags, unsupported labels, missing event checks and truncated, duplicated or conflicting gap rows. Ensure the comparison clears without executing markup or mutating the current data.
@@ -594,6 +600,8 @@ Run the context Chromium suite. Use the Schedule changed filter and an exact ID 
 Check both columns, escaped team text, the original zero-percent estimate and the absence of scores and note text. Use Escape and verify focus, filters, draft, storage, data and the overall Brier score. Remove the weekly check before opening an existing button and verify that it cannot display stale information.
 
 For a private replay, create synthetic estimates in memory with reversed teams and later starts. Compare the set of available buttons with the expected result and weekly IDs. Inspect sample dialogs at 360, 768 and 1280 pixels.
+
+For the saved schedule comparison, wait for the dialog element to leave the DOM after Escape before testing the stale button. A closed dialog can already be absent from the accessibility tree while its close handler is still pending.
 
 ## Current football grade evidence
 

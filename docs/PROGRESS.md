@@ -1316,3 +1316,17 @@ The overdue NFL game still had a pre-kickoff weekly file and no score in its uni
 A private replay returned the exact overdue ID with the actual No score label and again with a simulated Score recorded label. Both checks showed zero weekly changes and zero verification gains. All 12 scoped axe checks passed at 360, 768 and 1280 pixels without overflow, page errors, external requests or changes to data, notes or storage. All four normalized leagues matched the parent at the same clock.
 
 The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Next, check the overdue NFL start for a post-kickoff final and matching original archive score as the sources advance. For a previously overdue game that gains an unverified weekly final, surface its current exclusion reason in the delay table and preserve the earlier archive check.
+
+## Preserve exclusion evidence for late football finals · December 18, 2026
+
+The overdue comparison now groups late unverified weekly finals by current exclusion reason. It preserves the earlier archive check, compares weekly file times and links matching frozen gaps. Games with a final leave the current delay counts. A revised kickoff or pairing cannot qualify for this comparison.
+
+A private in-memory replay supplied a synthetic post-kickoff weekly final for the overdue NFL game. The delay cleared, the missing archive score stayed visible and no grade or notebook outcome appeared. Frozen metrics and disposition counts stayed unchanged. All six scoped axe checks passed at 360, 768 and 1280 pixels with keyboard return, no external requests, page errors or overflow and no changes to notes, storage or review data. All four normalized leagues matched the parent at the same clock on unchanged inputs.
+
+At 4:55 a.m. Eastern, the actual weekly file still predated kickoff and the unique original archive entry lacked a score. The game remained the only overdue listing and the only frozen ID among 604 gaps. Both frozen digests matched. The original 67 retained 17 graded outcomes independently checked against weekly finals and original archive scores, 49 pending and one unverified. Models, exclusions and adverse outcomes were unchanged.
+
+All 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two weekly files over 24 hours old still covered 32 of 47 later NFL starts. Seven of 27 later college games had pending opponents.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. The initial context run caught a race in the saved schedule test. A delayed removal replay reproduced the failure. Waiting for the closed dialog element to be removed passed that replay, 15 focused runs and the full context rerun.
+
+Next, recheck the NFL game when weekly or archive scores advance. Preserve the earlier exclusion reason when an unverified final is withdrawn and the weekly score becomes overdue again.

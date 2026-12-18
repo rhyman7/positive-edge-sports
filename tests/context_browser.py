@@ -2736,7 +2736,9 @@ def notebook_comparison(browser, url, width):
         assert dialog.locator("h3").all_inner_texts() == ["Saved matchup", source]
         assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth")
         page.keyboard.press("Escape")
-        dialog.wait_for(state="detached")
+        # A closed dialog leaves the accessibility tree before its close
+        # handler removes the element. Wait for removal before reusing the ID.
+        page.locator("#bookSchedule").wait_for(state="detached")
         expect(button).to_be_focused()
         assert page.input_value("#bookQuery") == "Event " + event
         assert page.input_value("#bookFilter") == "Schedule changed"

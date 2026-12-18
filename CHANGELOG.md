@@ -469,3 +469,7 @@ Weekly comparisons now distinguish one newly named team, a fully named matchup a
 ## Check archive status beside overdue weekly files · December 18, 2026
 
 Filter overdue games by archive status and weekly file timing together. Persistent delays show the earlier and current archive checks. Keyboard lookup can take you directly to the filter hiding a game.
+
+## Explain late football finals that remain unverified · December 18, 2026
+
+The overdue comparison now preserves the earlier archive check when a weekly final arrives without confirmation. Filter by exclusion reason, compare both weekly timestamps and inspect the current evidence for a matching frozen game.

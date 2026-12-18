@@ -593,3 +593,7 @@ A named team can lack a weekly identifier. Use the existing listing filter for e
 ## Keep overdue archive evidence separate from weekly results
 
 Use each review’s validated gap labels to explain unchanged weekly matchups with overdue scores. A game crossing six hours has no earlier overdue gap. Leave that earlier cell free of archive claims. Keep missing metadata distinct from a checked archive with no score. Allow archive status and file timing to narrow the same set independently. Exact ID navigation should focus the filter that removes the matching row.
+
+## Preserve evidence when a late final remains unverified
+
+A weekly final ends the wait for a score even if the archive cannot confirm it. Keep these games in the earlier delay comparison under Unverified score and group them by the current exclusion reason. Keep file timing and archive filters scoped to games still missing weekly scores. Show the earlier archive check independently and use only current validated evidence for follow-up actions.

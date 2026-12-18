@@ -192,6 +192,8 @@ Open the timestamp in the last column to compare kickoff and both file times in 
 
 Use **Current archive status for overdue games** with **Crossed six hours** or **Still overdue**. Choose **Score recorded** to find games waiting for a weekly final despite a score in the archive. Combine it with **Before kickoff** to locate weekly files that predate the game. **No score** means the archive check found no score. **Status unavailable** means the review lacks the archive check. Only games overdue in both reviews show both archive labels.
 
+If the weekly file now has a final, reset the file timing and archive filters and choose **Unverified score** under **Overdue at build time**. Narrow by exclusion reason. Compare the earlier archive check with the current reason and expand it for the next check. Open the weekly timestamp to compare both files against kickoff. **Review gap** opens the current evidence for a matching frozen game. The weekly final ends the delay but the game stays ungraded until verification.
+
 Choose **Still overdue** for games missing a score beyond the threshold in both reviews. The options beneath it separate newer, identical, older and unavailable file times. The table shows when the current file was updated relative to kickoff, even if the earlier timestamp is unavailable.
 
 To find newer files that still predate kickoff, choose **Still overdue · Newer timestamp**, then **Before kickoff** under **Current file timing for overdue games**. Timing counts cover all unchanged matchups in **Still overdue** and **Crossed six hours**, regardless of event search or reason. Choose **Any file timing** to include other reasons such as a changed schedule or a verified result.

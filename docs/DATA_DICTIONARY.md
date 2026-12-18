@@ -210,6 +210,10 @@ Both builds must be at least six hours past scheduled kickoff with no weekly sco
 
 The overdue table uses checked archive labels for Crossed six hours and Still overdue. Only the latter has an earlier overdue gap. Match archive checks against the weekly ID, kickoff, overdue flag, update time and gap evidence in the corresponding review. A missing check supplies no filter value. The archive filter counts eligible current games before applying reason, timing or exact ID filters. A recorded score cannot supply a missing weekly final.
 
+## Late unverified weekly finals
+
+An earlier overdue listing with no weekly score and a current unverified final qualifies only when the ID, week, distinct ordered teams and known kickoff match. Group these rows by the checked current exclusion reason. The earlier archive label comes from the earlier review alone. A missing earlier check yields Status unavailable. An unidentified current gap or inconsistent reason yields Reason unavailable. Neither fallback implies a missing score in the archive. The late final leaves current overdue counts and stays outside verified results.
+
 ## Changes without a newer weekly timestamp
 
 Compare the same week in both inventories at UTC microsecond precision. A matching or earlier timestamp triggers a warning only for an observable change in membership, ordered teams, kickoff, final availability or two verified scores. Missing inventory or an absent week gives no comparable timestamp. An older timestamp alone remains a separate week-level warning.

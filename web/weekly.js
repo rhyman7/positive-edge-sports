@@ -1692,7 +1692,22 @@ function showDelays(lookup, earlierReview, currentReview) {
     let earlierCell = weeklyCell(a),
       currentCell = weeklyCell(b);
     let report = reportChange(a, b, oldWeeks, newWeeks);
-    if (reason === "Crossed six hours" || reason === "Still overdue") {
+    // A late weekly final ends the delay, but its exclusion still matters.
+    // Keep it outside counts for games that still lack a weekly score.
+    if (reason === "Unverified score") {
+      const gap = currentReview.finals.get(id);
+      subgroups.set(id, reason + " · " + gap.reason);
+      earlierCell += archiveCell(earlierReview.labels?.get(id));
+      currentCell += verificationDetails(gap);
+      if (!gap.final) currentCell += archiveCell(currentReview.labels?.get(id));
+      report = kickoffReport(
+        a.start,
+        oldWeeks.get(a.week),
+        newWeeks.get(b.week),
+        report,
+        gap.final ? gapButton(id) : "",
+      );
+    } else if (reason === "Crossed six hours" || reason === "Still overdue") {
       const prior = oldWeeks.get(a.week),
         latest = newWeeks.get(b.week);
       // The direction of a file update and its position relative to
@@ -1729,7 +1744,7 @@ function showDelays(lookup, earlierReview, currentReview) {
     lookup,
     "delay",
     `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}`,
-    "Crossed six hours and Still overdue require the same unscored matchup, week and kickoff in both reviews. File timing and archive counts cover both groups before filtering. Choose Score recorded to find archive scores still waiting for a weekly final. Status unavailable means the archive check is missing. Open a timestamp to compare files and review a matching frozen gap when available. A newer file can still predate kickoff. Elapsed time alone cannot confirm a final or add a changed event.",
+    "Crossed six hours and Still overdue cover unchanged matchups still missing a weekly score. Only these groups count toward the timing and archive filters. Choose Score recorded to find archive scores awaiting a weekly final. Status unavailable means the archive check is missing. For a late final, choose Unverified score and expand the current reason to see what still needs checking. Open a timestamp to compare files. Neither elapsed time nor a single score can verify a result.",
     "Filter overdue games by reason",
     "Delay review",
     rows,
