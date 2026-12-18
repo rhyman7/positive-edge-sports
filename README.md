@@ -264,6 +264,8 @@ In Data health, open **Compare duplicate archive entries** when available. Read 
 
 Open **Archive week differences** in Data health when a weekly ID appears in another archive week. Check every listed occurrence, including entries in the expected week. Duplicate IDs stay excluded. Use **Review uncertain gaps** to inspect other events missing from the archive in the selected week.
 
+In Data health, open **Missing archive entries** to see how many of each week’s unverified finals have no matching event ID anywhere in the supplied archive. The next check depends on whether the week file is available, absent, reconstructed or uncertain. Choose **Review** to replace the result filters with that week’s missing entries. Narrow by team or event ID, then use **Back to missing entries** to return to the week. The weekly totals stay fixed as you filter.
+
 In Data health, expand unverified finals and overdue games. Choose **No entry** under Archive status to see all weekly IDs missing from the supplied archive. Narrow the list to **Week file absent**, **Week file present**, **Reconstructed week file** or **Week mapping uncertain**. Check the week numbering before investigating individual IDs when sources disagree. A file can exist without covering every game.
 
 Choose **Review gap** on an unverified game to see which report needs checking. The dialog shows the weekly file time, its age and the archive status. Close it with Escape to keep your filters. You can also search by event ID in Data health under unverified finals and overdue games. Changed schedules and missing listings stay separate.

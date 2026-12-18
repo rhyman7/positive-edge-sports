@@ -1402,3 +1402,15 @@ At 10:59 a.m. Eastern, all 16 NFL and 17 college starts in the next seven days m
 All four normalized leagues matched the parent at the same build time. The standalone build, 110 unit and release tests including public-file safety, formatting and all six Chromium suites passed. At 360, 768 and 1280 pixels the private replay linked both earlier states to the same verified grade. Simulated delays with unchanged timestamps preserved grade evidence. Scoped axe checks found no violations in the delay panel. Keyboard focus returned after closing dialogs. No external browser requests or data, note or storage changes were observed.
 
 Next, check for schedule revisions and missing weekly finals as the 49 pending games start. Review the 208 missing archive entries by week for original evidence, keeping reconstructed records and unresolved identities excluded.
+
+## Review finals missing from the archive by week · December 18, 2026
+
+Data health now groups missing archive entries by schedule week, shows their share of unverified finals and directs reviewers to the next source check. Review opens the exact subset and the return button restores keyboard focus. Overdue starts stay separate.
+
+At 11:52 a.m. Eastern, a season-wide comparison found 81 NFL finals across six weeks and 127 college finals across eight weeks without an archive ID. Of these, 79 were in absent weeks, 122 in reconstructed weeks, four in weeks with uncertain numbering and three in available weeks. None had an exact ordered-team and kickoff match elsewhere in the supplied archive. All 208 remain excluded and outside the frozen cohort.
+
+All 16 NFL and 16 college starts in the next seven days matched the board by ID, ordered teams and kickoff. Both frozen digests matched. Independent checks confirmed 18 grades, 48 pending forecasts with weekly files within 24 hours and one unverified college start in the original 67. Its weekly file predated kickoff and the archive had no score. It had not reached the six-hour threshold. No model, exclusion or outcome rules changed.
+
+All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. All 14 week shortcuts returned the expected IDs and restored focus at 360, 768 and 1280 pixels. All 12 scoped axe checks passed. No page errors, external browser requests, page overflow or changes to review data, notes or storage occurred in that replay.
+
+Next, recheck the elapsed college start against a post-kickoff weekly final and original archive evidence when sources advance. The missing historical entries require original records before verification. Keep uncertain week mappings and reconstructed records excluded.

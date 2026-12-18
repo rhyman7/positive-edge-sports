@@ -380,3 +380,9 @@ With grade evidence counts the subset accepted by the current review’s pregame
 An earlier delay qualifies when the current listing retains the event ID, week, ordered teams and exact kickoff, with both teams resolved. Same, Older and Newer compare the two weekly update instants at microsecond precision. A missing instant gives Time unknown. The warning count includes verified and unverified late finals with Same or Older timestamps.
 
 The new archive score count requires a continuing delay, a known earlier archive status other than Score recorded and a current status of Score recorded. It measures a change in observed archive status. It cannot date the score or confirm a final. Both counts cover the full comparison before filtering.
+
+## Missing archive entries by week
+
+The numerator counts weekly finals with archive status No entry and reason Archive entry missing. The denominator counts all unverified finals in that weekly schedule week, including other exclusions. Games awaiting a weekly score contribute to neither count. Only weeks with missing entries appear. The summary counts affected finals and distinct weeks in the active league before filtering.
+
+The archive week label requires consistent recognized file status across No entry gaps in the week. Conflicting, missing or unsupported labels produce Status unavailable. A known disagreement in week numbering retains Week mapping uncertain.

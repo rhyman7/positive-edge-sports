@@ -648,3 +648,9 @@ In a private replay, verify grades independently against the original archive an
 Run the weekly browser suite for both football leagues. Check that an archive score arriving first flags only a continuing delay with a known earlier archive status. Exclude changed schedules, newly overdue games and missing earlier checks. Intersect both archive filters with the weekly timestamp and verify the event lookup focuses a blocking filter.
 
 For late finals, test equal clocks and a one-microsecond difference in either direction. Include a conflict, a tie and missing earlier file times. Check that Same and Older warn without changing the grade evidence. With a private pair of reviews, follow the gap to a matching weekly final, check the winner in the grade dialog and verify Escape returns focus. Keep all reviews outside the repository.
+
+## Weekly finals missing from the archive
+
+Use the season browser suite in both leagues. Include week zero, unordered gaps, an overdue game and a different exclusion in the same week. Verify the denominator, unavailable and conflicting file evidence, inert markup, exact subset after stale filters, keyboard focus in both directions and clearing the return button. Confirm no panel appears without qualifying finals.
+
+For private replay, compare weekly final IDs against all archive files before grouping absent IDs by schedule week. Inspect file headers, cross-week IDs and reconstruction flags. Verify the exact set of games behind every shortcut, including at mobile width. Check the expanded summary and filtered results with axe-core. Keep all source material outside the checkout.

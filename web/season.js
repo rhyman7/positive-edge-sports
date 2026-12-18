@@ -1794,11 +1794,12 @@ function renderGapPage() {
   );
 }
 
-function showGaps(week = "", archive = "", keys = "") {
+function showGaps(week = "", archive = "", keys = "", reason = "") {
   $("resultGaps").open = true;
   $("gapWeek").value = week;
   $("gapArchive").value = archive;
-  $("gapReason").value = $("gapTeam").value = "";
+  $("gapReason").value = reason;
+  $("gapTeam").value = "";
   if ($("gapTiming")) $("gapTiming").value = "";
   if ($("gapKeys")) $("gapKeys").value = keys;
   if ($("gapFrozen")) $("gapFrozen").value = "";
@@ -1860,6 +1861,15 @@ function filterGaps(resetRange = false) {
     back.hidden = !keys || keys === "other" || !$("keyWeek" + week);
     if (!back.hidden) setTiming(back, `Back to week ${week} in weekly files`);
   }
+  const archiveBack = $("returnArchiveWeek");
+  if (archiveBack) {
+    archiveBack.hidden =
+      archive !== "No entry" ||
+      reason !== "Archive entry missing" ||
+      !$("archiveWeek" + week);
+    if (!archiveBack.hidden)
+      setTiming(archiveBack, `Back to missing entries for week ${week}`);
+  }
   const previous = displayedGaps.get(panel);
   if (
     previous?.length === rows.length &&
@@ -1885,6 +1895,48 @@ function filterGaps(resetRange = false) {
   displayedGaps.set(panel, rows);
   renderGapPage();
 }
+// A missing archive entry can affect a whole week or a single game.
+// Count only weekly finals here. Overdue starts need a weekly score first.
+function missingArchiveFinals(gaps) {
+  const weeks = new Map();
+  let count = 0;
+  for (const gap of gaps) {
+    const week = gap.week;
+    if (!Number.isInteger(week) || week < 0) continue;
+    if (!weeks.has(week))
+      weeks.set(week, { finals: 0, missing: 0, labels: new Set() });
+    const group = weeks.get(week);
+    if (gap.final) group.finals++;
+    if (gap.archive !== "No entry") continue;
+    group.labels.add(archiveWeekLabel(gap));
+    if (!gap.final || gap.reason !== "Archive entry missing") continue;
+    group.missing++;
+    group.example = gap;
+    count++;
+  }
+  if (!count) return "";
+  const rows = [...weeks]
+    .filter(([, group]) => group.missing)
+    .sort(([a], [b]) => a - b)
+    .map(([week, { finals, missing, labels, example }]) => {
+      const label = labels.size === 1 && archiveWeekLabel(example);
+      const entries = missing === 1 ? "entry" : "entries";
+      return [
+        week,
+        `${missing} of ${finals}`,
+        label || "Status unavailable",
+        label
+          ? esc(gapFollowUp(example))
+          : "Check the archive week and file details before drawing conclusions.",
+        `<button type="button" id="archiveWeek${week}" data-archive-week="${week}" aria-controls="resultGaps" aria-label="Review ${missing} missing ${entries} for week ${week}">Review ${missing}</button>`,
+      ];
+    });
+  return `<details id="missingArchiveFinals"><summary>Missing archive entries · ${count} ${count === 1 ? "final" : "finals"} · ${rows.length} ${rows.length === 1 ? "week" : "weeks"}</summary>
+    <p>Each row shows how many unverified weekly finals lack an event ID in all supplied archive files. Games still waiting for a weekly score are excluded. Week file status alone cannot verify a result.</p>
+    ${table(["Week", "Missing among unverified finals", "Archive week", "Next check", "Review"], rows, "Weekly finals without archive entries")}
+    </details>`;
+}
+
 function resultSummary(a) {
   const finals = d.evaluation.finals;
   const reasons = new Map();
@@ -1912,6 +1964,7 @@ function resultSummary(a) {
   <ol></ol></details>
   <p>${finals ? `${a.verified} of ${finals} weekly finals verified against the archive · ${finals - a.verified} unverified.` : "No finals reported in the weekly files."} Verification checks the matchup, kickoff and score. Verified finals include ties and games without eligible forecasts.</p>
   <p>At build time, ${a.overdue} additional weekly games had no reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
+  ${missingArchiveFinals(a.gaps)}
   ${
     a.gaps.length
       ? `<details id="resultGaps"><summary>Review ${a.gaps.length} unverified finals and overdue games</summary>
@@ -1930,6 +1983,7 @@ function resultSummary(a) {
     <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span><span id="gapRange"></span></p>
     <label id="gapPages" hidden>Result range<select id="gapPage" aria-controls="gapRows" aria-describedby="gapStatusText"></select></label>
     <div id="gapRows"></div>
+    <button type="button" id="returnArchiveWeek" hidden>Back to missing entries</button>
     <button type="button" id="returnKeyWeek" hidden>Back to weekly files</button></details>`
       : ""
   }
@@ -3527,6 +3581,16 @@ document.addEventListener("click", (e) => {
   if (x.keyWeek !== undefined) {
     showGaps(x.keyWeek, "", "missing");
     $("gapKeys").focus();
+    return;
+  }
+  if (x.archiveWeek !== undefined) {
+    showGaps(x.archiveWeek, "No entry", "", "Archive entry missing");
+    $("gapWeek").focus();
+    return;
+  }
+  if (b.id === "returnArchiveWeek") {
+    $("missingArchiveFinals").open = true;
+    $("archiveWeek" + $("gapWeek").value).focus();
     return;
   }
   if (b.id === "returnKeyWeek") {

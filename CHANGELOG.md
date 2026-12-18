@@ -497,3 +497,7 @@ The private overdue comparison now retains the earlier archive check when a fina
 ## Track archive updates and late weekly finals · December 18, 2026
 
 The private football comparison now flags newly recorded archive scores still awaiting weekly finals. Reviewers can filter earlier delays by weekly timestamp and check verified and unverified finals that appeared under the same or an older timestamp.
+
+## Review weekly finals missing from the archive · December 18, 2026
+
+Football Data health now groups missing archive entries by week, shows the next check and opens the affected finals directly. A keyboard return button restores focus to the selected week.

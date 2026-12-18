@@ -623,3 +623,7 @@ An earlier archive score can explain which source was missing. Preserve that ear
 ## Keep late result verification separate from file timing
 
 A weekly file can stay unchanged while its archive gains a score. Show the remaining weekly check even when the listing and score comparison has zero changes. A later review can also contain a final under the same or an older file time. Flag this for inspection while retaining the existing identity, score agreement, exclusion and frozen grade checks. Never infer a clock change or archive transition from missing metadata.
+
+## Separate missing archive entries from overdue weekly results
+
+Start the weekly breakdown from the existing season-wide ID check. An absent week file calls for a different follow-up than an available file missing one ID. Neither week numbering nor a similar matchup can establish a result. Keep the general No entry filter inclusive of overdue games. Combine it with the missing-entry reason and week for the finals shortcut. Use the same follow-up guidance as the individual gap review and withhold specific file advice when evidence conflicts.

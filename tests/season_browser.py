@@ -511,6 +511,67 @@ def check_duplicate_links(t):
     t.evaluate("() => { d=data.leagues[league]=window.previousLeague; render(); }")
 
 
+def check_missing_archive_finals(t):
+    """A missing file and a missing ID in an available file need different checks."""
+    t.evaluate("""() => {
+      window.previousLeague=d;
+      const gap=(week,archiveWeek,id)=>({week,archiveWeek,id,
+        time:"2026-09-10T18:00:00+00:00",updated:"2026-09-11T01:00:00+00:00",
+        away:"A",home:"B",final:true,archive:"No entry",reason:"Archive entry missing"});
+      const gaps=[
+        gap(12,"uncertain","UNCERTAIN"),gap(3,"reconstructed","REBUILT"),
+        gap(0,"present","FIRST"),gap(1,"absent","ABSENT"),
+        {...gap(0,"present","SECOND"),missingKeySide:"home"},
+        {...gap(0,"present","WAIT"),final:false,reason:"Score missing"},
+        {...gap(0,"present","OTHER"),archive:"No score",reason:"Archive score missing"},
+        gap(4,"<img src=x>","UNKNOWN"),
+        gap(7,"present","LEFT"),gap(7,"absent","RIGHT")
+      ];
+      d=data.leagues[league]={...d,audit:{...d.audit,gaps,overdue:1}};
+      window.beforeMissing=JSON.stringify([d,notes,localStorage]);
+      render();
+    }""")
+    t.locator("#resultGaps > summary").press("Enter")
+    t.fill("#gapTeam", "no match")
+    t.select_option("#gapTiming", "overdue")
+    t.select_option("#gapKeys", "missing")
+    panel = t.locator("#missingArchiveFinals")
+    panel.locator("summary").press("Enter")
+    assert "8 finals · 6 weeks" in panel.inner_text()
+    assert not panel.locator("img").count()
+    rows = panel.locator("tbody tr")
+    assert rows.locator("th").all_inner_texts() == ["0", "1", "3", "4", "7", "12"]
+    assert "2 of 3" in rows.first.inner_text()
+    for i, label in enumerate(["Week file present", "Week file absent",
+                               "Reconstructed week file", "Status unavailable",
+                               "Status unavailable", "Week mapping uncertain"]):
+        assert label in rows.nth(i).inner_text()
+    button = panel.get_by_role("button", name="Review 2 missing entries for week 0")
+    button.press("Enter")
+    assert t.evaluate("document.activeElement.id==='gapWeek'")
+    assert t.input_value("#gapArchive") == "No entry"
+    assert t.input_value("#gapReason") == "Archive entry missing"
+    assert t.input_value("#gapWeek") == "0"
+    assert t.inner_text("#gapCount") == "2 of 10 games"
+    for key in ["FIRST", "SECOND"]:
+        assert key in t.inner_text("#gapRows")
+    assert "WAIT" not in t.inner_text("#gapRows")
+    t.select_option("#gapKeys", "missing")
+    assert t.inner_text("#gapCount") == "1 of 10 games"
+    back = t.locator("#returnArchiveWeek")
+    back.press("Enter")
+    assert button.evaluate("b=>document.activeElement===b")
+    rows.nth(1).get_by_role("button").press("Enter")
+    assert "ABSENT" in t.inner_text("#gapRows")
+    assert t.inner_text("#gapCount") == "1 of 10 games"
+    t.locator("#clearGaps").press("Enter")
+    assert back.is_hidden()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("beforeMissing===JSON.stringify([d,notes,localStorage])")
+    assert t.evaluate("!missingArchiveFinals(d.audit.gaps.slice(5,7))")
+    t.evaluate("() => { d=data.leagues[league]=window.previousLeague; render(); }")
+
+
 def check_archive_weeks(t):
     """No-entry subsets remain separate from grades and matchup differences."""
     t.evaluate("""() => {
@@ -1547,6 +1608,7 @@ with sync_playwright() as p:
             if lg in ["nfl", "cfb"]:
                 check_duplicate_schedules(t)
                 check_duplicate_links(t)
+                check_missing_archive_finals(t)
                 check_archive_weeks(t)
                 check_archive_differences(t)
                 check_gap_timing(t)
