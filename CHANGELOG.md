@@ -489,3 +489,7 @@ The private football comparison now counts exact frozen matchups affected by sta
 ## Trace earlier starts to frozen forecast evidence · December 18, 2026
 
 The private football comparison now links matching earlier starts to current grade evidence and missing-result checks. Reviewers can isolate schedule revisions, week changes, unresolved teams, missing listings and events outside the sample. The same checks cover earlier college board cards without a weekly listing.
+
+## Reconcile overdue football games after verification · December 18, 2026
+
+The private overdue comparison now retains the earlier archive check when a final arrives. Reviewers can filter by that check, compare weekly timestamps and open current grade evidence. Verified results and confirmed forecast grades have separate counts.

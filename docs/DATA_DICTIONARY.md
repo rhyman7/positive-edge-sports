@@ -368,3 +368,9 @@ The stale count is the subset of exact matchups with a weekly file over 24 hours
 The earlier weekly audit or college board card determines membership in the earlier starts table. The current validated forecast roster determines frozen membership. For a frozen ID, classify a missing current weekly listing first, then an unresolved kickoff or team pair, then differences from the original team order or exact kickoff on either side. A week change between otherwise matching weekly listings is separate. Earlier board-only cards supply ordered codes and no week.
 
 Only an exact three-way match can show the current frozen disposition and offer evidence. Weekly verification totals retain their own denominator, including games outside the cohort. A verified tie is excluded from grading. An invalid or unavailable current roster leaves weekly follow-up intact without frozen classifications.
+
+## Verified results after a delay
+
+A late verified result requires an earlier missing weekly score at least six hours after kickoff and a verified final in the current review. The weekly ID, week, ordered distinct team codes and kickoff must agree exactly. Verified after delay counts these games even if the file timestamp did not advance. It cannot establish the time of score arrival.
+
+With grade evidence counts the subset accepted by the current review’s pregame roster and grade checks. This count is omitted when the roster cannot be used. Ties, differences from the original forecast, nonmembers and incomplete confirmation cannot supply a grade link. The earlier archive filter uses checked labels for unchanged games overdue in the earlier file, including games still overdue and late unverified finals. Current archive and file timing filters remain limited to games still missing a weekly score.

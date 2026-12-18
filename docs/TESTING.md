@@ -636,3 +636,9 @@ Run the weekly and season Chromium suites. Include simultaneous games, a tie, an
 Combine event search and status filters. Follow the keyboard shortcut to a blocking filter and open grade evidence with Enter. Escape must restore focus. Move both the weekly and frozen kickoff after rendering and check that the stale button fails. Duplicate a roster ID and verify the weekly follow-up remains available.
 
 For a private replay, simulate an earlier pregame schedule and check the resulting ID sets against independent weekly and original archive evidence. Check each dialog and return focus at 360, 768 and 1280 pixels. Use an unchanged-source control and keep real fixtures outside the checkout.
+
+## Verified finals after a delay
+
+Run the weekly and season browser suites. Include home and away wins, a tie, an unchanged timestamp, a one-microsecond kickoff revision, reversed college teams, an unrelated ID, incomplete evidence and a continuing delay. Distinguish disagreement between weekly schedules from disagreement with the frozen forecast. Check counts, exact ID lookup, earlier archive filtering, keyboard focus and the two weekly times. Invalidate the current roster after rendering and verify the grade button fails closed. Repeat without a current roster and without earlier archive labels.
+
+In a private replay, verify grades independently against the original archive and weekly sources. Remove the graded weekly scores only in a simulated earlier review and retain their archive checks. Compare the recovered IDs, winners and evidence dialogs at all three widths. Repeat with unchanged inputs to check that actual pending and unverified games remain ungraded. Keep the simulated history outside the repository.

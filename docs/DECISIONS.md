@@ -615,3 +615,7 @@ Two weekly files can agree on a rescheduled game. Validate the current roster on
 A current listing can return to the original forecast schedule after an intervening revision. Showing the grade beside the intervening start could attribute a result to the wrong game. Check both schedules against the frozen forecast. Keep the current weekly result check separate. Only the current review can supply grade or gap evidence.
 
 Keep grade references local to each schedule comparison so a previous Performance view cannot supply a grade. Recheck the roster, week, original team order, kickoff, weekly timestamp and outcome before opening the dialog.
+
+## Retain both checks when a delayed score becomes verified
+
+An earlier archive score can explain which source was missing. Preserve that earlier label for follow-up and use the current validated roster and grade evidence for the outcome. Compare the weekly schedules first. If they agree but the forecast had a different kickoff or team order, show the original schedule without assigning the weekly result to that forecast. Keep timestamp warnings independent of score verification.

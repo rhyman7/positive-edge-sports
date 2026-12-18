@@ -1378,3 +1378,15 @@ Both original digests matched. The original 67 retained 17 grades checked agains
 The unchanged-source control had no elapsed starts. A simulated earlier schedule exercised all 17 current grades and the NFL gap, including a separate run with the three college games supplied only as earlier board cards. All 63 keyboard dialog checks returned focus. Nine private and 18 synthetic scoped axe checks passed across 360, 768 and 1280 pixels. No page errors, remote requests, overflow or changes to notes, storage or review data were observed.
 
 The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and all six Chromium suites passed. Next, recheck the NFL gap and stale files when sources advance. Connect the overdue comparison to current grade evidence when a delayed score becomes verified, preserving tie exclusions and distinguishing revised games.
+
+## Follow overdue games through verified finals · December 18, 2026
+
+The private overdue table now counts late verified results separately from those with current grade evidence. The earlier archive filter follows unchanged games through continuing delays, unverified finals and verified results. Both weekly file times remain available. Ties, changed matchups, outside IDs and incomplete evidence cannot provide a grade link.
+
+At 9:55 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, ordered codes and kickoff. Two weekly files over 24 hours old covered 32 of 47 later NFL starts. Seven of 27 later college starts had pending opponents. All 49 pending forecasts matched current weekly schedules with files within the age limit.
+
+Both frozen digests matched. The original 67 retained 17 independently verified grades, 49 pending and one unverified. The only frozen ID among 604 result gaps was the overdue NFL game. Its weekly file predated kickoff and neither source supplied a score. All four normalized leagues matched the parent at the same clock. Models, exclusions and adverse outcomes stayed unchanged.
+
+The unchanged-source control showed zero weekly changes and one continuing delay. A simulated earlier review withheld the weekly scores for the 17 existing grades while retaining archive checks. The comparison recovered all 17 IDs and winners. All 51 keyboard dialog checks returned focus at 360, 768 and 1280 pixels. Six private and 12 synthetic scoped axe checks passed without external requests, page errors, overflow or changes to data, notes or storage. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed.
+
+Next, recheck the missing NFL result and stale weekly files as sources advance. Distinguish late verified finals with unchanged or older weekly timestamps from those backed by a newer file, so reviewers can isolate timing warnings without changing grades.

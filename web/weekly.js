@@ -1837,7 +1837,24 @@ function showPersistentKeys(lookup, keys, prior, current) {
   );
 }
 
-function showDelays(lookup, earlierReview, currentReview) {
+// The same weekly game was overdue and now has a verified final. Its
+// original forecast can still refer to a different matchup.
+function verifiedDelay(id, game, roster, grades) {
+  if (!roster.size) return ["Roster unavailable", ""];
+  const row = roster.get(id)?.row;
+  if (!row) return ["Outside sample", ""];
+  const changes = scheduleDifferences(row, game);
+  if (changes.length)
+    return [
+      "Revised matchup",
+      `<br>${changes.join(" · ")}<br>Original · ${schedulePair(row.away, row.home)}<br>${exactKickoff(row.time)}`,
+    ];
+  if (row.status === "Tie") return ["Excluded tie", ""];
+  if (!grades.has(id)) return ["Grade evidence unavailable", ""];
+  return ["Frozen grade", gradeButton(row, grades)];
+}
+
+function showDelays(lookup, earlierReview, currentReview, roster, grades) {
   const { games: before, weeks: oldWeeks } = earlierReview;
   const { games: after, weeks: newWeeks } = currentReview;
   const archives = new Map();
@@ -1846,11 +1863,13 @@ function showDelays(lookup, earlierReview, currentReview) {
   const rows = [];
   const subgroups = new Map();
   const delayTimes = new Map();
-  const roster = d.forward && performanceRoster();
+  const earlierArchives = new Map();
   let earlier = 0,
     current = 0,
     crossed = 0,
-    persistent = 0;
+    persistent = 0,
+    verified = 0,
+    graded = 0;
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id),
       b = after.get(id);
@@ -1861,12 +1880,33 @@ function showDelays(lookup, earlierReview, currentReview) {
     let earlierCell = weeklyCell(a),
       currentCell = weeklyCell(b);
     let report = reportChange(a, b, oldWeeks, newWeeks);
-    // A late weekly final ends the delay, but its exclusion still matters.
-    // Keep it outside counts for games that still lack a weekly score.
-    if (reason === "Unverified score") {
+    // Retain the earlier archive check only for the same overdue game.
+    // Current timing and archive filters still require a missing score.
+    if (
+      a?.overdue &&
+      b &&
+      sameListing(a, b) &&
+      !unresolvedTeams(a.away, a.home)
+    ) {
+      const label = earlierReview.labels?.get(id);
+      earlierCell += archiveCell(label);
+      if (label) earlierArchives.set(id, label);
+    }
+    if (reason === "Verified result") {
+      const [group, evidence] = verifiedDelay(id, b, roster, grades);
+      verified++;
+      if (grades.has(id)) graded++;
+      subgroups.set(id, reason + " · " + group);
+      currentCell += "<br>" + group + evidence;
+      report = kickoffReport(
+        a.start,
+        oldWeeks.get(a.week),
+        newWeeks.get(b.week),
+        report,
+      );
+    } else if (reason === "Unverified score") {
       const gap = currentReview.finals.get(id);
       subgroups.set(id, reason + " · " + gap.reason);
-      earlierCell += archiveCell(earlierReview.labels?.get(id));
       currentCell += verificationDetails(gap);
       if (!gap.final) currentCell += archiveCell(currentReview.labels?.get(id));
       report = kickoffReport(
@@ -1890,8 +1930,8 @@ function showDelays(lookup, earlierReview, currentReview) {
           ? "Time unknown"
           : weeklyFileTiming(reviewTime(b.start), latest.updated);
       delayTimes.set(id, phase);
-      // Only a prior overdue game or excluded final has a gap to compare.
-      if (a.overdue || a.result === "unverified")
+      // A withdrawn unverified final had a gap but was not overdue.
+      if (a.result === "unverified")
         earlierCell += archiveCell(earlierReview.labels?.get(id));
       const label = currentReview.labels?.get(id);
       currentCell += archiveCell(label);
@@ -1920,17 +1960,29 @@ function showDelays(lookup, earlierReview, currentReview) {
     rows.push([esc(id), reason, earlierCell, currentCell, report]);
   }
   if (!rows.length) return;
+  const recovery = verified
+    ? ` · Verified after delay · ${verified}` +
+      (roster.size ? ` · With grade evidence · ${graded}` : "")
+    : "";
   showReviewRows(
     lookup,
     "delay",
-    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}`,
-    "Timing and archive filters cover unchanged matchups missing a weekly score now, including withdrawn scores. Under Score withdrawn, check the earlier exclusion reason or choose Previously verified. An older file can omit an earlier score. Choose Score recorded to find archive scores awaiting a weekly final. Status unavailable means the archive check is missing. For a late final, choose Unverified score and expand the current reason to see what still needs checking. Open a timestamp to compare files. Neither elapsed time nor a single score can verify a result.",
+    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}${recovery}`,
+    "Choose Verified result to check a late final against the original forecast. Open a timestamp to compare weekly files. Earlier archive status follows unchanged overdue games even after a final arrives. Current timing and archive filters cover games still missing a score, including withdrawals. Under Score withdrawn, check the earlier exclusion or choose Previously verified. Under Unverified score, expand the current reason to see what still needs checking. An archive score alone cannot verify a result.",
     "Filter overdue games by reason",
     "Delay review",
     rows,
     {
       subgroups,
       extraFilters: [
+        earlierArchives.size && {
+          id: "delayEarlierArchive",
+          label: "Earlier archive status for overdue games",
+          all: "Any earlier archive status",
+          name: "earlier archive status",
+          values: earlierArchives,
+          order: [...archiveLabels],
+        },
         delayTimes.size && {
           id: "delayTiming",
           label: "Current file timing for overdue games",
@@ -2347,9 +2399,8 @@ function compareSchedule(earlier, earlierTime, status, output) {
       { columns: ["Details"], subgroups: upcoming.revisions },
     );
   }
-  const grades = roster
-    ? confirmedGrades(performanceRoster(roster))
-    : new Map();
+  const eligible = roster ? performanceRoster(roster) : new Map();
+  const grades = confirmedGrades(eligible);
   comparisonGrades.set(output, grades);
   showElapsed(lookup, prior, current, reasons, roster, grades);
   showElapsedCards(lookup, prior, current, reasons, roster, grades);
@@ -2408,7 +2459,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       },
     );
   showPersistentKeys(lookup, persistentKeys, prior, current);
-  showDelays(lookup, prior, current);
+  showDelays(lookup, prior, current, eligible, grades);
   if (!changes.length) return;
   const archiveWeeks = archiveWeekGroup(reasons.values());
   output.insertAdjacentHTML(

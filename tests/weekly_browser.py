@@ -2340,6 +2340,118 @@ def compare_delay_archives(t, sport):
     assert not t.locator("#delayRows, #scheduleComparison img").count()
 
 
+def compare_verified_delays(t, sport):
+    """Ending a delay does not necessarily produce a grade for the original game."""
+    moved = "2026-01-01T18:00:00.000001+00:00"
+    rows = [fixture(f"2026_{i:02}_V_H" if sport == "nfl" else i + 1, week=i)
+            for i in range(9)]
+    ids = [r[0] for r in rows]
+    new = deepcopy(rows)
+    for row in new[:-1]:
+        row[-1] = [7, 3]
+    new[1][-1] = [3, 7]
+    new[2][-1] = [0, 0]
+    new[7][4] = moved
+    prior = {
+        key: dict(time=START, updated=EARLIER, overdue=True,
+                  archive="Score recorded" if i in (0, 3, 7, 8) else "No score")
+        for i, key in enumerate(ids)
+    }
+    current = snapshot(new)
+    index = inventory(new, CURRENT)
+    index["weeks"][0]["updated"] = EARLIER
+    current["audit"]["inventory"] = index
+    forward = frozen_snapshot([r[-1] for r in new[:6]])["forward"]
+    for i, entry in enumerate(forward["audit"]):
+        entry.update(id=ids[i], away="V", home="H", archive="Score recorded",
+                     weeklyAt=index["weeks"][i]["updated"], outcome="Away win")
+    forward["audit"][1]["outcome"] = "Home win"
+    forward["audit"][2]["outcome"] = "Tie"
+    for entry in forward["audit"][3:5]:
+        entry.update(status="Schedule changed", reason="Team order or kickoff differs",
+                     outcome=None, time=moved)
+    if sport == "cfb":
+        forward["audit"][4].update(time=START, away="H", home="V")
+    del forward["audit"][5]["outcome"]
+    forward.update(graded=3, counts={"Tie": 1, "Schedule changed": 2})
+    forward["audit"].reverse()
+    current["forward"] = forward
+    t.evaluate("""([review,built])=>{
+        data.built=built;
+        d=review;
+        d.games=[]; d.generated=built; d.audit.starts=[]; d.audit.expected=0;
+        window.savedVerified=JSON.stringify([d,notes,localStorage]);
+    }""", [current, CURRENT])
+
+    def upload():
+        compare(t, rows, "8 changed events", checks=prior, index=inventory(rows),
+                sources={"forward": {"audit": []}})
+        t.locator("#delayChanges > summary").press("Enter")
+
+    upload()
+    panel = t.locator("#delayRows")
+    shown = panel.locator("tbody th")
+    control = t.locator("#delayFilter")
+    assert "Verified after delay · 7 · With grade evidence · 2" in t.inner_text("#delayChanges > summary")
+    control.select_option(label="Verified result · 7")
+    assert shown.all_inner_texts() == ids[:7]
+    assert panel.locator("[data-grade-event]").count() == 2
+    for label, keys in [
+        ("Frozen grade", ids[:2]), ("Excluded tie", ids[2:3]),
+        ("Revised matchup", ids[3:5]), ("Grade evidence unavailable", ids[5:6]),
+        ("Outside sample", ids[6:7]),
+    ]:
+        control.select_option(label=f"Verified result · {label} · {len(keys)}")
+        assert shown.all_inner_texts() == keys
+        if label != "Frozen grade":
+            assert not panel.locator("[data-grade-event]").count()
+        if label == "Revised matchup":
+            assert "Kickoff changed" in panel.inner_text()
+            if sport == "cfb":
+                assert "Team order reversed" in panel.inner_text()
+    control.select_option("Schedule changed")
+    assert shown.all_inner_texts() == [ids[7]]
+    assert not panel.locator("[data-grade-event], .gapTiming").count()
+    control.select_option("Verified result · Frozen grade")
+    archive = t.locator("#delayEarlierArchive")
+    archive.select_option(label="Score recorded · 3")
+    assert shown.all_inner_texts() == ids[:1]
+    assert "Same weekly timestamp" in panel.inner_text()
+    assert "Archive · Score recorded" in panel.inner_text()
+    t.fill("#eventLookup", ids[1])
+    t.get_by_role("button", name="Overdue games (filtered)", exact=True).press("Enter")
+    expect(archive).to_be_focused()
+    archive.select_option("No score")
+    panel.locator(".gapTiming summary").press("Enter")
+    assert "Earlier file · 6+ hours after kickoff" in panel.inner_text()
+    assert "Current file · 6+ hours after kickoff" in panel.inner_text()
+    button = panel.locator("[data-grade-event]")
+    button.press("Enter")
+    dialog = t.locator("#gradeReview")
+    assert ids[1] in dialog.inner_text() and "Home win" in dialog.inner_text()
+    t.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(button).to_be_focused()
+    assert t.input_value("#eventLookup") == ids[1]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("savedVerified===JSON.stringify([d,notes,localStorage])")
+
+    t.evaluate("d.forward.audit[0].id=d.forward.audit[1].id")
+    button.press("Enter")
+    assert not dialog.count()
+    upload()
+    assert "With grade evidence" not in t.inner_text("#delayChanges > summary")
+    control.select_option("Verified result · Roster unavailable")
+    assert shown.all_inner_texts() == ids[:7]
+    assert not panel.locator("[data-grade-event]").count()
+    t.evaluate("delete d.forward")
+    compare(t, rows, "8 changed events", sources={"forward": forward})
+    t.locator("#delayChanges > summary").press("Enter")
+    control.select_option("Verified result")
+    assert not archive.count() and not panel.locator("[data-grade-event]").count()
+    assert "Status unavailable" in panel.inner_text()
+
+
 def compare_late_finals(t, sport):
     """A weekly final can end a delay while still failing verification."""
     rows = [fixture(f"2026_{i:02}_V_H" if sport == "nfl" else i+1, week=i)
@@ -4242,6 +4354,7 @@ with sync_playwright() as p:
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)
             compare_delay_archives(t, sport)
+            compare_verified_delays(t, sport)
             compare_late_finals(t, sport)
             compare_withdrawals(t, sport)
             compare_crossed_files(t, sport)
