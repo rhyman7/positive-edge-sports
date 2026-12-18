@@ -1379,6 +1379,137 @@ def compare_window_entries(t):
     assert t.evaluate("window.beforeEntries===JSON.stringify([d,notes,query])")
 
 
+def compare_elapsed_forecasts(t, sport, *, cards=False):
+    """An earlier listing, current final and original forecast must all agree."""
+    six = "2026-01-03T12:00:00+00:00"
+    moved = "2026-01-03T12:00:00.000001+00:00"
+
+    def game(away, score=None, start=six):
+        key = f"2026_01_{away}_Z" if sport == "nfl" else str(ord(away))
+        return fixture(key, away=away, home="Z", start=start, result=score)
+
+    earlier = [game(a) for a in "ABCDEFGH"] + [game("I", start=CURRENT)]
+    ids = [r[0] for r in earlier]
+    new = [
+        game("A", [7, 3]), game("B", [0, 0]), game("C"), game("D", "unverified"),
+        game("E", [7, 3], moved), game("F", [7, 3]), game("G", [7, 3]),
+        game("I", start=CURRENT),
+    ]
+    if sport == "cfb":
+        earlier[5][2:4] = ["Z", "F"]
+        earlier.extend([game("J"), game("K")])
+        new.extend([game("J", [7, 3]), game("K", [7, 3])])
+        earlier[-1][2] = "TBD"
+        if not cards:
+            new[-2][1] = 2
+    else:
+        earlier[5][4] = moved
+    if cards:
+        prior = board_snapshot([game("X", start=None)], {}, EARLIER, board_only=False)
+        for key, _, away, home, time, _ in earlier:
+            add_card(prior, key, time, away, home)
+    else:
+        prior = board_snapshot(earlier, {r[0]: "Shown" for r in earlier},
+                               EARLIER, board_only=False)
+    prior["forward"] = {"audit": []}
+    current = snapshot(new)
+    current["audit"]["inventory"] = inventory(new, CURRENT)
+    audit = []
+    for key, _, away, home, time, result in new + [game("H")]:
+        if away == "G":
+            continue
+        row = dict(id=key, away=away, home=home, time=time, weeklyAt=CURRENT,
+                   status="Graded", outcome="Away win", archive="Score recorded",
+                   reason="Scores agree", overdue=False)
+        if away == "B":
+            row.update(status="Tie", outcome="Tie", reason="Excluded from binary scoring")
+        if away in "CDH":
+            row.update(status="Unverified", outcome=None, archive="No score",
+                       overdue=away == "C", reason="Archive score missing")
+            if away == "H":
+                row.update(weeklyAt=None, reason="No weekly listing")
+        if away == "E":
+            row.update(status="Schedule changed", outcome=None, time=six,
+                       reason="Team order or kickoff differs")
+        if away == "I":
+            row.update(status="Pending", outcome=None, archive="No score",
+                       reason="Awaiting kickoff")
+        audit.append(row)
+    current["forward"] = dict(
+        frozen_snapshot([])["forward"], audit=audit[::-1], size=len(audit),
+        counts={"Unverified": 3, "Schedule changed": 1, "Tie": 1, "Pending": 1},
+        graded=len(audit)-6,
+    )
+    t.evaluate("""([review,built])=>{
+        d=review;
+        data.built=built;
+        d.games=[]; d.generated=built; d.audit.starts=[]; d.audit.expected=0;
+        window.savedElapsed=JSON.stringify([d,notes,localStorage]);
+    }""", [current, CURRENT])
+    compare(t, prior["weeklyV1"], "changed events", sources=prior)
+    prefix = "card" if cards else "elapsed"
+    panel = t.locator(f"#{prefix}Changes")
+    panel.locator(":scope > summary").press("Enter")
+    select = t.locator(f"#{prefix}Frozen")
+    expect(select).to_have_count(1, timeout=2000)
+    shown = panel.locator("tbody th")
+    exact = ids[:4] + [ids[8]] + ([game("J")[0]] if cards else [])
+    select.select_option(label=f"Exact matchup · {len(exact)}")
+    assert sorted(shown.all_inner_texts()) == sorted(exact)
+    assert "Frozen status · Pending" in panel.inner_text()
+    assert "Frozen status · Tie" in panel.inner_text()
+    t.select_option(f"#{prefix}Filter", "Score overdue")
+    assert shown.all_inner_texts() == [ids[2]]
+    assert "Frozen status · Unverified" in panel.inner_text()
+    t.select_option(f"#{prefix}Filter", "")
+    t.fill("#eventLookup", ids[0])
+    button = panel.locator("[data-grade-event]")
+    button.press("Enter")
+    dialog = t.locator("#gradeReview")
+    assert "Away win" in dialog.inner_text() and ids[0] in dialog.inner_text()
+    t.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(button).to_be_focused()
+    assert select.input_value() == "Exact matchup"
+    t.fill("#eventLookup", ids[5])
+    t.get_by_role("button", name=("Earlier board-only starts" if cards else "Earlier starts") + " (filtered)").press("Enter")
+    expect(select).to_be_focused()
+    t.locator("#clearEvent").press("Enter")
+    groups = [("Revised matchup", ids[4:6]), ("Outside sample", [ids[6]]),
+              ("No current listing", [ids[7]])]
+    if sport == "cfb":
+        groups.append(("Unresolved identity", [game("K")[0]]))
+        if not cards:
+            groups.append(("Week changed", [game("J")[0]]))
+    for label, keys in groups:
+        select.select_option(label)
+        assert sorted(shown.all_inner_texts()) == sorted(keys)
+        assert not panel.locator("[data-grade-event]").count()
+        assert "Away win" not in panel.inner_text()
+        if label == "Revised matchup":
+            assert "Kickoff changed" in panel.inner_text()
+            if sport == "cfb":
+                assert "Team order reversed" in panel.inner_text()
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("savedElapsed===JSON.stringify([d,notes,localStorage])")
+    select.select_option("Exact matchup")
+    t.fill("#eventLookup", ids[0])
+    # The current roster and weekly row can still agree after a move,
+    # but the displayed evidence was for the earlier kickoff.
+    t.evaluate("""time=>{
+        d.weeklyV1[0][4]=time;
+        d.forward.audit.find(r=>r.id===d.weeklyV1[0][0]).time=time;
+    }""", moved)
+    button.press("Enter")
+    assert not dialog.count()
+    t.evaluate("d.forward.audit[0].id=d.forward.audit[1].id")
+    button.press("Enter")
+    assert not dialog.count()
+    compare(t, prior["weeklyV1"], "Frozen roster could not be validated", sources=prior)
+    assert not select.count() and not panel.locator("[data-grade-event]").count()
+    assert shown.count() == len(earlier)
+
+
 def compare_elapsed(t):
     """Reconcile the earlier audit by ID, independently of changed-event counts."""
     six = "2026-01-03T12:00:00+00:00"
@@ -4114,6 +4245,9 @@ with sync_playwright() as p:
             compare_late_finals(t, sport)
             compare_withdrawals(t, sport)
             compare_crossed_files(t, sport)
+            compare_elapsed_forecasts(t, sport)
+            if sport == "cfb":
+                compare_elapsed_forecasts(t, sport, cards=True)
             compare_frozen_listings(t, sport)
         old = [
             fixture(1, [0, 0]),

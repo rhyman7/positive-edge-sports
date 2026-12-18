@@ -609,3 +609,9 @@ The same board match can persist after its weekly file ages past 24 hours. Use t
 ## Separate agreement across reviews from agreement with the original forecast
 
 Two weekly files can agree on a rescheduled game. Validate the current roster once for both changed listings and freshness comparisons, even if no weekly listings changed. Keep the imported file out of membership decisions. Show the original schedule beside a revision and exclude it from the exact count. A stale file is a prompt to recheck the schedule and has no effect on grading.
+
+## Require agreement with the earlier start before linking a grade
+
+A current listing can return to the original forecast schedule after an intervening revision. Showing the grade beside the intervening start could attribute a result to the wrong game. Check both schedules against the frozen forecast. Keep the current weekly result check separate. Only the current review can supply grade or gap evidence.
+
+Keep grade references local to each schedule comparison so a previous Performance view cannot supply a grade. Recheck the roster, week, original team order, kickoff, weekly timestamp and outcome before opening the dialog.

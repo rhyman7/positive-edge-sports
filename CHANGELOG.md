@@ -485,3 +485,7 @@ The private football comparison now shows weekly file age for unchanged matchups
 ## Identify original forecasts in weekly freshness checks · December 18, 2026
 
 The private football comparison now counts exact frozen matchups affected by stale weekly files. Reviewers can filter for the original matchup, a revised game or an ID outside the sample. Revised games show the original teams, kickoff and what changed.
+
+## Trace earlier starts to frozen forecast evidence · December 18, 2026
+
+The private football comparison now links matching earlier starts to current grade evidence and missing-result checks. Reviewers can isolate schedule revisions, week changes, unresolved teams, missing listings and events outside the sample. The same checks cover earlier college board cards without a weekly listing.

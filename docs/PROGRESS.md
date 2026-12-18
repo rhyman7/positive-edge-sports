@@ -1366,3 +1366,15 @@ Both frozen digests matched. All 17 grades in the original 67 agreed with post-k
 The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Independent replay matched the ordered IDs and filters. Twelve private and 18 synthetic scoped axe checks passed at 360, 768 and 1280 pixels. Keyboard lookup reached the blocking filter. No page errors, external requests, overflow or changes to notes, storage or review data were observed.
 
 Next, recheck the missing NFL result and stale weekly files when sources advance. Follow earlier seven-day starts into result reconciliation by frozen identity, keeping revised or missing current listings separate from outcomes for the original matchup.
+
+## Reconcile earlier starts with original forecast evidence · December 18, 2026
+
+The private football comparison now filters earlier weekly starts and earlier college board-only starts by frozen identity. Grade and gap evidence require agreement among the earlier start, the current weekly listing and the current review’s original forecast. A revised listing can be inspected without attributing an outcome to it. Grade evidence rechecks the displayed matchup when opened.
+
+At 8:49 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two weekly files over 24 hours old covered 32 of 47 later NFL starts. Seven of 27 later college starts had pending opponents. All 49 pending forecasts matched weekly listings within the age limit.
+
+Both original digests matched. The original 67 retained 17 grades checked against post-kickoff weekly finals and unique original archive scores, 49 pending and one unverified. The overdue NFL game remained the only frozen ID among 604 result gaps. Its weekly file predated kickoff and neither source supplied a score. The four normalized leagues matched the parent at the same clock. Models, adverse results and exclusions were unchanged.
+
+The unchanged-source control had no elapsed starts. A simulated earlier schedule exercised all 17 current grades and the NFL gap, including a separate run with the three college games supplied only as earlier board cards. All 63 keyboard dialog checks returned focus. Nine private and 18 synthetic scoped axe checks passed across 360, 768 and 1280 pixels. No page errors, remote requests, overflow or changes to notes, storage or review data were observed.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and all six Chromium suites passed. Next, recheck the NFL gap and stale files when sources advance. Connect the overdue comparison to current grade evidence when a delayed score becomes verified, preserving tie exclusions and distinguishing revised games.

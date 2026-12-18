@@ -628,3 +628,11 @@ In a private replay, independently compare weekly starts with board IDs, ordered
 Run the weekly browser suite for both leagues with zero listing changes. In each time window, include an exact match, a revision and a game outside the sample. Check a one-microsecond move, reversed teams, inert opponent markup, exactly 24 hours and an older file. Combine the frozen filter with age, direction and event lookup. Verify keyboard focus reaches the blocking control. Duplicate a current roster ID and then remove the roster. Neither case should let the uploaded file classify the games.
 
 For private replay, verify both snapshot digests and independently join original IDs, ordered teams and kickoffs to weekly files. Check table order, each available membership filter, the stale subset and keyboard focus at all three widths. Compare the normalized leagues with the parent at the same build instant. Keep all real inputs and event-level checks outside the public repository.
+
+## Frozen evidence for earlier starts
+
+Run the weekly and season Chromium suites. Include simultaneous games, a tie, an overdue score, an excluded final, kickoff equality, a one-microsecond move, reversed teams, a week change, an unresolved opponent, an absent listing and an outside ID. Exercise weekly starts in both leagues and earlier college board cards. Keep the current game identical to the forecast while changing only the earlier schedule. Check that the earlier start offers no grade.
+
+Combine event search and status filters. Follow the keyboard shortcut to a blocking filter and open grade evidence with Enter. Escape must restore focus. Move both the weekly and frozen kickoff after rendering and check that the stale button fails. Duplicate a roster ID and verify the weekly follow-up remains available.
+
+For a private replay, simulate an earlier pregame schedule and check the resulting ID sets against independent weekly and original archive evidence. Check each dialog and return focus at 360, 768 and 1280 pixels. Use an unchanged-source control and keep real fixtures outside the checkout.

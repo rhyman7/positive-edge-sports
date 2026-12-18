@@ -1542,6 +1542,74 @@ function kickoffReport(start, earlier, current, change, action = "", archives) {
     <p>Current file · ${kickoffFile(kickoff, current)}${archives ? "<br>Current archive · " + esc(archives.current) : ""}${action}</p></details>`;
 }
 
+// The earlier schedule can differ from the forecast even when the current
+// listing matches it again. Require all three before linking any outcome.
+function elapsedForecasts(prefix, roster, grades) {
+  const values = new Map();
+  const order = [
+    "Exact matchup",
+    "Revised matchup",
+    "Week changed",
+    "Unresolved identity",
+    "No current listing",
+    "Outside sample",
+  ];
+  function describe(id, earlier, game) {
+    if (!roster) return "";
+    const original = roster.get(id)?.row;
+    if (!original) {
+      values.set(id, "Outside sample");
+      return "<br>Outside sample";
+    }
+    const before = scheduleDifferences(original, earlier);
+    const after = game && scheduleDifferences(original, game);
+    let label = "Exact matchup";
+    if (!game) label = "No current listing";
+    else if (
+      !game.start ||
+      unresolvedTeams(earlier.away, earlier.home) ||
+      unresolvedTeams(game.away, game.home)
+    )
+      label = "Unresolved identity";
+    else if (before.length || after.length) label = "Revised matchup";
+    else if (earlier.week !== undefined && earlier.week !== game.week)
+      label = "Week changed";
+    values.set(id, label);
+    if (label !== "Exact matchup") {
+      const differences = (changes) =>
+        changes
+          ? changes.join(" · ") || "Same teams and kickoff"
+          : "No listing";
+      return `<details><summary>Frozen game · ${label}</summary>
+        <p>Original · ${schedulePair(original.away, original.home)}<br>${exactKickoff(original.time)}</p>
+        <p>Earlier · ${differences(before)}<br>Current · ${differences(after)}</p></details>`;
+    }
+    if (original.status === "Graded" && !grades.has(id))
+      return "<br>Grade evidence unavailable";
+    return (
+      "<br>Frozen status · " +
+      esc(original.status) +
+      (original.status === "Graded"
+        ? gradeButton(original, grades)
+        : gapButton(id))
+    );
+  }
+  return {
+    describe,
+    filter: roster && {
+      id: prefix + "Frozen",
+      label:
+        prefix === "card"
+          ? "Frozen matchup for earlier board-only starts"
+          : "Frozen matchup for earlier starts",
+      all: "All matchups",
+      name: "frozen matchup",
+      values,
+      order,
+    },
+  };
+}
+
 // Call only after validating the original matchup against the current weekly row.
 function startEvidence(id, game, current, reasons) {
   if (Array.isArray(game.result))
@@ -1552,22 +1620,19 @@ function startEvidence(id, game, current, reasons) {
         : "Weekly and archive scores agree",
     ];
   if (game.result === "unverified")
-    return [
-      "Unverified final",
-      verificationDetails(reasons.get(id)) + gapButton(id),
-    ];
+    return ["Unverified final", verificationDetails(reasons.get(id))];
   const label = current.labels?.get(id);
   return [
     game.overdue ? "Score overdue" : "First six hours",
-    "No weekly score" +
-      (label ? "<br>Archive · " + esc(label) + gapButton(id) : ""),
+    "No weekly score" + (label ? "<br>Archive · " + esc(label) : ""),
   ];
 }
 
 // A college board card has no earlier weekly row, week number or report time.
 // Include the full timed slate, even when there are no weekly changes.
-function showElapsedCards(lookup, prior, current, reasons) {
+function showElapsedCards(lookup, prior, current, reasons, roster, grades) {
   if (!prior.board?.boardOnly.size) return;
+  const frozen = elapsedForecasts("card", roster, grades);
   const rows = [];
   const groups = new Map();
   let matched = 0;
@@ -1602,6 +1667,8 @@ function showElapsedCards(lookup, prior, current, reasons) {
           "<br>Later board card with this ID<br>" + boardCardCell(later);
     }
     groups.set(id, exact ? "Exact weekly match" : "No exact match");
+    const [away, home] = card.codes;
+    detail += frozen.describe(id, { away, home, start: card.time }, game);
     rows.push([esc(id), reason, earlier, detail, report]);
   }
   if (!rows.length) return;
@@ -1609,18 +1676,19 @@ function showElapsedCards(lookup, prior, current, reasons) {
     lookup,
     "card",
     `Review ${rows.length} earlier board-only ${rows.length === 1 ? "start" : "starts"} · Exact weekly matches ${matched} · No exact match ${rows.length - matched}`,
-    "These college games appeared only on the earlier board and reached their scheduled kickoff by the newer build. The list includes starts beyond the earlier seven-day window. Only an exact event ID, team order and kickoff can link a weekly result. A missing listing cannot confirm cancellation. This list does not change weekly totals or frozen grades.",
+    "These college games appeared only on the earlier board and reached their scheduled kickoff by the newer build. The list includes starts beyond the earlier seven-day window. Only an exact event ID, team order and kickoff can link a weekly result. A missing listing cannot confirm cancellation. Frozen evidence also requires the same original matchup. This list does not change weekly totals or frozen grades.",
     "Filter earlier board-only starts",
     "Follow-up",
     rows,
-    { subgroups: groups },
+    { subgroups: groups, extraFilters: [frozen.filter] },
   );
 }
 
 // Start from the earlier audit so an unchanged or missing listing cannot
 // disappear from follow-up. The device clock never moves this cutoff.
-function showElapsed(lookup, prior, current, reasons) {
+function showElapsed(lookup, prior, current, reasons, roster, grades) {
   if (!prior.board) return;
+  const frozen = elapsedForecasts("elapsed", roster, grades);
   const rows = [];
   const groups = new Map();
   let missing = 0;
@@ -1668,7 +1736,7 @@ function showElapsed(lookup, prior, current, reasons) {
       esc(id),
       reason,
       weeklyCell(a, true) + "<br>" + esc(row.status) + " · " + esc(row.reason),
-      detail,
+      detail + frozen.describe(id, a, b),
       report,
     ]);
   }
@@ -1678,11 +1746,11 @@ function showElapsed(lookup, prior, current, reasons) {
     lookup,
     "elapsed",
     `Review ${rows.length} earlier ${rows.length === 1 ? "start" : "starts"} · Verified ${verified} · Unverified finals ${unverified} · No score ${missing} · Check listing ${check}`,
-    "These games from the earlier seven-day window reached scheduled kickoff by the current build. Check listing covers revised or missing schedules and unresolved teams. Only unchanged matchups with distinct team codes count toward results or missing scores. Scores become overdue six hours after kickoff. A missing listing cannot confirm cancellation. This check does not change grades.",
+    "These games from the earlier seven-day window reached scheduled kickoff by the current build. Check listing covers revised or missing schedules and unresolved teams. Only unchanged matchups with distinct team codes count toward results or missing scores. Scores become overdue six hours after kickoff. A missing listing cannot confirm cancellation. Frozen evidence also requires the original teams in order and exact kickoff. A weekly result alone cannot grade a forecast.",
     "Filter earlier starts by current status",
     "Follow-up",
     rows,
-    { subgroups: groups },
+    { subgroups: groups, extraFilters: [frozen.filter] },
   );
 }
 
@@ -2279,8 +2347,12 @@ function compareSchedule(earlier, earlierTime, status, output) {
       { columns: ["Details"], subgroups: upcoming.revisions },
     );
   }
-  showElapsed(lookup, prior, current, reasons);
-  showElapsedCards(lookup, prior, current, reasons);
+  const grades = roster
+    ? confirmedGrades(performanceRoster(roster))
+    : new Map();
+  comparisonGrades.set(output, grades);
+  showElapsed(lookup, prior, current, reasons, roster, grades);
+  showElapsedCards(lookup, prior, current, reasons, roster, grades);
   if (evidence.rows.length)
     showReviewRows(
       lookup,

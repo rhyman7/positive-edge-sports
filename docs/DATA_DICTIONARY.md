@@ -362,3 +362,9 @@ An update exactly 24 hours before its build is within the limit. Compare UTC tim
 Each eligible weekly row in the overlapping, entering and later schedule groups uses the current review’s validated forward audit. An exact matchup shares the original ID, ordered team codes and precise kickoff. A revised matchup shares the ID but differs on team identity, order or kickoff. Outside sample requires an ID absent from a valid roster. A missing or invalid roster disables these classifications without removing the weekly evidence.
 
 The stale count is the subset of exact matchups with a weekly file over 24 hours old at the current build. It counts games, including games sharing one file. Filters leave that total fixed. The three groups exclude changed weekly listings and unresolved opponents, so their sum need not equal the pending forecast count.
+
+## Frozen identity after scheduled kickoff
+
+The earlier weekly audit or college board card determines membership in the earlier starts table. The current validated forecast roster determines frozen membership. For a frozen ID, classify a missing current weekly listing first, then an unresolved kickoff or team pair, then differences from the original team order or exact kickoff on either side. A week change between otherwise matching weekly listings is separate. Earlier board-only cards supply ordered codes and no week.
+
+Only an exact three-way match can show the current frozen disposition and offer evidence. Weekly verification totals retain their own denominator, including games outside the cohort. A verified tie is excluded from grading. An invalid or unavailable current roster leaves weekly follow-up intact without frozen classifications.

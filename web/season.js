@@ -3020,7 +3020,8 @@ function auditWeeklyUpdate(row, planned) {
     <p>Review built<br>${bookUTC(data.built)}</p></details>`;
 }
 
-// Validate once per Performance view, then recheck when opening a grade.
+// Keep the schedule comparison independent of the last Performance view.
+const comparisonGrades = new WeakMap();
 // The offline review retains the build's archive check, not a second score feed.
 let auditGrades = new Map();
 function performanceRoster(roster) {
@@ -3043,21 +3044,33 @@ function confirmedGrades(roster = performanceRoster()) {
       row.archive === "Score recorded" &&
       row.outcome === outcome
     )
-      grades.set(id, { row, week: event.week });
+      grades.set(id, { row, week: event.week, original: { ...row } });
   }
   return grades;
 }
 
-function gradeButton(row) {
-  if (auditGrades.get(row.id)?.row !== row) return "";
+function gradeButton(row, grades = auditGrades) {
+  if (grades.get(row.id)?.row !== row) return "";
   return `<br><button data-grade-event="${esc(row.id)}" aria-haspopup="dialog" aria-label="Grade evidence for event ${esc(row.id)}">Grade evidence</button>`;
 }
 
 function reviewGrade(button) {
   if (!button.isConnected) return;
   const id = button.dataset.gradeEvent;
+  const comparison = button.closest("#scheduleComparison");
+  const saved = (
+    comparison ? comparisonGrades.get(comparison) : auditGrades
+  )?.get(id);
   const grade = confirmedGrades().get(id);
-  if (!grade || grade.row !== auditGrades.get(id)?.row) return;
+  if (
+    !grade ||
+    !saved ||
+    grade.row !== saved.row ||
+    grade.week !== saved.week ||
+    !sameOriginal(grade.row, saved.original) ||
+    grade.row.outcome !== saved.original.outcome
+  )
+    return;
   const { row, week } = grade;
   const dialog = document.createElement("dialog");
   dialog.id = "gradeReview";
