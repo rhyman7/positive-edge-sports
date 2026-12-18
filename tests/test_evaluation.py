@@ -344,6 +344,57 @@ class Archive(unittest.TestCase):
         self.rows.append({**self.row, "at": "2026-11-11 17:00", "proj_margin": 8})
         self.assertEqual(self.run_eval()["revisions"], [1, 4, 1, 5])
 
+    def test_distinguish_carried_entry_from_repeated_value(self):
+        first = {**self.row, "at": "2026-11-11 18:00"}
+        self.rows = [first]
+        result = self.run_eval()
+        self.assertEqual(result["revisions"], [1, 1, 1, 0])
+        self.assertEqual(result["pointCoverage"], {
+            "verified": 1, "oneHour": {}, "day": {}, "pairs": {"reused": 1},
+        })
+        self.rows.append(self.row)
+        self.assertEqual(self.run_eval()["pointCoverage"]["pairs"], {"unchanged": 1})
+        self.rows.append({**self.row, "at": "2026-11-12 17:01", "proj_margin": 10})
+        self.assertEqual(self.run_eval()["pointCoverage"]["pairs"], {"unchanged": 1})
+        self.bad += "cfb,2026-11-12 17:00,invalid\n"
+        self.assertEqual(self.run_eval()["pointCoverage"]["pairs"], {"reused": 1})
+
+    def test_point_coverage_exclusions_do_not_replace_selected_rows(self):
+        first = {**self.row, "at": "2026-11-11 17:00"}
+        for field, value, reason in [
+            ("away", "X", "matchup"), ("kickoff", "2026-11-12T18:01Z", "matchup"),
+            ("proj_margin", "", "invalid"), ("proj_margin", "n/a", "invalid"),
+            ("proj_margin", "NaN", "invalid"), ("proj_margin", "inf", "invalid"),
+        ]:
+            with self.subTest(field=field, value=value):
+                self.rows = [first, {**self.row, field: value}]
+                result = self.run_eval()
+                self.assertEqual(result["pointCoverage"], {
+                    "verified": 1, "oneHour": {reason: 1}, "day": {}, "pairs": {},
+                })
+                self.assertEqual((result["n"], result["nPoint"], result["revisions"]), (1, 0, [0]))
+                self.assertEqual(self.verified, {"123"})
+                self.rows = [first, {**first, "at": "2026-11-11 17:30", field: value}, self.row]
+                result = self.run_eval()
+                self.assertEqual(result["pointCoverage"], {
+                    "verified": 1, "oneHour": {}, "day": {reason: 1}, "pairs": {},
+                })
+                self.assertEqual((result["nPoint"], result["revisions"]), (1, [0]))
+
+    def test_point_coverage_starts_with_verified_finals_including_ties(self):
+        self.assertEqual(self.run_eval((20, 17))["pointCoverage"]["verified"], 0)
+        self.rows = []
+        self.assertEqual(self.run_eval()["pointCoverage"]["oneHour"], {"missing": 1})
+        self.rows = [self.row]
+        self.outcome["123"]["score"] = [17, 17]
+        result = self.run_eval((17, 17))
+        self.assertEqual(result["pointCoverage"]["day"], {"missing": 1})
+        self.assertEqual((result["nPoint"], result["omitted"]), (1, {"Tie": 1}))
+        self.rows.append({**self.row, "at": "2026-11-11 18:00", "proj_margin": 0})
+        result = self.run_eval((17, 17))
+        self.assertEqual(result["pointCoverage"]["pairs"], {"changed": 1})
+        self.assertEqual(result["revisions"], [1, 0, 3, 3])
+
     def test_known_bad(self):
         self.bad += "cfb,2026-11-12 17:00,invalid\n"
         self.assertEqual(self.run_eval()["n"], 0)

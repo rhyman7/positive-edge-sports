@@ -513,3 +513,7 @@ Performance can now find a frozen game even when its status stayed the same. Fil
 ## Find football games awaiting scores · December 18, 2026
 
 Data health lists weekly games from scheduled kickoff until their six-hour reminder. Both lists now show checked archive status alongside weekly file timing when evidence is available.
+
+## Football forecast coverage · December 18, 2026
+
+Performance now accounts for verified finals excluded from point errors and the 24-hour comparison. It distinguishes a reused entry from a later forecast with the same margin. An unreadable numeric field excludes that selection while preserving the verified result.

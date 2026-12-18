@@ -404,3 +404,13 @@ Each game contributes once to the current result filter. A result group can span
 Include weekly games with a known start and a null result from scheduled kickoff inclusive until kickoff plus six hours exclusive. Use the later of build time and device time. At the deadline, games move to the reminder list unless already overdue at build. A weekly final awaiting verification has a result and belongs to neither list.
 
 Use the weekly inventory for file time and age. Validate the archive label against the event ID, kickoff, weekly timestamp and overdue flag at build. A failed check leaves archive status unavailable. The same event may also appear in Performance or Notebook. Counts across views overlap.
+
+## Retrospective point forecast coverage
+
+In each private football evaluation, `pointCoverage.verified` counts unique weekly finals confirmed by the archive, including ties. Subtract `oneHour` exclusions to reach `nPoint`. Subtract `day` exclusions from that subset to reach `revisions[0]`. Each stage counts a game once. A missing counter means zero.
+
+- `missing` means no eligible live log entry at or before the cutoff.
+- `matchup` means the selected entry differs in ordered teams or kickoff.
+- `invalid` means a required number is absent, unreadable or nonfinite. The one-hour stage requires all six point fields. The 24-hour stage requires only adjusted margin.
+
+The three `pairs` counts sum to the comparison size. Equal timestamps for the same ID indicate a single entry used twice (`reused`). For distinct entries, compare adjusted margins before rounding (`unchanged` or `changed`). No log rows or individual forecast values are added to the review.

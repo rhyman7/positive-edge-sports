@@ -1444,3 +1444,13 @@ At 2:51 p.m. Eastern, the next seven days matched by ID, ordered teams and kicko
 A private clock replay checked both deadlines and the additional game entering the list. The displayed IDs and order matched the weekly schedule at 360, 768 and 1280 pixels. Neither expanded list had a scoped axe violation. Stored notes and review data stayed unchanged. All four normalized leagues matched the parent at the same build time.
 
 The standalone build, 110 unit and release tests including public-file safety, and six Chromium suites passed. A repeat run missed the Notebook deadline once. The isolated test passed 12 times. The suspended-page test now pins the clock to the exact deadline before dispatching the page event. Next, reconcile both college games when the weekly and archive sources advance. Keep each ungraded until matching evidence confirms a final and inspect any game still missing a score at six hours in a new build.
+
+## Football point forecast coverage · December 18, 2026
+
+Performance now accounts for verified finals at the one-hour and 24-hour cutoffs. Reviewers can distinguish one entry used twice from a later entry with the same or a different adjusted margin. A malformed numeric value excludes the selected forecast at that step without replacing it or discarding the verified final.
+
+At 3:55 p.m. Eastern, all 17 NFL and 15 college starts in the next seven days matched by ID, ordered teams and kickoff. Both original digests matched. Independent checks confirmed 18 grades, 47 pending games with weekly files within 24 hours and two unverified college games in the original 67. Both still lacked archive scores and their weekly files predated kickoff. A later board revision left the approved input files unchanged.
+
+Independent selection from the pinned logs matched every coverage count for both leagues. All four normalized leagues matched the parent at the same instant after removing only the new coverage field. Existing metrics, exclusions and prospective outcomes stayed unchanged.
+
+The standalone build, 113 unit and release tests including public-file safety, six Chromium suites and formatting passed. Both football views passed keyboard and width checks at 360, 768 and 1280 pixels with no scoped axe violations in the retrospective section. Next, reconcile the two missing college results when source evidence advances. A reused log entry cannot establish update freshness. Independent forecast input timing still requires source lineage.

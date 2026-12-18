@@ -670,3 +670,9 @@ For a private replay, compare two builds with unchanged evidence. Then advance o
 ## Weekly games before the score reminder
 
 Run the context browser suite. At scheduled kickoff, check the early list even when the due count stays constant. At six hours, check that the game moves exactly once and a simultaneous new start replaces it. Include fractional kickoffs, unavailable files, inconsistent archive evidence, unverified finals, games already overdue at build and revised or absent frozen matchups. Verify keyboard focus as the last early game leaves, clock rollback, narrow layouts and unchanged grades and notes.
+
+## Point forecast coverage
+
+Run the evaluation unit tests and season browser suite. Test one entry at exactly 24 hours, a later equal margin, a changed margin, a flagged update and a row inside the final hour. At each selection, verify mismatches and invalid fields exclude only that stage without falling back. Include a tie and a disputed score. Check the two columns by keyboard, missing counter keys, zero coverage and a legacy review.
+
+For a private replay, count confirmed finals from the weekly index. Select eligible live records independently by archive ID and cutoff. Check the three entry categories and both sets of exclusions. Compare the normalized parent and candidate reviews at a fixed time after removing only the new coverage counts. Keep records and private reviews outside the checkout.

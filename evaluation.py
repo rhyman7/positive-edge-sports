@@ -209,6 +209,35 @@ class ArchiveWeeks:
         return "absent" if self.aligned - self.disputed else "uncertain"
 
 
+POINT_FIELDS = (
+    "model_margin", "proj_margin", "market_spread",
+    "model_total", "proj_total", "market_total",
+)
+
+
+def point_values(selected, event, fields, exclusions):
+    """Check only the selected log entry. Never substitute an older forecast."""
+    if selected is None:
+        exclusions["missing"] += 1
+        return None
+    _, row = selected
+    if (
+        utc(row["kickoff"]) != event["time"]
+        or [row["away"], row["home"]] != event["codes"]
+    ):
+        exclusions["matchup"] += 1
+        return None
+    try:
+        values = [float(row[key]) for key in fields]
+    except (TypeError, ValueError):
+        exclusions["invalid"] += 1
+        return None
+    if not all(map(math.isfinite, values)):
+        exclusions["invalid"] += 1
+        return None
+    return values
+
+
 def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
     *, archive_weeks=None,
@@ -221,6 +250,7 @@ def evaluate(
     samples = set()
     early = {}
     movement = []
+    one_hour_exclusions, day_exclusions, pairs = Counter(), Counter(), Counter()
     by_id = {}
     native = {}
     excluded = Counter()
@@ -322,48 +352,29 @@ def evaluate(
             checks[event_id] = "Scores agree"
             if verified is not None:
                 verified.add(event_id)
-            if gid in by_id:
-                _, r = by_id[gid]
-                fields = [
-                    r[k]
-                    for k in (
-                        "model_margin",
-                        "proj_margin",
-                        "market_spread",
-                        "model_total",
-                        "proj_total",
-                        "market_total",
-                    )
-                ]
-                if (
-                    utc(r["kickoff"]) == ko
-                    and [r["away"], r["home"]] == event["codes"]
-                    and all(fields)
-                    and all(math.isfinite(float(v)) for v in fields)
-                ):
-                    errors.append(
-                        [
-                            float(v) - (home - away if i < 3 else home + away)
-                            for i, v in enumerate(fields)
-                        ]
-                    )
-                    if gid in early:
-                        first = early[gid][1]
-                        if (
-                            utc(first["kickoff"]) == ko
-                            and [first["away"], first["home"]] == event["codes"]
-                            and first["proj_margin"]
-                            and math.isfinite(float(first["proj_margin"]))
-                        ):
-                            initial = float(first["proj_margin"])
-                            revised = float(r["proj_margin"])
-                            movement.append(
-                                [
-                                    abs(initial - (home - away)),
-                                    abs(revised - (home - away)),
-                                    abs(revised - initial),
-                                ]
-                            )
+            latest = by_id.get(gid)
+            values = point_values(latest, event, POINT_FIELDS, one_hour_exclusions)
+            if values is not None:
+                errors.append([
+                    value - (home - away if i < 3 else home + away)
+                    for i, value in enumerate(values)
+                ])
+                first = early.get(gid)
+                day = point_values(first, event, ("proj_margin",), day_exclusions)
+                if day is not None:
+                    initial, revised = day[0], values[1]
+                    # A change-only log may reuse one entry for both cutoffs.
+                    if first[0] == latest[0]:
+                        pairs["reused"] += 1
+                    elif initial == revised:
+                        pairs["unchanged"] += 1
+                    else:
+                        pairs["changed"] += 1
+                    movement.append([
+                        abs(initial - (home - away)),
+                        abs(revised - (home - away)),
+                        abs(revised - initial),
+                    ])
             if home == away:
                 reasons["Tie"] += 1
                 continue
@@ -398,6 +409,12 @@ def evaluate(
         archived=len(seen),
         omitted=dict(reasons),
         logChecks=dict(excluded),
+        pointCoverage=dict(
+            verified=len(used),
+            oneHour=dict(one_hour_exclusions),
+            day=dict(day_exclusions),
+            pairs=dict(pairs),
+        ),
         nPoint=len(errors),
         point=metrics,
     )

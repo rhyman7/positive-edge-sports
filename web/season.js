@@ -3458,6 +3458,30 @@ function forwardPanel(f) {
     <div id="auditRows">${auditTable(f.audit)}</div></details>
     <p>Refresh the file to check new finals. Missing results, changes in kickoff or team identity and ties are excluded. Small samples cannot demonstrate a lasting advantage.</p></article>`;
 }
+function pointCoverage(v) {
+  const coverage = v.pointCoverage;
+  if (!coverage) return "";
+  const { verified, oneHour, day, pairs } = coverage;
+  const { reused = 0, unchanged = 0, changed = 0 } = pairs;
+  const total = v.revisions[0];
+  return `${total ? `<p id="forecastEntries">${changed + unchanged} of ${total} comparisons used a later entry. Adjusted margin changed in ${changed} and stayed the same in ${unchanged}. Both cutoffs used the same entry for ${reused} ${reused === 1 ? "game" : "games"}.</p>` : ""}
+    <details id="pointCoverage"><summary>Point forecast coverage · ${v.nPoint} of ${verified} verified finals</summary>
+    <p>Start with weekly finals confirmed by the archive, including ties. The one-hour column shows which games qualify for the error table. The 24-hour column starts with those games and checks for an eligible earlier forecast.</p>
+    ${table(
+      ["Games", "1 hour", "24 hours"],
+      [
+        ["Considered", verified, v.nPoint],
+        ["No eligible live entry", oneHour.missing ?? 0, day.missing ?? 0],
+        ["Teams or kickoff differ", oneHour.matchup ?? 0, day.matchup ?? 0],
+        ["Missing or invalid values", oneHour.invalid ?? 0, day.invalid ?? 0],
+        ["Included", v.nPoint, total],
+      ],
+      "Verified finals by forecast cutoff",
+    )}
+    <p>Each cutoff uses the last eligible live entry at or before that time. A mismatch or invalid value excludes the game at that step. The one-hour check requires all six margin and total values. The 24-hour check uses only adjusted margin.</p>
+    <p>The log records changes. Reusing one entry at both cutoffs adds a zero to the average change. It does not tell us when the source last refreshed. Probability scoring has separate exclusions.</p></details>`;
+}
+
 function performanceView() {
   const v = d.evaluation;
   if (!v)
@@ -3497,10 +3521,11 @@ function performanceView() {
     ${table(["Source", "Margin MAE", "Margin RMSE", "Total MAE", "Total RMSE"], v.point.length ? labels.map((label, i) => [label, ...[...v.point[i], ...v.point[i + 3]].map((x) => val(x, 2))]) : [])}
     ${
       v.revisions[0]
-        ? `<h3>Forecast changes · ${v.revisions[0]} games</h3>
-    <p>On games with both snapshots, adjusted margin MAE was ${val(v.revisions[1], 2)} points at 24 hours and ${val(v.revisions[2], 2)} at one hour. The mean absolute change was ${val(v.revisions[3], 2)} points. Each cutoff uses the last valid logged value at or before that time. No cause is inferred.</p>`
+        ? `<h3>Forecast comparison · ${v.revisions[0]} games</h3>
+    <p>For games eligible at both cutoffs, adjusted margin MAE was ${val(v.revisions[1], 2)} points at 24 hours and ${val(v.revisions[2], 2)} at one hour. The mean absolute change was ${val(v.revisions[3], 2)} points. No cause is inferred.</p>`
         : ""
     }
+    ${pointCoverage(v)}
     <details><summary>Coverage and exclusions</summary><p>Inspected ${v.archived} archive entries including upcoming games. Exclusions below apply to probability evaluation. Log rows are counted separately. No bets or selected plays enter this comparison.</p>
     ${table(["Archive exclusion", "Entries"], Object.entries(v.omitted))}${table(["Log exclusion", "Rows"], Object.entries(v.logChecks))}
     <p>Matching requires consistent score, kickoff, side IDs and pregame timing. A live record must precede or coincide with the freeze. Feature arrival times still need a separate audit.</p></details></article>${forwardPanel(d.forward)}`;

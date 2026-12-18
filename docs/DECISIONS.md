@@ -639,3 +639,7 @@ A weekly file can remain unchanged while a game crosses six hours after schedule
 ## Keep the early score list independent of the frozen sample
 
 A weekly game can need a score check even if it has no frozen forecast or saved estimate. Use the weekly kickoff for its reminder and label frozen membership only when the roster validates. Keep the early list separate from due reminders so an upcoming check cannot inflate the due count. Neither the passage of time nor an archive entry can confirm a weekly final.
+
+## Distinguish reused forecasts from later observations
+
+The forecast log records changes. A single entry can qualify at both cutoffs. Calling these two snapshots implied an update we could not establish. Keep every existing comparison, including zero movement and adverse results. Show how many comparisons have a later entry and account for each exclusion from the verified finals. Point validation stays independent of result verification and binary scoring.

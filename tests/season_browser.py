@@ -7,6 +7,49 @@ import os
 import sys
 
 
+def check_point_coverage(t):
+    """Explain attrition at both cutoffs and distinguish equal values from reuse."""
+    t.evaluate("""() => {
+      window.savedLeague=d;
+      window.savedState=JSON.stringify([d,notes,localStorage]);
+      d={...d, evaluation:{...d.evaluation, nPoint:9, revisions:[6,1,2,3],
+        pointCoverage:{verified:15,oneHour:{missing:3,matchup:2,invalid:1},
+          day:{missing:2,invalid:1},pairs:{reused:1,unchanged:2,changed:3}}}};
+      render();
+    }""")
+    summary = t.locator("#pointCoverage summary")
+    assert "9 of 15 verified finals" in summary.inner_text()
+    assert "5 of 6 comparisons used a later entry" in t.inner_text("#forecastEntries")
+    assert "changed in 3 and stayed the same in 2" in t.inner_text("#forecastEntries")
+    assert "same entry for 1 game" in t.inner_text("#forecastEntries")
+    summary.press("Enter")
+    region = t.get_by_role("region", name="Verified finals by forecast cutoff")
+    t.keyboard.press("Tab")
+    assert region.evaluate("el=>el===document.activeElement")
+    assert region.locator("tbody tr").evaluate_all(
+        "rows=>rows.map(r=>Array.from(r.cells,c=>c.textContent))"
+    ) == [
+        ["Considered", "15", "9"],
+        ["No eligible live entry", "3", "2"],
+        ["Teams or kickoff differ", "2", "0"],
+        ["Missing or invalid values", "1", "1"],
+        ["Included", "9", "6"],
+    ]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("""() => {
+      d.evaluation.nPoint=0;
+      d.evaluation.revisions=[0];
+      d.evaluation.pointCoverage={verified:1,oneHour:{missing:1},day:{},pairs:{}};
+      render();
+    }""")
+    assert "0 of 1 verified finals" in summary.inner_text()
+    assert not t.locator("#forecastEntries").count()
+    t.evaluate("delete d.evaluation.pointCoverage; render()")
+    assert not summary.count()
+    t.evaluate("d=savedLeague; render()")
+    assert t.evaluate("savedState===JSON.stringify([d,notes,localStorage])")
+
+
 def check_verified_outcomes(t):
     """Outcome filters must not recalculate grades or hide adverse evidence."""
     t.evaluate("""() => {
@@ -1756,6 +1799,7 @@ with sync_playwright() as p:
                 fits()
                 check_early_evidence(t)
                 if lg == "nfl":
+                    check_point_coverage(t)
                     check_verified_outcomes(t)
                     check_grade_evidence(t)
                     check_pending_files(t)

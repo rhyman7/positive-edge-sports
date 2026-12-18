@@ -51,6 +51,8 @@ Backups created by the notebook include time zones. If you prepare a backup else
 
 Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.
 
+In **Performance**, expand **Point forecast coverage** to trace verified football finals through the one-hour error table and the 24-hour comparison. A game can use one recorded forecast at both cutoffs. The comparison distinguishes those games from later entries with the same adjusted margin or a changed margin. The log alone cannot confirm a fresh update.
+
 ## Find a missing football game
 
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.
