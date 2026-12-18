@@ -441,3 +441,7 @@ Weekly comparisons now show games missing a key on the same side in both reviews
 ## Inspect current results alongside persistent college team keys · December 17, 2026
 
 Filter persistent missing identifiers by current result and expand an unverified final or overdue score reason for archive details and follow-up guidance. Exact ID search also works with the result filter.
+
+## Locate missing archive records in weekly comparisons · December 17, 2026
+
+Weekly changes and persistent college team keys now separate unverified finals by archive week availability. Filter for missing files, missing events in available files, reconstructed weeks or uncertain week mappings.

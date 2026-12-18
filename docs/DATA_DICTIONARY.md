@@ -178,6 +178,8 @@ Earlier verified IDs plus gains minus losses equals current verified IDs. Each I
 - A loss is a previously verified ID whose listing disappeared, whose score was withdrawn or whose final is now unverified.
 - A verified score change requires matching week, ordered teams and exact kickoff. If codes agree but the matchup cannot be confirmed, differing scores are flagged separately. Never compare scores across different team codes.
 
+Archive week choices are subsets of the current unverified finals in each comparison table. Require an identified gap with archive status No entry, reason Archive entry missing and a recognized archiveWeek value. The changed events table covers both football leagues. Persistent team keys covers comparable college listings only. Unknown metadata contributes to the broader reason count without implying a missing week. Overdue scores cannot enter these subsets.
+
 The verification filter intersects the week, listing and current reason filters. Option counts cover the whole comparison. The visible row count reflects all selected filters.
 
 ## Earlier timing for verified results

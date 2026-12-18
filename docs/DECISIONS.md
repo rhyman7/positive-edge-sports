@@ -565,3 +565,7 @@ An unchanged weekly file can turn up in two successive reviews. Show missing ide
 ## Separate missing identifiers from missing result evidence
 
 A missing college team key explains why the notebook cannot resolve a matchup. It does not explain why a weekly final lacks confirmation. Use the current weekly status and the validated current gap for that explanation. Keep early score checks separate from overdue scores and never borrow an archive reason from an imported file. Changing a result filter leaves the comparison totals and grades intact.
+
+## Filter missing archive entries within each comparison table
+
+A weekly final without an archive record can require a file refresh, an event lookup or a check of week numbering. Reuse the current review’s archive week labels after validating each gap. Count IDs separately in weekly changes and persistent college team keys. An unchanged game can appear only in the latter. A missing weekly score takes priority over archive follow-up. The earlier file cannot supply a missing week label or establish a result.

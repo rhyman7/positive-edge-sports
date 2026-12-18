@@ -393,6 +393,8 @@ Run unit discovery and the season browser suite. Test week zero, absent files, d
 
 For private replay, inventory filenames, headers and game weeks. Join all archive IDs to weekly listings across the season before checking individual week files. For each missing ID compare the label against the inventory, including disagreements. Remove only archiveWeek and compare normalized leagues with the parent at the same clock. Check the expanded result gaps with keyboard navigation, narrow screens and axe-core.
 
+Run the weekly browser suite. In both weekly changes and persistent team keys, check absent, present, reconstructed and uncertain weeks. Include a game that appears only in persistent keys. Verify option counts, exact ID focus, week zero, shuffled gaps and empty intersections. Exclude overdue scores, mismatched reasons, other archive statuses and unrecognized week labels. Removing current week metadata must remove the group and preserve the broader filter.
+
 ## Archive week differences
 
 Run unit discovery and the season browser suite. Include an exact ID and a similar ID, week zero, a unique verified event, duplicate archive entries spanning the expected and another week, reconstructed entries, malformed game weeks and conflicting headers. Confirm inert markup, keyboard navigation to uncertain gaps, removal of stale filters and unchanged data.

@@ -262,6 +262,10 @@ def compare_key_results(t):
     result = panel.get_by_role("combobox", name="Current result for persistent team keys")
     assert result.count() == 1
     shown = panel.locator("tbody th")
+    # The overdue listing and inconsistent reason also say "absent".
+    # Neither can join the current archive group.
+    result.select_option(label="Week file absent · 1")
+    assert shown.all_inner_texts() == ["1"]
     result.select_option(label="Unverified final · 2")
     assert shown.all_inner_texts() == ["1", "6"]
     panel.get_by_text("Archive entry missing", exact=True).press("Enter")
@@ -294,9 +298,76 @@ def compare_key_results(t):
     panel.locator(":scope > summary").press("Enter")
     assert "Reason unavailable" in panel.inner_text()
     assert "Archive entry missing" not in panel.inner_text()
+    assert not result.locator("optgroup").count()
     t.evaluate("d=JSON.parse(savedKeys)[0]; d.audit.gaps[0].time=d.weeklyV1[1][4]")
     compare(t, rows, "Cannot compare", sources=old)
     assert not panel.count()
+
+
+def compare_archive_weeks(t):
+    """Only current, identified missing entries can explain a weekly final."""
+    labels = {
+        "absent": "Week file absent",
+        "present": "Week file present",
+        "uncertain": "Week mapping uncertain",
+        "reconstructed": "Reconstructed week file",
+    }
+    states = [*labels, None, "<img src=x>", "present", "present"]
+    games = [fixture(i, "unverified", week=i-1) for i in range(1, 9)]
+    old = [fixture(i, week=i-1) for i in range(1, 8)] + games[-1:]
+    keys = [[r[0], "away"] for r in games]
+    earlier = snapshot(old)
+    earlier["audit"].update(weeklyKeysV1=keys, inventory=inventory(old))
+    current = snapshot(games)
+    checks = {
+        key: dict(time=START, updated=CURRENT, overdue=False,
+                  archive="No score" if key == "7" else "No entry")
+        for key, _ in keys
+    }
+    gaps = []
+    for (key, _), gap, state in zip(keys, gap_rows(games, checks), states):
+        gap.update(id=key, missingKeySide="away",
+                   reason="Archive score missing" if key == "7" else "Archive entry missing")
+        if state is not None:
+            gap["archiveWeek"] = state
+        gaps.append(gap)
+    current["audit"].update(weeklyKeysV1=keys, inventory=inventory(games, CURRENT), gaps=gaps[::-1])
+    current["notebookChecks"] = checks
+    t.evaluate("""review=>{
+      d=review;
+      window.savedWeeks=JSON.stringify([d,notes,localStorage]);
+    }""", current)
+    compare(t, old, "7 changed events", sources=earlier)
+    t.locator("#persistentKeyChanges > summary").press("Enter")
+    for prefix, selector in [("persistentKey", "#persistentKeyResult"), ("change", "#changeReason")]:
+        control = t.locator(selector)
+        group = control.locator("optgroup")
+        assert group.count() == 1
+        assert group.get_attribute("label") == "Unverified finals without an archive entry"
+        assert group.locator("option").count() == 4
+        ids = t.locator(f"#{prefix}Rows tbody th")
+        for i, label in enumerate(labels.values(), 1):
+            expected = ["2", "8"] if i == 2 and prefix == "persistentKey" else [str(i)]
+            control.select_option(label=f"{label} · {len(expected)}")
+            assert sorted(ids.all_inner_texts()) == expected
+        control.select_option("Week file absent")
+        assert not t.locator("#scheduleComparison img").count()
+        assert "<img src=x>" not in control.inner_text()
+    t.select_option("#changeWeek", "1")
+    assert t.inner_text("#changedCount") == "0 of 7 changed events"
+    t.select_option("#changeWeek", "0")
+    assert t.locator("#changeRows tbody th").all_inner_texts() == ["1"]
+    t.fill("#eventLookup", "Event 2")
+    t.get_by_role("button", name="Persistent team keys (filtered)").press("Enter")
+    expect(t.locator("#persistentKeyResult")).to_be_focused()
+    t.select_option("#persistentKeyResult", "Week file present")
+    assert t.locator("#persistentKeyRows tbody th").all_inner_texts() == ["2"]
+    assert t.evaluate("savedWeeks===JSON.stringify([d,notes,localStorage])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.evaluate("d.audit.gaps.forEach(row=>delete row.archiveWeek)")
+    compare(t, old, "7 changed events", sources=earlier)
+    assert not t.locator("#persistentKeyResult optgroup, #changeReason optgroup").count()
+    assert "Archive entry missing · 6" in t.inner_text("#changeReason")
 
 
 def compare_sources(t, sport):
@@ -3144,6 +3215,7 @@ with sync_playwright() as p:
                 compare_team_keys(t)
                 compare_persistent_keys(t)
                 compare_key_results(t)
+                compare_archive_weeks(t)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)

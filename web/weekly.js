@@ -1077,14 +1077,36 @@ function scheduleLookup(output) {
   return { output, register };
 }
 
-function reviewFilter({ id, label, all, values, order }) {
+// Count only identified current finals in this table. An overdue listing
+// with no archive entry still needs a weekly score first.
+function archiveWeekGroup(gaps) {
+  const byId = new Map();
+  const counts = new Map();
+  for (const gap of gaps) {
+    if (!gap.final || gap.reason !== "Archive entry missing") continue;
+    const label = archiveWeekLabel(gap);
+    if (!label) continue;
+    byId.set(gap.id, label);
+    counts.set(label, (counts.get(label) || 0) + 1);
+  }
+  const choices = Array.from(counts, ([label, n]) => [
+    label,
+    label + " · " + n,
+  ]);
+  const html = choices.length
+    ? `<optgroup label="Unverified finals without an archive entry">${options(choices)}</optgroup>`
+    : "";
+  return { byId, html };
+}
+
+function reviewFilter({ id, label, all, values, order, archiveWeeks }) {
   const counts = new Map();
   for (const value of values.values())
     counts.set(value, (counts.get(value) || 0) + 1);
   const groups = order
     .filter((value) => counts.has(value))
     .map((value) => [value, value + " · " + counts.get(value)]);
-  return `<label>${esc(label)}<select id="${id}">${options([["", all], ...groups])}</select></label>`;
+  return `<label>${esc(label)}<select id="${id}">${options([["", all], ...groups])}${archiveWeeks?.html || ""}</select></label>`;
 }
 
 function showReviewRows(
@@ -1125,7 +1147,11 @@ function showReviewRows(
         filter.value === subgroups.get(id),
     );
     const visible = extra?.value
-      ? matching.filter(([id]) => extra.value === secondary.values.get(id))
+      ? matching.filter(
+          ([id]) =>
+            extra.value === secondary.values.get(id) ||
+            extra.value === secondary.archiveWeeks?.byId.get(id),
+        )
       : matching;
     $(prefix + "Count").textContent =
       visible.length +
@@ -1328,7 +1354,7 @@ function showPersistentKeys(lookup, keys, prior, current) {
   const results = new Map();
   const gaps = new Map();
   for (const gap of d.audit.gaps || [])
-    if (current.labels?.has(gap.id)) gaps.set(gap.id, gap);
+    if (keys.has(gap.id) && current.labels?.has(gap.id)) gaps.set(gap.id, gap);
   for (const [id, { before, after, persistent }] of keys) {
     const a = prior.games.get(id),
       b = current.games.get(id);
@@ -1373,6 +1399,7 @@ function showPersistentKeys(lookup, keys, prior, current) {
         all: "Any result",
         name: "result",
         values: results,
+        archiveWeeks: archiveWeekGroup(gaps.values()),
         order: [
           "Unverified final",
           "Overdue score",
@@ -1607,7 +1634,7 @@ function verificationFilter(results, timing, { gained, lost }) {
     ])}</select></label>`;
 }
 
-function reasonFilter(reasons) {
+function reasonFilter(reasons, archiveWeeks) {
   if (!reasons.size) return "";
   const counts = new Map();
   for (const { reason: label } of reasons.values())
@@ -1618,7 +1645,7 @@ function reasonFilter(reasons) {
       ["unverified", "All unverified finals · " + reasons.size],
       ...Array.from(counts, ([label, n]) => [label, label + " · " + n]),
     ],
-  )}</select></label>`;
+  )}${archiveWeeks.html}</select></label>`;
 }
 
 function timestampFilter(warnings) {
@@ -1844,6 +1871,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   showPersistentKeys(lookup, persistentKeys, prior, current);
   showDelays(lookup, before, after, oldWeeks, newWeeks);
   if (!changes.length) return;
+  const archiveWeeks = archiveWeekGroup(reasons.values());
   output.insertAdjacentHTML(
     "beforeend",
     `<label>Filter changed events by earlier or current week<select id="changeWeek">${options([["", "All changed events"], ...coverage.filterWeeks.map((w) => [w, "Week " + w])])}</select></label>
@@ -1857,7 +1885,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     ${keyChangeFilter(keyChanges)}
     ${timestampFilter(coverage.warnings)}
     ${verificationFilter(results, timing, coverage)}
-    ${reasonFilter(reasons)}
+    ${reasonFilter(reasons, archiveWeeks)}
     <p id="changedCount" role="status"></p><div id="changeRows"></div>`,
   );
   const select = $("changeWeek");
@@ -1898,7 +1926,8 @@ function compareSchedule(earlier, earlierTime, status, output) {
         reason?.value &&
         (reason.value === "unverified"
           ? !reasons.has(id)
-          : reasons.get(id)?.reason !== reason.value)
+          : reasons.get(id)?.reason !== reason.value &&
+            archiveWeeks.byId.get(id) !== reason.value)
       )
         return false;
       return (

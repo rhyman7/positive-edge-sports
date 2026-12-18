@@ -1236,3 +1236,15 @@ All 16 NFL and 17 college starts within seven days matched the boards by ID, ord
 The build, 108 unit and release tests including public-file safety, JavaScript formatting and all six Chromium suites passed. Synthetic checks covered conflicting filters, exact ID focus, reordered evidence, missing or inconsistent reasons, the six-hour boundary and a one-microsecond difference.
 
 Next, check the NFL start for a post-kickoff weekly final and unique original archive score when sources advance. Recheck the 32 later NFL starts. For college gaps without an entry, separate missing archive weeks from missing events in available weeks so follow-up can target the right file.
+
+## Archive week coverage in weekly comparison filters · December 17, 2026
+
+Weekly changes and persistent college team keys now group unverified finals without an archive entry by current week file status. Each table counts its own IDs. An overdue game still needs a weekly score. Missing metadata leaves the broader result filter available.
+
+At 9:56 p.m. Eastern, an independent check of file headers, game weeks and IDs across all supplied archives matched 208 weekly finals without an archive entry. NFL had 79 in absent weeks and two missing from available weeks. College had 122 in reconstructed weeks, four with uncertain week mappings and one missing from an available week. All 127 college IDs also lacked a team key. These are coverage findings only.
+
+A controlled private replay omitted those IDs from an earlier listing to exercise weekly changes. These simulated additions returned the exact expected ID sets. A separate same-source comparison found zero changes and the same 127 college IDs in persistent keys. All 24 scoped axe checks passed at 360, 768 and 1280 pixels with no external requests, page errors or changes to data, notes or storage. The four normalized leagues matched the parent at the same clock.
+
+All 16 NFL and 17 college starts within seven days matched by ID, ordered teams and kickoff. Of 47 later NFL starts, 32 still used files over 24 hours old. Both frozen digests matched. The original 67 retained 17 grades checked against post-kickoff weekly finals and unique original archive scores, 49 pending and one unverified NFL start with a pre-kickoff file. All 603 result gaps remained outside the cohort and none were overdue. No model, exclusion or adverse evidence changed.
+
+The build, 108 unit and release tests including public-file safety, JavaScript formatting and all six Chromium suites passed. Next, reconcile the NFL start when a post-kickoff weekly final and original archive score arrive. Recheck later NFL starts as files advance. Track archive week coverage changes for unchanged unresolved IDs across reviews, distinguishing a newly supplied file from an actual recovered result.
