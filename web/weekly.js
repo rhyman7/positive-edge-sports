@@ -522,6 +522,8 @@ function archiveLabel(checks, id, game, weeks, built) {
   return row.archive;
 }
 
+const weeklyWindow = 7 * 86400 * 1_000_000;
+
 // The seven-day list is a moving window. Check every weekly start against
 // its own build clock and visible cards before intersecting the two lists.
 function boardWindow(snapshot, games, weeks, built) {
@@ -536,7 +538,7 @@ function boardWindow(snapshot, games, weeks, built) {
   )
     return null;
   const end = reviewTime(audit.end);
-  if (end - built !== 7 * 86400 * 1_000_000) throw Error();
+  if (end - built !== weeklyWindow) throw Error();
   const inWindow = (time) => {
     const start = reviewTime(time);
     return start > built && start <= end;
@@ -710,6 +712,106 @@ function upcomingCards(prior, current) {
     ]);
   }
   return { rows, revisions };
+}
+
+// Compare file ages at the two saved build times. The later cutoff also
+// excludes starts that have moved into the current seven-day window.
+function showLaterAges(lookup, prior, current) {
+  const rows = [];
+  const directions = new Map();
+  const stale = new Map();
+  const staleWeeks = new Set();
+  const starts = new Map();
+  const end = current.built + weeklyWindow;
+  let total = 0,
+    unresolved = 0,
+    unmatched = 0,
+    unavailable = 0;
+  for (const [id, game] of current.games) {
+    if (!game.start) continue;
+    const start = reviewTime(game.start);
+    if (start <= end) continue;
+    total++;
+    if (unresolvedTeams(game.away, game.home)) {
+      unresolved++;
+      continue;
+    }
+    const earlier = prior.games.get(id);
+    if (!earlier || !sameListing(earlier, game)) {
+      unmatched++;
+      continue;
+    }
+    const a = sourceTime(
+      prior.weeks.get(game.week),
+      "updatedText",
+      prior.built,
+    );
+    const b = sourceTime(
+      current.weeks.get(game.week),
+      "updatedText",
+      current.built,
+    );
+    const direction = fileDirection(a.time, b.time);
+    if (!direction) {
+      unavailable++;
+      continue;
+    }
+    starts.set(id, start);
+    directions.set(id, direction);
+    if (b.old) {
+      stale.set(id, "Currently over 24 hours");
+      staleWeeks.add(game.week);
+    }
+    rows.push([
+      esc(id),
+      fileAgeChange(a.old, b.old),
+      a.cell,
+      b.cell,
+      direction,
+      `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>${exactKickoff(game.start)}`,
+    ]);
+  }
+  if (!total) return;
+  const exclusions = [
+    unresolved && `Unresolved teams · ${unresolved}.`,
+    unmatched && `No matching earlier listing · ${unmatched}.`,
+    unavailable && `File times unavailable · ${unavailable}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  if (!rows.length) {
+    lookup.output.insertAdjacentHTML(
+      "beforeend",
+      `<p>Weekly file age beyond seven days unavailable. ${exclusions}</p>`,
+    );
+    return;
+  }
+  rows.sort(([a], [b]) => starts.get(a) - starts.get(b) || a.localeCompare(b));
+  const weeks = staleWeeks.size;
+  const warning = weeks
+    ? `${stale.size} over 24 hours across ${weeks} ${weeks === 1 ? "week" : "weeks"}`
+    : "All matched files within 24 hours";
+  showReviewRows(
+    lookup,
+    "laterAge",
+    `Weekly file age beyond seven days · ${rows.length} of ${total} matched · ${warning}`,
+    `${exclusions} Age is measured when each review was built. A newer weekly file can still be over 24 hours old. Both reviews must include an update time (UTC) and list the same ID, week, teams in order and kickoff beyond seven days. Games outside the frozen sample are included. File age alone does not change weekly totals or grades.`.trim(),
+    "Filter later games by file age",
+    "File age",
+    rows,
+    {
+      columns: ["Update time", "Weekly matchup"],
+      subgroups: stale,
+      secondary: {
+        id: "laterAgeDirection",
+        label: "Weekly timestamp for later games",
+        all: "Any timestamp change",
+        name: "weekly timestamp",
+        values: directions,
+        order: ["Newer", "Same", "Older"],
+      },
+    },
+  );
 }
 
 function boardDiff(prior, current) {
@@ -1113,6 +1215,7 @@ function scheduleLookup(output) {
     change: "Weekly changes",
     board: "Board coverage",
     entry: "Entering the window",
+    laterAge: "Later file age",
     upcoming: "Upcoming board-only changes",
     elapsed: "Earlier starts",
     card: "Earlier board-only starts",
@@ -1934,6 +2037,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
         subgroups: board.unavailable,
       },
     );
+  showLaterAges(lookup, prior, current);
   if (upcoming.rows.length) {
     showReviewRows(
       lookup,
@@ -2506,20 +2610,18 @@ function showFrozenFiles(
   show();
 }
 
+function fileAgeChange(wasOld, isOld) {
+  if (isOld) return wasOld ? "Still over 24 hours" : "Now over 24 hours";
+  return wasOld ? "Now within 24 hours" : "Still within 24 hours";
+}
+
 // Compare each file at the same frozen kickoff. The device clock must
 // never change what an earlier review would have shown at that instant.
 function pendingFileChange(start, times) {
   const kickoff = preciseInstant(start);
   const earlier = preciseInstant(times.earlier.updatedText, 24);
   const current = preciseInstant(times.current.updatedText, 24);
-  const label =
-    current < kickoff
-      ? earlier < kickoff
-        ? "Still over 24 hours"
-        : "Now over 24 hours"
-      : earlier < kickoff
-        ? "Now within 24 hours"
-        : "Still within 24 hours";
+  const label = fileAgeChange(earlier < kickoff, current < kickoff);
   return { earlier, current, label };
 }
 

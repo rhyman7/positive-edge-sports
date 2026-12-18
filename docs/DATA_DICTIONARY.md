@@ -28,6 +28,12 @@ Across the weekly season, flag unscored events at least six hours past kickoff. 
 
 Private football snapshots include weeklyV1 rows ordered by event ID. Each row contains ID, week, away code, home code, UTC kickoff or null, and result state. A null result means no weekly score. The string "unverified" withholds the score. Only verified results carry the two integer scores in away/home order. The comparison checks score revisions only when both records have verified results and unchanged side codes. It counts each changed event once and can show multiple reasons. Changes between two unverified scores are invisible. Board-only entries, source-only timestamp changes and forecast revisions are outside the changed-event count.
 
+## Later weekly file ages across reviews
+
+Count every timed current weekly listing strictly beyond 168 hours from the current build. Exclude unresolved teams first, then missing or revised earlier matchups, then pairs lacking update times. Match on event ID, week, ordered teams and exact kickoff. The later cutoff places the same kickoff beyond both windows. No board card or frozen forecast is required.
+
+Use the difference between each build time and its weekly file time. Exactly 24 hours qualifies as recent. Both ages determine the transition, while the two update times alone determine Newer, Same or Older. Currently over 24 hours combines new and persistent warnings. Count each affected week once across matched games. These comparisons add no stored fields and do not change listing or result counts.
+
 ## Seven-day source ages
 
 The private football review lists one row for each timed weekly start in the build window plus each displayed board-only game in that window. Shown means the weekly game passed the board checks. Absent means its ID was missing from the upcoming timed board. Withheld means its ID was present but the matchup failed validation. Board-only games have no weekly timestamp and stay outside the weekly age count. The table uses weekly team codes where available and board names for board-only games.

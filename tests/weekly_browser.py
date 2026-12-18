@@ -604,6 +604,90 @@ def compare_archive_transitions(t, sport):
     assert not panel.count()
 
 
+def compare_later_freshness(t, sport):
+    """An unchanged later schedule can age even when its files do not move."""
+    cutoff = "2026-01-10T18:00:00+00:00"
+    beyond = "2026-01-10T18:00:00.000001+00:00"
+    later = "2026-01-11T18:00:00+00:00"
+    stale = "2026-01-02T17:59:59.999999+00:00"
+    old = "2026-01-01T17:59:59.999999+00:00"
+
+    def game(week, away, start=beyond):
+        key = f"2026_{week:02d}_{away}_Z" if sport == "nfl" else str(ord(away[0]))
+        return fixture(key, away=away, week=week, home="Z", start=start)
+
+    rows = [
+        game(0, "A", later), game(1, "B"), game(2, "C"), game(3, "D"),
+        game(4, "E"), game(0, "F"), game(0, "G", cutoff), game(0, "H", None),
+        game(0, "TBA"),
+    ]
+    ids = [r[0] for r in rows]
+    before, after = inventory(rows), inventory(rows)
+    for item, prev, now in zip(before["weeks"], [START, old, old, EARLIER, EARLIER],
+                               [START, EARLIER, stale, stale, CURRENT]):
+        item["updated"] = prev
+        after["weeks"][item["week"]]["updated"] = now
+    current = snapshot(rows)
+    current["audit"]["inventory"] = after
+    t.evaluate("""([review,built])=>{
+        d=review;
+        data.built=built;
+        window.savedLater=JSON.stringify([d,notes,localStorage]);
+    }""", [current, CURRENT])
+    compare(t, rows, "0 changed events", index=before)
+    panel = t.locator("#laterAgeChanges")
+    assert panel.count() == 1
+    assert "6 of 7 matched" in panel.inner_text()
+    assert "4 over 24 hours across 3 weeks" in panel.inner_text()
+    panel.locator("summary").press("Enter")
+    assert "Unresolved teams · 1" in panel.inner_text()
+    shown = panel.locator("tbody th")
+
+    def ordered(indexes):
+        return [ids[i] for i in sorted(indexes, key=lambda i: (rows[i][4], ids[i]))]
+
+    assert shown.all_inner_texts() == ordered(range(6))
+    assert "18:00:00.000001 UTC" in panel.inner_text()
+    assert "17:59:59.999999Z" in panel.inner_text()
+    for label, indexes in [
+        ("Still within 24 hours", [4]), ("Now within 24 hours", [1]),
+        ("Still over 24 hours", [2]), ("Now over 24 hours", [3, 5, 0]),
+        ("Currently over 24 hours", [2, 3, 5, 0]),
+    ]:
+        t.select_option("#laterAgeFilter", label)
+        assert shown.all_inner_texts() == ordered(indexes)
+    direction = t.locator("#laterAgeDirection")
+    direction.select_option(label="Newer · 3")
+    assert shown.all_inner_texts() == [ids[2]]
+    t.fill("#eventLookup", "Event " + ids[3])
+    assert not shown.count()
+    t.select_option("#laterAgeFilter", "")
+    t.get_by_role("button", name="Later file age (filtered)").press("Enter")
+    expect(direction).to_be_focused()
+    direction.select_option("Older")
+    assert shown.all_inner_texts() == [ids[3]]
+    t.locator("#clearEvent").press("Enter")
+    direction.select_option("Same")
+    assert shown.all_inner_texts() == [ids[5], ids[0]]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+
+    revised = deepcopy(rows)
+    revised[1][4] = cutoff
+    if sport == "cfb":
+        revised[2][2:4] = ["Z", "C"]
+    else:
+        revised[2] = game(2, "X")
+    revised.pop(3)
+    compare(t, revised, "changed events", index=inventory(revised))
+    panel.locator("summary").press("Enter")
+    assert "No matching earlier listing · 3" in panel.inner_text()
+    assert shown.all_inner_texts() == ordered([4, 5, 0])
+    compare(t, rows, "0 changed events")
+    assert not panel.count()
+    assert "File times unavailable · 6" in t.inner_text("#scheduleComparison")
+    assert t.evaluate("savedLater===JSON.stringify([d,notes,localStorage])")
+
+
 def compare_sources(t, sport):
     """A newer HTML build can contain an older board with identical games."""
     rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
@@ -3452,6 +3536,7 @@ with sync_playwright() as p:
                 compare_archive_weeks(t)
             compare_week_coverage(t, sport)
             compare_archive_transitions(t, sport)
+            compare_later_freshness(t, sport)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)

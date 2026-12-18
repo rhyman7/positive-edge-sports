@@ -457,3 +457,7 @@ Missing results collections, malformed individual scores and unreadable kickoff 
 ## Track missing football archive entries · December 18, 2026
 
 Weekly comparisons now show why a vanished entry was previously excluded and whether the current week file is available. Filter new and missing entries together or separately without changing grades.
+
+## Compare weekly file age beyond seven days · December 18, 2026
+
+Data health now shows which later football games gained recent files, stayed stale or crossed the 24-hour limit between reviews. Filter by update direction, check affected week counts and find a game by event ID.

@@ -155,6 +155,12 @@ Use the coverage tests to exercise explicit pending flags, NFL TBD and TBA marke
 
 The season browser suite checks both direct expansion and keyboard navigation from week zero, team name and event ID filters, unresolved teams, inert markup and the file age boundary. Verify the empty search state and changing weeks after a search. In the weekly browser suite check a newly supplied kickoff, a removed kickoff and a rescheduled time. Reject mismatched week or season totals while retaining older reviews that omit the totals.
 
+## Later weekly file comparison
+
+Run the weekly browser suite for both football leagues. Test a start at 168 hours and one microsecond later. Pair exact 24-hour files with stale files in both directions. Check newer files that remain stale, unchanged files aging across the threshold, reversed timestamps, simultaneous starts, week zero and multiple games per week. Verify exclusions for missing times, revised matchups, unresolved teams and missing earlier listings. Check event lookup, keyboard focus, empty filters and unchanged data, notes and storage.
+
+For private replay, compute eligible IDs and stale weeks directly from weekly sources. Compare the full and filtered ID order in both leagues. Check accessibility, requests and overflow at all three widths. Compare normalized leagues with the parent at the same build time.
+
 ## Later football schedule
 
 Run the season browser suite at all three widths. Check the exact seven-day endpoint, one microsecond later, week zero, untimed games, simultaneous starts in reversed input order, unmapped teams and starts either side of Eastern midnight. Carry a search from an empty Matchups view by keyboard. Combine date, week and ID filters and verify the week shortcut clears conflicting filters. Advance the clock and check that elapsed labels and file ages update without changing membership or underlying data.
