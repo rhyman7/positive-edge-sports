@@ -437,3 +437,7 @@ Data health can now filter weekly changes by newly missing or restored team iden
 ## Follow up on persistent college team keys · December 17, 2026
 
 Weekly comparisons now show games missing a key on the same side in both reviews, even with zero changed events. Filter by side or weekly timestamp and use exact event search to inspect the matchup and file times.
+
+## Inspect current results alongside persistent college team keys · December 17, 2026
+
+Filter persistent missing identifiers by current result and expand an unverified final or overdue score reason for archive details and follow-up guidance. Exact ID search also works with the result filter.

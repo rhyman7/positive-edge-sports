@@ -1224,3 +1224,15 @@ At 8:51 p.m. Eastern, 16 NFL and 17 college starts in the next seven days matche
 The context suite initially timed out while testing a stale schedule action. The test now waits for the panel’s opening refresh before mutating the fixture. The affected scenario passed 12 consecutive runs. All six Chromium suites passed at all three widths, along with nine scoped accessibility checks, the standalone build, 108 unit and release tests including public-file safety, and JavaScript formatting.
 
 Next, reconcile the unverified NFL start when a post-kickoff weekly update and original archive result are available. Recheck the 32 later starts as weekly files advance. For persistent college gaps, connect exact matches to the current result evidence while keeping future and unverified games distinct.
+
+## Current result evidence for persistent college key gaps · December 17, 2026
+
+Weekly comparisons now filter persistent team key gaps by the current result. Expand a reason for the current archive status and follow-up guidance. Earlier reviews cannot supply missing current evidence. Scores, notebook grades and weekly change counts stay independent of the filter.
+
+At 9:51 p.m. Eastern, the private comparison returned all 127 expected college IDs under unverified finals. Each lacked an away identifier and an archive entry. Both builds used the same weekly files. No affected ID supplied a notebook outcome. The nine scoped axe checks passed at 360, 768 and 1280 pixels with no external requests, page errors or changes to the data, notes or storage. All four normalized leagues matched the parent at the same clock.
+
+All 16 NFL and 17 college starts within seven days matched the boards by ID, ordered teams and kickoff. Of 47 later NFL starts, 32 still used files over 24 hours old. The NFL injury update supplied no new weekly schedule. Both frozen digests matched. All 17 graded outcomes in the original 67 agreed with post-kickoff weekly finals and unique original archive scores. Another 49 were pending and one NFL start remained unverified within six hours of kickoff with a pre-kickoff file. All 603 result gaps were outside the cohort and none were overdue. Models, exclusions and adverse results were unchanged.
+
+The build, 108 unit and release tests including public-file safety, JavaScript formatting and all six Chromium suites passed. Synthetic checks covered conflicting filters, exact ID focus, reordered evidence, missing or inconsistent reasons, the six-hour boundary and a one-microsecond difference.
+
+Next, check the NFL start for a post-kickoff weekly final and unique original archive score when sources advance. Recheck the 32 later NFL starts. For college gaps without an entry, separate missing archive weeks from missing events in available weeks so follow-up can target the right file.

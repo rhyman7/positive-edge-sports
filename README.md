@@ -146,6 +146,8 @@ For college football, use **Filter by weekly team key change** when it appears. 
 
 Open **Team keys missing in both reviews** to follow up even when no events changed. Filter by the side missing a key in both files or choose **Newer weekly timestamp** to see gaps that survived a weekly update. Expand a row’s timestamp to compare the file times against kickoff. A missing away key that becomes a missing home key appears only under changes. If both keys were missing and one returned, the other still appears here.
 
+Under **Current result for persistent team keys**, choose **Unverified final** or **Overdue score** and expand a reason to check the current archive and the next step. Combine the result with a missing side, weekly timestamp or exact ID. **First six hours** means the current review had no score and was built less than six hours after scheduled kickoff. **Verified** refers to the weekly score. A missing identifier still prevents notebook grading.
+
 Use **Exact event ID** to trace a game across weekly changes and follow-up tables. Paste the full ID with or without the word “Event”. Choose a matching table to open it and move focus there. A **(filtered)** button takes you to the first active filter for that table. **Clear event ID** keeps those filters in place. A game can appear in multiple tables, and games with no changes or follow-up can be absent from all of them.
 
 Open **Source update times** to see whether the board, team ratings or NFL injury report moved backward. The panel opens automatically for warnings, even when zero games changed. Board and injury report ages use each review’s build time. A newer board may still have been over 24 hours old. The live age labels elsewhere in the file continue to advance as you read.

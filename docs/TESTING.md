@@ -251,6 +251,8 @@ In private, compare every status with the weekly source. Simulate losses and res
 
 Verify that two identical schedules can show persistent missing keys with zero weekly changes. Check one or both sides, partial restoration, a newly missing second side, a switch, repeated codes and missing times. Filter by shared side and file direction. Search by exact ID, follow a filtered link by keyboard and inspect both UTC file times. In a private replay compare the ID set with the raw weekly listings and check that legacy files clear the panel.
 
+In the persistent key table, intersect current result with side, timestamp and exact ID. Check keyboard focus when the result filter hides a match. Include a verified score, a future start, the six-hour boundary and one microsecond before it. Reverse the gap order, supply an invalid reason and change a kickoff. Confirm missing current evidence stays unavailable even when the earlier review has it. Check that overdue file timing still works independently in its own table.
+
 ## Weekly verification changes
 
 In the weekly browser suite, reconcile earlier verified IDs plus gains minus losses with the current total. Test a scoreless tie after an unverified final, a missing score, a new listing, missing and repeated team codes, reversed teams, a week move and a one-microsecond kickoff change. Check loss categories and distinguish corrections from differing scores on revised listings. Intersect filters, including an empty result, then confirm invalid and unchanged comparisons clear prior controls.

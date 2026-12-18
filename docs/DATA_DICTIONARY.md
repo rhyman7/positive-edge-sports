@@ -168,6 +168,8 @@ Compare only shared IDs with unchanged week, distinct known team codes in the sa
 
 For each comparable game, intersect the missing sides in the two reviews. A nonempty intersection contributes one row to the persistent keys table, even if the other side changed. A switch between single sides has no intersection. Persistence alone contributes zero weekly changes. Compare timestamps from the matched week separately. A missing timestamp leaves the direction unknown.
 
+The persistent key table classifies each current listing at build time. A score is verified or an unverified final. Without a score, classify the file by the build clock relative to scheduled kickoff (before kickoff, first six hours, or overdue at six hours). Link a reason only through the current validated gap ID. For a final require the expected archive reason. For an overdue game require the missing score reason to match the weekly timestamp relative to kickoff. Display no score values.
+
 ## Weekly verification changes
 
 Earlier verified IDs plus gains minus losses equals current verified IDs. Each ID counts once. Both scores in a verified tie may be zero. A score correction with both files verified leaves these counts unchanged.

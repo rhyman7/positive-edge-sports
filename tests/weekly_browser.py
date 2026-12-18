@@ -226,6 +226,79 @@ def compare_persistent_keys(t):
     assert not panel.count()
 
 
+def compare_key_results(t):
+    """Current gap evidence must agree with the listing and archive check."""
+    rows = [
+        fixture(1, "unverified", week=0),
+        fixture(2, start="2026-01-03T12:00:00+00:00"),
+        fixture(3, start="2026-01-03T12:00:00.000001+00:00"),
+        fixture(4, start="2026-01-03T19:00:00+00:00"),
+        fixture(5, [7, 0]),
+        fixture(6, "unverified"),
+    ]
+    keys = [[r[0], "away" if r[0] != "2" else "home"] for r in rows]
+    old = snapshot(rows)
+    old["audit"].update(weeklyKeysV1=keys, inventory=inventory(rows))
+    current = deepcopy(old)
+    checks = {
+        r[0]: dict(time=r[4], updated=CURRENT, overdue=r[0] == "2",
+                   archive="No entry", reason="Missing weekly team key")
+        for r in rows if r[0] in ("1", "2", "6")
+    }
+    gaps = gap_rows(rows, checks)
+    for gap, key in zip(gaps, ("1", "2", "6")):
+        gap.update(id=key, missingKeySide=dict(keys)[key], archiveWeek="absent",
+                   reason={"1": "Archive entry missing", "2": "Post-kickoff file missing score",
+                           "6": "<img src=x>"}[key])
+    current["audit"].update(gaps=gaps[::-1], inventory=inventory(rows, CURRENT))
+    current["notebookChecks"] = checks
+    t.evaluate("""review=>{
+      d=review;
+      window.savedKeys=JSON.stringify([d,notes,localStorage]);
+    }""", current)
+    compare(t, rows, "0 changed events", sources=old)
+    panel = t.locator("#persistentKeyChanges")
+    panel.locator(":scope > summary").press("Enter")
+    result = panel.get_by_role("combobox", name="Current result for persistent team keys")
+    assert result.count() == 1
+    shown = panel.locator("tbody th")
+    result.select_option(label="Unverified final · 2")
+    assert shown.all_inner_texts() == ["1", "6"]
+    panel.get_by_text("Archive entry missing", exact=True).press("Enter")
+    assert "Week file absent" in panel.inner_text()
+    assert "Check for an original archive file" in panel.inner_text()
+    assert "Reason unavailable" in panel.inner_text() and not panel.locator("img").count()
+    t.select_option("#persistentKeyFilter", "Home key missing")
+    assert not shown.count() and "Choose Any result" in t.inner_text("#persistentKeyCount")
+    t.select_option("#persistentKeyFilter", "")
+    t.fill("#eventLookup", "Event 2")
+    t.get_by_role("button", name="Persistent team keys (filtered)").press("Enter")
+    expect(result).to_be_focused()
+    result.select_option(label="Overdue score · 1")
+    assert shown.all_inner_texts() == ["2"]
+    panel.get_by_text("Post-kickoff file missing score", exact=True).press("Enter")
+    assert "Check a newer weekly file" in panel.inner_text()
+    t.locator("#clearEvent").press("Enter")
+    for label, key in [("First six hours", "3"), ("Before kickoff", "4"), ("Verified", "5")]:
+        result.select_option(label=label + " · 1")
+        assert shown.all_inner_texts() == [key]
+        assert "Archive ·" not in panel.inner_text()
+    assert t.evaluate("savedKeys===JSON.stringify([d,notes,localStorage])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    # Even a complete earlier gap cannot supply missing current evidence.
+    t.evaluate("delete d.audit.gaps; delete d.notebookChecks")
+    earlier = deepcopy(old)
+    earlier["audit"]["gaps"] = [dict(g, updated=EARLIER) for g in gaps if g["final"]]
+    earlier["notebookChecks"] = {k: dict(checks[k], updated=EARLIER) for k in ("1", "6")}
+    compare(t, rows, "0 changed events", sources=earlier)
+    panel.locator(":scope > summary").press("Enter")
+    assert "Reason unavailable" in panel.inner_text()
+    assert "Archive entry missing" not in panel.inner_text()
+    t.evaluate("d=JSON.parse(savedKeys)[0]; d.audit.gaps[0].time=d.weeklyV1[1][4]")
+    compare(t, rows, "Cannot compare", sources=old)
+    assert not panel.count()
+
+
 def compare_sources(t, sport):
     """A newer HTML build can contain an older board with identical games."""
     rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
@@ -3070,6 +3143,7 @@ with sync_playwright() as p:
             if sport == "cfb":
                 compare_team_keys(t)
                 compare_persistent_keys(t)
+                compare_key_results(t)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)

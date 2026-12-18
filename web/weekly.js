@@ -1077,21 +1077,14 @@ function scheduleLookup(output) {
   return { output, register };
 }
 
-function delayTimingFilter(times) {
-  if (!times?.size) return "";
+function reviewFilter({ id, label, all, values, order }) {
   const counts = new Map();
-  for (const label of times.values())
-    counts.set(label, (counts.get(label) || 0) + 1);
-  const groups = [
-    "Before kickoff",
-    "At kickoff",
-    "First six hours",
-    "6+ hours after kickoff",
-    "Time unknown",
-  ]
-    .filter((label) => counts.has(label))
-    .map((label) => [label, label + " · " + counts.get(label)]);
-  return `<label>Current file timing for overdue games<select id="delayTiming">${options([["", "Any file timing"], ...groups])}</select></label>`;
+  for (const value of values.values())
+    counts.set(value, (counts.get(value) || 0) + 1);
+  const groups = order
+    .filter((value) => counts.has(value))
+    .map((value) => [value, value + " · " + counts.get(value)]);
+  return `<label>${esc(label)}<select id="${id}">${options([["", all], ...groups])}</select></label>`;
 }
 
 function showReviewRows(
@@ -1102,7 +1095,7 @@ function showReviewRows(
   filterLabel,
   column,
   rows,
-  { columns = ["Weekly report time"], subgroups = new Map(), delayTimes } = {},
+  { columns = ["Weekly report time"], subgroups = new Map(), secondary } = {},
 ) {
   const counts = new Map();
   for (const [id, reason] of rows) {
@@ -1119,11 +1112,11 @@ function showReviewRows(
     `<details id="${prefix}Changes"><summary>${esc(summary)}</summary>
     <p>${esc(explanation)}</p>
     <label>${esc(filterLabel)}<select id="${prefix}Filter">${options([["", "All reasons"], ...filters])}</select></label>
-    ${delayTimingFilter(delayTimes)}
+    ${secondary ? reviewFilter(secondary) : ""}
     <p role="status" id="${prefix}Count"></p><div id="${prefix}Rows"></div></details>`,
   );
   const filter = $(prefix + "Filter");
-  const timing = delayTimes?.size ? $("delayTiming") : null;
+  const extra = secondary ? $(secondary.id) : null;
   function show(candidates) {
     const matching = candidates.filter(
       ([id, reason]) =>
@@ -1131,24 +1124,24 @@ function showReviewRows(
         filter.value === reason ||
         filter.value === subgroups.get(id),
     );
-    const visible = timing?.value
-      ? matching.filter(([id]) => timing.value === delayTimes.get(id))
+    const visible = extra?.value
+      ? matching.filter(([id]) => extra.value === secondary.values.get(id))
       : matching;
     $(prefix + "Count").textContent =
       visible.length +
       " of " +
       rows.length +
       (rows.length === 1 ? " game" : " games");
-    if (timing?.value && matching.length && !visible.length)
+    if (extra?.value && matching.length && !visible.length)
       $(prefix + "Count").textContent +=
-        " · Choose Any file timing to show matches hidden by timing.";
+        ` · Choose ${secondary.all} to show matches hidden by ${secondary.name}.`;
     $(prefix + "Rows").innerHTML = table(
       ["Event ID", column, "Earlier", "Current", ...columns],
       visible,
     );
     return visible.length;
   }
-  register(prefix, rows, [filter, timing], show);
+  register(prefix, rows, [filter, extra], show);
 }
 
 function kickoffFile(kickoff, week) {
@@ -1312,15 +1305,37 @@ function showElapsed(lookup, prior, current, reasons) {
   );
 }
 
+// gapLabels has matched the current ID, listing, file time and archive
+// status. The missing team key explains identity, not the result gap.
+function persistentResult(game, gap) {
+  if (Array.isArray(game.result)) return ["Verified", ""];
+  if (!game.overdue && game.result === null) return [game.missingWindow, ""];
+  const status = game.overdue ? "Overdue score" : "Unverified final";
+  const reason =
+    gap &&
+    (game.overdue
+      ? bookMissingReason(gap.updated, preciseInstant(game.start))
+      : unverifiedReasons.get(gap.archive));
+  if (!reason || gap.reason !== reason)
+    return [status, "<br>Reason unavailable"];
+  return [status, gapEvidenceDetails(gap)];
+}
+
 function showPersistentKeys(lookup, keys, prior, current) {
   if (!keys.size) return;
   const rows = [];
   const times = new Map();
+  const results = new Map();
+  const gaps = new Map();
+  for (const gap of d.audit.gaps || [])
+    if (current.labels?.has(gap.id)) gaps.set(gap.id, gap);
   for (const [id, { before, after, persistent }] of keys) {
     const a = prior.games.get(id),
       b = current.games.get(id);
     const direction = reportChange(a, b, prior.weeks, current.weeks);
     times.set(id, direction);
+    const [status, evidence] = persistentResult(b, gaps.get(id));
+    results.set(id, status);
     rows.push([
       esc(id),
       keyLabels.get(persistent),
@@ -1338,17 +1353,35 @@ function showPersistentKeys(lookup, keys, prior, current) {
         current.weeks.get(b.week),
         direction,
       ),
+      status + evidence,
     ]);
   }
   showReviewRows(
     lookup,
     "persistentKey",
     "Team keys missing in both reviews · " + rows.length,
-    "Each game lacks a key on the same side in both reviews. The week, ordered team codes and kickoff match. A change on the other side can also appear in weekly changes. Expand the weekly report time to check whether the file advanced. These rows do not add to change counts or verify results.",
+    "These matchups lack a key on the same side in both reviews. Only changes on the other side count as key changes. Expand a timestamp to compare weekly files or a gap reason to check current archive evidence. Results reflect the current build. A verified score cannot supply a missing identifier for notebook grading.",
     "Filter persistent team keys by side or weekly timestamp",
     "Missing in both",
     rows,
-    { columns: ["Weekly matchup", "Weekly report time"], subgroups: times },
+    {
+      columns: ["Weekly matchup", "Weekly report time", "Current result"],
+      subgroups: times,
+      secondary: {
+        id: "persistentKeyResult",
+        label: "Current result for persistent team keys",
+        all: "Any result",
+        name: "result",
+        values: results,
+        order: [
+          "Unverified final",
+          "Overdue score",
+          "First six hours",
+          "Before kickoff",
+          "Verified",
+        ],
+      },
+    },
   );
 }
 
@@ -1404,7 +1437,23 @@ function showDelays(lookup, before, after, oldWeeks, newWeeks) {
     "Filter overdue games by reason",
     "Delay review",
     rows,
-    { subgroups, delayTimes },
+    {
+      subgroups,
+      secondary: delayTimes.size && {
+        id: "delayTiming",
+        label: "Current file timing for overdue games",
+        all: "Any file timing",
+        name: "timing",
+        values: delayTimes,
+        order: [
+          "Before kickoff",
+          "At kickoff",
+          "First six hours",
+          "6+ hours after kickoff",
+          "Time unknown",
+        ],
+      },
+    },
   );
 }
 
@@ -1504,8 +1553,12 @@ function changedFinals(changes, current) {
 function verificationDetails(gap) {
   if (!gap) return "";
   if (!gap.final) return "<br>Reason unavailable";
+  return gapEvidenceDetails(gap);
+}
+
+function gapEvidenceDetails(gap) {
   return `<details><summary>${esc(gap.reason)}</summary>
-    <p>Archive · ${esc(gap.archive)}</p>${archiveDetails(gap)}<p>${gapFollowUp(gap)}</p></details>`;
+    <p>Archive · ${esc(gap.archive)}</p>${archiveDetails(gap)}<p>${esc(gapFollowUp(gap))}</p></details>`;
 }
 
 function reviewUTC(value) {

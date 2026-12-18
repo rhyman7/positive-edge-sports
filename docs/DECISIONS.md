@@ -561,3 +561,7 @@ A game can leave the gap list for several reasons. Record key availability for e
 ## Keep persistent missing keys separate from weekly changes
 
 An unchanged weekly file can turn up in two successive reviews. Show missing identifiers common to both on a separate follow-up table and allow filtering by the direction of the weekly timestamp. Require the same side and an unchanged timed matchup. A partial restoration can appear in both tables because the remaining gap and the restored key concern different teams. No imported evidence changes a grade.
+
+## Separate missing identifiers from missing result evidence
+
+A missing college team key explains why the notebook cannot resolve a matchup. It does not explain why a weekly final lacks confirmation. Use the current weekly status and the validated current gap for that explanation. Keep early score checks separate from overdue scores and never borrow an archive reason from an imported file. Changing a result filter leaves the comparison totals and grades intact.
