@@ -1200,3 +1200,15 @@ At 6:56 p.m. Eastern, all 16 NFL and 16 college starts within seven days matched
 The standalone build, 108 unit and release tests including public-file safety, all six Chromium suites at three widths and formatting for both edited web files passed. Synthetic cases covered week zero, both sides missing, an individual final in a second week, conflicting filters, pagination, keyboard return and older reviews without flags.
 
 Next, recheck the 32 later NFL starts when weekly files advance. In weekly comparisons, distinguish newly missing or restored team identifiers for unchanged listings when both reviews contain sufficient evidence. Treat absent metadata in older reviews as unknown and keep identity changes separate from score verification.
+
+## Compare missing and restored college team keys · December 17, 2026
+
+Weekly comparisons now identify the affected side when an unchanged college matchup loses or regains a team identifier. A side switch appears in both filters but counts once overall. Older reviews without the index report the comparison as unavailable. Key changes alone cannot verify a score.
+
+At 8:02 p.m. Eastern, after an NFL board and archive refresh, all 16 NFL and 17 college starts within seven days matched by ID, ordered teams and kickoff. Of 48 later NFL starts, 32 still relied on weekly files over 24 hours old. Both frozen digests matched. All 17 grades in the original 67 matched post-kickoff weekly finals and unique original archive scores. The other 50 remained pending. All 603 result gaps were outside the cohort and none were overdue. The four leagues matched the parent at the same clock apart from the new availability index. Models, exclusions and adverse results were unchanged.
+
+All 949 college statuses matched the weekly files. Both keys were present for 815 games, 127 lacked the away key and seven had a pending opponent. In a controlled replay, all 144 simulated changes appeared under the expected filters with unchanged timestamp warnings and no verification gains. These were test changes. All nine scoped axe checks passed at 360, 768 and 1280 pixels with no page errors, external requests or data, storage or note changes.
+
+The standalone build, 108 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. The context suite timed out at desktop width during parallel execution and passed all three widths on its own.
+
+Next, recheck the 32 later NFL starts when the weekly files advance. Distinguish college games that still lack the same key across comparable reviews from newly affected games, keeping unchanged gaps out of the change count.

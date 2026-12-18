@@ -166,7 +166,92 @@ function verificationChange(a, b) {
     : verifiedAfterMissing;
 }
 
+// Only use explicit availability from both files. A missing gap row says
+// nothing about the team keys in a verified or upcoming game.
+const keyLabels = new Map([
+  ["present", "Both keys present"],
+  ["away", "Away key missing"],
+  ["home", "Home key missing"],
+  ["both", "Both keys missing"],
+  ["pending", "Opponent pending"],
+]);
+
+function weeklyKeys(snapshot, games) {
+  const rows = snapshot.audit.weeklyKeysV1;
+  if (league !== "cfb" || rows === undefined) return null;
+  if (!Array.isArray(rows) || rows.length !== games.size) throw Error();
+  const keys = new Map();
+  let unresolved = 0;
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== 2) throw Error();
+    const [id, status] = row;
+    const game = games.get(id);
+    if (
+      !game ||
+      keys.has(id) ||
+      !keyLabels.has(status) ||
+      (status === "pending") !== [game.away, game.home].includes("TBD")
+    )
+      throw Error();
+    const check = snapshot.notebookChecks?.[id];
+    if (status !== "present") {
+      unresolved++;
+      if (snapshot.outcomes?.[id] || check?.pair) throw Error();
+    } else if (check?.reason === "Missing weekly team key") throw Error();
+    keys.set(id, status);
+  }
+  if (snapshot.unresolved !== undefined && snapshot.unresolved !== unresolved)
+    throw Error();
+  for (const gap of snapshot.audit.gaps || []) {
+    const status = keys.get(gap.id);
+    if (status === "pending") continue;
+    if (
+      !status ||
+      (gap.missingKeySide ?? "present") !== status ||
+      (status !== "present" && gap.pair)
+    )
+      throw Error();
+  }
+  return keys;
+}
+
+function keyTransition(a, b, before, after) {
+  if (
+    !before ||
+    !after ||
+    before === after ||
+    !a.start ||
+    !sameListing(a, b) ||
+    unresolvedTeams(a.away, a.home)
+  )
+    return;
+  // A change between the two single missing sides is both a loss and a gain.
+  const missing = after !== "present" && before !== "both";
+  const restored = before !== "present" && after !== "both";
+  return { before, after, missing, restored };
+}
+
+function keyChangeFilter(changes) {
+  if (!changes.size) return "";
+  const choices = [
+    ["", "All changed events"],
+    ["any", "All key changes · " + changes.size],
+  ];
+  for (const [field, label] of [
+    ["missing", "Newly missing"],
+    ["restored", "Restored"],
+  ]) {
+    const count = [...changes.values()].filter(
+      (change) => change[field],
+    ).length;
+    if (count) choices.push([field, label + " · " + count]);
+  }
+  return `<p>Team key changes require the same event ID, week, ordered team codes and known kickoff. Newly missing and Restored describe the availability of team identifiers in the weekly files. A missing key switching sides counts in both filters and once overall. Key availability cannot verify a team or score.</p>
+    <label>Filter by weekly team key change<select id="changeKeys">${options(choices)}</select></label>`;
+}
+
 function weeklyDiff(prior, current) {
+  const keyChanges = new Map();
   const results = new Map();
   const timing = new Map();
   const before = prior.games,
@@ -190,6 +275,17 @@ function weeklyDiff(prior, current) {
         transition?.label || (a ? "Listing missing" : "New listing");
       changes.push([id, label, a, b, transition]);
     } else {
+      const keys = keyTransition(
+        a,
+        b,
+        prior.keys?.get(id),
+        current.keys?.get(id),
+      );
+      if (keys) {
+        keyChanges.set(id, keys);
+        if (keys.missing) reasons.push("Team key newly missing");
+        if (keys.restored) reasons.push("Team key restored");
+      }
       const sameTeams = a.away === b.away && a.home === b.home;
       if (!sameTeams) reasons.push("Team order or identity changed");
       if (a.week !== b.week) reasons.push("Week changed");
@@ -206,7 +302,7 @@ function weeklyDiff(prior, current) {
     }
     if (reasons.length) changes.push([id, reasons.join(" · "), a, b]);
   }
-  return { changes, results, timing };
+  return { changes, results, timing, keyChanges };
 }
 
 // Derive membership from checked event IDs, including reviews made before
@@ -271,7 +367,7 @@ function weeklyContentChanged(a, b) {
   );
 }
 
-function coverageDiff(earlier, current, changes, clocks) {
+function coverageDiff(earlier, current, changes, clocks, keyChanges) {
   const warnings = new Map();
   const flaggedWeeks = new Map();
   const affected = new Map();
@@ -291,7 +387,8 @@ function coverageDiff(earlier, current, changes, clocks) {
       add(b.week, "Moved in");
     } else add(a.week, "Other change");
 
-    if (!clocks || !weeklyContentChanged(a, b)) continue;
+    if (!clocks || (!keyChanges.has(id) && !weeklyContentChanged(a, b)))
+      continue;
     // A move changes membership in two files. Check each against its own
     // earlier version, but keep only one changed event in the season total.
     for (const week of new Set([a?.week, b?.week])) {
@@ -691,6 +788,7 @@ function scheduleSnapshot(snapshot, built) {
     games,
     weeks,
     labels,
+    keys: weeklyKeys(snapshot, games),
     conflicts: conflictIndex(snapshot.audit.gaps, labels),
     board: boardWindow(snapshot, games, weeks, built),
   };
@@ -1515,7 +1613,13 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const current = scheduleSnapshot(d, currentBuild);
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
-  const { changes, results, timing } = weeklyDiff(prior, current);
+  const { changes, results, timing, keyChanges } = weeklyDiff(prior, current);
+  const keySummary =
+    league !== "cfb"
+      ? ""
+      : prior.keys && current.keys
+        ? `Weekly team key changes · ${keyChanges.size}. `
+        : "Team key comparison unavailable. ";
   const links = frozenListings(changes, currentBuild);
   const frozenSummary =
     links === null
@@ -1552,6 +1656,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     newWeeks,
     changes,
     Boolean(earlier.audit.inventory && d.audit.inventory),
+    keyChanges,
   );
   const warningSummary = coverage.warnings.size
     ? `Changes without a newer weekly timestamp · ${coverage.warnings.size}. `
@@ -1559,12 +1664,12 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary} ${evidence.summary}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${keySummary}${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary} ${evidence.summary}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
       "beforeend",
-      `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams or results. Flagged file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`,
+      `<div id="weekChanges"><p>Each moved event appears in both weeks and counts once overall. Other changes include kickoff, teams, key availability or results. Flagged file times are shown in UTC.</p>${table(["Week", "Earlier", "Current", "Changes"], coverage.rows, "Weekly coverage changes")}</div>`,
     );
   const lookup = scheduleLookup(output);
   if (board.rows.length)
@@ -1642,6 +1747,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
         : ""
     }
     ${frozenListingFilter(links)}
+    ${keyChangeFilter(keyChanges)}
     ${timestampFilter(coverage.warnings)}
     ${verificationFilter(results, timing, coverage)}
     ${reasonFilter(reasons)}
@@ -1649,6 +1755,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   );
   const select = $("changeWeek");
   const frozen = $("changeFrozen");
+  const keyFilter = $("changeKeys");
   const clock = $("changeClock");
   const type = $("changeType");
   const result = $("changeResult");
@@ -1656,6 +1763,11 @@ function compareSchedule(earlier, earlierTime, status, output) {
   function show(candidates) {
     const rows = candidates.filter((change) => {
       const [id, , a, b] = change;
+      if (keyFilter?.value) {
+        const keys = keyChanges.get(id);
+        if (!keys || (keyFilter.value !== "any" && !keys[keyFilter.value]))
+          return false;
+      }
       if (
         frozen?.value &&
         (frozen.value === "all"
@@ -1698,8 +1810,9 @@ function compareSchedule(earlier, earlierTime, status, output) {
     $("changeRows").innerHTML = table(
       ["Event ID", "Change", "Weekly report", "Earlier", "Current"],
       rows.map(([id, why, a, b, link]) => {
+        const keys = keyChanges.get(id);
         const exact = Boolean(
-          link || links?.has(id) || (a && b && a.start !== b.start),
+          keys || link || links?.has(id) || (a && b && a.start !== b.start),
         );
         return [
           esc(id),
@@ -1712,12 +1825,15 @@ function compareSchedule(earlier, earlierTime, status, output) {
           !a && link
             ? link.cell
             : weeklyCell(a, exact) +
+              (keys ? "<br>" + keyLabels.get(keys.before) : "") +
               (timing.has(id)
                 ? earlierTiming(a, earlierTime, oldWeeks.get(a.week))
                 : ""),
           !b && link
             ? link.cell
-            : weeklyCell(b, exact) + verificationDetails(reasons.get(id)),
+            : weeklyCell(b, exact) +
+              (keys ? "<br>" + keyLabels.get(keys.after) : "") +
+              verificationDetails(reasons.get(id)),
         ];
       }),
     );
@@ -1726,7 +1842,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   lookup.register(
     "change",
     changes,
-    [select, frozen, clock, type, result, reason],
+    [select, frozen, keyFilter, clock, type, result, reason],
     show,
   );
 }

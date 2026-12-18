@@ -243,6 +243,12 @@ In the weekly browser suite, compare simultaneous events with similar IDs and sh
 
 Check that imported explanations, unexpected markup and unconfirmed score values stay out of the table. Remove gap IDs to exercise the fallback. An invalid or unchanged comparison must clear the filter. For private replay, hold the board fixed and verify ambiguous IDs independently against archive membership.
 
+## College team key changes
+
+Run the coverage tests and weekly browser suite. Check both missing sides, a side switch, a partial restoration and a restoration with a verified result. Verify week zero, timestamp warnings, exact ID navigation and empty filter intersections. Exclude changed weeks, reversed teams, a one-microsecond kickoff shift, pending opponents and untimed games. Check legacy reviews without the index and reject malformed or contradictory indexes.
+
+In private, compare every status with the weekly source. Simulate losses and restorations in a disposable earlier copy, hold scores and weekly timestamps fixed and check the exact IDs in each filter. Confirm no new verified results or changes to notes and storage.
+
 ## Weekly verification changes
 
 In the weekly browser suite, reconcile earlier verified IDs plus gains minus losses with the current total. Test a scoreless tie after an unverified final, a missing score, a new listing, missing and repeated team codes, reversed teams, a week move and a one-microsecond kickoff change. Check loss categories and distinguish corrections from differing scores on revised listings. Intersect filters, including an empty result, then confirm invalid and unchanged comparisons clear prior controls.

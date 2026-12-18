@@ -160,6 +160,12 @@ Count changed weekly IDs whose current weeklyV1 result is unverified, including 
 
 The reason comes from the current final gap with the same ID, week, ordered teams, kickoff, report time and archive status. No entry means Archive entry missing. No score and Incomplete score mean Archive score missing. A recorded or invalid score requires a Score conflict reason. Different kickoff or teams requires Kickoff or identity conflict. Ambiguous event identity and Reconstructed archive retain their own labels. A missing ID or unsupported pairing yields Reason unavailable.
 
+## Weekly college team keys
+
+The private college audit can include `weeklyKeysV1`, one [event ID, status] row per weekly listing. The status is `present` for two supplied keys, `away`, `home` or `both` for the missing sides, or `pending` for a TBD opponent. This index omits the keys themselves. An absent index means availability is unknown. Reject incomplete or duplicate indexes and contradictions with reported missing sides, unresolved totals or resolved notebook matches.
+
+Compare only shared IDs with unchanged week, distinct known team codes in the same order and identical known kickoff. A side becoming missing counts as a loss of availability. A side becoming present counts as a restoration. A game can have both changes, or a separate verification change, and contributes once to the changed event total.
+
 ## Weekly verification changes
 
 Earlier verified IDs plus gains minus losses equals current verified IDs. Each ID counts once. Both scores in a verified tie may be zero. A score correction with both files verified leaves these counts unchanged.

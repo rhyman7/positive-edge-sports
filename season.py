@@ -160,6 +160,20 @@ def week_inventory(folder, manifest, events, verified, now):
     )
 
 
+def weekly_key_index(events):
+    """College key availability only. Never copy identifiers into this index."""
+    rows = []
+    for gid, event in sorted(events.items()):
+        if "TBD" in event["codes"]:
+            status = "pending"
+        elif event["resolved"]:
+            status = "present"
+        else:
+            status = event["missing_key_side"]
+        rows.append([gid, status])
+    return rows
+
+
 def weekly_index(events, verified):
     """Private comparison rows. Unconfirmed scores never enter the index."""
     rows = []
@@ -594,6 +608,8 @@ def integrate(base, league, now):
     audit["archiveDuplicates"] = duplicate_schedules(archive_weeks, events)
     audit["weeklyCount"] = len(events)
     audit["verified"] = len(verified)
+    if league == "cfb":
+        audit["weeklyKeysV1"] = weekly_key_index(events)
     audit["gaps"] = result_gaps(
         events, verified, checks, now, archive, pairs=pairs, archive_weeks=archive_weeks
     )

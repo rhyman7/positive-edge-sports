@@ -553,3 +553,7 @@ Require the same resolved team identity for notebook outcomes as for football hi
 ## December 17, 2026 · Count games with missing team keys once
 
 The weekly inventory uses the same missing-key test as the result table. Count affected games within each week’s unverified finals and overdue starts. A game with two missing identifiers contributes once. Keep the ordinary Review total intact and offer a separate shortcut only for an affected week. Returning to the inventory preserves the result range. Reopening the shortcut starts at the first range.
+
+## Compare college identifier availability separately from results
+
+A game can leave the gap list for several reasons. Record key availability for every college weekly listing so a disappearing gap cannot imply a restored key. Compare only unchanged, timed matchups when both reviews have explicit evidence. Keep the weekly timestamp warning even for a change in keys alone. A supplied key cannot establish identity, verify a score or change a frozen grade by itself.

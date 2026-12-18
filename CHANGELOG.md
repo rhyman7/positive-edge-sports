@@ -429,3 +429,7 @@ Data health now filters college football result gaps by missing team key and sho
 ## Open missing-key gaps from the weekly inventory · December 17, 2026
 
 Data health now shows how many result gaps have missing team identifiers. Open an affected week directly and return to its shortcut by keyboard. The full weekly review remains available.
+
+## Compare college team keys · December 17, 2026
+
+Data health can now filter weekly changes by newly missing or restored team identifiers. The earlier and current columns identify the affected side. Reviews without the new information still support the existing comparison.

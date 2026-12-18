@@ -19,6 +19,7 @@ from season import (
     schedules,
     week_inventory,
     weekly_index,
+    weekly_key_index,
     weekly_listings,
 )
 
@@ -114,6 +115,7 @@ class PendingOpponents(unittest.TestCase):
                 _, pairs = football_history(events, names, teams, set())
                 gap, = result_gaps(events, set(), {"101": "Score conflict"}, NOW, pairs=pairs)
                 self.assertEqual(gap.get("missingKeySide"), side)
+                self.assertEqual(weekly_key_index(events), [["101", side or "present"]])
                 self.assertEqual(gap["reason"], "Score conflict")
                 self.assertEqual(gap["pair"], None if side else ["Alpha", "Beta"])
                 self.assertFalse(result_gaps(events, {"101"}, {}, NOW))
@@ -124,6 +126,7 @@ class PendingOpponents(unittest.TestCase):
         events, _, _ = self.load(start=start)
         gap, = result_gaps(events, set(), {}, NOW)
         self.assertNotIn("missingKeySide", gap)
+        self.assertEqual(weekly_key_index(events), [["101", "pending"]])
         events, _, _ = self.load(start=start, home=dict(self.team, key=None))
         gap, = result_gaps(events, set(), {}, NOW)
         self.assertEqual(gap["missingKeySide"], "home")

@@ -82,6 +82,82 @@ def inventory(rows, updated=EARLIER):
     return {"weeks": weeks}
 
 
+def compare_team_keys(t):
+    """Compare presence only, independently of archive verification."""
+    old = [fixture(i, week=0) for i in range(1, 10)]
+    old[6][4] = None
+    old[7][2] = "TBD"
+    new = deepcopy(old)
+    new[1][-1] = [0, 7]
+    new[3][4] = "2026-01-01T18:00:00.000001+00:00"
+    new[4][1] = 1
+    new[5][2:4] = ["H", "V"]
+    prior = ["present", "away", "home", "away", "away", "away", "home", "pending", "both"]
+    current = ["away", "present", "away", "present", "present", "present", "present", "pending", "away"]
+
+    def keys(states):
+        return [[str(i), state] for i, state in enumerate(states, 1)]
+
+    review = snapshot(new)
+    review["audit"].update(inventory=inventory(new), weeklyKeysV1=keys(current))
+    t.evaluate("""([review, built])=>{
+      data.built=built;
+      d=review;
+      window.beforeKeys=JSON.stringify([d,notes,localStorage]);
+    }""", [review, CURRENT])
+
+    def upload(index, message="7 changed events", **extra):
+        earlier = {**snapshot(old), **extra}
+        earlier["audit"]["inventory"] = inventory(old)
+        if index is not None:
+            earlier["audit"]["weeklyKeysV1"] = index
+        compare(t, old, message, sources=earlier)
+
+    upload(keys(prior))
+    key_filter = t.get_by_role("combobox", name="Filter by weekly team key change")
+    assert key_filter.count() == 1
+    rows = t.locator("#changeRows tbody tr")
+    key_filter.select_option(label="All key changes · 4")
+    assert rows.locator("th").all_inner_texts() == ["1", "2", "3", "9"]
+    assert "Away key missing" in rows.first.inner_text()
+    assert "Home key missing" in rows.nth(2).inner_text()
+    assert "Both keys missing" in rows.last.inner_text()
+    assert "Same weekly timestamp" in rows.first.inner_text()
+    assert "Newly verified IDs · 1" in t.inner_text("#changeStatus")
+    key_filter.select_option(label="Newly missing · 2")
+    assert rows.locator("th").all_inner_texts() == ["1", "3"]
+    t.select_option("#changeResult", "gained")
+    assert rows.count() == 0
+    key_filter.select_option(label="Restored · 3")
+    assert rows.count() == 1 and rows.locator("th").inner_text() == "2"
+    t.select_option("#changeResult", "")
+    t.select_option("#changeWeek", "0")
+    t.select_option("#changeClock", "Same")
+    assert rows.locator("th").all_inner_texts() == ["2", "3", "9"]
+    t.select_option("#changeWeek", "")
+    t.fill("#eventLookup", "Event 1")
+    t.get_by_role("button", name="Weekly changes (filtered)", exact=True).press("Enter")
+    expect(key_filter).to_be_focused()
+    key_filter.select_option("missing")
+    assert rows.count() == 1 and rows.locator("th").inner_text() == "1"
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("beforeKeys===JSON.stringify([d,notes,localStorage])")
+    upload(None, "4 changed events")
+    assert "Team key comparison unavailable" in t.inner_text("#changeStatus")
+    assert not key_filter.count()
+    for bad in [keys(prior)[:-1], keys(prior)[:-1]+[["1", "home"]],
+                keys(prior)[1:]+[["1", "<img src=x>"]], keys(prior)[:-1]+[["9", "pending"]]]:
+        upload(bad, "Cannot compare")
+        assert not t.locator("#changeRows, #changeKeys, #scheduleComparison img").count()
+    for extra in (dict(unresolved=0), dict(outcomes={"2": [START, "V", "H", 7, 0]}),
+                  dict(notebookChecks={"3": {"pair": ["Visitors", "Hosts"]}})):
+        upload(keys(prior), "Cannot compare", **extra)
+    upload(keys(prior))
+    assert key_filter.count() == 1
+    compare(t, new, "0 changed events", sources=review)
+    assert not key_filter.count() and "Weekly team key changes · 0" in t.inner_text("#changeStatus")
+
+
 def compare_sources(t, sport):
     """A newer HTML build can contain an older board with identical games."""
     rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
@@ -2923,6 +2999,8 @@ with sync_playwright() as p:
             # Keep the real comparison controls, but detach the previous
             # inventory before swapping in smaller synthetic schedules.
             t.evaluate('document.querySelector("#view").replaceChildren(document.querySelector("#weeklyChanges"))')
+            if sport == "cfb":
+                compare_team_keys(t)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)
