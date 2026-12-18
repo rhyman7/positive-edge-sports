@@ -266,7 +266,7 @@ Count each changed ID once. A card appearing on just one side is added or missin
 
 ## Comparison lookup
 
-Match the full event ID as text, preserving leading zeros and ignoring ASCII letter case, surrounding whitespace and an optional “Event ” prefix. Search weekly changes, board coverage changes, window entries, upcoming board-only changes, earlier weekly and board-only starts, archive changes, persistent archive conflicts, persistent team keys and overdue games. Hidden matches are a subset of matching tables. These counts describe where to look. A shared ID alone cannot establish that the teams and kickoff agree or that a result is verified.
+Match the full event ID as text, preserving leading zeros and ignoring ASCII letter case, surrounding whitespace and an optional “Event ” prefix. Search weekly changes, board coverage changes, window entries, upcoming board-only changes, earlier weekly and board-only starts, archive changes, archive week coverage, persistent archive conflicts, persistent team keys and overdue games. Hidden matches are a subset of matching tables. These counts describe where to look. A shared ID alone cannot establish that the teams and kickoff agree or that a result is verified.
 
 ## Private team history filter impact
 
@@ -300,6 +300,12 @@ Private football audit.gaps rows with archive equal to No entry can include arch
 - uncertain covers insufficient evidence, conflicting weeks or malformed metadata. A filename and header mismatch prevents classification across the season. Conflicting game and listing weeks affect the implicated numbers.
 
 An omitted field supplies no file evidence. The archive status remains independent of the week label.
+
+## Archive week coverage across reviews
+
+Compare unverified finals with No entry in both archives by exact event ID, week, distinct known team codes in the same order and kickoff. Require the Archive entry missing reason and recognized archiveWeek on each identified gap. Within a review, conflicting recognized states for one week invalidate that week for this comparison. Unavailable, unchanged and affected game counts partition the matched games. Count the affected weeks separately.
+
+Changes involving uncertain mapping take precedence over file availability. Absent to present or reconstructed counts as newly supplied. The reverse counts as now absent. Between supplied files, distinguish reconstructed-only coverage from the presence of aligned original entries. Neither establishes that the missing event was recovered.
 
 ## Archive week differences
 

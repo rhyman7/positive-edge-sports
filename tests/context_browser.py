@@ -2323,7 +2323,10 @@ def notebook_elapsed(browser, url, width):
     expect(button).to_be_focused()
     assert page.evaluate("dirty && elapsedState===JSON.stringify([d,notes,localStorage])")
     page.fill("#bookQuery", "")
-    page.clock.fast_forward(3 * HOUR - 1)
+    # Simulate a suspended page. Move directly to the six-hour deadline
+    # without firing interval callbacks before the pageshow handler.
+    page.clock.set_system_time(BASE + timedelta(hours=3))
+    assert visible.count() == 1
     page.evaluate("window.dispatchEvent(new Event('pageshow'))")
     expect(visible).to_have_count(3)
     assert "Next check" not in page.inner_text("#bookScoreChecks")

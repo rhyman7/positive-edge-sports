@@ -190,6 +190,8 @@ To find newer files that still predate kickoff, choose **Still overdue · Newer 
 
 Open **Persistent archive conflicts** when both reviews flag an archive mismatch for the same weekly game. Choose **All revisions** to see archived kickoffs or team codes that changed. The weekly matchup stays alongside both archive schedules. **Details unavailable** means the comparison lacks enough information to tell whether the conflict changed. These games remain excluded.
 
+Open **Archive week coverage** when the same unverified game is missing from both archives but the week file status changed. Filter by week or change, or paste an exact event ID. **File now supplied** can include a reconstructed file. **Mapping changed** means at least one review could not align week numbers. Check the earlier and current labels and follow the suggestion in **Next check**. One week can affect several games. These rows leave weekly change counts and grades alone.
+
 Open **Review archive changes** when it appears to inspect unresolved games whose archive status changed. Filter for a score now recorded, a score no longer recorded or another change in status. An archive score alone cannot confirm a weekly final. Earlier reviews without per-game archive checks still support schedule comparisons.
 
 ## Review changes to frozen grades

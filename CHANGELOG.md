@@ -445,3 +445,7 @@ Filter persistent missing identifiers by current result and expand an unverified
 ## Locate missing archive records in weekly comparisons · December 17, 2026
 
 Weekly changes and persistent college team keys now separate unverified finals by archive week availability. Filter for missing files, missing events in available files, reconstructed weeks or uncertain week mappings.
+
+## Compare archive week coverage · December 17, 2026
+
+Football reviews now flag week file changes for unverified finals still missing from both archives. Filter by change or week and inspect the next check for each affected game. The comparison keeps file coverage separate from recovered results.

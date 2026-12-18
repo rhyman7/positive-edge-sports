@@ -569,3 +569,7 @@ A missing college team key explains why the notebook cannot resolve a matchup. I
 ## Filter missing archive entries within each comparison table
 
 A weekly final without an archive record can require a file refresh, an event lookup or a check of week numbering. Reuse the current review’s archive week labels after validating each gap. Count IDs separately in weekly changes and persistent college team keys. An unchanged game can appear only in the latter. A missing weekly score takes priority over archive follow-up. The earlier file cannot supply a missing week label or establish a result.
+
+## Track changes in week coverage separately from event recovery
+
+The same unverified final can stay missing in both archives while a whole week arrives or disappears. Count distinct affected weeks alongside games and keep these changes outside verification, archive event status and weekly listing totals. Only explicit, consistent file states support a comparison. An uncertain mapping cannot establish that a file arrived or disappeared.

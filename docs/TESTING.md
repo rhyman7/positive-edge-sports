@@ -395,6 +395,10 @@ For private replay, inventory filenames, headers and game weeks. Join all archiv
 
 Run the weekly browser suite. In both weekly changes and persistent team keys, check absent, present, reconstructed and uncertain weeks. Include a game that appears only in persistent keys. Verify option counts, exact ID focus, week zero, shuffled gaps and empty intersections. Exclude overdue scores, mismatched reasons, other archive statuses and unrecognized week labels. Removing current week metadata must remove the group and preserve the broader filter.
 
+In both leagues, use two unverified finals in week zero and one each in later weeks. Change only archive week states and verify affected game and week counts with zero weekly or event archive status changes. Exercise both directions of file and reconstruction changes, uncertainty, conflicting labels within one week, inert markup, legacy gaps without IDs, overdue scores and a one-microsecond kickoff revision. Test exact ID navigation with a conflicting filter. Compare unchanged files to clear old controls.
+
+In the notebook elapsed-time test, simulate a suspended page by moving the system clock to the exact six-hour boundary without firing timers. Confirm the visible count changes only after the page resumes.
+
 ## Archive week differences
 
 Run unit discovery and the season browser suite. Include an exact ID and a similar ID, week zero, a unique verified event, duplicate archive entries spanning the expected and another week, reconstructed entries, malformed game weeks and conflicting headers. Confirm inert markup, keyboard navigation to uncertain gaps, removal of stale filters and unchanged data.

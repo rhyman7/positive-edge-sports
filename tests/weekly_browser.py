@@ -370,6 +370,90 @@ def compare_archive_weeks(t):
     assert "Archive entry missing · 6" in t.inner_text("#changeReason")
 
 
+def compare_week_coverage(t, sport):
+    """Week coverage may change while every archive ID stays missing."""
+    weeks = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    games = []
+    for i, week in enumerate(weeks):
+        away = chr(65 + i)
+        key = f"2026_{week:02d}_{away}_Z" if sport == "nfl" else str(i + 1)
+        games.append(fixture(key, None if i == 10 else "unverified", away, START, week, "Z"))
+    ids = [g[0] for g in games]
+
+    def review(rows, states):
+        result = snapshot(rows)
+        checks = {g[0]: dict(time=g[4], updated=EARLIER, overdue=g[-1] is None,
+                             archive="No entry") for g in rows}
+        gaps = gap_rows(rows, checks)
+        for g, gap, state in zip(rows, gaps, states):
+            gap.update(id=g[0], reason="Archive entry missing" if gap["final"]
+                       else "Post-kickoff file missing score")
+            if state:
+                gap["archiveWeek"] = state
+        result["notebookChecks"] = checks
+        result["audit"].update(gaps=gaps[::-1], inventory=inventory(rows))
+        return result
+
+    before = ["absent", "absent", "present", "uncertain", "reconstructed",
+              "present", None, "<img src=x>", "present", "absent", "absent"]
+    after = ["present", "present", "absent", "present", "present",
+             "reconstructed", "present", "present", "present", "reconstructed", "present"]
+    current = review(games, after)
+    t.evaluate("""([review, built])=>{
+      data.built=built;
+      d=review;
+      window.coverageBaseline=JSON.stringify([d,notes,localStorage]);
+    }""", [current, CURRENT])
+    prior = review(games, before)
+    compare(t, games, "0 changed events", sources=prior)
+    status = t.inner_text("#changeStatus")
+    assert "Archive status changes · 0 of 11" in status
+    assert "Archive week coverage · 7 affected games across 6 weeks" in status
+    assert "Unavailable · 2" in status
+    panel = t.locator("#archiveFileChanges")
+    panel.locator(":scope > summary").press("Enter")
+    shown = panel.locator("tbody th")
+    assert shown.all_inner_texts() == ids[:6] + [ids[9]]
+    assert not panel.locator("img").count() and "<img" not in panel.inner_text()
+    assert "Same weekly timestamp" in panel.inner_text()
+    control = t.locator("#archiveFileFilter")
+    control.select_option(label="Week 0 · 2")
+    assert shown.all_inner_texts() == ids[:2]
+    t.fill("#eventLookup", ids[2])
+    t.get_by_role("button", name="Archive week coverage (filtered)").press("Enter")
+    expect(control).to_be_focused()
+    control.select_option("File now absent")
+    assert shown.all_inner_texts() == [ids[2]]
+    assert "Week file present" in panel.inner_text() and "Week file absent" in panel.inner_text()
+    t.locator("#clearEvent").press("Enter")
+    control.select_option("File now supplied")
+    assert shown.all_inner_texts() == ids[:2] + [ids[9]]
+    control.select_option("Mapping changed")
+    assert shown.all_inner_texts() == [ids[3]]
+    control.select_option("Original entries now present")
+    assert shown.all_inner_texts() == [ids[4]]
+    control.select_option("Now reconstructed only")
+    assert shown.all_inner_texts() == [ids[5]]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("coverageBaseline===JSON.stringify([d,notes,localStorage])")
+    # Conflicting week evidence must suppress both IDs in week zero.
+    prior["audit"]["gaps"][-1]["archiveWeek"] = "present"
+    compare(t, games, "0 changed events", sources=prior)
+    assert "Unavailable · 4" in t.inner_text("#changeStatus")
+    assert "Week 0" not in control.inner_text()
+    moved = deepcopy(games)
+    moved[2][4] = "2026-01-01T18:00:00.000001+00:00"
+    compare(t, moved, "1 changed event", sources=review(moved, before))
+    assert ids[2] not in shown.all_text_contents()
+    compare(t, games, "0 changed events", sources=current)
+    assert not panel.count()
+    legacy = review(games, before)
+    for gap in legacy["audit"]["gaps"]:
+        del gap["id"]
+    compare(t, games, "0 changed events", sources=legacy)
+    assert not panel.count() and "Unavailable · 10" in t.inner_text("#changeStatus")
+
+
 def compare_sources(t, sport):
     """A newer HTML build can contain an older board with identical games."""
     rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
@@ -3216,6 +3300,7 @@ with sync_playwright() as p:
                 compare_persistent_keys(t)
                 compare_key_results(t)
                 compare_archive_weeks(t)
+            compare_week_coverage(t, sport)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)

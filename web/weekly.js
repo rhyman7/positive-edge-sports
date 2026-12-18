@@ -798,6 +798,7 @@ function scheduleSnapshot(snapshot, built) {
     weeks,
     labels,
     keys: weeklyKeys(snapshot, games),
+    archiveFiles: archiveFileIndex(snapshot.audit.gaps, labels),
     conflicts: conflictIndex(snapshot.audit.gaps, labels),
     board: boardWindow(snapshot, games, weeks, built),
   };
@@ -943,13 +944,73 @@ function persistentConflicts(ids, earlier, current) {
   return { rows, revisions, summary };
 }
 
+// Only compare explicit evidence on identified gaps validated by gapLabels.
+// A week cannot have two file states in one review.
+function archiveFileIndex(gaps, labels) {
+  const states = new Map();
+  const entries = new Map();
+  for (const gap of gaps || []) {
+    if (labels?.get(gap.id) !== "No entry" || !archiveWeekLabel(gap)) continue;
+    const week = gap.week;
+    if (!states.has(week)) states.set(week, gap.archiveWeek);
+    else if (states.get(week) !== gap.archiveWeek) states.set(week, null);
+    if (gap.final && gap.reason === "Archive entry missing")
+      entries.set(gap.id, gap);
+  }
+  for (const [id, gap] of entries)
+    if (!states.get(gap.week)) entries.delete(id);
+  return entries;
+}
+
+function archiveFileDiff(ids, prior, current) {
+  const rows = [];
+  const weeks = new Map();
+  let unavailable = 0;
+  for (const id of ids) {
+    const a = prior.archiveFiles.get(id);
+    const b = current.archiveFiles.get(id);
+    if (!a || !b) {
+      unavailable++;
+      continue;
+    }
+    if (a.archiveWeek === b.archiveWeek) continue;
+    let change;
+    if ([a.archiveWeek, b.archiveWeek].includes("uncertain"))
+      change = "Mapping changed";
+    else if (a.archiveWeek === "absent") change = "File now supplied";
+    else if (b.archiveWeek === "absent") change = "File now absent";
+    else
+      change =
+        b.archiveWeek === "reconstructed"
+          ? "Now reconstructed only"
+          : "Original entries now present";
+    weeks.set(id, "Week " + b.week);
+    rows.push([
+      esc(id),
+      change,
+      archiveWeekLabel(a),
+      archiveWeekLabel(b),
+      weeklyCell(current.games.get(id), true),
+      reportChange(a, b, prior.weeks, current.weeks),
+      esc(gapFollowUp(b)),
+    ]);
+  }
+  const n = new Set(weeks.values()).size;
+  const summary = ids.length
+    ? `Archive week coverage · ${rows.length} affected ${rows.length === 1 ? "game" : "games"} across ${n} ${n === 1 ? "week" : "weeks"}. Unchanged · ${ids.length - rows.length - unavailable} · Unavailable · ${unavailable}.`
+    : "";
+  return { rows, weeks, summary };
+}
+
 function archiveDiff(earlier, current) {
+  const missing = [];
   const rows = [];
   const persistent = [];
   if (!earlier.labels || !current.labels)
     return {
       rows,
       persistent,
+      missing,
       summary: "Archive comparison unavailable for this pair of reviews.",
     };
   let matched = 0;
@@ -967,6 +1028,13 @@ function archiveDiff(earlier, current) {
       continue;
     matched++;
     if (oldLabel === newLabel) {
+      if (
+        newLabel === "No entry" &&
+        a.result === "unverified" &&
+        b.result === "unverified" &&
+        !unresolvedTeams(b.away, b.home)
+      )
+        missing.push(id);
       if (
         newLabel === "Different kickoff or teams" &&
         !unresolvedTeams(b.away, b.home)
@@ -991,6 +1059,7 @@ function archiveDiff(earlier, current) {
   return {
     rows,
     persistent,
+    missing,
     summary: matched
       ? `Archive status changes · ${rows.length} of ${matched} matched unresolved games.`
       : "No matching unresolved games for archive comparison.",
@@ -1019,6 +1088,7 @@ function scheduleLookup(output) {
     elapsed: "Earlier starts",
     card: "Earlier board-only starts",
     evidence: "Archive changes",
+    archiveFile: "Archive week coverage",
     archiveConflict: "Archive conflicts",
     delay: "Overdue games",
     persistentKey: "Persistent team keys",
@@ -1775,6 +1845,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     ? `Prior board-only games confirmed · ${kinds.get("Weekly confirmation") || 0}. `
     : "";
   const evidence = archiveDiff(prior, current);
+  const files = archiveFileDiff(evidence.missing, prior, current);
   const conflicts = persistentConflicts(evidence.persistent, prior, current);
   const board = boardDiff(prior, current);
   const upcoming = upcomingCards(prior, current);
@@ -1797,7 +1868,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${keySummary}${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary} ${evidence.summary}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${keySummary}${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary} ${evidence.summary}${files.summary ? " " + files.summary : ""}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
@@ -1853,6 +1924,20 @@ function compareSchedule(earlier, earlierTime, status, output) {
       "Filter archive changes by reason",
       "Archive change",
       evidence.rows,
+    );
+  if (files.rows.length)
+    showReviewRows(
+      lookup,
+      "archiveFile",
+      files.summary,
+      "Both reviews show an unverified final for the same event ID, week, ordered teams and kickoff. Neither archive contains the event. Counts refer to games, so one file may affect several rows. Mapping changed means at least one review could not align week numbers. Weekly timestamps describe the schedule source. A file change cannot verify a result or change a grade.",
+      "Filter archive week coverage by change or week",
+      "Coverage change",
+      files.rows,
+      {
+        columns: ["Weekly matchup", "Weekly report time", "Next check"],
+        subgroups: files.weeks,
+      },
     );
   if (conflicts.rows.length)
     showReviewRows(
