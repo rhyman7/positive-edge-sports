@@ -449,3 +449,7 @@ Weekly changes and persistent college team keys now separate unverified finals b
 ## Compare archive week coverage · December 17, 2026
 
 Football reviews now flag week file changes for unverified finals still missing from both archives. Filter by change or week and inspect the next check for each affected game. The comparison keeps file coverage separate from recovered results.
+
+## Keep football reviews available when archive results are unusable · December 17, 2026
+
+Missing results collections, malformed individual scores and unreadable kickoff times now leave affected games unverified while other valid games can still be checked. Weekly comparisons show earlier week coverage and current verification reasons for newly available archive entries.

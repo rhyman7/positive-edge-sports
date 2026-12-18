@@ -192,6 +192,8 @@ Open **Persistent archive conflicts** when both reviews flag an archive mismatch
 
 Open **Archive week coverage** when the same unverified game is missing from both archives but the week file status changed. Filter by week or change, or paste an exact event ID. **File now supplied** can include a reconstructed file. **Mapping changed** means at least one review could not align week numbers. Check the earlier and current labels and follow the suggestion in **Next check**. One week can affect several games. These rows leave weekly change counts and grades alone.
 
+In **Review archive changes**, choose **New entry still unverified** when a previously missing record appears but the weekly final remains unconfirmed. Filter by earlier week coverage and expand the reason in the current column. **Earlier coverage unavailable** means the comparison lacks consistent, identified evidence about that week. A recorded score can still disagree with the weekly final. Missing or malformed archive results leave affected games ungraded.
+
 Open **Review archive changes** when it appears to inspect unresolved games whose archive status changed. Filter for a score now recorded, a score no longer recorded or another change in status. An archive score alone cannot confirm a weekly final. Earlier reviews without per-game archive checks still support schedule comparisons.
 
 ## Review changes to frozen grades

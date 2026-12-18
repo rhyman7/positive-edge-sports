@@ -283,8 +283,9 @@ def evaluate(
                     archive[event_id] = ArchiveEntry(checks[event_id])
                 reasons[checks[event_id]] += 1
                 continue
+            entry = archive_entry(g, w.get("results"))
             if archive is not None:
-                archive[event_id] = archive_entry(g, w.get("results"))
+                archive[event_id] = entry
             event = events.get(event_id)
             if not event or event["score"] is None:
                 checks[event_id] = "No verified final"
@@ -292,19 +293,26 @@ def evaluate(
                 continue
             ko = event["time"]
             if (
-                not g.get("kickoff")
-                or utc(g["kickoff"]) != ko
-                or [g["away"], g["home"]] != event["codes"]
+                entry.kickoff is None
+                or entry.kickoff != ko
+                or [entry.away, entry.home] != event["codes"]
             ):
                 checks[event_id] = "Kickoff or identity conflict"
                 reasons["Kickoff or identity conflict"] += 1
                 continue
-            result = w["results"].get(gid, {})
+            # Only a validated score pair is safe to read and compare. Keep
+            # unusable results in the denominator without blocking other IDs.
             away, home = event["score"]
-            recorded = [result.get("away_score"), result.get("home_score")]
-            if not all(finite(x) for x in recorded) or recorded != [away, home]:
+            if entry.label == "Score recorded":
+                result = w["results"][gid]
+                recorded = [result["away_score"], result["home_score"]]
+            else:
+                recorded = None
+            if recorded != [away, home]:
                 checks[event_id] = (
-                    "Archive score missing" if None in recorded else "Score conflict"
+                    "Archive score missing"
+                    if entry.label in ("Results unavailable", "No score", "Incomplete score")
+                    else "Score conflict"
                 )
                 reasons["Score disagreement or absent grade"] += 1
                 continue

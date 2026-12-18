@@ -454,6 +454,82 @@ def compare_week_coverage(t, sport):
     assert not panel.count() and "Unavailable · 10" in t.inner_text("#changeStatus")
 
 
+def compare_new_entries(t, sport):
+    """An archive ID can appear without verifying the matching weekly final."""
+    rows = []
+    for i, away in enumerate("ABCDEFG"):
+        key = f"2026_{i:02d}_{away}_Z" if sport == "nfl" else str(i + 1)
+        rows.append(fixture(key, None if i == 5 else "unverified", away, START, i, "Z"))
+    ids = [r[0] for r in rows]
+
+    def review(labels, reasons):
+        result = snapshot(rows)
+        checks = {
+            key: dict(time=START, updated=EARLIER, overdue=i == 5, archive=labels[i])
+            for i, key in enumerate(ids)
+        }
+        gaps = [dict(g, id=key, reason=reason)
+                for g, key, reason in zip(gap_rows(rows, checks), ids, reasons)]
+        result["audit"].update(gaps=gaps[::-1], inventory=inventory(rows))
+        result["notebookChecks"] = checks
+        return result
+
+    earlier = review(["No entry"] * 7, ["Archive entry missing"] * 7)
+    for gap, state in zip(reversed(earlier["audit"]["gaps"]),
+                          ["absent", "present", "reconstructed", "uncertain", "<img src=x>"]):
+        gap["archiveWeek"] = state
+    current = review(
+        ["Results unavailable", "Score recorded", "Reconstructed archive", "Invalid score",
+         "Incomplete score", "No score", "No entry"],
+        ["Archive score missing", "Score conflict", "Reconstructed archive", "Score conflict",
+         "<img src=x>", "Post-kickoff file missing score", "Archive entry missing"],
+    )
+    t.evaluate("""review=>{
+      d=review;
+      window.savedEntries=JSON.stringify([d,notes,localStorage]);
+    }""", current)
+    compare(t, rows, "0 changed events", sources=earlier)
+    assert "Archive status changes · 6 of 7" in t.inner_text("#changeStatus")
+    panel = t.locator("#evidenceChanges")
+    panel.locator(":scope > summary").press("Enter")
+    shown = panel.locator("tbody th")
+    control = t.locator("#evidenceWeek")
+    assert control.count() == 1
+    t.select_option("#evidenceFilter", label="New entry still unverified · 5")
+    assert shown.all_inner_texts() == ids[:5]
+    assert "<img" not in panel.inner_text() and not panel.locator("img").count()
+    control.select_option(label="Week file absent · 1")
+    assert shown.all_inner_texts() == ids[:1]
+    panel.locator("tbody summary").press("Enter")
+    assert "Results unavailable" in panel.inner_text()
+    assert "Archive score missing" in panel.inner_text()
+    assert "Check the original archive" in panel.inner_text()
+    t.fill("#eventLookup", ids[1])
+    t.select_option("#evidenceFilter", "")
+    t.get_by_role("button", name="Archive changes (filtered)").press("Enter")
+    expect(control).to_be_focused()
+    control.select_option("Week file present")
+    assert shown.all_inner_texts() == [ids[1]]
+    panel.locator("tbody summary").press("Enter")
+    assert "recorded scores disagree" in panel.inner_text()
+    t.locator("#clearEvent").press("Enter")
+    control.select_option("Week mapping uncertain")
+    assert shown.all_inner_texts() == [ids[3]]
+    panel.locator("tbody summary").press("Enter")
+    assert "valid score before comparing" in panel.inner_text()
+    control.select_option("Earlier coverage unavailable")
+    assert shown.all_inner_texts() == [ids[4]]
+    assert "Reason unavailable" in panel.inner_text()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("savedEntries===JSON.stringify([d,notes,localStorage])")
+    for gap in earlier["audit"]["gaps"]:
+        del gap["id"]
+    compare(t, rows, "0 changed events", sources=earlier)
+    assert "Earlier coverage unavailable · 5" in control.text_content()
+    compare(t, rows, "0 changed events", sources=current)
+    assert not panel.count()
+
+
 def compare_sources(t, sport):
     """A newer HTML build can contain an older board with identical games."""
     rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
@@ -3301,6 +3377,7 @@ with sync_playwright() as p:
                 compare_key_results(t)
                 compare_archive_weeks(t)
             compare_week_coverage(t, sport)
+            compare_new_entries(t, sport)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)

@@ -256,6 +256,38 @@ class Archive(unittest.TestCase):
         ]:
             self.assertEqual(archive_entry(self.game, results).label, label)
 
+    def test_unusable_archive_results_do_not_block_other_games(self):
+        # B has a weekly final and a unique original entry, but no usable result.
+        self.outcome["124"] = dict(self.outcome["123"])
+        game = dict(self.game, id="B", game_id=124)
+        path = self.docs / "archive/2026_w02.json"
+        for fields, label, reason in [
+            ({}, "Results unavailable", "Archive score missing"),
+            ({"results": None}, "Results unavailable", "Archive score missing"),
+            ({"results": []}, "Results unavailable", "Archive score missing"),
+            ({"results": {"B": None}}, "Invalid score", "Score conflict"),
+            ({"results": {"B": [17, 21]}}, "Invalid score", "Score conflict"),
+            ({"results": {"B": {"away_score": 17, "home_score": 10**500}}},
+             "Invalid score", "Score conflict"),
+        ]:
+            with self.subTest(label=label, fields=fields):
+                path.write_text(json.dumps(dict(season=2026, week=2, games={"B": game}, **fields)))
+                result = self.run_eval()
+                self.assertEqual(self.archive["124"].label, label)
+                self.assertEqual(self.checks["124"], reason)
+                self.assertEqual(self.verified, {"123"})
+                self.assertEqual((result["finals"], result["n"], result["nPoint"]), (2, 1, 1))
+                self.assertEqual(result["omitted"], {"Score disagreement or absent grade": 1})
+
+    def test_malformed_archive_schedule_cannot_verify_a_weekly_final(self):
+        for patch in ({"kickoff": "unknown"}, {"home": None}):
+            original = self.game
+            self.game = {**original, **patch}
+            self.assertEqual(self.run_eval()["n"], 0)
+            self.assertEqual(self.checks["123"], "Kickoff or identity conflict")
+            self.assertFalse(self.verified)
+            self.game = original
+
     def test_archive_without_weekly_final(self):
         self.outcome = {}
         for score, label in [

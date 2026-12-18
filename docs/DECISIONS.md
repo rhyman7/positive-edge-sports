@@ -573,3 +573,7 @@ A weekly final without an archive record can require a file refresh, an event lo
 ## Track changes in week coverage separately from event recovery
 
 The same unverified final can stay missing in both archives while a whole week arrives or disappears. Count distinct affected weeks alongside games and keep these changes outside verification, archive event status and weekly listing totals. Only explicit, consistent file states support a comparison. An uncertain mapping cannot establish that a file arrived or disappeared.
+
+## Keep unusable archive results isolated
+
+Classify the archive schedule and score before reading score fields. A missing results collection leaves the score unavailable. An invalid record remains excluded as a score conflict, with separate guidance to obtain a usable score. Preserve identity checks, duplicate exclusions and reconstruction exclusions before scoring. A new archive ID is evidence of coverage only. Pair its earlier week status with the current verification reason without promoting the game to a grade.

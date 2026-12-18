@@ -399,6 +399,10 @@ In both leagues, use two unverified finals in week zero and one each in later we
 
 In the notebook elapsed-time test, simulate a suspended page by moving the system clock to the exact six-hour boundary without firing timers. Confirm the visible count changes only after the page resumes.
 
+Test newly listed archive entries in both football leagues. Compare earlier week availability with missing results, invalid scores, conflicts and reconstructed records. Include a scoreless overdue listing and an unchanged gap. Exercise exact ID navigation, keyboard focus, malformed markup and legacy gaps without IDs. Confirm no new verification gains or changes to saved notes.
+
+In the evaluation tests, put a valid archived game beside a game with a weekly final and an unusable archive result. Exercise absent, null and non-object result collections, malformed individual rows, oversized integers and invalid kickoff metadata. Only the valid game should enter either metric sample. Keep both weekly finals in the denominator.
+
 ## Archive week differences
 
 Run unit discovery and the season browser suite. Include an exact ID and a similar ID, week zero, a unique verified event, duplicate archive entries spanning the expected and another week, reconstructed entries, malformed game weeks and conflicting headers. Confirm inert markup, keyboard navigation to uncertain gaps, removal of stale filters and unchanged data.

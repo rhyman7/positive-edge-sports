@@ -158,7 +158,7 @@ A missing start, absent team code, placeholder or repeated team leaves identity 
 
 Count changed weekly IDs whose current weeklyV1 result is unverified, including new listings, changed schedules and lost verification. Exclude unchanged events, missing listings, overdue starts without a score and newly verified games. This subset adds nothing to the total number of changes.
 
-The reason comes from the current final gap with the same ID, week, ordered teams, kickoff, report time and archive status. No entry means Archive entry missing. No score and Incomplete score mean Archive score missing. A recorded or invalid score requires a Score conflict reason. Different kickoff or teams requires Kickoff or identity conflict. Ambiguous event identity and Reconstructed archive retain their own labels. A missing ID or unsupported pairing yields Reason unavailable.
+The reason comes from the current final gap with the same ID, week, ordered teams, kickoff, report time and archive status. No entry means Archive entry missing. Results unavailable, No score and Incomplete score mean Archive score missing. A recorded or invalid score requires a Score conflict reason. Different kickoff or teams requires Kickoff or identity conflict. Ambiguous event identity and Reconstructed archive retain their own labels. A missing ID or unsupported pairing yields Reason unavailable.
 
 ## Weekly college team keys
 
@@ -300,6 +300,10 @@ Private football audit.gaps rows with archive equal to No entry can include arch
 - uncertain covers insufficient evidence, conflicting weeks or malformed metadata. A filename and header mismatch prevents classification across the season. Conflicting game and listing weeks affect the implicated numbers.
 
 An omitted field supplies no file evidence. The archive status remains independent of the week label.
+
+## Newly listed archive entries
+
+An earlier No entry followed by another archive status qualifies only for an unverified weekly final in both reviews with unchanged ID, week, distinct known team codes in order and exact kickoff. This subset overlaps the archive change categories. Use earlier coverage only from a consistent, identified gap, and current verification reasons only from the current validated gap. A legacy review can establish an archive change without establishing earlier week coverage.
 
 ## Archive week coverage across reviews
 
