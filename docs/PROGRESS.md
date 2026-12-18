@@ -1390,3 +1390,15 @@ Both frozen digests matched. The original 67 retained 17 independently verified 
 The unchanged-source control showed zero weekly changes and one continuing delay. A simulated earlier review withheld the weekly scores for the 17 existing grades while retaining archive checks. The comparison recovered all 17 IDs and winners. All 51 keyboard dialog checks returned focus at 360, 768 and 1280 pixels. Six private and 12 synthetic scoped axe checks passed without external requests, page errors, overflow or changes to data, notes or storage. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed.
 
 Next, recheck the missing NFL result and stale weekly files as sources advance. Distinguish late verified finals with unchanged or older weekly timestamps from those backed by a newer file, so reviewers can isolate timing warnings without changing grades.
+
+## Reconcile a delayed NFL final across two source updates · December 18, 2026
+
+The private comparison now identifies new archive scores awaiting weekly finals. A weekly timestamp filter follows unchanged overdue matchups through verification. Same or older timestamps flag late finals for review without changing grades or exclusions.
+
+The archive first gained a score while the weekly file still predated kickoff. Replaying that change produced one reminder and zero new verified results. The subsequent NFL refresh changed one weekly result. The final matched the original event, ordered teams, kickoff and archive scores. Both frozen digests matched. Independent checks confirmed all 18 grades and retained the previous 17 outcomes. The original 67 now have 49 pending and none unverified. Models and exclusions stayed unchanged.
+
+At 10:59 a.m. Eastern, all 16 NFL and 17 college starts in the next seven days matched the board by ID, ordered teams and kickoff. The refresh brought all 15 pending NFL forecasts back within the 24-hour limit. All 34 pending college forecasts were also within it. The remaining 83 NFL and 520 college result gaps were outside the frozen cohort. No overdue scores remained at this build.
+
+All four normalized leagues matched the parent at the same build time. The standalone build, 110 unit and release tests including public-file safety, formatting and all six Chromium suites passed. At 360, 768 and 1280 pixels the private replay linked both earlier states to the same verified grade. Simulated delays with unchanged timestamps preserved grade evidence. Scoped axe checks found no violations in the delay panel. Keyboard focus returned after closing dialogs. No external browser requests or data, note or storage changes were observed.
+
+Next, check for schedule revisions and missing weekly finals as the 49 pending games start. Review the 208 missing archive entries by week for original evidence, keeping reconstructed records and unresolved identities excluded.

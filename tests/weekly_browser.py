@@ -2295,6 +2295,9 @@ def compare_delay_archives(t, sport):
     assert "Newly verified IDs · 1" in t.inner_text("#changeStatus")
     summary = t.locator("#delayChanges > summary")
     summary.press("Enter")
+    assert "New archive scores awaiting weekly finals · 1" in summary.inner_text()
+    assert t.inner_text("#delayRows").count("Check for a matching weekly final") == 1
+    assert t.evaluate('gapFollowUp({final:false, archive:"Score recorded"}).includes("archive alone")')
     archive = t.get_by_role("combobox", name="Current archive status for overdue games")
     assert archive.count() == 1
     shown = t.locator("#delayRows tbody th")
@@ -2302,6 +2305,11 @@ def compare_delay_archives(t, sport):
     assert shown.all_inner_texts() == [ids[0], ids[2]]
     t.select_option("#delayFilter", "Still overdue · Newer timestamp")
     assert shown.all_inner_texts() == ids[:1]
+    t.select_option("#delayDirection", "Newer")
+    t.select_option("#delayEarlierArchive", "No score")
+    assert shown.all_inner_texts() == ids[:1]
+    t.select_option("#delayEarlierArchive", "")
+    t.select_option("#delayDirection", "")
     assert "Archive · No score" in t.inner_text("#delayRows")
     assert "Archive · Score recorded" in t.inner_text("#delayRows")
     t.select_option("#delayTiming", "Before kickoff")
@@ -2328,6 +2336,8 @@ def compare_delay_archives(t, sport):
 
     compare(t, rows, "2 changed events", index=inventory(rows, START))
     summary.press("Enter")
+    assert "New archive scores" not in summary.inner_text()
+    assert "Check for a matching weekly final" not in t.inner_text("#delayRows")
     archive.select_option("No score")
     assert "Archive · Status unavailable" in t.inner_text("#delayRows")
     t.evaluate("()=>{delete d.notebookChecks;delete d.audit.gaps}")
@@ -2360,6 +2370,8 @@ def compare_verified_delays(t, sport):
     current = snapshot(new)
     index = inventory(new, CURRENT)
     index["weeks"][0]["updated"] = EARLIER
+    index["weeks"][1]["updated"] = "2026-01-02T17:59:59.999999+00:00"
+    index["weeks"][2]["updated"] = "2026-01-02T18:00:00.000001+00:00"
     current["audit"]["inventory"] = index
     forward = frozen_snapshot([r[-1] for r in new[:6]])["forward"]
     for i, entry in enumerate(forward["audit"]):
@@ -2396,6 +2408,22 @@ def compare_verified_delays(t, sport):
     control.select_option(label="Verified result · 7")
     assert shown.all_inner_texts() == ids[:7]
     assert panel.locator("[data-grade-event]").count() == 2
+    direction = t.get_by_role("combobox", name="Weekly timestamp for earlier delays")
+    assert "Late finals without a newer weekly timestamp · 2" in t.inner_text("#delayChanges > summary")
+    assert panel.inner_text().count("Final without a newer weekly timestamp") == 2
+    direction.select_option(label="Newer · 6")
+    assert shown.all_inner_texts() == ids[2:7]
+    assert "Final without" not in panel.inner_text()
+    direction.select_option(label="Same · 1")
+    assert shown.all_inner_texts() == ids[:1]
+    t.fill("#eventLookup", ids[1])
+    t.get_by_role("button", name="Overdue games (filtered)", exact=True).press("Enter")
+    expect(direction).to_be_focused()
+    direction.select_option(label="Older · 1")
+    assert shown.all_inner_texts() == ids[1:2]
+    assert "Final without a newer weekly timestamp" in panel.inner_text()
+    t.locator("#clearEvent").press("Enter")
+    direction.select_option("")
     for label, keys in [
         ("Frozen grade", ids[:2]), ("Excluded tie", ids[2:3]),
         ("Revised matchup", ids[3:5]), ("Grade evidence unavailable", ids[5:6]),
@@ -2450,6 +2478,9 @@ def compare_verified_delays(t, sport):
     control.select_option("Verified result")
     assert not archive.count() and not panel.locator("[data-grade-event]").count()
     assert "Status unavailable" in panel.inner_text()
+    direction.select_option(label="Time unknown · 8")
+    assert shown.all_inner_texts() == ids[:7]
+    assert "Final without" not in panel.inner_text()
 
 
 def compare_late_finals(t, sport):
@@ -2464,6 +2495,9 @@ def compare_late_finals(t, sport):
     prior = {key: dict(time=START, updated=START, overdue=True, archive="No score")
              for key in ids}
     prior[ids[0]]["archive"] = "No entry"
+    prior[ids[1]]["updated"] = EARLIER
+    old_index = inventory(rows, START)
+    old_index["weeks"][1]["updated"] = EARLIER
     labels = ["No score", "Score recorded", "No entry", "Reconstructed archive",
               "No score", "No score", "No score"]
     reasons = ["Archive score missing", "Score conflict", "Archive entry missing",
@@ -2471,11 +2505,13 @@ def compare_late_finals(t, sport):
                "Score missing"]
     checks = {r[0]: dict(time=r[4], updated=CURRENT, overdue=r[-1] is None, archive=label)
               for r, label in zip(new, labels)}
+    checks[ids[1]]["updated"] = EARLIER
     gaps = [dict(g, id=key, reason=why)
             for g, key, why in zip(gap_rows(new, checks), ids, reasons)]
     gaps[2]["archiveWeek"] = "present"
     current = snapshot(new)
     current["audit"].update(inventory=inventory(new, CURRENT), gaps=gaps[::-1])
+    current["audit"]["inventory"]["weeks"][1]["updated"] = EARLIER
     current["notebookChecks"] = checks
     forward = frozen_snapshot([None])["forward"]
     forward["audit"][0].update(id=ids[0], away="V", home="H", time=START,
@@ -2487,7 +2523,7 @@ def compare_late_finals(t, sport):
       d.games=[]; d.generated=built; d.audit.starts=[]; d.audit.expected=0;
       window.savedLate=JSON.stringify([d,notes,localStorage]);
     }""", [current, CURRENT])
-    compare(t, rows, "6 changed events", index=inventory(rows, START), checks=prior)
+    compare(t, rows, "6 changed events", index=old_index, checks=prior)
     assert "Newly verified IDs · 0" in t.inner_text("#changeStatus")
     summary = t.locator("#delayChanges > summary")
     summary.press("Enter")
@@ -2496,6 +2532,12 @@ def compare_late_finals(t, sport):
     shown = panel.locator("tbody th")
     control.select_option(label="Unverified score · 5")
     assert shown.all_inner_texts() == ids[:5]
+    assert "Late finals without a newer weekly timestamp · 1" in summary.inner_text()
+    assert "New archive scores" not in summary.inner_text()
+    t.select_option("#delayDirection", "Same")
+    assert shown.all_inner_texts() == [ids[1]]
+    assert "Final without a newer weekly timestamp" in panel.inner_text()
+    t.select_option("#delayDirection", "")
     assert "Archive · No entry" in panel.locator("tbody tr").first.inner_text()
     assert not panel.locator("img").count() and "<img" not in panel.inner_text()
     assert "No score · 1" in t.locator("#delayArchive").inner_text()

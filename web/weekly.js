@@ -1863,12 +1863,15 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
   const rows = [];
   const subgroups = new Map();
   const delayTimes = new Map();
+  const directions = new Map();
   const earlierArchives = new Map();
   let earlier = 0,
     current = 0,
     crossed = 0,
     persistent = 0,
     verified = 0,
+    archiveChanges = 0,
+    flaggedFinals = 0,
     graded = 0;
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id),
@@ -1880,8 +1883,8 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
     let earlierCell = weeklyCell(a),
       currentCell = weeklyCell(b);
     let report = reportChange(a, b, oldWeeks, newWeeks);
-    // Retain the earlier archive check only for the same overdue game.
-    // Current timing and archive filters still require a missing score.
+    // Compare clocks and archive checks only for the same earlier delay.
+    // Neither a changed clock nor an archive score establishes a final.
     if (
       a?.overdue &&
       b &&
@@ -1891,6 +1894,26 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
       const label = earlierReview.labels?.get(id);
       earlierCell += archiveCell(label);
       if (label) earlierArchives.set(id, label);
+      const direction = fileDirection(
+        oldWeeks.get(a.week).updated,
+        newWeeks.get(b.week).updated,
+      );
+      directions.set(id, direction ?? "Time unknown");
+      if (reason === "Still overdue") {
+        if (
+          label &&
+          label !== "Score recorded" &&
+          currentReview.labels?.get(id) === "Score recorded"
+        ) {
+          archiveChanges++;
+          currentCell +=
+            '<br><span class="warning">Archive now has a score. Check for a matching weekly final.</span>';
+        }
+      } else if (direction === "Same" || direction === "Older") {
+        flaggedFinals++;
+        currentCell +=
+          '<br><span class="warning">Final without a newer weekly timestamp</span>';
+      }
     }
     if (reason === "Verified result") {
       const [group, evidence] = verifiedDelay(id, b, roster, grades);
@@ -1950,8 +1973,9 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
         } else group = "Previously verified";
       } else {
         persistent++;
-        const direction = fileDirection(prior.updated, latest.updated);
-        group = direction ? direction + " timestamp" : "Time unknown";
+        const direction = directions.get(id);
+        group =
+          direction === "Time unknown" ? direction : direction + " timestamp";
       }
       subgroups.set(id, reason + " · " + group);
       const action = roster?.get(id)?.row.overdue ? gapButton(id) : "";
@@ -1967,8 +1991,14 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
   showReviewRows(
     lookup,
     "delay",
-    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}${recovery}`,
-    "Choose Verified result to check a late final against the original forecast. Open a timestamp to compare weekly files. Earlier archive status follows unchanged overdue games even after a final arrives. Current timing and archive filters cover games still missing a score, including withdrawals. Under Score withdrawn, check the earlier exclusion or choose Previously verified. Under Unverified score, expand the current reason to see what still needs checking. An archive score alone cannot verify a result.",
+    `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}${recovery}` +
+      (archiveChanges
+        ? ` · New archive scores awaiting weekly finals · ${archiveChanges}`
+        : "") +
+      (flaggedFinals
+        ? ` · Late finals without a newer weekly timestamp · ${flaggedFinals}`
+        : ""),
+    "Choose Verified result to check a late final against the original forecast. Choose Same or Older to investigate a final that arrived without a newer weekly timestamp. Open a timestamp to compare weekly files. Earlier archive status follows unchanged overdue games even after a final arrives. Current timing and archive filters cover games still missing a score, including withdrawals. Under Score withdrawn, check the earlier exclusion or choose Previously verified. Under Unverified score, expand the current reason to see what still needs checking. An archive score alone cannot verify a result.",
     "Filter overdue games by reason",
     "Delay review",
     rows,
@@ -1982,6 +2012,14 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
           name: "earlier archive status",
           values: earlierArchives,
           order: [...archiveLabels],
+        },
+        directions.size && {
+          id: "delayDirection",
+          label: "Weekly timestamp for earlier delays",
+          all: "Any weekly timestamp",
+          name: "weekly timestamp",
+          values: directions,
+          order: ["Same", "Older", "Newer", "Time unknown"],
         },
         delayTimes.size && {
           id: "delayTiming",

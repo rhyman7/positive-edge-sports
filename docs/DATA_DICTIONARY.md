@@ -374,3 +374,9 @@ Only an exact three-way match can show the current frozen disposition and offer 
 A late verified result requires an earlier missing weekly score at least six hours after kickoff and a verified final in the current review. The weekly ID, week, ordered distinct team codes and kickoff must agree exactly. Verified after delay counts these games even if the file timestamp did not advance. It cannot establish the time of score arrival.
 
 With grade evidence counts the subset accepted by the current review’s pregame roster and grade checks. This count is omitted when the roster cannot be used. Ties, differences from the original forecast, nonmembers and incomplete confirmation cannot supply a grade link. The earlier archive filter uses checked labels for unchanged games overdue in the earlier file, including games still overdue and late unverified finals. Current archive and file timing filters remain limited to games still missing a weekly score.
+
+## Weekly timestamps for earlier delays
+
+An earlier delay qualifies when the current listing retains the event ID, week, ordered teams and exact kickoff, with both teams resolved. Same, Older and Newer compare the two weekly update instants at microsecond precision. A missing instant gives Time unknown. The warning count includes verified and unverified late finals with Same or Older timestamps.
+
+The new archive score count requires a continuing delay, a known earlier archive status other than Score recorded and a current status of Score recorded. It measures a change in observed archive status. It cannot date the score or confirm a final. Both counts cover the full comparison before filtering.

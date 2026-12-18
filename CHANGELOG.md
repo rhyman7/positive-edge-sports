@@ -493,3 +493,7 @@ The private football comparison now links matching earlier starts to current gra
 ## Reconcile overdue football games after verification · December 18, 2026
 
 The private overdue comparison now retains the earlier archive check when a final arrives. Reviewers can filter by that check, compare weekly timestamps and open current grade evidence. Verified results and confirmed forecast grades have separate counts.
+
+## Track archive updates and late weekly finals · December 18, 2026
+
+The private football comparison now flags newly recorded archive scores still awaiting weekly finals. Reviewers can filter earlier delays by weekly timestamp and check verified and unverified finals that appeared under the same or an older timestamp.

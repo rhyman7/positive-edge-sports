@@ -1517,6 +1517,8 @@ function gapButton(id) {
 }
 
 function gapFollowUp(gap) {
+  if (!gap.final && gap.archive === "Score recorded")
+    return "Check a newer weekly file for a matching final. The archive alone cannot verify this result.";
   if (!gap.final)
     return "Check a newer weekly file for a final. The six-hour alert cannot confirm that the game ended.";
   if (gap.archive === "No entry" && gap.reason === "Archive entry missing") {

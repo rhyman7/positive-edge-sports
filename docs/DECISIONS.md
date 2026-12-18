@@ -619,3 +619,7 @@ Keep grade references local to each schedule comparison so a previous Performanc
 ## Retain both checks when a delayed score becomes verified
 
 An earlier archive score can explain which source was missing. Preserve that earlier label for follow-up and use the current validated roster and grade evidence for the outcome. Compare the weekly schedules first. If they agree but the forecast had a different kickoff or team order, show the original schedule without assigning the weekly result to that forecast. Keep timestamp warnings independent of score verification.
+
+## Keep late result verification separate from file timing
+
+A weekly file can stay unchanged while its archive gains a score. Show the remaining weekly check even when the listing and score comparison has zero changes. A later review can also contain a final under the same or an older file time. Flag this for inspection while retaining the existing identity, score agreement, exclusion and frozen grade checks. Never infer a clock change or archive transition from missing metadata.

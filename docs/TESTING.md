@@ -642,3 +642,9 @@ For a private replay, simulate an earlier pregame schedule and check the resulti
 Run the weekly and season browser suites. Include home and away wins, a tie, an unchanged timestamp, a one-microsecond kickoff revision, reversed college teams, an unrelated ID, incomplete evidence and a continuing delay. Distinguish disagreement between weekly schedules from disagreement with the frozen forecast. Check counts, exact ID lookup, earlier archive filtering, keyboard focus and the two weekly times. Invalidate the current roster after rendering and verify the grade button fails closed. Repeat without a current roster and without earlier archive labels.
 
 In a private replay, verify grades independently against the original archive and weekly sources. Remove the graded weekly scores only in a simulated earlier review and retain their archive checks. Compare the recovered IDs, winners and evidence dialogs at all three widths. Repeat with unchanged inputs to check that actual pending and unverified games remain ungraded. Keep the simulated history outside the repository.
+
+## Archive updates and weekly clocks after a delay
+
+Run the weekly browser suite for both football leagues. Check that an archive score arriving first flags only a continuing delay with a known earlier archive status. Exclude changed schedules, newly overdue games and missing earlier checks. Intersect both archive filters with the weekly timestamp and verify the event lookup focuses a blocking filter.
+
+For late finals, test equal clocks and a one-microsecond difference in either direction. Include a conflict, a tie and missing earlier file times. Check that Same and Older warn without changing the grade evidence. With a private pair of reviews, follow the gap to a matching weekly final, check the winner in the grade dialog and verify Escape returns focus. Keep all reviews outside the repository.
