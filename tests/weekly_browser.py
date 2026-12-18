@@ -881,6 +881,106 @@ def compare_shared_freshness(t, sport):
     assert "File times unavailable · 4" in t.inner_text("#scheduleComparison")
 
 
+def compare_frozen_freshness(t, sport):
+    """Shared IDs can describe different matchups from the original forecast."""
+    starts = ["2026-01-09T18:00:00+00:00", "2026-01-09T18:00:00.000001+00:00",
+              "2026-01-10T18:00:00.000001+00:00"]
+    rows, audit = [], []
+    for i, away in enumerate("ABCDEFGHI"):
+        key = f"2026_01_{away}_Z" if sport == "nfl" else str(i + 1)
+        start = starts[i // 3]
+        rows.append(fixture(key, away=away, home="Z", start=start))
+        if i % 3 == 2:
+            continue
+        original = dict(id=key, away=away, home="Z", time=start, weeklyAt=START,
+                        status="Pending", reason="Awaiting kickoff", overdue=False)
+        if i % 3 == 1:
+            original.update(status="Schedule changed", reason="Team order or kickoff differs")
+            if i == 1:
+                original["time"] = starts[1]
+            elif i == 4:
+                original.update(away="Z", home=away)
+            else:
+                original["home"] = "<img src=x>"
+        audit.append(original)
+
+    def review(count, built):
+        states = {r[0]: "Shown" for r in rows[:count]}
+        review = board_snapshot(rows, states, built, board_only=False)
+        review["audit"]["inventory"] = inventory(rows, START)
+        for item in review["games"] + review["audit"]["starts"]:
+            item["weeklyAt"] = START
+        return review
+
+    prior = review(3, EARLIER)
+    prior["forward"] = {"size": 99}  # Imported forecasts never establish membership.
+    current = review(6, CURRENT)
+    current["forward"] = dict(
+        frozen_snapshot([])["forward"], size=6, audit=audit[::-1],
+        counts={"Pending": 3, "Schedule changed": 3},
+    )
+    t.evaluate("""([review,built])=>{
+        d=review;
+        data.built=built;
+        window.beforeFreshness=JSON.stringify([d,notes,localStorage]);
+    }""", [current, CURRENT])
+    compare(t, rows, "0 changed events", sources=prior)
+    for i, (prefix, reason) in enumerate([
+        ("sharedAge", "Kickoff changed"),
+        ("entry", "Team order reversed"),
+        ("laterAge", "Home team differs"),
+    ]):
+        exact, revised, outside = [r[0] for r in rows[3*i:3*i+3]]
+        panel = t.locator(f"#{prefix}Changes")
+        assert "Exact frozen matchups · 1 (1 over 24 hours)" in panel.inner_text()
+        panel.locator("summary").press("Enter")
+        panel.locator(f"#{prefix}Direction").select_option("Same")
+        age = "entryAge" if prefix == "entry" else prefix + "Filter"
+        t.select_option("#" + age, "Now over 24 hours")
+        frozen = panel.locator(f"#{prefix}Frozen")
+        shown = panel.locator("tbody th")
+        frozen.select_option(label="Exact matchup · 1")
+        assert shown.all_inner_texts() == [exact]
+        t.fill("#eventLookup", "Event " + revised)
+        assert not shown.count()
+        t.locator("#eventLinks button").press("Enter")
+        expect(frozen).to_be_focused()
+        frozen.select_option(label="Revised matchup · 1")
+        assert shown.all_inner_texts() == [revised]
+        assert reason in panel.inner_text()
+        assert not panel.locator("img").count()
+        if i == 0:
+            assert "18:00:00.000001 UTC" in panel.inner_text()
+        t.locator("#clearEvent").press("Enter")
+        frozen.select_option(label="Outside sample · 1")
+        assert shown.all_inner_texts() == [outside]
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("beforeFreshness===JSON.stringify([d,notes,localStorage])")
+
+    # A file exactly 24 hours old is still within the limit. Original
+    # membership remains available even if the earlier forecast is absent.
+    del prior["forward"]
+    t.evaluate("""time=>{
+        d.audit.inventory.weeks[0].updated=time;
+        for(const r of [...d.games,...d.audit.starts,...d.forward.audit]) r.weeklyAt=time;
+    }""", EARLIER)
+    compare(t, rows, "0 changed events", sources=prior)
+    for prefix in ["entry", "sharedAge", "laterAge"]:
+        assert "Exact frozen matchups · 1 (0 over 24 hours)" in t.inner_text(f"#{prefix}Changes")
+
+    # Suppress all three classifications together, even with zero weekly changes.
+    t.evaluate("d.forward.audit[0].id=d.forward.audit[1].id")
+    compare(t, rows, "Frozen roster could not be validated", sources=prior)
+    for prefix in ["entry", "sharedAge", "laterAge"]:
+        assert not t.locator(f"#{prefix}Frozen").count()
+        assert t.locator(f"#{prefix}Rows tbody th").count() == 3
+        assert "Exact frozen matchups" not in t.locator(f"#{prefix}Changes").text_content()
+    prior["forward"] = current["forward"]
+    t.evaluate("delete d.forward")
+    compare(t, rows, "0 changed events", sources=prior)
+    assert not t.locator("#entryFrozen, #sharedAgeFrozen, #laterAgeFrozen").count()
+
+
 def compare_sources(t, sport):
     """A newer HTML build can contain an older board with identical games."""
     rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
@@ -4006,6 +4106,7 @@ with sync_playwright() as p:
             compare_archive_transitions(t, sport)
             compare_later_freshness(t, sport)
             compare_shared_freshness(t, sport)
+            compare_frozen_freshness(t, sport)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)

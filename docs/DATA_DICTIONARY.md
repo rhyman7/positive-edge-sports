@@ -356,3 +356,9 @@ Football notebook outcomes require a verified final, a resolved weekly pairing a
 The comparison uses the saved build times and each review’s weekly inventory. For a kickoff in both windows, the current build must precede kickoff and kickoff must be at or before the earlier build plus seven days. The denominator counts all current timed weekly starts in that interval. Exclusions count unresolved teams first, then absent or changed earlier listings, then missing file times. Match on ID, week, distinct ordered team codes and exact kickoff.
 
 An update exactly 24 hours before its build is within the limit. Compare UTC timestamps to the microsecond. Count each affected week once among matched games currently over the limit. Current coverage comes from the validated current board audit when available. Starts after the earlier cutoff through the current cutoff stay in the entry comparison, which requires both board audits. Missing weekly timestamps cannot supply an age transition or update direction.
+
+## Frozen membership in weekly freshness comparisons
+
+Each eligible weekly row in the overlapping, entering and later schedule groups uses the current review’s validated forward audit. An exact matchup shares the original ID, ordered team codes and precise kickoff. A revised matchup shares the ID but differs on team identity, order or kickoff. Outside sample requires an ID absent from a valid roster. A missing or invalid roster disables these classifications without removing the weekly evidence.
+
+The stale count is the subset of exact matchups with a weekly file over 24 hours old at the current build. It counts games, including games sharing one file. Filters leave that total fixed. The three groups exclude changed weekly listings and unresolved opponents, so their sum need not equal the pending forecast count.

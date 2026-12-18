@@ -176,6 +176,8 @@ For college games that reached scheduled kickoff by the newer build, expand **ea
 
 In **Compare weekly schedules and results**, open **Weekly file age in both seven-day windows** to check upcoming games even when there are zero schedule changes. Select **Board match**, **Now over 24 hours** and **Same** to find games still on the board whose weekly files aged past the limit without an update. The coverage filter appears when the current review has a validated board audit.
 
+Use **Frozen matchup** in the file age and window entry tables to find games from the original forecast sample. Each summary counts exact matches and how many of those games used a weekly file over 24 hours old at the current build. Choose **Revised matchup** to see the original team order and kickoff beside the weekly listing. The two weekly reviews can agree with each other even after a game has moved from its original kickoff. **Outside sample** means the ID is absent from the validated current roster.
+
 Open **Weekly file age beyond seven days** to compare later games across two football reviews. The summary shows how many current starts matched and how many distinct weeks have old files among those matches. Check the exclusions before relying on the count.
 
 Choose **Currently over 24 hours** and **Newer** to find updates that were still stale at the current build. Choose **Now over 24 hours** and **Same** to find unchanged files that aged past the limit. Paste an exact event ID to locate a game. The comparison uses the two saved build times. For the age on your device now, use **Weekly games beyond seven days**.

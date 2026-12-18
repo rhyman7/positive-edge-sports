@@ -481,3 +481,7 @@ The overdue comparison separates previously verified scores from excluded finals
 ## Check weekly updates for upcoming games · December 18, 2026
 
 The private football comparison now shows weekly file age for unchanged matchups in both seven-day windows. Filter by current coverage, file age and timestamp direction even if the board stayed the same. Games entering the window have the same timing filters in their own table.
+
+## Identify original forecasts in weekly freshness checks · December 18, 2026
+
+The private football comparison now counts exact frozen matchups affected by stale weekly files. Reviewers can filter for the original matchup, a revised game or an ID outside the sample. Revised games show the original teams, kickoff and what changed.

@@ -1354,3 +1354,15 @@ Both frozen digests matched. The original 67 retained 17 graded games independen
 The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and all six Chromium suites passed. Twelve private and six synthetic scoped axe checks passed at 360, 768 and 1280 pixels. Keyboard lookup reached the intended table or blocking filter. No external requests, page errors, overflow or private replay changes to notes, storage or review data were observed.
 
 Next, recheck the overdue NFL result and stale weeks when sources advance. Connect the freshness comparisons to the current frozen roster so reviewers can isolate affected original matchups without treating a changed kickoff or team order as an exact match.
+
+## Identify original forecasts affected by stale weekly files · December 18, 2026
+
+The private comparison now counts exact frozen matchups and their stale subset for games in both seven-day windows, games entering the window and later games. A revision shows the original teams and kickoff. An invalid current roster suppresses membership labels and keeps the weekly rows available. Imported forecasts cannot determine membership.
+
+At 7:56 a.m. Eastern, all 16 NFL and 17 college starts in the next seven days matched the board by ID, ordered codes and kickoff. Of the 49 pending forecasts, 15 NFL and 16 college games matched in both windows and 18 college games matched later. None had weekly files over 24 hours old. Two stale files covered 32 of 47 later NFL starts, all outside the original sample. Seven of 27 later college starts had pending opponents. No games entered the window between the two builds, so entry behavior was tested with synthetic games.
+
+Both frozen digests matched. All 17 grades in the original 67 agreed with post-kickoff weekly finals and unique original archive scores. The only frozen ID among 604 result gaps was still unverified. Its NFL weekly file predated kickoff and neither source supplied a score. All four normalized leagues matched the parent at the same clock. Models, exclusions and adverse results stayed unchanged.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Independent replay matched the ordered IDs and filters. Twelve private and 18 synthetic scoped axe checks passed at 360, 768 and 1280 pixels. Keyboard lookup reached the blocking filter. No page errors, external requests, overflow or changes to notes, storage or review data were observed.
+
+Next, recheck the missing NFL result and stale weekly files when sources advance. Follow earlier seven-day starts into result reconciliation by frozen identity, keeping revised or missing current listings separate from outcomes for the original matchup.

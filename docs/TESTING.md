@@ -622,3 +622,9 @@ In a private replay, verify every eligible ID, original matchup, post-kickoff we
 Run the weekly browser suite for both leagues. Keep board coverage fixed and check the current build instant, one microsecond later, the inclusive earlier cutoff and one microsecond beyond. Test exact 24-hour ages, a stale week with multiple games, simultaneous kickoffs, changed listings, unresolved teams, absent audits and missing inventories. Combine age, timestamp direction, current coverage and exact ID. Use the keyboard to reach the filter hiding a match. Confirm entering games have separate filters and retain coverage when an earlier file time is missing.
 
 In a private replay, independently compare weekly starts with board IDs, ordered codes and UTC kickoffs. Check displayed order and ages, unchanged grades, offline requests, storage, keyboard focus and accessibility at 360, 768 and 1280 pixels. Keep source files and reviews outside the repository.
+
+## Frozen matchups in weekly freshness tables
+
+Run the weekly browser suite for both leagues with zero listing changes. In each time window, include an exact match, a revision and a game outside the sample. Check a one-microsecond move, reversed teams, inert opponent markup, exactly 24 hours and an older file. Combine the frozen filter with age, direction and event lookup. Verify keyboard focus reaches the blocking control. Duplicate a current roster ID and then remove the roster. Neither case should let the uploaded file classify the games.
+
+For private replay, verify both snapshot digests and independently join original IDs, ordered teams and kickoffs to weekly files. Check table order, each available membership filter, the stale subset and keyboard focus at all three widths. Compare the normalized leagues with the parent at the same build instant. Keep all real inputs and event-level checks outside the public repository.

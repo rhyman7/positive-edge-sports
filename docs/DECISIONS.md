@@ -605,3 +605,7 @@ A missing score can reflect a return to an older weekly file. Compare both times
 ## Compare weekly freshness independently of board changes
 
 The same board match can persist after its weekly file ages past 24 hours. Use the two saved build times to compare the same scheduled game even when neither listing changed. Keep current coverage optional for overlapping games so a missing board audit cannot hide valid weekly timing evidence. Reuse the entry table for games crossing into the window. This keeps each kickoff in one freshness group and preserves listing changes, exclusions and grades.
+
+## Separate agreement across reviews from agreement with the original forecast
+
+Two weekly files can agree on a rescheduled game. Validate the current roster once for both changed listings and freshness comparisons, even if no weekly listings changed. Keep the imported file out of membership decisions. Show the original schedule beside a revision and exclude it from the exact count. A stale file is a prompt to recheck the schedule and has no effect on grading.
