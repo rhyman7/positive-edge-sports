@@ -350,3 +350,9 @@ Compare explicit TBD slots in weeklyV1 by event ID with the same week and exact 
 Private college football audit.gaps rows may include `missingKeySide` with value `away`, `home` or `both`. A named team has a missing key when its own weekly key is null or empty. Explicit TBD opponents are excluded from this flag. An absent flag gives no assurance that codes resolve uniquely. The flag contains no team identifiers or scores. Archive status, verification and frozen dispositions remain independent.
 
 Football notebook outcomes require a verified final, a resolved weekly pairing and two distinct teams mapped uniquely to the ratings. A different week cannot supply a missing team key.
+
+## Weekly file age in overlapping football schedules
+
+The comparison uses the saved build times and each review’s weekly inventory. For a kickoff in both windows, the current build must precede kickoff and kickoff must be at or before the earlier build plus seven days. The denominator counts all current timed weekly starts in that interval. Exclusions count unresolved teams first, then absent or changed earlier listings, then missing file times. Match on ID, week, distinct ordered team codes and exact kickoff.
+
+An update exactly 24 hours before its build is within the limit. Compare UTC timestamps to the microsecond. Count each affected week once among matched games currently over the limit. Current coverage comes from the validated current board audit when available. Starts after the earlier cutoff through the current cutoff stay in the entry comparison, which requires both board audits. Missing weekly timestamps cannot supply an age transition or update direction.

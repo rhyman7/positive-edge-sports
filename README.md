@@ -174,11 +174,13 @@ Open **Upcoming board-only changes** to see college games missing from both week
 
 For college games that reached scheduled kickoff by the newer build, expand **earlier board-only starts** when available. Choose **Exact weekly match** to check later weekly evidence and file timing. **No exact match** groups missing listings, timing or team conflicts and unresolved identities. A later board card with the same ID may show a revised start. Check the weekly schedule again before drawing conclusions.
 
+In **Compare weekly schedules and results**, open **Weekly file age in both seven-day windows** to check upcoming games even when there are zero schedule changes. Select **Board match**, **Now over 24 hours** and **Same** to find games still on the board whose weekly files aged past the limit without an update. The coverage filter appears when the current review has a validated board audit.
+
 Open **Weekly file age beyond seven days** to compare later games across two football reviews. The summary shows how many current starts matched and how many distinct weeks have old files among those matches. Check the exclusions before relying on the count.
 
 Choose **Currently over 24 hours** and **Newer** to find updates that were still stale at the current build. Choose **Now over 24 hours** and **Same** to find unchanged files that aged past the limit. Paste an exact event ID to locate a game. The comparison uses the two saved build times. For the age on your device now, use **Weekly games beyond seven days**.
 
-Open **Review games entering the seven-day window** for unchanged weekly matchups that were beyond the earlier cutoff. This list can appear even with zero weekly changes. Filter by current coverage or choose **Unavailable in Matchups** to see all hidden and withheld games. Compare each file’s age at build time with the scheduled kickoff. An earlier board may already have shown a game outside its seven-day audit.
+Open **Review games entering the seven-day window** for unchanged weekly matchups that were beyond the earlier cutoff. This list can appear even with zero weekly changes. Choose **Unavailable in Matchups** to see all hidden and withheld games. Combine coverage with weekly file age and timestamp direction. **File times unavailable** means the reviews lack enough timing evidence to compare ages. An earlier board may already have shown a game outside its seven-day audit.
 
 Check **Review board coverage changes** when a game disappears from the board or returns. The summary compares unchanged weekly matchups inside both seven-day windows. A lost match can still have a schedule-only card. Filter by change to see the earlier and current reasons, weekly report timing and exact kickoff. Older files without event IDs in the coverage audit still support weekly comparisons.
 

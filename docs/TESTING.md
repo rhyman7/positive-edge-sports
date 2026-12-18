@@ -616,3 +616,9 @@ In the season browser suite, check a home win and an away win by exact event ID 
 Compare with a synthetic earlier file containing a different winner, a tie and a withdrawn grade. Only the current grades should offer evidence. Check Escape and Close, keyboard focus, filters and unchanged source data.
 
 In a private replay, verify every eligible ID, original matchup, post-kickoff weekly final and unique matching archive score independently. Compare both leagues’ dialogs with the source timelines at 360, 768 and 1280 pixels. Check overflow, accessibility, offline requests and unchanged grades, notes and storage. Keep all replay inputs and generated files outside the checkout.
+
+## Weekly updates inside both seven-day windows
+
+Run the weekly browser suite for both leagues. Keep board coverage fixed and check the current build instant, one microsecond later, the inclusive earlier cutoff and one microsecond beyond. Test exact 24-hour ages, a stale week with multiple games, simultaneous kickoffs, changed listings, unresolved teams, absent audits and missing inventories. Combine age, timestamp direction, current coverage and exact ID. Use the keyboard to reach the filter hiding a match. Confirm entering games have separate filters and retain coverage when an earlier file time is missing.
+
+In a private replay, independently compare weekly starts with board IDs, ordered codes and UTC kickoffs. Check displayed order and ages, unchanged grades, offline requests, storage, keyboard focus and accessibility at 360, 768 and 1280 pixels. Keep source files and reviews outside the repository.

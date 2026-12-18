@@ -477,3 +477,7 @@ The overdue comparison now preserves the earlier archive check when a weekly fin
 ## Investigate withdrawn football scores · December 18, 2026
 
 The overdue comparison separates previously verified scores from excluded finals when a weekly score disappears. Filter by the earlier exclusion, compare timestamps and open the current evidence for a matching frozen game.
+
+## Check weekly updates for upcoming games · December 18, 2026
+
+The private football comparison now shows weekly file age for unchanged matchups in both seven-day windows. Filter by current coverage, file age and timestamp direction even if the board stayed the same. Games entering the window have the same timing filters in their own table.

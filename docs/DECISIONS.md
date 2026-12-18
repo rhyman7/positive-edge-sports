@@ -601,3 +601,7 @@ A weekly final ends the wait for a score even if the archive cannot confirm it. 
 ## Keep withdrawn scores separate from persistent delays
 
 A missing score can reflect a return to an older weekly file. Compare both timestamps and retain the earlier exclusion when an unchanged matchup becomes overdue again. Count the current missing score in the timing and archive filters. Keep previously verified withdrawals distinct from unverified finals, and never use the imported review for current evidence links.
+
+## Compare weekly freshness independently of board changes
+
+The same board match can persist after its weekly file ages past 24 hours. Use the two saved build times to compare the same scheduled game even when neither listing changed. Keep current coverage optional for overlapping games so a missing board audit cannot hide valid weekly timing evidence. Reuse the entry table for games crossing into the window. This keeps each kickoff in one freshness group and preserves listing changes, exclusions and grades.

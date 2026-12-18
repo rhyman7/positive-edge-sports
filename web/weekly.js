@@ -1,7 +1,7 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. The comparison separates games entering the seven-day window from board changes inside both windows. It flags weeks that appeared or disappeared and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
+    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. Compare weekly file ages for games inside both seven-day windows, even if board coverage stayed the same. Games entering the window appear separately. The comparison flags added or missing weeks and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
     <div id="scheduleComparison"></div></details>`;
@@ -747,15 +747,40 @@ function upcomingCards(prior, current) {
   return { rows, revisions };
 }
 
-// Compare file ages at the two saved build times. The later cutoff also
-// excludes starts that have moved into the current seven-day window.
-function showLaterAges(lookup, prior, current) {
+function directionFilter(prefix, group, directions) {
+  if (!directions.size) return null;
+  return {
+    id: prefix + "Direction",
+    label: `Weekly timestamp for ${group}`,
+    all: "Any timestamp change",
+    name: "weekly timestamp",
+    values: directions,
+    order: ["Newer", "Same", "Older"],
+  };
+}
+
+function boardCoverageLabel(row) {
+  if (row.status === "Shown") return "Board match";
+  if (row.status === "Withheld") return "Withheld";
+  return row.hidden ? "Absent and hidden" : "Schedule only";
+}
+
+// Compare file ages at the saved build times. Starts between the two
+// seven-day cutoffs belong to the separate window entry comparison.
+function showWeeklyAges(lookup, prior, current, scope) {
+  const shared = scope === "shared";
+  const prefix = shared ? "sharedAge" : "laterAge";
+  const range = shared ? "in both seven-day windows" : "beyond seven days";
+  const group = shared ? "upcoming games" : "later games";
+  const coverage = new Map();
+  const includeCoverage = shared && Boolean(current.board);
+  const from = shared ? current.built : current.built + weeklyWindow;
+  const through = shared ? prior.built + weeklyWindow : Infinity;
   const rows = [];
   const directions = new Map();
   const stale = new Map();
   const staleWeeks = new Set();
   const starts = new Map();
-  const end = current.built + weeklyWindow;
   let total = 0,
     unresolved = 0,
     unmatched = 0,
@@ -763,7 +788,7 @@ function showLaterAges(lookup, prior, current) {
   for (const [id, game] of current.games) {
     if (!game.start) continue;
     const start = reviewTime(game.start);
-    if (start <= end) continue;
+    if (start <= from || start > through) continue;
     total++;
     if (unresolvedTeams(game.away, game.home)) {
       unresolved++;
@@ -795,12 +820,15 @@ function showLaterAges(lookup, prior, current) {
       stale.set(id, "Currently over 24 hours");
       staleWeeks.add(game.week);
     }
+    if (includeCoverage)
+      coverage.set(id, boardCoverageLabel(current.board.rows.get(id)));
     rows.push([
       esc(id),
       fileAgeChange(a.old, b.old),
       a.cell,
       b.cell,
       direction,
+      ...(includeCoverage ? [coverage.get(id)] : []),
       `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>${exactKickoff(game.start)}`,
     ]);
   }
@@ -815,7 +843,7 @@ function showLaterAges(lookup, prior, current) {
   if (!rows.length) {
     lookup.output.insertAdjacentHTML(
       "beforeend",
-      `<p>Weekly file age beyond seven days unavailable. ${exclusions}</p>`,
+      `<p>Weekly file age ${range} unavailable. ${exclusions}</p>`,
     );
     return;
   }
@@ -826,23 +854,33 @@ function showLaterAges(lookup, prior, current) {
     : "All matched files within 24 hours";
   showReviewRows(
     lookup,
-    "laterAge",
-    `Weekly file age beyond seven days · ${rows.length} of ${total} matched · ${warning}`,
-    `${exclusions} Age is measured when each review was built. A newer weekly file can still be over 24 hours old. Both reviews must include an update time (UTC) and list the same ID, week, teams in order and kickoff beyond seven days. Games outside the frozen sample are included. File age alone does not change weekly totals or grades.`.trim(),
-    "Filter later games by file age",
+    prefix,
+    `Weekly file age ${range} · ${rows.length} of ${total} matched · ${warning}`,
+    `${exclusions} Age is measured when each review was built. A newer weekly file can still be over 24 hours old. Both reviews must include an update time (UTC) and list the same ID, week, teams in order and kickoff ${range}. Games outside the frozen sample are included. File age alone does not change weekly totals or grades.`.trim(),
+    `Filter ${group} by file age`,
     "File age",
     rows,
     {
-      columns: ["Update time", "Weekly matchup"],
+      columns: [
+        "Update time",
+        ...(includeCoverage ? ["Current coverage"] : []),
+        "Weekly matchup",
+      ],
       subgroups: stale,
       extraFilters: [
-        {
-          id: "laterAgeDirection",
-          label: "Weekly timestamp for later games",
-          all: "Any timestamp change",
-          name: "weekly timestamp",
-          values: directions,
-          order: ["Newer", "Same", "Older"],
+        directionFilter(prefix, group, directions),
+        includeCoverage && {
+          id: "sharedAgeCoverage",
+          label: "Current coverage for upcoming games",
+          all: "Any current coverage",
+          name: "current coverage",
+          values: coverage,
+          order: [
+            "Board match",
+            "Schedule only",
+            "Withheld",
+            "Absent and hidden",
+          ],
         },
       ],
     },
@@ -852,6 +890,8 @@ function showLaterAges(lookup, prior, current) {
 function boardDiff(prior, current) {
   const rows = [];
   const entered = [];
+  const entryAges = new Map();
+  const entryDirections = new Map();
   const unavailable = new Map();
   if (!prior.board || !current.board)
     return {
@@ -864,7 +904,7 @@ function boardDiff(prior, current) {
     gained = 0;
   const cell = (row) => esc(row.status) + "<br>" + esc(row.reason);
   const file = (review, week) =>
-    sourceTime(review.weeks.get(week), "updatedText", review.built).cell;
+    sourceTime(review.weeks.get(week), "updatedText", review.built);
   for (const [id, b] of current.board.rows) {
     const earlier = prior.games.get(id);
     const game = current.games.get(id);
@@ -888,11 +928,20 @@ function boardDiff(prior, current) {
         continue;
     }
     let change;
+    let earlierCell,
+      currentCell = cell(b);
     if (entry) {
+      const before = file(prior, game.week);
+      const after = file(current, game.week);
+      const direction = fileDirection(before.time, after.time);
+      if (direction) {
+        entryDirections.set(id, direction);
+        entryAges.set(id, fileAgeChange(before.old, after.old));
+      } else entryAges.set(id, "File times unavailable");
+      earlierCell = "Outside earlier window<br>" + before.cell;
+      currentCell += "<br>" + after.cell;
       if (b.hidden) unavailable.set(id, "Unavailable in Matchups");
-      if (b.status === "Shown") change = "Board match";
-      else if (b.status === "Withheld") change = "Withheld";
-      else change = b.hidden ? "Absent and hidden" : "Schedule only";
+      change = boardCoverageLabel(b);
     } else if (a.status === "Shown") {
       change = "Board match lost";
       lost++;
@@ -905,8 +954,8 @@ function boardDiff(prior, current) {
     (entry ? entered : rows).push([
       esc(id),
       change,
-      entry ? "Outside earlier window<br>" + file(prior, game.week) : cell(a),
-      entry ? cell(b) + "<br>" + file(current, game.week) : cell(b),
+      entry ? earlierCell : cell(a),
+      currentCell,
       reportChange(earlier, game, prior.weeks, current.weeks),
       `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>${exactKickoff(game.start)}`,
     ]);
@@ -920,6 +969,8 @@ function boardDiff(prior, current) {
   return {
     rows,
     entered,
+    entryAges,
+    entryDirections,
     unavailable,
     summary: overlap + ` Entered the seven-day window · ${entered.length}.`,
   };
@@ -1250,6 +1301,7 @@ function scheduleLookup(output) {
     change: "Weekly changes",
     board: "Board coverage",
     entry: "Entering the window",
+    sharedAge: "Upcoming file age",
     laterAge: "Later file age",
     upcoming: "Upcoming board-only changes",
     elapsed: "Earlier starts",
@@ -2135,9 +2187,31 @@ function compareSchedule(earlier, earlierTime, status, output) {
       {
         columns: ["Weekly report time", "Weekly matchup"],
         subgroups: board.unavailable,
+        extraFilters: [
+          {
+            id: "entryAge",
+            label: "Weekly file age for games entering the window",
+            all: "Any file age",
+            name: "file age",
+            values: board.entryAges,
+            order: [
+              "Now over 24 hours",
+              "Still over 24 hours",
+              "Now within 24 hours",
+              "Still within 24 hours",
+              "File times unavailable",
+            ],
+          },
+          directionFilter(
+            "entry",
+            "games entering the window",
+            board.entryDirections,
+          ),
+        ],
       },
     );
-  showLaterAges(lookup, prior, current);
+  showWeeklyAges(lookup, prior, current, "shared");
+  showWeeklyAges(lookup, prior, current, "later");
   if (upcoming.rows.length) {
     showReviewRows(
       lookup,

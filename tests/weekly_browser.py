@@ -790,6 +790,97 @@ def compare_later_freshness(t, sport):
     assert t.evaluate("savedLater===JSON.stringify([d,notes,localStorage])")
 
 
+def compare_shared_freshness(t, sport):
+    """File age can change even if every board match stays the same."""
+    first = "2026-01-03T18:00:00.000001+00:00"
+    last = "2026-01-09T18:00:00+00:00"
+    entry = "2026-01-09T18:00:00.000001+00:00"
+    stale = "2026-01-02T17:59:59.999999+00:00"
+
+    def game(week, away, start):
+        key = f"2026_{week:02d}_{away}_Z" if sport == "nfl" else str(ord(away[0]))
+        return fixture(key, away=away, home="Z", week=week, start=start)
+
+    rows = [
+        game(1, "A", last), game(1, "B", first), game(2, "C", first),
+        game(3, "D", last), game(1, "E", CURRENT), game(1, "F", entry),
+        game(1, "G", None), game(1, "TBD", first),
+    ]
+    a, b, c, d, elapsed, entering, _, pending = [r[0] for r in rows]
+
+    def review(built, starts, updates):
+        states = {a: "Shown", b: "Absent", c: "Withheld", d: "Hidden",
+                  pending: "Withheld", starts: "Shown"}
+        result = board_snapshot(rows, states, built, board_only=False)
+        audit = result["audit"]
+        for week in audit["inventory"]["weeks"]:
+            week["updated"] = updates[week["week"] - 1]
+        times = {r[0]: updates[r[1] - 1] for r in rows}
+        for item in audit["starts"] + result["games"] + result["weeklyListings"]:
+            item["weeklyAt"] = times[item["id"]]
+        return result
+
+    prior = review(EARLIER, elapsed, [stale, START, EARLIER])
+    current = review(CURRENT, entering, [stale, EARLIER, START])
+    t.evaluate("""([review,built])=>{
+        d=review;
+        data.built=built;
+        window.savedShared=JSON.stringify([d,notes,localStorage]);
+    }""", [current, CURRENT])
+    compare(t, rows, "0 changed events", sources=prior)
+    assert not t.locator("#boardChanges, #laterAgeChanges").count()
+    assert t.locator("#entryRows tbody th").all_text_contents() == [entering]
+    panel = t.locator("#sharedAgeChanges")
+    assert "4 of 5 matched" in panel.inner_text(timeout=2000)
+    assert "3 over 24 hours across 2 weeks" in panel.inner_text()
+    panel.locator("summary").press("Enter")
+    assert "Unresolved teams · 1" in panel.inner_text()
+    shown = panel.locator("tbody th")
+    assert shown.all_inner_texts() == [b, c, a, d]
+    age = t.locator("#sharedAgeFilter")
+    age.select_option("Still within 24 hours")
+    assert shown.all_inner_texts() == [c]
+    age.select_option("Now over 24 hours")
+    direction = t.locator("#sharedAgeDirection")
+    direction.select_option("Same")
+    assert shown.all_inner_texts() == [b, a]
+    coverage = t.locator("#sharedAgeCoverage")
+    coverage.select_option("Board match")
+    assert shown.all_inner_texts() == [a]
+    t.fill("#eventLookup", "Event " + b)
+    t.get_by_role("button", name="Upcoming file age (filtered)").press("Enter")
+    expect(coverage).to_be_focused()
+    coverage.select_option("Schedule only")
+    assert shown.all_inner_texts() == [b]
+    t.locator("#clearEvent").press("Enter")
+    direction.select_option("")
+    age.select_option("")
+    for value, key in [("Withheld", c), ("Absent and hidden", d)]:
+        coverage.select_option(value)
+        assert shown.all_inner_texts() == [key]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+
+    # Weekly evidence remains useful without either board audit.
+    standalone = snapshot(rows)
+    standalone["audit"]["inventory"] = current["audit"]["inventory"]
+    assert t.evaluate("savedShared===JSON.stringify([d,notes,localStorage])")
+    t.evaluate("review=>{d=review}", standalone)
+    revised = deepcopy(rows)
+    revised[0][4] = entry
+    revised.pop(1)
+    if sport == "cfb":
+        revised[1][1] = 4
+        revised[2][2:4] = ["Z", "D"]
+    compare(t, revised, "changed events", index=inventory(revised))
+    assert not coverage.count()
+    assert shown.all_text_contents() == ([] if sport == "cfb" else [c, d])
+    omitted = 4 if sport == "cfb" else 2
+    assert f"No matching earlier listing · {omitted}" in t.text_content("#scheduleComparison")
+    compare(t, rows, "0 changed events")
+    assert not panel.count()
+    assert "File times unavailable · 4" in t.inner_text("#scheduleComparison")
+
+
 def compare_sources(t, sport):
     """A newer HTML build can contain an older board with identical games."""
     rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
@@ -897,7 +988,7 @@ def compare_sources(t, sport):
     assert not t.locator("#scheduleComparison *").count()
 
 
-def board_snapshot(rows, states, built):
+def board_snapshot(rows, states, built, *, board_only=True):
     """Synthetic audit with an independent schedule-only list and board-only card."""
     end = (datetime.fromisoformat(built) + timedelta(days=7)).isoformat()
     updated = min(EARLIER, built)
@@ -927,17 +1018,18 @@ def board_snapshot(rows, states, built):
             cards.append(dict(**identity, codes=[away, home], matched=True))
         if status == "Absent":
             listings.append(dict(**identity, codes=[away, home], scheduleOnly=True))
-    extra = dict(id="99", time=end, weeklyAt=None, away="C", home="D", codes=["C", "D"])
-    starts.append(
-        dict(**extra, status="Board only", hidden=False, reason="No weekly listing")
-    )
-    cards.append(dict(**extra, matched=False))
+    if board_only:
+        extra = dict(id="99", time=end, weeklyAt=None, away="C", home="D", codes=["C", "D"])
+        starts.append(
+            dict(**extra, status="Board only", hidden=False, reason="No weekly listing")
+        )
+        cards.append(dict(**extra, matched=False))
     data.update(games=cards, weeklyListings=listings, generated=updated)
     data["audit"].update(
         end=end,
         starts=starts,
         expected=len(states),
-        onlyBoard=1,
+        onlyBoard=int(board_only),
         matched=sum(s["status"] == "Shown" for s in starts),
         hidden=sum(s["hidden"] for s in starts),
         absent=sum(s["status"] == "Absent" for s in starts),
@@ -1146,6 +1238,29 @@ def compare_window_entries(t):
         assert sorted(panel.locator("tbody th").all_inner_texts()) == ids
         assert t.inner_text("#entryCount") == f"{len(ids)} of 4 games"
         assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+
+    t.select_option("#entryAge", "Now over 24 hours")
+    assert panel.locator("tbody th").all_inner_texts() == ["3"]
+    t.select_option("#entryDirection", "Same")
+    assert not panel.locator("tbody th").count()
+    t.fill("#eventLookup", "3")
+    t.get_by_role("button", name="Entering the window (filtered)").press("Enter")
+    expect(t.locator("#entryDirection")).to_be_focused()
+    t.select_option("#entryDirection", "Older")
+    t.select_option("#entryFilter", "Unavailable in Matchups")
+    assert panel.locator("tbody th").all_inner_texts() == ["3"]
+    t.locator("#clearEvent").press("Enter")
+    t.select_option("#entryAge", "Still within 24 hours")
+    t.select_option("#entryDirection", "Same")
+    assert panel.locator("tbody th").all_inner_texts() == ["2"]
+
+    legacy = board_snapshot(rows, {}, EARLIER)
+    del legacy["audit"]["inventory"]
+    compare(t, rows, "0 changed events", sources=legacy)
+    t.locator("#entryChanges summary").press("Enter")
+    t.select_option("#entryAge", label="File times unavailable · 4")
+    assert panel.locator("tbody th").count() == 4
+    assert not t.locator("#entryDirection").count()
 
     # An added ID, a different week, a one-microsecond move and reversed
     # teams belong only to the ordinary changes table.
@@ -3890,6 +4005,7 @@ with sync_playwright() as p:
             compare_week_coverage(t, sport)
             compare_archive_transitions(t, sport)
             compare_later_freshness(t, sport)
+            compare_shared_freshness(t, sport)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)
