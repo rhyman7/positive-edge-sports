@@ -8,11 +8,10 @@ from evaluation import (
     archive_status,
     finite,
     missing_score_reason,
-    overdue,
     stamp,
     summarize,
 )
-from preflight import utc
+from preflight import overdue, utc
 
 REVISION = "3b362739ef50d66232cc650d01b57ead6c01eb13"
 CUTOFF = utc("2026-12-13T14:07:16Z")

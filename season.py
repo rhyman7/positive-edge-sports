@@ -18,10 +18,9 @@ from evaluation import (
     evaluate,
     finite,
     missing_score_reason,
-    overdue,
     stamp,
 )
-from preflight import inspect, utc, weekly_kickoff
+from preflight import inspect_week, overdue, utc
 
 SIDES = ("away", "home")
 
@@ -64,7 +63,7 @@ def schedules(folder, league, manifest, now):
     for entry in weeks:
         week = read(folder / f'weeks/{entry["week"]}.json')
         check(week["week"] == entry["week"])
-        report = inspect(league.upper(), manifest, week, now)
+        report, validated = inspect_week(league.upper(), manifest, week, now)
         unresolved += report["unresolved_pairings"]
         college = league == "cfb"
         for g in week["weekGames"] if college else week["schedule"]["games"]:
@@ -74,28 +73,15 @@ def schedules(folder, league, manifest, now):
                 for code, side in zip(codes, SIDES):
                     if g[side]["key"]:
                         names[code].add(g[side]["key"])
-                scores = [g[s]["score"] for s in SIDES] if g["completed"] else None
             else:
                 codes = g["id"].split("_")[2:]
                 for code, side in zip(codes, SIDES):
                     names[code].add(g[side])
-                scores = [g[s + "Score"] for s in SIDES]
-                if scores == [None, None]:
-                    scores = None
-            ko = weekly_kickoff(g, college)
-            if scores is not None:
-                check(
-                    ko
-                    and ko < utc(week["generatedAt"])
-                    and all(type(v) is int and 0 <= v <= 150 for v in scores)
-                )
             events[g["id"]] = dict(
-                time=ko,
+                **validated[g["id"]],
                 codes=codes,
                 resolved=not college or all(g[s]["key"] for s in SIDES),
-                score=scores,
                 week=entry["week"],
-                generated=utc(week["generatedAt"]),
             )
             if college:
                 # A TBD slot has no named team to identify. Never borrow a

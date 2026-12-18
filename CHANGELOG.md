@@ -517,3 +517,7 @@ Data health lists weekly games from scheduled kickoff until their six-hour remin
 ## Football forecast coverage · December 18, 2026
 
 Performance now accounts for verified finals excluded from point errors and the 24-hour comparison. It distinguishes a reused entry from a later forecast with the same margin. An unreadable numeric field excludes that selection while preserving the verified result.
+
+## Weekly football result checks · December 18, 2026
+
+The weekly preflight check now flags overdue scores even in recent files. Preflight and the private review share the same result validation. A text value such as `"false"` can no longer mark a college game complete.

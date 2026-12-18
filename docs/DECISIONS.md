@@ -643,3 +643,7 @@ A weekly game can need a score check even if it has no frozen forecast or saved 
 ## Distinguish reused forecasts from later observations
 
 The forecast log records changes. A single entry can qualify at both cutoffs. Calling these two snapshots implied an update we could not establish. Keep every existing comparison, including zero movement and adverse results. Show how many comparisons have a later entry and account for each exclusion from the verified finals. Point validation stays independent of result verification and binary scoring.
+
+## Share weekly result validation with preflight
+
+A fresh weekly file can still lack a score after six hours. Use one validation pass to produce both printable counts and the private events used for reconciliation. Reject ambiguous completion flags instead of interpreting a nonempty string as true. Treat overdue games as a reason to review the source while keeping them visible and ungraded in a valid season build. The six-hour threshold and archive verification rules are unchanged.

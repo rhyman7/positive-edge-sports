@@ -1454,3 +1454,13 @@ At 3:55 p.m. Eastern, all 17 NFL and 15 college starts in the next seven days ma
 Independent selection from the pinned logs matched every coverage count for both leagues. All four normalized leagues matched the parent at the same instant after removing only the new coverage field. Existing metrics, exclusions and prospective outcomes stayed unchanged.
 
 The standalone build, 113 unit and release tests including public-file safety, six Chromium suites and formatting passed. Both football views passed keyboard and width checks at 360, 768 and 1280 pixels with no scoped axe violations in the retrospective section. Next, reconcile the two missing college results when source evidence advances. A reused log entry cannot establish update freshness. Independent forecast input timing still requires source lineage.
+
+## Weekly football result validation · December 18, 2026
+
+Preflight and the private season builder now validate the same weekly score candidates. The standalone check separates games in the first six hours from overdue scores and requests review for overdue games even in recent files. Malformed college completion flags, duplicate manifest IDs and invalid score pairs fail validation. Incomplete college games retain no running scores in the review.
+
+At 4:47 p.m. Eastern, independent counts matched all 1,221 games across 34 weekly files. The next seven days matched by ID, ordered teams and kickoff for 18 NFL and 15 college starts. Both frozen digests matched. The original 67 retained 18 grades, 47 pending forecasts with weekly files within 24 hours and two unverified college games. Neither had an archive score or a post-kickoff weekly file.
+
+All four normalized leagues matched the parent at the same instant. Private clock replays for each unresolved game showed no overdue gap one microsecond before six hours and an ungraded gap at six hours. These were simulations. The standalone build, 119 unit and release tests including public-file safety, and six Chromium suites passed.
+
+Next, check the two college games when source files advance. Require matching archive and weekly evidence before grading. A weekly preflight pass alone cannot verify a final.

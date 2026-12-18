@@ -44,7 +44,42 @@ def pending_opponents(game):
     return pending
 
 
+def weekly_score(game, college, kickoff, generated):
+    """Return a weekly final candidate only. Archive verification is separate."""
+    if college:
+        completed = game.get("completed")
+        if type(completed) is not bool:
+            raise ValueError("Invalid college completion flag")
+        if not completed:
+            # In-progress games can carry two running scores.
+            return None
+        scores = [game[side].get("score") for side in ("away", "home")]
+    else:
+        scores = [game["awayScore"], game["homeScore"]]
+        if scores == [None, None]:
+            return None
+    if kickoff is None or generated <= kickoff:
+        raise ValueError("Final requires a known kickoff and later weekly file")
+    if not all(type(v) is int and 0 <= v <= 150 for v in scores):
+        raise ValueError("Invalid weekly score pair")
+    return scores
+
+
+def overdue(event, now):
+    return (
+        event["time"] is not None
+        and event["time"] <= now - timedelta(hours=6)
+        and event["score"] is None
+    )
+
+
 def inspect(league, manifest, week, now):
+    report, _ = inspect_week(league, manifest, week, now)
+    return report
+
+
+def inspect_week(league, manifest, week, now):
+    """Keep event details local to the builder. Only the report is printable."""
     if league not in ("NFL","CFB") or manifest["season"] != week["season"]:
         raise ValueError("League or season mismatch")
     number = week["week"]
@@ -54,13 +89,13 @@ def inspect(league, manifest, week, now):
         raise ValueError("Future timestamp")
     college = league == "CFB"
     slate = week["weekGames"] if college else week["schedule"]["games"]
-    seen = set()
-    pending = unresolved = 0
+    events = {}
+    unresolved = 0
+    counts = dict(unconfirmed=0, upcoming=0, first_six_hours=0, overdue=0, weekly_finals=0)
     for game in slate:
         gid = game["id"]
-        if not isinstance(gid,str) or gid in seen:
+        if not isinstance(gid, str) or gid in events:
             raise ValueError("Invalid event key")
-        seen.add(gid)
         placeholders = 0
         if college:
             if not gid.isdigit() or game["week"] != number:
@@ -84,21 +119,46 @@ def inspect(league, manifest, week, now):
             sides[0] == sides[1] and placeholders != 2
         ):
             raise ValueError("Invalid pairing")
-        if weekly_kickoff(game, college) is None:
-            pending += 1
-    if not seen or len(seen) != entry["games"] or (college and set(entry["ids"]) != seen):
+        kickoff = weekly_kickoff(game, college)
+        score = weekly_score(game, college, kickoff, generated)
+        event = dict(time=kickoff, score=score, generated=generated)
+        events[gid] = event
+        if kickoff is None:
+            counts["unconfirmed"] += 1
+        elif score is not None:
+            counts["weekly_finals"] += 1
+        elif kickoff > now:
+            counts["upcoming"] += 1
+        elif overdue(event, now):
+            counts["overdue"] += 1
+        else:
+            counts["first_six_hours"] += 1
+    if not events or type(entry["games"]) is not int or len(events) != entry["games"]:
         raise ValueError("Incomplete schedule")
-    return {"unresolved_pairings":unresolved, "events":len(seen), "unconfirmed":pending,
-            "older_than_24h":now-generated > timedelta(days=1)}
+    if college:
+        ids = entry["ids"]
+        if not isinstance(ids, list) or len(ids) != len(events) or set(ids) != events.keys():
+            raise ValueError("Inconsistent college manifest IDs")
+    report = dict(
+        unresolved_pairings=unresolved,
+        events=len(events),
+        older_than_24h=now - generated > timedelta(days=1),
+        **counts,
+    )
+    return report, events
 
 
 if __name__ == "__main__":
     try:
         _, league, manifest, week = sys.argv
-        report = inspect(league,json.loads(Path(manifest).read_bytes()),
-                      json.loads(Path(week).read_bytes()),datetime.now(timezone.utc))
+        report = inspect(
+            league, json.loads(Path(manifest).read_bytes()),
+            json.loads(Path(week).read_bytes()), datetime.now(timezone.utc),
+        )
         print(report)
-        if report["unresolved_pairings"] or report["unconfirmed"] or report["older_than_24h"]:
-            sys.exit("Review required. Not current or incomplete.")
+        if any(report[key] for key in (
+            "unresolved_pairings", "unconfirmed", "older_than_24h", "overdue"
+        )):
+            sys.exit("Review required. Check file age, pairings, kickoff times and overdue scores.")
     except (KeyError,TypeError,ValueError,OSError,OverflowError,AttributeError):
         sys.exit("Rejected weekly input. Check file, schema, identity, coverage and time.")

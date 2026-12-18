@@ -414,3 +414,17 @@ In each private football evaluation, `pointCoverage.verified` counts unique week
 - `invalid` means a required number is absent, unreadable or nonfinite. The one-hour stage requires all six point fields. The 24-hour stage requires only adjusted margin.
 
 The three `pairs` counts sum to the comparison size. Equal timestamps for the same ID indicate a single entry used twice (`reused`). For distinct entries, compare adjusted margins before rounding (`unchanged` or `changed`). No log rows or individual forecast values are added to the review.
+
+## Weekly preflight counts
+
+Each event contributes once to one of five counts. Their sum equals `events`. Unresolved pairings and file age are independent warnings.
+
+| Count | Meaning |
+|---|---|
+| `unconfirmed` | Weekly kickoff time is explicitly pending. |
+| `upcoming` | Scheduled kickoff is later than the check time. |
+| `first_six_hours` | Kickoff has arrived and less than six hours have elapsed without a weekly final. |
+| `overdue` | At least six hours have elapsed without a weekly final. |
+| `weekly_finals` | A valid weekly score pair awaits separate archive verification. |
+
+A weekly final requires a known kickoff strictly before file generation and two integer scores from 0 through 150. A college completion flag must be boolean. When false, running scores stay out of the result index. The NFL feed uses two null scores for an unreported result. A partial NFL score pair fails validation. College manifest IDs must match the weekly entries exactly once each.

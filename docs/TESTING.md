@@ -14,7 +14,7 @@ Optional private check outside the build, using local files only
 
     python preflight.py NFL /path/to/season.json /path/to/weeks/1.json
 
-Use CFB for college. Nonzero exit means invalid, incomplete or older than 24 hours. A pass does not authorize data release. Require manual keyboard and screen-reader checks, Safari and Firefox tests and source reconciliation before launch.
+Use CFB for college. A rejected file exits nonzero without printing the records. A valid file prints aggregate counts and exits nonzero for unresolved teams, unknown times, file age over 24 hours or a score overdue by the six-hour rule. The season review can still show these coverage gaps. A pass does not authorize data release. Require manual keyboard and screen-reader checks, Safari and Firefox tests and source reconciliation before launch.
 
 ## Private season path
 
@@ -676,3 +676,9 @@ Run the context browser suite. At scheduled kickoff, check the early list even w
 Run the evaluation unit tests and season browser suite. Test one entry at exactly 24 hours, a later equal margin, a changed margin, a flagged update and a row inside the final hour. At each selection, verify mismatches and invalid fields exclude only that stage without falling back. Include a tie and a disputed score. Check the two columns by keyboard, missing counter keys, zero coverage and a legacy review.
 
 For a private replay, count confirmed finals from the weekly index. Select eligible live records independently by archive ID and cutoff. Check the three entry categories and both sets of exclusions. Compare the normalized parent and candidate reviews at a fixed time after removing only the new coverage counts. Keep records and private reviews outside the checkout.
+
+## Weekly result preflight
+
+Run the preflight and coverage unit tests. Exercise boolean and malformed college completion flags, interim scores, a tied zero score, incomplete NFL pairs, unknown kickoffs, duplicate manifest IDs and weekly files generated at or before kickoff. Verify the five counts sum to the event count. Check the CLI exit status on a recent week with an overdue start and confirm records stay out of both output streams.
+
+For a private replay, independently count each weekly category and compare it with the season review at a fixed clock. Advance only the simulated clock to one microsecond before and exactly six hours after an unreported kickoff. Verify the overdue gap appears at the boundary with no new grade.

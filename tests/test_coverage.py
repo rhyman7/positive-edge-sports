@@ -121,6 +121,22 @@ class PendingOpponents(unittest.TestCase):
                 self.assertFalse(result_gaps(events, {"101"}, {}, NOW))
                 self.assertEqual(weekly_index(events, set())[0][-1], "unverified")
 
+    def test_interim_college_scores_cannot_enter_the_weekly_index(self):
+        game = dict(
+            start=event(-6)["time"].isoformat(),
+            away=dict(self.team, score=7),
+            home=dict(name="Beta", abbr="B", key="Beta", score=10),
+        )
+        with self.assertRaises(ValueError):
+            self.load(**game, completed="false")
+        events, _, _ = self.load(**game, completed=False)
+        self.assertIsNone(weekly_index(events, set())[0][-1])
+        gap, = result_gaps(events, set(), {}, NOW)
+        self.assertFalse(gap["final"])
+        self.assertNotIn("score", gap)
+        events, _, _ = self.load(**game, completed=True)
+        self.assertEqual(weekly_index(events, set())[0][-1], "unverified")
+
     def test_overdue_placeholder_is_not_a_missing_team_key(self):
         start = event(-6)["time"].isoformat()
         events, _, _ = self.load(start=start)

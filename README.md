@@ -17,6 +17,8 @@ On macOS or Linux run `python3 refresh.py`. The builder reads five public reposi
 
 This is a dated snapshot. It does not update in the background. The browser may isolate saved entries by filename. Saving a new snapshot does not migrate notes.
 
+For a local football week, run the [weekly preflight check](docs/TESTING.md) before diagnosing a missing result. The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
+
 ## Historical example
 
 Open **index.html** for the separate, fixed 2024 football playoff archive. Rebuild with `python build.py`. Only this historical example is bundled in Git.
