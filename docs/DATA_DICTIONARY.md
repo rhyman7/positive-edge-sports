@@ -208,7 +208,11 @@ For each non-final result gap, compare updated with time at UTC microsecond prec
 
 Both builds must be at least six hours past scheduled kickoff with no weekly score. Match by event ID, week, exact kickoff and distinct ordered team codes. Compare the corresponding weekly timestamps at microsecond precision. Newer, Same, Older and Time unknown partition Still overdue. A missing inventory in either review yields Time unknown. Each game appears once in the table even though the parent filter includes all four groups.
 
-The overdue table uses checked archive labels for Crossed six hours and Still overdue. Only the latter has an earlier overdue gap. Match archive checks against the weekly ID, kickoff, overdue flag, update time and gap evidence in the corresponding review. A missing check supplies no filter value. The archive filter counts eligible current games before applying reason, timing or exact ID filters. A recorded score cannot supply a missing weekly final.
+The overdue table uses checked archive labels for Crossed six hours, Still overdue and Score withdrawn. Only Still overdue has an earlier overdue gap. Match archive checks against the weekly ID, kickoff, overdue flag, update time and gap evidence in the corresponding review. A missing check supplies no filter value. The archive filter counts eligible current games before applying reason, timing or exact ID filters. A recorded score cannot supply a missing weekly final.
+
+## Withdrawn weekly scores
+
+An unchanged listing with a previous final and a currently overdue score counts once under Score withdrawn. Its current update time and archive check contribute to the respective filter counts. An earlier verified score has its own subgroup. For an earlier unverified final, show its archive label and use only the reason validated against that label and identified gap. Missing or inconsistent reasons fall under Reason unavailable. These rows do not count as persistent delays.
 
 ## Late unverified weekly finals
 

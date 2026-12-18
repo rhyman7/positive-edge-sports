@@ -149,6 +149,12 @@ Run the weekly Chromium suite in both leagues. Pair a game crossing six hours wi
 
 In a private replay, compare the actual overdue ID against both source files. Simulate a recorded archive score by changing only the status labels in a disposable copy. Check that the same ID is still overdue with zero verification gains. Check accessibility, offline behavior, storage, data and overflow at all three widths.
 
+## Weekly score withdrawals
+
+In both football leagues, remove verified and unverified finals while keeping a persistent delay and a revised kickoff. Check earlier exclusions against shuffled gap rows, invalid text and legacy rows without IDs. Combine withdrawal reason, file timing, archive status and event lookup. Confirm that only the current review supplies evidence links.
+
+In a private replay, simulate an earlier unverified final in memory. Compare with a current overdue weekly file generated before kickoff. Check the timestamp warning, original exclusion, current gap dialog, keyboard return and unchanged frozen metrics. Compare identical inputs as a control.
+
 ## Late unverified finals
 
 Run the weekly browser suite in both leagues. Compare overdue listings with late finals excluded for missing archive scores, conflicting scores, absent entries and reconstructed records. Include a one-microsecond kickoff change, a continuing delay, shuffled gaps, unsupported reason text and legacy metadata. Check exact ID navigation, earlier and current timestamps, gap dialog focus and unchanged verification totals.

@@ -2072,6 +2072,92 @@ def compare_late_finals(t, sport):
     assert not panel.locator("[data-gap-event]").count()
 
 
+def compare_withdrawals(t, sport):
+    """A missing weekly score can follow an excluded or verified final."""
+    rows = [fixture(f"2026_{i:02}_V_H" if sport == "nfl" else i+1, week=i)
+            for i in range(7)]
+    ids = [r[0] for r in rows]
+    old = deepcopy(rows)
+    for row in old[:5]:
+        row[-1] = "unverified"
+    old[4][4] = "2026-01-01T18:00:00.000001+00:00"
+    old[5][-1] = [0, 7]
+
+    def review(games, labels, updates, reasons):
+        result = snapshot(games)
+        index = inventory(games)
+        checks = {}
+        for i, (row, label, updated) in enumerate(zip(games, labels, updates)):
+            index["weeks"][i]["updated"] = updated
+            if label:
+                checks[row[0]] = dict(time=row[4], updated=updated,
+                                      overdue=row[-1] is None, archive=label)
+        gaps = [dict(g, id=key, reason=reasons[key])
+                for g, key in zip(gap_rows(games, checks), checks)]
+        result["audit"].update(inventory=index, gaps=gaps[::-1])
+        result["notebookChecks"] = checks
+        return result
+
+    prior = review(old, ["Score recorded", "No entry", "Reconstructed archive",
+                         "No score", "No score", None, "No score"],
+                   [EARLIER]*7, dict(zip(ids, ["Score conflict", "Archive entry missing",
+                   "Reconstructed archive", "<img src=x>", "Archive score missing",
+                   None, "Score missing"])))
+    current = review(rows, ["No score", "Score recorded"] + ["No score"]*5,
+                     [START, CURRENT, EARLIER] + [CURRENT]*4,
+                     dict.fromkeys(ids, "Score missing"))
+    t.evaluate("""([review,built])=>{
+        data.built=built;
+        d=review;
+        window.savedWithdrawals=JSON.stringify([d,notes,localStorage]);
+    }""", [current, CURRENT])
+    compare(t, old, "6 changed events", sources=prior)
+    assert "Newly verified IDs · 0" in t.inner_text("#changeStatus")
+    summary = t.locator("#delayChanges > summary")
+    assert "Still overdue · 1" in summary.inner_text()
+    summary.press("Enter")
+    control = t.locator("#delayFilter")
+    panel = t.locator("#delayRows")
+    shown = panel.locator("tbody th")
+    control.select_option(label="Score withdrawn · 5")
+    assert shown.all_inner_texts() == ids[:4] + [ids[5]]
+    assert "<img" not in panel.inner_text() and not panel.locator("img").count()
+    for i, label in enumerate(["Score conflict", "Archive entry missing",
+                               "Reconstructed archive", "Reason unavailable"]):
+        control.select_option(label=f"Score withdrawn · {label} · 1")
+        assert shown.all_inner_texts() == [ids[i]]
+        assert "Earlier reason · " + label in panel.inner_text()
+    control.select_option(label="Score withdrawn · Previously verified · 1")
+    assert shown.all_inner_texts() == [ids[5]]
+    assert "Earlier reason" not in panel.inner_text()
+    control.select_option("Score withdrawn")
+    t.select_option("#delayTiming", "At kickoff")
+    assert shown.all_inner_texts() == ids[:1]
+    assert "Archive · Score recorded" in panel.inner_text()
+    assert "Archive · No score" in panel.inner_text()
+    panel.locator(".gapTiming summary").press("Enter")
+    assert "Older weekly timestamp" in panel.inner_text()
+    assert "Earlier file · 6+ hours after kickoff" in panel.inner_text()
+    t.select_option("#delayTiming", "")
+    t.select_option("#delayArchive", "Score recorded")
+    assert shown.all_inner_texts() == [ids[1]]
+    t.fill("#eventLookup", ids[0])
+    t.get_by_role("button", name="Overdue games (filtered)", exact=True).press("Enter")
+    expect(t.locator("#delayArchive")).to_be_focused()
+    t.select_option("#delayArchive", "No score")
+    assert shown.all_inner_texts() == ids[:1]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("savedWithdrawals===JSON.stringify([d,notes,localStorage])")
+
+    for gap in prior["audit"]["gaps"]:
+        del gap["id"]
+    compare(t, old, "6 changed events", sources=prior)
+    summary.press("Enter")
+    control.select_option(label="Score withdrawn · Reason unavailable · 4")
+    assert shown.all_inner_texts() == ids[:4]
+    assert not panel.locator("[data-gap-event]").count()
+
+
 def compare_crossed_files(t, sport):
     """Moving past six hours does not require a newer file or a score."""
     start = "2026-01-03T12:00:00+00:00"
@@ -2195,10 +2281,10 @@ def compare_delays(t):
     assert "Newer weekly timestamp" in rows.last.inner_text()
     assert t.inner_text("#delayCount") == "2 of 9 games"
     timing = t.locator("#delayTiming")
-    timing.select_option(label="6+ hours after kickoff · 2")
+    timing.select_option(label="6+ hours after kickoff · 3")
     assert t.locator("#delayRows tbody th").all_inner_texts() == ["5"]
     t.select_option("#delayFilter", "")
-    assert t.locator("#delayRows tbody th").all_inner_texts() == ["4", "5"]
+    assert t.locator("#delayRows tbody th").all_inner_texts() == ["4", "5", "10"]
     t.select_option("#delayFilter", "Verified result")
     assert not rows.count() and "Choose Any file timing" in t.inner_text("#delayCount")
     timing.select_option("")
@@ -3809,6 +3895,7 @@ with sync_playwright() as p:
             compare_persistent_delays(t, sport)
             compare_delay_archives(t, sport)
             compare_late_finals(t, sport)
+            compare_withdrawals(t, sport)
             compare_crossed_files(t, sport)
             compare_frozen_listings(t, sport)
         old = [

@@ -597,3 +597,7 @@ Use each review’s validated gap labels to explain unchanged weekly matchups wi
 ## Preserve evidence when a late final remains unverified
 
 A weekly final ends the wait for a score even if the archive cannot confirm it. Keep these games in the earlier delay comparison under Unverified score and group them by the current exclusion reason. Keep file timing and archive filters scoped to games still missing weekly scores. Show the earlier archive check independently and use only current validated evidence for follow-up actions.
+
+## Keep withdrawn scores separate from persistent delays
+
+A missing score can reflect a return to an older weekly file. Compare both timestamps and retain the earlier exclusion when an unchanged matchup becomes overdue again. Count the current missing score in the timing and archive filters. Keep previously verified withdrawals distinct from unverified finals, and never use the imported review for current evidence links.

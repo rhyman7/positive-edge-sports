@@ -1707,7 +1707,11 @@ function showDelays(lookup, earlierReview, currentReview) {
         report,
         gap.final ? gapButton(id) : "",
       );
-    } else if (reason === "Crossed six hours" || reason === "Still overdue") {
+    } else if (
+      reason === "Crossed six hours" ||
+      reason === "Still overdue" ||
+      reason === "Score withdrawn"
+    ) {
       const prior = oldWeeks.get(a.week),
         latest = newWeeks.get(b.week);
       // The direction of a file update and its position relative to
@@ -1717,9 +1721,9 @@ function showDelays(lookup, earlierReview, currentReview) {
           ? "Time unknown"
           : weeklyFileTiming(reviewTime(b.start), latest.updated);
       delayTimes.set(id, phase);
-      // A game crossing six hours had no earlier overdue gap to validate.
-      // Keep missing metadata distinct from a checked archive with no score.
-      if (a.overdue) earlierCell += archiveCell(earlierReview.labels?.get(id));
+      // Only a prior overdue game or excluded final has a gap to compare.
+      if (a.overdue || a.result === "unverified")
+        earlierCell += archiveCell(earlierReview.labels?.get(id));
       const label = currentReview.labels?.get(id);
       currentCell += archiveCell(label);
       if (label) archives.set(id, label);
@@ -1728,6 +1732,13 @@ function showDelays(lookup, earlierReview, currentReview) {
       if (reason === "Crossed six hours") {
         crossed++;
         group = phase;
+      } else if (reason === "Score withdrawn") {
+        // Import only the validated reason. Evidence links always belong
+        // to the current review, even when the new file is older.
+        if (a.result === "unverified") {
+          group = earlierReview.finals.get(id).reason;
+          earlierCell += "<br>Earlier reason · " + esc(group);
+        } else group = "Previously verified";
       } else {
         persistent++;
         const direction = fileDirection(prior.updated, latest.updated);
@@ -1744,7 +1755,7 @@ function showDelays(lookup, earlierReview, currentReview) {
     lookup,
     "delay",
     `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}`,
-    "Crossed six hours and Still overdue cover unchanged matchups still missing a weekly score. Only these groups count toward the timing and archive filters. Choose Score recorded to find archive scores awaiting a weekly final. Status unavailable means the archive check is missing. For a late final, choose Unverified score and expand the current reason to see what still needs checking. Open a timestamp to compare files. Neither elapsed time nor a single score can verify a result.",
+    "Timing and archive filters cover unchanged matchups missing a weekly score now, including withdrawn scores. Under Score withdrawn, check the earlier exclusion reason or choose Previously verified. An older file can omit an earlier score. Choose Score recorded to find archive scores awaiting a weekly final. Status unavailable means the archive check is missing. For a late final, choose Unverified score and expand the current reason to see what still needs checking. Open a timestamp to compare files. Neither elapsed time nor a single score can verify a result.",
     "Filter overdue games by reason",
     "Delay review",
     rows,

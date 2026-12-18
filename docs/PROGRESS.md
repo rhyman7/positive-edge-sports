@@ -1330,3 +1330,15 @@ All 16 NFL and 17 college starts within seven days matched the board by ID, team
 The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. The initial context run caught a race in the saved schedule test. A delayed removal replay reproduced the failure. Waiting for the closed dialog element to be removed passed that replay, 15 focused runs and the full context rerun.
 
 Next, recheck the NFL game when weekly or archive scores advance. Preserve the earlier exclusion reason when an unverified final is withdrawn and the weekly score becomes overdue again.
+
+## Trace withdrawn football scores to their earlier exclusions · December 18, 2026
+
+The overdue comparison now separates previously verified withdrawals from earlier unverified finals. It retains the checked earlier reason and archive status, includes withdrawn scores in current timing and archive filters and links only to current frozen gap evidence. A revised matchup cannot qualify.
+
+A private replay simulated an earlier unverified final against the current scoreless weekly file. It showed the earlier missing archive score and the older current timestamp for the correct ID. The current gap opened and returned focus by keyboard. Neither review awarded a grade or notebook outcome. Frozen metrics and dispositions matched. The unchanged-source control showed zero weekly changes and one persistent delay. All 12 scoped axe checks passed at 360, 768 and 1280 pixels without external requests, page errors, overflow or changes to notes, data or storage.
+
+At 5:53 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two weekly files over 24 hours old still covered 32 of 47 later NFL starts. Seven of 27 later college matchups had pending opponents. The actual overdue NFL game still had a pre-kickoff file and no original archive score. It was the only frozen ID among 604 result gaps.
+
+Both frozen digests matched. The original 67 retained 17 graded outcomes independently checked against weekly finals and unique original archive scores, 49 pending and one unverified. Models, exclusions and adverse outcomes were unchanged. All four normalized leagues matched the parent at the same clock.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Next, recheck the NFL score and stale weekly files as sources advance. Compare weekly file freshness for unchanged matchups inside both seven-day windows even when board coverage stays the same.

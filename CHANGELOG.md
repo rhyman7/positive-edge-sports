@@ -473,3 +473,7 @@ Filter overdue games by archive status and weekly file timing together. Persiste
 ## Explain late football finals that remain unverified · December 18, 2026
 
 The overdue comparison now preserves the earlier archive check when a weekly final arrives without confirmation. Filter by exclusion reason, compare both weekly timestamps and inspect the current evidence for a matching frozen game.
+
+## Investigate withdrawn football scores · December 18, 2026
+
+The overdue comparison separates previously verified scores from excluded finals when a weekly score disappears. Filter by the earlier exclusion, compare timestamps and open the current evidence for a matching frozen game.
