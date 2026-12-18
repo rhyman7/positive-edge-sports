@@ -392,3 +392,9 @@ The archive week label requires consistent recognized file status across No entr
 Count a frozen event once when the validated roster marks it Unverified, its unchanged weekly listing has no score and the build is strictly after scheduled kickoff but less than six hours later. Require a consistent inventory time, archive check and missing-score reason. At exact kickoff the frozen event is still Pending. At exactly six hours a continued absence falls under the overdue check. A weekly final awaiting archive confirmation belongs to neither scoreless group.
 
 The six-hour check uses the scheduled kickoff plus six elapsed hours in UTC, retaining fractional seconds. A device reminder can overlap this fixed group. Never add their counts or treat the check as evidence of a final.
+
+## Current weekly result in frozen comparisons
+
+The denominator includes games unverified in both reviews with the same event ID, week, ordered teams and kickoff as each other and a matchup consistent with the original forecast. Each review uses its own build time. First six hours means a weekly score is absent after scheduled kickoff and before the six-hour threshold. Overdue begins at exactly six hours if the score is still missing. An unverified final has a weekly score without confirmation.
+
+Each game contributes once to the current result filter. A result group can span several weekly update times and archive statuses. Changing a filter does not change the number of games with a changed frozen disposition.

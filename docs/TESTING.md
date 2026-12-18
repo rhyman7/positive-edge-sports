@@ -660,3 +660,9 @@ For private replay, compare weekly final IDs against all archive files before gr
 In both football leagues run the season browser suite with a build one microsecond before a six-hour check, another game exactly six hours old, a game at kickoff and a reversed matchup. Filter by weekly file timing before, at and after kickoff. Combine with exact ID search. Check that a recorded archive score cannot provide a grade. Exercise Escape and Close as a reminder becomes due and the table changes. Move the device clock back and verify focus returns to the filter if the row disappears.
 
 Reject missing checks, a mismatched archive label, a changed start, inconsistent gaps and an absent inventory. Change the reason after rendering to check that stale controls cannot open evidence. For private replay compare each displayed timestamp with the weekly file, kickoff and build. Check for external requests, page overflow and changes to the roster, notes or storage. Keep the review outside version control.
+
+## Unverified games across frozen reviews
+
+Run both season and weekly browser suites. Include unchanged games, a changed archive label, an unconfirmed final and a score crossing the six-hour threshold by one microsecond. Combine current result, weekly timestamp, file timing, archive and team or exact ID filters. Confirm the status names every blocking filter for a hidden exact ID. Check IDs outside the comparison, changed schedules and missing archive metadata. Open early evidence from both the changes table and the unverified list. Verify Escape restores focus and preserves the search.
+
+For a private replay, compare two builds with unchanged evidence. Then advance only the simulated build clock to the six-hour threshold. Check that the same event opens the overdue dialog without changing grades. Check keyboard return, narrow layouts, local storage and scoped axe results. Keep private reviews outside version control.

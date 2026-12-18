@@ -631,3 +631,7 @@ Start the weekly breakdown from the existing season-wide ID check. An absent wee
 ## Explain the interval before a frozen score becomes overdue
 
 A frozen forecast can be unverified after kickoff while Data health correctly reports no overdue score. Reuse the validated weekly listing and archive check to explain the interval in Performance without creating a result gap. Revalidate when the evidence button opens. If the device clock causes the active filter to rebuild the table, return focus to the same event or to the status filter when that event is no longer visible.
+
+## Keep unchanged unverified games searchable
+
+A weekly file can remain unchanged while a game crosses six hours after scheduled kickoff. Show both build statuses separately from the weekly file timestamps. Search all games still unverified in both reviews, including unchanged games. Distinguish an exact ID hidden by filters from an ID outside that comparison. Only the current review supplies an evidence dialog. An earlier file cannot award a grade.

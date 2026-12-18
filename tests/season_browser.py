@@ -85,6 +85,78 @@ def check_verified_outcomes(t):
     t.evaluate("() => { d = window.previousLeague; render(); }")
 
 
+def compare_early_evidence(t):
+    """One microsecond changes a delay flag but supplies no new weekly score."""
+    t.locator("#panelChanges > summary").press("Enter")
+    t.evaluate("""() => {
+      const old=JSON.parse(earlyFixture)[0];
+      const changed=old.forward.audit[1];
+      changed.archive=old.notebookChecks[changed.id].archive="No entry";
+      const crossing=old.forward.audit[3];
+      crossing.overdue=false;
+      old.notebookChecks[crossing.id].overdue=false;
+      old.audit.inventory.weeks[3].overdue=0;
+      old.audit.gaps=[];
+      old.audit.overdue=0;
+      old.forward.audit.reverse();
+      compareFrozen(old,"2026-12-13T19:59:59.999999+00:00",$("panelStatus"),$("panelRows"));
+    }""")
+    assert "2 of 6 games changed" in t.inner_text("#panelStatus")
+    assert "New grades 0" in t.inner_text("#panelStatus")
+    changed = t.locator("#panelTable [data-early-event]")
+    changed.press("Enter")
+    assert "Kickoff-time file missing score" in t.inner_text("#weeklyGap")
+    t.keyboard.press("Escape")
+    t.locator("#weeklyGap").wait_for(state="detached")
+    assert changed.evaluate("b=>b===document.activeElement")
+    assert "Score became overdue" in t.inner_text("#panelTable")
+    files = t.locator("#frozenFiles")
+    files.locator(":scope > summary").press("Enter")
+    result = files.get_by_role("combobox", name="Current weekly result")
+    result.select_option(label="First six hours (3)")
+    visible = files.locator("li:visible")
+    assert visible.count() == 3
+    assert not files.locator("[data-grade-event]").count()
+    event = t.evaluate("d.forward.audit[0].id")
+    query = files.locator("#frozenSearch")
+    query.fill("Event " + event)
+    assert visible.count() == 1
+    files.locator("#frozenArchive").select_option("No score")
+    assert "Choose All archive statuses" in t.inner_text("#frozenMissingCount")
+    result.select_option("Overdue")
+    assert "All weekly results and All archive statuses" in t.inner_text("#frozenMissingCount")
+    result.select_option("First six hours")
+    files.locator("#frozenArchive").select_option("Score recorded")
+    files.locator("#frozenDirection").select_option("Same")
+    visible.locator("summary").press("Enter")
+    button = visible.locator("[data-early-event]")
+    button.press("Enter")
+    dialog = t.locator("#weeklyGap")
+    assert "20:00:00.000001 UTC" in dialog.inner_text()
+    assert "without a grade" in dialog.inner_text()
+    t.keyboard.press("Escape")
+    dialog.wait_for(state="detached")
+    assert button.evaluate("b=>b===document.activeElement")
+    assert query.input_value() == "Event " + event
+    assert t.input_value("#frozenDirection") == "Same"
+    query.fill("Event outside")
+    assert "outside this comparison" in t.inner_text("#frozenMissingCount")
+    query.fill("")
+    files.locator("#frozenArchive").select_option("")
+    result.select_option(label="Overdue (1)")
+    assert visible.count() == 1
+    visible.locator("summary").press("Enter")
+    assert "Earlier review · First six hours" in visible.inner_text()
+    assert "Current review · Overdue" in visible.inner_text()
+    assert not visible.locator("[data-early-event]").count()
+    visible.locator("[data-gap-event]").press("Enter")
+    assert "Overdue score" in dialog.inner_text()
+    t.keyboard.press("Escape")
+    dialog.wait_for(state="detached")
+    assert t.evaluate("earlyFixture===JSON.stringify([d,notes,localStorage])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+
+
 def check_early_evidence(t):
     """A clock reminder cannot turn early evidence into an overdue gap or a grade."""
     t.evaluate("""() => {
@@ -120,6 +192,7 @@ def check_early_evidence(t):
     }""")
     t.locator("#forwardAudit > summary").press("Enter")
     status = t.locator("#auditFilter")
+    compare_early_evidence(t)
     status.select_option(label="First six hours at build (3)")
     buttons = t.locator("#auditRows [data-early-event]")
     assert buttons.count() == 3 and t.inner_text("#auditCount") == "3 of 6 games"

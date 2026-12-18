@@ -1424,3 +1424,13 @@ At 12:54 p.m. Eastern, all 16 NFL and 16 college starts in the next seven days m
 All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. At 360, 768 and 1280 pixels, the private replay matched each timestamp and retained the same ID when the device reminder became due. Six scoped axe checks passed. Keyboard focus returned correctly without overflow, page errors, external browser requests or changes to review data, notes or storage.
 
 Next, recheck the college game when the weekly or archive source advances. Require a matching post-kickoff weekly final and original archive evidence. If the game remains scoreless at six hours, check the transition to the overdue review without changing the frozen sample or treating a delay as a result.
+
+## Find unchanged unverified forecasts across reviews · December 18, 2026
+
+Performance now supports team and exact event searches within weekly files for games still unverified. The current result filter separates early score checks, overdue games and unverified finals. Expanded games show both build statuses alongside file times. Exact searches identify blocking filters. The comparison opens current weekly evidence before a score becomes overdue.
+
+At 1:57 p.m. Eastern, 17 NFL and 16 college starts in the next seven days matched the board by ID, ordered teams and kickoff. Both frozen digests matched. Independent checks confirmed 18 grades, 48 pending forecasts with weekly files within 24 hours and one unverified college start in the original 67. Its weekly file still predated kickoff and the archive lacked a score. All 208 historical finals missing from the archive remained outside the cohort.
+
+A private comparison found that game with zero frozen changes. A separate simulation advanced only the build clock to exactly six hours after kickoff. The same ID then opened the overdue review with no grade or metric change. Both paths passed at 360, 768 and 1280 pixels, including keyboard return, 12 scoped axe checks, unchanged data and storage, no page overflow, no page errors and no external requests.
+
+All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. Next, recheck the college start when source records advance. Follow the first confirmed weekly final through the frozen comparison and preserve all exclusions if a score or identity differs.

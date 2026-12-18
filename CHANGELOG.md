@@ -505,3 +505,7 @@ Football Data health now groups missing archive entries by week, shows the next 
 ## Check frozen games before a score is overdue · December 18, 2026
 
 Performance now filters frozen football games that still lacked a weekly score during the first six hours after kickoff. Weekly evidence shows the exact UTC timeline, archive status and next score check. The filter preserves the original build status when a reminder comes due.
+
+## Find unverified games across football reviews · December 18, 2026
+
+Performance can now find a frozen game even when its status stayed the same. Filter by current weekly result, search by team code or event ID and open the current evidence without leaving the comparison. Exact searches identify filters hiding the requested game.

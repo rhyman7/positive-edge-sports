@@ -2920,6 +2920,13 @@ function sameWinnerChange(a, b) {
   return b.outcome + " · " + side + " changed";
 }
 
+function matchesFrozenFile({ id, event }, query, exact) {
+  if (exact) return id.toLowerCase() === exact;
+  return [id, event.away, event.home].some((value) =>
+    value.toLowerCase().includes(query),
+  );
+}
+
 function showFrozenFiles(
   output,
   files,
@@ -2949,6 +2956,10 @@ function showFrozenFiles(
     files.map((file) => file.archives?.current),
     "All archive statuses",
   );
+  const resultOptions = groupedOptions(
+    files.map((file) => file.results?.current),
+    "All weekly results",
+  );
   const entries = files.map(
     ({
       id,
@@ -2960,9 +2971,20 @@ function showFrozenFiles(
       grade,
       timing,
       archives,
+      results,
     }) => {
       const summary = `Week ${event.week} · ${schedulePair(event.away, event.home)} · Event ${esc(id)} · ${direction} weekly timestamp · ${esc(label)}${timing ? " · " + esc(timing) : ""}`;
-      const action = grade ? gradeButton(grade) : gapButton(id);
+      // The file generation time and the game status at build are independent.
+      const stages = results
+        ? `<br>Earlier review · ${esc(results.earlier)}<br>Current review · ${esc(results.current)}`
+        : "";
+      const action =
+        stages +
+        (grade
+          ? gradeButton(grade)
+          : results?.current === "First six hours"
+            ? earlyButton(id)
+            : gapButton(id));
       return `<li>${kickoffReport(event.start, earlier, current, summary, action, archives)}</li>`;
     },
   );
@@ -2971,6 +2993,14 @@ function showFrozenFiles(
     `<details id="${section}">
     <summary>${title} · ${files.length}</summary>
     <p>${description}</p>
+    ${
+      resultOptions
+        ? `<label>Team code or event ID<input type="search" id="frozenSearch" maxlength="120" aria-describedby="frozenSearchHint"></label>
+      <p id="frozenSearchHint">For an exact match, enter Event followed by a space and the full ID. Search includes unchanged games in this list.</p>
+      <label>Current weekly result<select id="frozenResult">${resultOptions}</select></label>
+      <p>First six hours and Overdue describe games missing a weekly score at the current build. An unverified final has a weekly score but still lacks confirmation.</p>`
+        : ""
+    }
     <label>${filterLabel}<select id="${filterId}">${options(choices)}</select></label>
     ${
       timingOptions
@@ -2991,24 +3021,44 @@ function showFrozenFiles(
   const items = $(section).querySelectorAll("li");
   const timing = $(section).querySelector("#frozenMissingTiming");
   const archive = $(section).querySelector("#frozenArchive");
+  const result = $(section).querySelector("#frozenResult");
+  const search = $(section).querySelector("#frozenSearch");
+  const controls = [
+    [result, (file) => file.results.current],
+    [filter, (file) => file.direction],
+    [timing, (file) => file.timing],
+    [archive, (file) => file.archives.current],
+  ].filter(([control]) => control);
   function show() {
+    const query = search?.value.trim().toLowerCase() || "";
+    const exact = exactEventId(query);
     let visible = 0;
+    let blocked;
     items.forEach((item, i) => {
-      item.hidden =
-        (!!filter.value && files[i].direction !== filter.value) ||
-        (!!timing?.value && files[i].timing !== timing.value) ||
-        (!!archive?.value && files[i].archives.current !== archive.value);
-      if (!item.hidden) visible++;
-    });
-    if (archive)
-      setTiming(
-        $("frozenMissingCount"),
-        `${visible} of ${files.length} unverified games shown`,
+      const file = files[i];
+      if (query && !matchesFrozenFile(file, query, exact)) {
+        item.hidden = true;
+        return;
+      }
+      const conflicts = controls.filter(
+        ([control, value]) => control.value && value(file) !== control.value,
       );
+      item.hidden = conflicts.length > 0;
+      if (!item.hidden) visible++;
+      else if (exact)
+        blocked = conflicts.map(([control]) => control.options[0].textContent);
+    });
+    if (archive) {
+      let message = `${visible} of ${files.length} unverified games shown`;
+      if (exact && !visible)
+        message += blocked
+          ? ` · This event is hidden by filters. Choose ${blocked.join(" and ")}.`
+          : " · This ID is outside this comparison.";
+      setTiming($("frozenMissingCount"), message);
+    }
   }
-  filter.addEventListener("change", show);
-  timing?.addEventListener("change", show);
-  archive?.addEventListener("change", show);
+  for (const [control] of controls) control.addEventListener("change", show);
+  search?.addEventListener("input", show);
   show();
 }
 
@@ -3144,13 +3194,8 @@ function showPendingFiles(output, files) {
     const exact = exactEventId(q);
     let count = 0;
     files.forEach((file, i) => {
-      const matches = exact
-        ? file.id.toLowerCase() === exact
-        : [file.id, file.event.away, file.event.home].some((value) =>
-            value.toLowerCase().includes(q),
-          );
       const visible =
-        matches &&
+        matchesFrozenFile(file, q, exact) &&
         (!age.value || age.value === file.label) &&
         (!direction.value || direction.value === file.direction);
       rows[i].hidden = !visible;
@@ -3217,6 +3262,10 @@ function compareFrozen(earlier, earlierTime, status, output) {
         ...times,
         label: evidence.label,
         timing: scorelessFileTiming(a, b, times),
+        results: {
+          earlier: a.event.missingWindow ?? "Unverified final",
+          current: b.event.missingWindow ?? "Unverified final",
+        },
         archives: {
           earlier: a.row.archive ?? "Status unavailable",
           current: b.row.archive ?? "Status unavailable",
@@ -3398,6 +3447,7 @@ function showFrozenChanges(output, changes, counts) {
               "<br>Event " +
               esc(id) +
               gapButton(id) +
+              earlyButton(id) +
               scheduleButton(b.row),
             change,
             disposition(a, change === "New grade" && detail),
