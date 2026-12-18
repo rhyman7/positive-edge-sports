@@ -1304,3 +1304,15 @@ Both frozen digests matched. The original 67 retained 17 graded outcomes indepen
 All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed.
 
 Next, recheck the overdue NFL game for a post-kickoff final and matching original archive score as sources advance. Show the current archive status alongside weekly timing in the overdue comparison so an archive score without a weekly final can be identified directly.
+
+## Compare archive status for overdue football scores · December 18, 2026
+
+Data health now filters unchanged overdue matchups by current archive status alongside file timing and delay reason. Games overdue in both reviews show both archive labels. Exact ID navigation focuses the filter hiding a match when the other filters agree.
+
+At 3:50 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two weekly files over 24 hours old covered 32 of 47 later NFL starts. Seven of 27 later college matchups still had pending opponents.
+
+The overdue NFL game still had a pre-kickoff weekly file and no score in its unique original archive entry. It was the only frozen ID among 604 result gaps. Both frozen digests matched. The original 67 retained 17 graded outcomes independently checked against post-kickoff weekly finals and original archive scores, 49 pending and one unverified. Models, exclusions and adverse outcomes were unchanged.
+
+A private replay returned the exact overdue ID with the actual No score label and again with a simulated Score recorded label. Both checks showed zero weekly changes and zero verification gains. All 12 scoped axe checks passed at 360, 768 and 1280 pixels without overflow, page errors, external requests or changes to data, notes or storage. All four normalized leagues matched the parent at the same clock.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Next, check the overdue NFL start for a post-kickoff final and matching original archive score as the sources advance. For a previously overdue game that gains an unverified weekly final, surface its current exclusion reason in the delay table and preserve the earlier archive check.

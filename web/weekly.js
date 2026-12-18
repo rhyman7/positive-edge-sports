@@ -835,14 +835,16 @@ function showLaterAges(lookup, prior, current) {
     {
       columns: ["Update time", "Weekly matchup"],
       subgroups: stale,
-      secondary: {
-        id: "laterAgeDirection",
-        label: "Weekly timestamp for later games",
-        all: "Any timestamp change",
-        name: "weekly timestamp",
-        values: directions,
-        order: ["Newer", "Same", "Older"],
-      },
+      extraFilters: [
+        {
+          id: "laterAgeDirection",
+          label: "Weekly timestamp for later games",
+          all: "Any timestamp change",
+          name: "weekly timestamp",
+          values: directions,
+          order: ["Newer", "Same", "Older"],
+        },
+      ],
     },
   );
 }
@@ -1281,7 +1283,8 @@ function scheduleLookup(output) {
       jump.addEventListener("click", () => {
         const target = count
           ? $(prefix + "Rows").querySelector(".scroll")
-          : filters.find((filter) => filter?.value);
+          : (item.blockingFilter?.() ??
+            filters.find((filter) => filter?.value));
         const panel = target.closest("details");
         if (panel) panel.open = true;
         target.focus();
@@ -1300,9 +1303,9 @@ function scheduleLookup(output) {
     search();
     input.focus();
   });
-  function register(prefix, rows, filters, render) {
+  function register(prefix, rows, filters, render, blockingFilter) {
     $("eventSearch").hidden = false;
-    tables.push({ prefix, rows, filters, render });
+    tables.push({ prefix, rows, filters, render, blockingFilter });
     for (const filter of filters)
       filter?.addEventListener("change", () =>
         input.value.trim() ? search(prefix) : render(rows),
@@ -1352,7 +1355,11 @@ function showReviewRows(
   filterLabel,
   column,
   rows,
-  { columns = ["Weekly report time"], subgroups = new Map(), secondary } = {},
+  {
+    columns = ["Weekly report time"],
+    subgroups = new Map(),
+    extraFilters = [],
+  } = {},
 ) {
   const counts = new Map();
   for (const [id, reason] of rows) {
@@ -1360,6 +1367,7 @@ function showReviewRows(
     const group = subgroups.get(id);
     if (group) counts.set(group, (counts.get(group) || 0) + 1);
   }
+  const extras = extraFilters.filter(Boolean);
   const filters = Array.from(counts, ([reason, n]) => [
     reason,
     reason + " · " + n,
@@ -1369,40 +1377,51 @@ function showReviewRows(
     `<details id="${prefix}Changes"><summary>${esc(summary)}</summary>
     <p>${esc(explanation)}</p>
     <label>${esc(filterLabel)}<select id="${prefix}Filter">${options([["", "All reasons"], ...filters])}</select></label>
-    ${secondary ? reviewFilter(secondary) : ""}
+    ${extras.map(reviewFilter).join("")}
     <p role="status" id="${prefix}Count"></p><div id="${prefix}Rows"></div></details>`,
   );
   const filter = $(prefix + "Filter");
-  const extra = secondary ? $(secondary.id) : null;
+  const controls = extras.map(({ id }) => $(id));
+  let hiddenBy;
   function show(candidates) {
-    const matching = candidates.filter(
+    let visible = candidates.filter(
       ([id, reason]) =>
         !filter.value ||
         filter.value === reason ||
         filter.value === subgroups.get(id),
     );
-    const visible = extra?.value
-      ? matching.filter(
-          ([id]) =>
-            extra.value === secondary.values.get(id) ||
-            extra.value === secondary.archiveWeeks?.byId.get(id),
-        )
-      : matching;
+    hiddenBy = undefined;
+    for (const [index, control] of controls.entries()) {
+      if (!control.value || !visible.length) continue;
+      const spec = extras[index];
+      visible = visible.filter(
+        ([id]) =>
+          control.value === spec.values.get(id) ||
+          control.value === spec.archiveWeeks?.byId.get(id),
+      );
+      if (!visible.length) hiddenBy = spec;
+    }
     $(prefix + "Count").textContent =
       visible.length +
       " of " +
       rows.length +
       (rows.length === 1 ? " game" : " games");
-    if (extra?.value && matching.length && !visible.length)
+    if (hiddenBy)
       $(prefix + "Count").textContent +=
-        ` · Choose ${secondary.all} to show matches hidden by ${secondary.name}.`;
+        ` · Choose ${hiddenBy.all} to show matches hidden by ${hiddenBy.name}.`;
     $(prefix + "Rows").innerHTML = table(
       ["Event ID", column, "Earlier", "Current", ...columns],
       visible,
     );
     return visible.length;
   }
-  register(prefix, rows, [filter, extra], show);
+  register(
+    prefix,
+    rows,
+    [filter, ...controls],
+    show,
+    () => hiddenBy && $(hiddenBy.id),
+  );
 }
 
 function kickoffFile(kickoff, week) {
@@ -1628,26 +1647,33 @@ function showPersistentKeys(lookup, keys, prior, current) {
     {
       columns: ["Weekly matchup", "Weekly report time", "Current result"],
       subgroups: times,
-      secondary: {
-        id: "persistentKeyResult",
-        label: "Current result for persistent team keys",
-        all: "Any result",
-        name: "result",
-        values: results,
-        archiveWeeks: archiveWeekGroup(gaps.values()),
-        order: [
-          "Unverified final",
-          "Overdue score",
-          "First six hours",
-          "Before kickoff",
-          "Verified",
-        ],
-      },
+      extraFilters: [
+        {
+          id: "persistentKeyResult",
+          label: "Current result for persistent team keys",
+          all: "Any result",
+          name: "result",
+          values: results,
+          archiveWeeks: archiveWeekGroup(gaps.values()),
+          order: [
+            "Unverified final",
+            "Overdue score",
+            "First six hours",
+            "Before kickoff",
+            "Verified",
+          ],
+        },
+      ],
     },
   );
 }
 
-function showDelays(lookup, before, after, oldWeeks, newWeeks) {
+function showDelays(lookup, earlierReview, currentReview) {
+  const { games: before, weeks: oldWeeks } = earlierReview;
+  const { games: after, weeks: newWeeks } = currentReview;
+  const archives = new Map();
+  const archiveCell = (label) =>
+    "<br>Archive · " + esc(label ?? "Status unavailable");
   const rows = [];
   const subgroups = new Map();
   const delayTimes = new Map();
@@ -1663,6 +1689,8 @@ function showDelays(lookup, before, after, oldWeeks, newWeeks) {
     if (a?.overdue) earlier++;
     if (b?.overdue) current++;
     const reason = delayReason(a, b);
+    let earlierCell = weeklyCell(a),
+      currentCell = weeklyCell(b);
     let report = reportChange(a, b, oldWeeks, newWeeks);
     if (reason === "Crossed six hours" || reason === "Still overdue") {
       const prior = oldWeeks.get(a.week),
@@ -1674,6 +1702,12 @@ function showDelays(lookup, before, after, oldWeeks, newWeeks) {
           ? "Time unknown"
           : weeklyFileTiming(reviewTime(b.start), latest.updated);
       delayTimes.set(id, phase);
+      // A game crossing six hours had no earlier overdue gap to validate.
+      // Keep missing metadata distinct from a checked archive with no score.
+      if (a.overdue) earlierCell += archiveCell(earlierReview.labels?.get(id));
+      const label = currentReview.labels?.get(id);
+      currentCell += archiveCell(label);
+      if (label) archives.set(id, label);
       report += " · Current file · " + phase;
       let group;
       if (reason === "Crossed six hours") {
@@ -1688,33 +1722,43 @@ function showDelays(lookup, before, after, oldWeeks, newWeeks) {
       const action = roster?.get(id)?.row.overdue ? gapButton(id) : "";
       report = kickoffReport(a.start, prior, latest, report, action);
     }
-    rows.push([esc(id), reason, weeklyCell(a), weeklyCell(b), report]);
+    rows.push([esc(id), reason, earlierCell, currentCell, report]);
   }
   if (!rows.length) return;
   showReviewRows(
     lookup,
     "delay",
     `Overdue at build time · ${earlier} earlier · ${current} now · Crossed six hours · ${crossed} · Still overdue · ${persistent}`,
-    "Crossed six hours and Still overdue require the same unscored matchup, week and kickoff in both reviews. Current file timing covers both groups. Its counts ignore other filters. For persistent delays, combine it with a timestamp change to see whether the latest update reached kickoff. Open a timestamp to compare both files and review a matching frozen gap when available. A newer file can still predate kickoff. Elapsed time alone cannot confirm a final or add a changed event.",
+    "Crossed six hours and Still overdue require the same unscored matchup, week and kickoff in both reviews. File timing and archive counts cover both groups before filtering. Choose Score recorded to find archive scores still waiting for a weekly final. Status unavailable means the archive check is missing. Open a timestamp to compare files and review a matching frozen gap when available. A newer file can still predate kickoff. Elapsed time alone cannot confirm a final or add a changed event.",
     "Filter overdue games by reason",
     "Delay review",
     rows,
     {
       subgroups,
-      secondary: delayTimes.size && {
-        id: "delayTiming",
-        label: "Current file timing for overdue games",
-        all: "Any file timing",
-        name: "timing",
-        values: delayTimes,
-        order: [
-          "Before kickoff",
-          "At kickoff",
-          "First six hours",
-          "6+ hours after kickoff",
-          "Time unknown",
-        ],
-      },
+      extraFilters: [
+        delayTimes.size && {
+          id: "delayTiming",
+          label: "Current file timing for overdue games",
+          all: "Any file timing",
+          name: "timing",
+          values: delayTimes,
+          order: [
+            "Before kickoff",
+            "At kickoff",
+            "First six hours",
+            "6+ hours after kickoff",
+            "Time unknown",
+          ],
+        },
+        archives.size && {
+          id: "delayArchive",
+          label: "Current archive status for overdue games",
+          all: "Any archive status",
+          name: "archive status",
+          values: archives,
+          order: [...archiveLabels],
+        },
+      ],
     },
   );
 }
@@ -2096,14 +2140,16 @@ function compareSchedule(earlier, earlierTime, status, output) {
       evidence.rows,
       {
         subgroups: evidence.transitions,
-        secondary: evidence.transitions.size && {
-          id: "evidenceWeek",
-          label: "Week coverage for new or missing entries",
-          all: "Any week coverage",
-          name: "week coverage",
-          values: evidence.coverage,
-          order: [...new Set(evidence.coverage.values())],
-        },
+        extraFilters: [
+          evidence.transitions.size && {
+            id: "evidenceWeek",
+            label: "Week coverage for new or missing entries",
+            all: "Any week coverage",
+            name: "week coverage",
+            values: evidence.coverage,
+            order: [...new Set(evidence.coverage.values())],
+          },
+        ],
       },
     );
   if (files.rows.length)
@@ -2135,7 +2181,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       },
     );
   showPersistentKeys(lookup, persistentKeys, prior, current);
-  showDelays(lookup, before, after, oldWeeks, newWeeks);
+  showDelays(lookup, prior, current);
   if (!changes.length) return;
   const archiveWeeks = archiveWeekGroup(reasons.values());
   output.insertAdjacentHTML(

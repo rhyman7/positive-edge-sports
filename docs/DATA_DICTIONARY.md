@@ -208,6 +208,8 @@ For each non-final result gap, compare updated with time at UTC microsecond prec
 
 Both builds must be at least six hours past scheduled kickoff with no weekly score. Match by event ID, week, exact kickoff and distinct ordered team codes. Compare the corresponding weekly timestamps at microsecond precision. Newer, Same, Older and Time unknown partition Still overdue. A missing inventory in either review yields Time unknown. Each game appears once in the table even though the parent filter includes all four groups.
 
+The overdue table uses checked archive labels for Crossed six hours and Still overdue. Only the latter has an earlier overdue gap. Match archive checks against the weekly ID, kickoff, overdue flag, update time and gap evidence in the corresponding review. A missing check supplies no filter value. The archive filter counts eligible current games before applying reason, timing or exact ID filters. A recorded score cannot supply a missing weekly final.
+
 ## Changes without a newer weekly timestamp
 
 Compare the same week in both inventories at UTC microsecond precision. A matching or earlier timestamp triggers a warning only for an observable change in membership, ordered teams, kickoff, final availability or two verified scores. Missing inventory or an absent week gives no comparable timestamp. An older timestamp alone remains a separate week-level warning.

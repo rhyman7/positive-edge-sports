@@ -143,6 +143,12 @@ Replay the same inputs at the same build time. Check that each retained team log
 
 Run the coverage unit and context browser suites with simultaneous kickoffs, an unresolved copy, similar names and both weekly result states. In Research lab expand each team with Enter. Check that a missing score appears separately from excluded finals and a date change removes only later starts. Confirm that the same gap reasons appear in Recent results. In Data health combine a mixed-case name search with a reason, search an unresolved code and confirm that markup renders as inert text. Check the scrollable tables at all three widths.
 
+## Archive checks for overdue games
+
+Run the weekly Chromium suite in both leagues. Pair a game crossing six hours with persistent delays, a moved game and a recovered weekly score. Check recorded and missing archive scores, a reconstructed entry, legacy reviews and invalid labels. Combine timestamp, timing, archive and exact ID filters. Use Enter to reach the archive filter when the others match. Confirm that newly overdue games show only the current archive label and that an archive score alone leaves weekly verification unchanged.
+
+In a private replay, compare the actual overdue ID against both source files. Simulate a recorded archive score by changing only the status labels in a disposable copy. Check that the same ID is still overdue with zero verification gains. Check accessibility, offline behavior, storage, data and overflow at all three widths.
+
 ## Archive status changes between private reviews
 
 Run the weekly browser suite at all three widths. Test simultaneous kickoffs and reversed input order with no weekly changes. Check gains, losses and other status changes, an unchanged unverified final and a verified tie. Exercise keyboard filtering, independent weekly totals, a legacy file without the index and changes to week, kickoff or team. Reject inconsistent clocks, delay flags, unsupported labels, missing event checks and truncated, duplicated or conflicting gap rows. Ensure the comparison clears without executing markup or mutating the current data.

@@ -465,3 +465,7 @@ Data health now shows which later football games gained recent files, stayed sta
 ## Follow pending college opponents · December 18, 2026
 
 Weekly comparisons now distinguish one newly named team, a fully named matchup and a return to TBD. The listing filter works with week, timestamp warning and exact event ID filters.
+
+## Check archive status beside overdue weekly files · December 18, 2026
+
+Filter overdue games by archive status and weekly file timing together. Persistent delays show the earlier and current archive checks. Keyboard lookup can take you directly to the filter hiding a game.

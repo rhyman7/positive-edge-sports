@@ -589,3 +589,7 @@ Compare weekly timestamps independently of board coverage and frozen membership.
 ## Track pending college opponents separately from key changes
 
 A named team can lack a weekly identifier. Use the existing listing filter for explicit TBD changes, show each available key status beside its own listing and preserve the independent result and timestamp warnings. A changed kickoff or a different known opponent prevents attributing the revision to a pending slot alone.
+
+## Keep overdue archive evidence separate from weekly results
+
+Use each review’s validated gap labels to explain unchanged weekly matchups with overdue scores. A game crossing six hours has no earlier overdue gap. Leave that earlier cell free of archive claims. Keep missing metadata distinct from a checked archive with no score. Allow archive status and file timing to narrow the same set independently. Exact ID navigation should focus the filter that removes the matching row.

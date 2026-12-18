@@ -1908,6 +1908,92 @@ def compare_persistent_delays(t, sport):
     assert t.evaluate("window.beforeDelays===JSON.stringify([d,notes])")
 
 
+def compare_delay_archives(t, sport):
+    """A recorded archive score leaves the absent weekly score unresolved."""
+    boundary = "2026-01-03T12:00:00+00:00"
+    rows = []
+    for i, away in enumerate("ABCDEF"):
+        key = f"2026_{i:02d}_{away}_Z" if sport == "nfl" else i + 1
+        rows.append(fixture(key, away=away, home="Z", week=i,
+                            start=boundary if i == 2 else START))
+    ids = [row[0] for row in rows]
+    new = deepcopy(rows)
+    new[4][4] = "2026-01-01T18:00:00.000001+00:00"
+    new[5][-1] = [7, 0]
+
+    def review(games, labels, updates):
+        result = snapshot(games)
+        checks = {}
+        index = inventory(games)
+        for i, (game, label, updated) in enumerate(zip(games, labels, updates)):
+            index["weeks"][i]["updated"] = updated
+            if label:
+                checks[game[0]] = dict(time=game[4], updated=updated, overdue=True,
+                                       archive=label)
+        gaps = [dict(g, id=key) for g, key in zip(gap_rows(games, checks), checks)]
+        result["audit"].update(gaps=gaps[::-1], inventory=index)
+        result["notebookChecks"] = checks
+        return result
+
+    before = review(rows, ["No score", "Score recorded", None, "No entry",
+                           "No score", "Score recorded"], [START] * 6)
+    after = review(new, ["Score recorded", "No score", "Score recorded",
+                        "Reconstructed archive", "Score recorded", None],
+                   [EARLIER, EARLIER, EARLIER, START, EARLIER, CURRENT])
+    t.evaluate("""([review,built])=>{
+        data.built=built;
+        d=review;
+        window.savedDelays=JSON.stringify([d,notes,localStorage]);
+    }""", [after, CURRENT])
+    compare(t, rows, "2 changed events", sources=before)
+    assert "Newly verified IDs · 1" in t.inner_text("#changeStatus")
+    summary = t.locator("#delayChanges > summary")
+    summary.press("Enter")
+    archive = t.get_by_role("combobox", name="Current archive status for overdue games")
+    assert archive.count() == 1
+    shown = t.locator("#delayRows tbody th")
+    archive.select_option(label="Score recorded · 2")
+    assert shown.all_inner_texts() == [ids[0], ids[2]]
+    t.select_option("#delayFilter", "Still overdue · Newer timestamp")
+    assert shown.all_inner_texts() == ids[:1]
+    assert "Archive · No score" in t.inner_text("#delayRows")
+    assert "Archive · Score recorded" in t.inner_text("#delayRows")
+    t.select_option("#delayTiming", "Before kickoff")
+    assert not shown.count()
+    t.select_option("#delayFilter", "Crossed six hours")
+    assert shown.all_inner_texts() == [ids[2]]
+    assert t.inner_text("#delayRows").count("Archive ·") == 1
+    # Keep two matching filters active. The lookup must focus the one
+    # that actually hides this ID.
+    t.select_option("#delayFilter", "Still overdue")
+    t.select_option("#delayTiming", "6+ hours after kickoff")
+    t.fill("#eventLookup", ids[1])
+    assert "Choose Any archive status" in t.inner_text("#delayCount")
+    t.get_by_role("button", name="Overdue games (filtered)", exact=True).press("Enter")
+    expect(archive).to_be_focused()
+    archive.select_option("No score")
+    assert shown.all_inner_texts() == [ids[1]]
+    t.locator("#clearEvent").press("Enter")
+    t.select_option("#delayTiming", "")
+    archive.select_option("Reconstructed archive")
+    assert shown.all_inner_texts() == [ids[3]]
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("savedDelays===JSON.stringify([d,notes,localStorage])")
+
+    compare(t, rows, "2 changed events", index=inventory(rows, START))
+    summary.press("Enter")
+    archive.select_option("No score")
+    assert "Archive · Status unavailable" in t.inner_text("#delayRows")
+    t.evaluate("()=>{delete d.notebookChecks;delete d.audit.gaps}")
+    compare(t, rows, "2 changed events", sources=before)
+    summary.press("Enter")
+    assert not archive.count()
+    assert "Archive · Status unavailable" in t.inner_text("#delayRows")
+    before["notebookChecks"][ids[0]]["archive"] = "<img src=x>"
+    compare(t, rows, "Cannot compare", sources=before)
+    assert not t.locator("#delayRows, #scheduleComparison img").count()
+
+
 def compare_crossed_files(t, sport):
     """Moving past six hours does not require a newer file or a score."""
     start = "2026-01-03T12:00:00+00:00"
@@ -3643,6 +3729,7 @@ with sync_playwright() as p:
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)
+            compare_delay_archives(t, sport)
             compare_crossed_files(t, sport)
             compare_frozen_listings(t, sport)
         old = [
