@@ -647,3 +647,7 @@ The forecast log records changes. A single entry can qualify at both cutoffs. Ca
 ## Share weekly result validation with preflight
 
 A fresh weekly file can still lack a score after six hours. Use one validation pass to produce both printable counts and the private events used for reconciliation. Reject ambiguous completion flags instead of interpreting a nonempty string as true. Treat overdue games as a reason to review the source while keeping them visible and ungraded in a valid season build. The six-hour threshold and archive verification rules are unchanged.
+
+## Distinguish hidden result gaps from games without gaps
+
+A reviewer following an event across snapshots needs to know why a search returned zero rows. Check full IDs across the whole gap list before applying dropdown filters. Clear a blocking filter only on request and only for a unique exact match. Keep a partial search unchanged. For games outside the list, explain the original weekly evidence using the build clock. Device reminders can advance separately.

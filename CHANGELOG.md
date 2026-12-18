@@ -521,3 +521,7 @@ Performance now accounts for verified finals excluded from point errors and the 
 ## Weekly football result checks · December 18, 2026
 
 The weekly preflight check now flags overdue scores even in recent files. Preflight and the private review share the same result validation. A text value such as `"false"` can no longer mark a college game complete.
+
+## Locate missing football results · December 18, 2026
+
+An exact event search in Data health now identifies filters hiding a result gap. Show this event keeps compatible filters. For games outside the gap table, the search reports weekly status at build time when the schedule can be validated.

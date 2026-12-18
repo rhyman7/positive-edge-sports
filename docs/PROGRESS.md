@@ -1464,3 +1464,13 @@ At 4:47 p.m. Eastern, independent counts matched all 1,221 games across 34 weekl
 All four normalized leagues matched the parent at the same instant. Private clock replays for each unresolved game showed no overdue gap one microsecond before six hours and an ungraded gap at six hours. These were simulations. The standalone build, 119 unit and release tests including public-file safety, and six Chromium suites passed.
 
 Next, check the two college games when source files advance. Require matching archive and weekly evidence before grading. A weekly preflight pass alone cannot verify a final.
+
+## Explain missing football results by event ID · December 18, 2026
+
+Data health now names the filters hiding an exact event. Show this event preserves the search and matching selections and focuses the table. For events outside the gap list, the checked weekly index distinguishes verified finals, unknown times, upcoming games and games in the first six hours at build. A missing or inconsistent index leaves the status unavailable.
+
+At 5:54 p.m. Eastern, all 18 NFL and 15 college starts in the next seven days matched by ID, ordered teams and kickoff. Both original digests matched. Independent checks confirmed 18 grades, 47 pending forecasts with weekly files within 24 hours and two unverified college games in the original 67. One had reached the six-hour threshold. Both weekly files predated kickoff and neither archive entry had a score.
+
+All 67 ID searches passed in the private review at 360, 768 and 1280 pixels. The overdue event reopened with its compatible week filter intact. Escape restored focus. Twelve scoped axe checks found no violations. Review data, notes and storage stayed unchanged. All four normalized leagues matched the parent at the same clock and pinned revisions.
+
+The standalone build, 119 unit and release tests including public-file safety, six Chromium suites and formatting passed. Next, check both college IDs against the next weekly and archive updates. Keep overdue games ungraded until the evidence agrees.

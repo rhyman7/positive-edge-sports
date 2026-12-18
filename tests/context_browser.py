@@ -1907,6 +1907,12 @@ def frozen_gaps(browser, url, width):
     assert select.input_value() == "exact" and page.input_value("#gapTeam") == "Event 55"
     select.select_option("outside")
     assert not rows.count()
+    keys.select_option("away")
+    assert "Frozen matchup" in page.inner_text("#gapLookup")
+    assert "Weekly team keys" in page.inner_text("#gapLookup")
+    page.locator("#revealGap").press("Enter")
+    assert "Event 55" in rows.inner_text()
+    assert "5 active filters" in page.inner_text("#gapActive")
     page.locator("#clearGaps").press("Enter")
     assert select.input_value() == "" and rows.count() == 50
     select.select_option("outside")
@@ -1994,6 +2000,93 @@ def frozen_gaps(browser, url, width):
     assert not errors, errors
 
 
+def gap_lookup(browser, url, width):
+    """Explain zero matches using the weekly evidence at build time."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const utc=s=>"2026-10-01T"+s+"+00:00";
+      const overdue=utc("06:00:00");
+      const time=utc("05:00:00");
+      const updated=data.built;
+      d.weeklyV1=[
+        ["1",0,"V","H",overdue,null],
+        ["10",0,"V","H",time,[0,0]],
+        ["2",0,"V","H",utc("06:00:00.000001"),null],
+        ["3",0,"V","H",utc("12:00:00.000001"),null],
+        ["4",0,"V","H",null,null],
+        ["5",0,"V","H",time,"unverified"]
+      ];
+      d.evaluation.finals=2;
+      const gaps=[
+        {id:"1",week:0,away:"V",home:"H",time:overdue,updated,
+         final:false,archive:"No score",reason:"Post-kickoff file missing score"},
+        {id:"5",week:0,away:"V",home:"H",time,updated,
+         final:true,archive:"No entry",reason:"Archive entry missing"}
+      ];
+      d.notebookChecks=Object.fromEntries(gaps.map(g=>[g.id,
+        {time:g.time,updated,archive:g.archive,overdue:!g.final}]));
+      const weeks=[{week:0,updated,games:6,missing:4,overdue:1,
+        verified:1,unverified:1,undated:1}];
+      d.audit={starts:[],weeklyCount:6,verified:1,expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:data.built,overdue:1,undated:1,
+        gaps,inventory:{weeks,gaps:[],unlisted:[]}};
+      window.beforeLookup=JSON.stringify([d,notes,localStorage]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    page.locator("#resultGaps > summary").press("Enter")
+    search = page.locator("#gapTeam")
+    rows = page.locator("#gapRows tbody tr")
+    status = page.locator("#gapStatusText")
+    reveal = page.get_by_role("button", name="Show this event")
+    page.select_option("#gapWeek", "0")
+    page.select_option("#gapTiming", "Unverified final")
+    page.select_option("#gapArchive", "No entry")
+    page.select_option("#gapReason", "Archive entry missing")
+    search.fill("  eVeNt   1  ")
+    assert not rows.count()
+    assert "hidden by" in status.inner_text()
+    for label in ("Status and weekly file timing", "Archive status", "Reason"):
+        assert label in status.inner_text()
+    page.keyboard.press("Tab")
+    expect(reveal).to_be_focused()
+    reveal.press("Enter")
+    expect(page.locator("#gapRows .scroll")).to_be_focused()
+    assert rows.count() == 1 and "Event 1" in rows.inner_text()
+    assert search.input_value() == "  eVeNt   1  "
+    assert page.input_value("#gapWeek") == "0"
+    assert "2 active filters" in status.inner_text()
+    assert not reveal.count()
+    for key, phrase in [
+        ("10", "Verified weekly final"),
+        ("2", "12:00:00.000001 UTC"),
+        ("3", "Before kickoff"),
+        ("4", "Kickoff unknown"),
+        ("999", "outside this weekly schedule"),
+    ]:
+        search.fill("Event " + key)
+        assert phrase in status.inner_text()
+        assert not rows.count() and not reveal.count()
+    search.fill("Event 2")
+    page.clock.fast_forward(7 * HOUR)
+    assert "First six hours at build" in status.inner_text()
+    search.fill("Event <img src=x>")
+    assert not page.locator("img").count()
+    search.fill("10")
+    assert not page.inner_text("#gapLookup")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert page.evaluate("beforeLookup===JSON.stringify([d,notes,localStorage])")
+    page.evaluate("d.weeklyV1.push(d.weeklyV1[1]); render()")
+    page.locator("#resultGaps > summary").press("Enter")
+    search.fill("Event 10")
+    assert "Weekly status unavailable" in status.inner_text()
+    assert "Verified weekly final" not in status.inner_text()
+    page.close()
+    assert not errors, errors
+
+
 def large_gap_filters(browser, url, width):
     """Bound formatting work without setting machine-specific timing limits."""
     errors = []
@@ -2063,7 +2156,9 @@ def large_gap_filters(browser, url, width):
     assert rows.first.locator("td").first.inner_text().endswith("Event EVENT_5")
     page.select_option("#gapWeek", "2")
     assert not rows.count()
-    page.select_option("#gapWeek", "")
+    assert "hidden by Week" in page.inner_text("#gapLookup")
+    page.locator("#revealGap").press("Enter")
+    assert rows.count() == 1 and not page.input_value("#gapWeek")
     page.fill("#gapTeam", "Event EVENT_")
     assert not rows.count()
     page.fill("#gapTeam", "EVENT_519")
@@ -3043,6 +3138,7 @@ if __name__ == "__main__":
             exercise(browser, path.as_uri(), width)
             filter_impact(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
+            gap_lookup(browser, path.as_uri(), width)
             large_gap_filters(browser, path.as_uri(), width)
             frozen_gaps(browser, path.as_uri(), width)
             notebook_results(browser, path.as_uri(), width)

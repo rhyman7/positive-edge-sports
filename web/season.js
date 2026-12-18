@@ -1855,7 +1855,7 @@ function showGaps(week = "", archive = "", keys = "", reason = "") {
   if ($("gapTiming")) $("gapTiming").value = "";
   if ($("gapKeys")) $("gapKeys").value = keys;
   if ($("gapFrozen")) $("gapFrozen").value = "";
-  filterGaps(true);
+  filterGaps({ resetRange: true });
 }
 
 // Pasted table labels use "Event ID". Bare IDs still support partial searches.
@@ -1876,34 +1876,102 @@ function matchesWeeklyEvent(row, match, query, exactId) {
   );
 }
 
-function filterGaps(resetRange = false) {
+// A result gap is only one possible status for a weekly event. Check the
+// immutable weekly index once per mounted panel, using the build clock.
+const gapSchedules = new WeakMap();
+function outsideGapList(panel, exactId) {
+  if (!gapSchedules.has(panel)) {
+    try {
+      const built = reviewTime(data.built);
+      const games = weeklyMap(d, league, built);
+      const weeks = weekCounts(d, games, built);
+      if (!gapLabels(d, games, weeks, built)) throw Error();
+      gapSchedules.set(panel, games);
+    } catch {
+      gapSchedules.set(panel, null);
+    }
+  }
+  const games = gapSchedules.get(panel);
+  const unavailable = "No matching result gap. Weekly status unavailable.";
+  if (!games) return unavailable;
+  const game = /^[a-z0-9_]+$/.test(exactId) && games.get(exactId.toUpperCase());
+  if (!game) return "This event ID is outside this weekly schedule.";
+  const prefix = `Week ${game.week} · `;
+  if (Array.isArray(game.result))
+    return (
+      prefix +
+      "Verified weekly final at build. Forecast eligibility is checked separately."
+    );
+  if (!game.start) return prefix + "Kickoff unknown at build.";
+  if (game.missingWindow === "Before kickoff")
+    return (
+      prefix + "Before kickoff at build · Scheduled for " + bookUTC(game.start)
+    );
+  if (game.missingWindow === "First six hours")
+    return (
+      prefix +
+      "First six hours at build · Check a newer review from " +
+      bookUTC(preciseInstant(game.start, 6))
+    );
+  return unavailable;
+}
+
+function filterGaps({ resetRange = false, reveal = false } = {}) {
   const panel = $("gapRows");
   const groups = gapGroups(panel);
-  const frozen = $("gapFrozen")?.value;
+  const q = $("gapTeam").value.trim().toLowerCase();
+  const exactId = exactEventId(q);
+  const matches = q
+    ? d.audit.gaps.filter((r) =>
+        matchesWeeklyEvent(r, groups?.get(r.id), q, exactId),
+      )
+    : d.audit.gaps;
+  const filters = [
+    ["gapFrozen", "Frozen matchup", (r, v) => groups.get(r.id).group === v],
+    ["gapTiming", "Status and weekly file timing", matchesGapTiming],
+    ["gapWeek", "Week", (r, v) => String(r.week) === v],
+    ["gapKeys", "Weekly team keys", matchesGapKeys],
+    [
+      "gapArchive",
+      "Archive status",
+      (r, v) =>
+        v === r.archive ||
+        v === archiveDifference(r) ||
+        v === archiveWeekLabel(r),
+    ],
+    ["gapReason", "Reason", (r, v) => r.reason === v],
+  ]
+    .map(([id, label, test]) => {
+      const value = $(id)?.value;
+      return { id, label, value, matches: (row) => test(row, value) };
+    })
+    .filter((f) => f.value);
+  // Keep compatible selections, including week zero. Never clear filters
+  // based on a partial search or an ambiguous ID.
+  const blocked =
+    exactId && matches.length === 1
+      ? filters.filter((f) => !f.matches(matches[0]))
+      : [];
+  if (reveal) {
+    for (const f of blocked) $(f.id).value = "";
+  }
+  const selected = reveal
+    ? filters.filter((f) => !blocked.includes(f))
+    : filters;
+  const rows = matches.filter((r) => selected.every((f) => f.matches(r)));
+  const hidden = blocked.length > 0 && !reveal;
+  let message = "";
+  if (hidden)
+    message = "Event hidden by " + blocked.map((f) => f.label).join(", ") + ".";
+  else if (exactId && !matches.length) message = outsideGapList(panel, exactId);
+  setTiming($("gapLookup"), message ? " · " + message : "");
+  $("revealGap").hidden = !hidden;
   const week = $("gapWeek").value;
-  const timing = $("gapTiming")?.value;
   const keys = $("gapKeys")?.value;
   const reason = $("gapReason").value;
   const archive = $("gapArchive").value;
-  const q = $("gapTeam").value.trim().toLowerCase();
-  const exactId = exactEventId(q);
-  const rows = d.audit.gaps.filter(
-    (r) =>
-      (!frozen || groups.get(r.id).group === frozen) &&
-      (!week || String(r.week) === week) &&
-      matchesGapTiming(r, timing) &&
-      matchesGapKeys(r, keys) &&
-      (!reason || reason === r.reason) &&
-      (!archive ||
-        archive === r.archive ||
-        archive === archiveDifference(r) ||
-        archive === archiveWeekLabel(r)) &&
-      matchesWeeklyEvent(r, groups?.get(r.id), q, exactId),
-  );
   // A filter can match every row. Update its status even if the table stays put.
-  const active = [week, timing, frozen, keys, reason, archive, q].filter(
-    Boolean,
-  ).length;
+  const active = selected.length + Number(Boolean(q));
   const hint = active
     ? `${active} active filter${active === 1 ? "" : "s"}`
     : "No active filters";
@@ -2033,9 +2101,10 @@ function resultSummary(a) {
     ${archiveFilter("gapArchive", a.gaps)}
     <label>Reason<select id="gapReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     <label>Find a team code, mapped name or event ID<input type="search" id="gapTeam" aria-describedby="gapSearchHelp"></label>
-    <p id="gapSearchHelp">For an exact match, enter Event followed by a space and the full ID.</p>
+    <p id="gapSearchHelp">Enter Event followed by a space and the full ID to find a gap or check the weekly status at build time. If filters hide the event, choose Show this event to clear only those filters.</p>
+    <button type="button" id="revealGap" hidden aria-controls="gapRows" aria-describedby="gapStatusText">Show this event</button>
     <button type="button" id="clearGaps" aria-controls="gapRows" aria-describedby="gapStatusText">Clear result filters</button>
-    <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span><span id="gapRange"></span></p>
+    <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span><span id="gapRange"></span><span id="gapLookup"></span></p>
     <label id="gapPages" hidden>Result range<select id="gapPage" aria-controls="gapRows" aria-describedby="gapStatusText"></select></label>
     <div id="gapRows"></div>
     <button type="button" id="returnArchiveWeek" hidden>Back to missing entries</button>
@@ -3731,6 +3800,11 @@ document.addEventListener("click", (e) => {
     for (const select of $("forwardAudit").querySelectorAll("select"))
       select.value = "";
     return auditFilter();
+  }
+  if (b.id === "revealGap") {
+    filterGaps({ reveal: true });
+    ($("gapRows").querySelector(".scroll") || $("gapTeam")).focus();
+    return;
   }
   if (b.id === "clearGaps") return showGaps();
   if (x.keyWeek !== undefined) {

@@ -428,3 +428,9 @@ Each event contributes once to one of five counts. Their sum equals `events`. Un
 | `weekly_finals` | A valid weekly score pair awaits separate archive verification. |
 
 A weekly final requires a known kickoff strictly before file generation and two integer scores from 0 through 150. A college completion flag must be boolean. When false, running scores stay out of the result index. The NFL feed uses two null scores for an unreported result. A partial NFL score pair fails validation. College manifest IDs must match the weekly entries exactly once each.
+
+## Exact event lookup in weekly result gaps
+
+The search reads the mounted review only. A gap is an unverified weekly final or an overdue start at build time. Every other weekly event has a verified final, an unknown kickoff, a future kickoff or a start within the first six hours. The last group shows scheduled kickoff plus six hours in UTC, preserving fractional seconds. These labels describe weekly results independently of forecast eligibility.
+
+An ID absent from the checked weekly index is outside that schedule. An inconsistent index, inventory or gap comparison leaves weekly status unavailable. Lookup adds no event, score or grade.

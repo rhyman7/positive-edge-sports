@@ -682,3 +682,9 @@ For a private replay, count confirmed finals from the weekly index. Select eligi
 Run the preflight and coverage unit tests. Exercise boolean and malformed college completion flags, interim scores, a tied zero score, incomplete NFL pairs, unknown kickoffs, duplicate manifest IDs and weekly files generated at or before kickoff. Verify the five counts sum to the event count. Check the CLI exit status on a recent week with an overdue start and confirm records stay out of both output streams.
 
 For a private replay, independently count each weekly category and compare it with the season review at a fixed clock. Advance only the simulated clock to one microsecond before and exactly six hours after an unreported kickoff. Verify the overdue gap appears at the boundary with no new grade.
+
+## Exact event lookup in result gaps
+
+Run the context browser suite with simultaneous filters, week zero, an ID beyond the first range and overlapping ID prefixes. Confirm that Show this event clears only the blocking controls, keeps the exact query and focuses the table. Check consecutive empty results for a verified tie, early and future starts, unknown kickoff and absent ID. Cover a duplicate weekly ID, harmless markup, a fractional deadline and a device clock change.
+
+In a private review, search all frozen IDs across both football leagues. Check weekly status independently of forecast grades. For an overdue game, hide it with multiple filters, restore it by keyboard and open its evidence. Verify focus after Escape and compare the review and notebook before and after.
