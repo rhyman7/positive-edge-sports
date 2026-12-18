@@ -158,6 +158,74 @@ def compare_team_keys(t):
     assert not key_filter.count() and "Weekly team key changes · 0" in t.inner_text("#changeStatus")
 
 
+def compare_persistent_keys(t):
+    """A side must be missing in both reviews of the same timed matchup."""
+    rows = [fixture(i, "unverified", week=0) for i in range(1, 11)]
+    rows[0][2] = "<img src=x>"
+    rows[5][2] = "H"
+    rows[6][4:] = [None, None]
+    rows[7][2], rows[7][-1] = "TBD", None
+    rows[8][1] = 1
+    states = ["away", "home", "both", "away", "both", "away", "home", "pending", "away", "home"]
+
+    def review(games, keys):
+        result = snapshot(games)
+        result["audit"].update(
+            inventory=inventory(games),
+            weeklyKeysV1=[[g[0], key] for g, key in zip(games, keys)],
+        )
+        return result
+
+    current = review(rows, states)
+    current["audit"]["inventory"]["weeks"][0]["updated"] = CURRENT
+    t.evaluate("""review=>{
+      d=review;
+      window.beforeKeys=JSON.stringify([d,notes,localStorage]);
+    }""", current)
+    earlier = review(rows, states)
+    compare(t, rows, "0 changed events", sources=earlier)
+    panel = t.locator("#persistentKeyChanges")
+    assert panel.count() == 1
+    panel.locator(":scope > summary").press("Enter")
+    shown = panel.locator("tbody th")
+    assert shown.all_inner_texts() == ["1", "2", "3", "4", "5", "9", "10"]
+    assert "<img src=x>" in panel.inner_text() and not panel.locator("img").count()
+    assert not t.locator("#changeRows, #changeKeys").count()
+    control = t.get_by_role("combobox", name="Filter persistent team keys")
+    control.select_option(label="Same weekly timestamp · 1")
+    assert shown.all_inner_texts() == ["9"]
+    t.fill("#eventLookup", "Event 1")
+    t.get_by_role("button", name="Persistent team keys (filtered)").press("Enter")
+    expect(control).to_be_focused()
+    control.select_option(label="Newer weekly timestamp · 6")
+    assert shown.all_inner_texts() == ["1"]
+    panel.locator("tbody summary").press("Enter")
+    assert "2026-01-03 18:00:00 UTC" in panel.inner_text()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("beforeKeys===JSON.stringify([d,notes,localStorage])")
+
+    old = deepcopy(rows)
+    old[0][4] = "2026-01-01T18:00:00.000001+00:00"
+    old[1][1] = 1
+    old[2][2:4] = ["H", "V"]
+    prior = states.copy()
+    prior[3:5] = ["both", "home"]
+    prior[8:] = ["home", "present"]
+    earlier = review(old, prior)
+    del earlier["audit"]["inventory"]
+    compare(t, old, "7 changed events", sources=earlier)
+    panel.locator(":scope > summary").press("Enter")
+    assert shown.all_inner_texts() == ["4", "5"]
+    assert "Update times unavailable" in panel.inner_text()
+    control.select_option(label="Away key missing · 1")
+    assert shown.all_inner_texts() == ["4"]
+    control.select_option(label="Home key missing · 1")
+    assert shown.all_inner_texts() == ["5"]
+    assert "Weekly team key changes · 4" in t.inner_text("#changeStatus")
+    compare(t, rows, "0 changed events")
+    assert not panel.count()
+
+
 def compare_sources(t, sport):
     """A newer HTML build can contain an older board with identical games."""
     rows = [fixture("2026_01_V_H" if sport == "nfl" else 1)]
@@ -3001,6 +3069,7 @@ with sync_playwright() as p:
             t.evaluate('document.querySelector("#view").replaceChildren(document.querySelector("#weeklyChanges"))')
             if sport == "cfb":
                 compare_team_keys(t)
+                compare_persistent_keys(t)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)

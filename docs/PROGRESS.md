@@ -1212,3 +1212,15 @@ All 949 college statuses matched the weekly files. Both keys were present for 81
 The standalone build, 108 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. The context suite timed out at desktop width during parallel execution and passed all three widths on its own.
 
 Next, recheck the 32 later NFL starts when the weekly files advance. Distinguish college games that still lack the same key across comparable reviews from newly affected games, keeping unchanged gaps out of the change count.
+
+## Follow up on college team keys missing in both reviews · December 17, 2026
+
+Data health now lists unchanged timed matchups missing a key on the same side in both files. Filter by side or weekly timestamp, inspect both file times against kickoff and trace an exact event by keyboard. A side switch stays in the change list only. A partial restoration leaves the other side visible for follow-up.
+
+Two private builds using the same pinned sources showed zero changed events. All 127 affected IDs matched away keys missing from the college weekly files and had unchanged timestamps. This checks repeat observations of the same files. It does not establish persistence after a source update. Nine scoped axe checks passed at 360, 768 and 1280 pixels with no external requests, page errors or changes to data, notes or storage. All four normalized leagues matched the parent at the same clock.
+
+At 8:51 p.m. Eastern, 16 NFL and 17 college starts in the next seven days matched by ID, ordered teams and kickoff. Of 47 later NFL starts, 32 relied on weekly files over 24 hours old. Both frozen digests matched. The original 67 had 17 grades independently matched to post-kickoff weekly finals and unique original archive scores, 49 pending and one unverified NFL game. Its weekly file predated kickoff and supplied no score. It was within six hours of kickoff and had no notebook outcome. All 603 result gaps remained outside the original sample and none were overdue. No model, exclusion or adverse evidence changed.
+
+The context suite initially timed out while testing a stale schedule action. The test now waits for the panel’s opening refresh before mutating the fixture. The affected scenario passed 12 consecutive runs. All six Chromium suites passed at all three widths, along with nine scoped accessibility checks, the standalone build, 108 unit and release tests including public-file safety, and JavaScript formatting.
+
+Next, reconcile the unverified NFL start when a post-kickoff weekly update and original archive result are available. Recheck the 32 later starts as weekly files advance. For persistent college gaps, connect exact matches to the current result evidence while keeping future and unverified games distinct.

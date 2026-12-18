@@ -51,7 +51,7 @@ The season browser suite simulates shown, absent, withheld and board-only starts
 
 Run `python tests/context_browser.py` at all three widths. Combine weekly file age with missing games, team search, Eastern date and board status. Check the full window counts and filtered row count separately. At exactly 24 hours a file stays recent. Test a file one microsecond older and a board entry with no weekly listing. Let a focused game age out during the timer tick and another while its matchup is open. Both should return focus to the age filter. Confirm that unchanged result counts stay quiet and clearing filters restores every start.
 
-In the context suite, filter the seven-day schedule to revised matchups. Find a reversed weekly listing with the missing-games checkbox selected. Confirm it opens a schedule comparison without offering a Matchups card. Search for an original code on a schedule-only game and check the replacement team and one-microsecond kickoff change. Confirm Close and Escape restore focus, including when the weekly file crosses 24 hours with the dialog open.
+In the context suite, wait for the schedule panel’s toggle event and confirm the button is visible before mutating a listing to test a stale action. Filter the seven-day schedule to revised matchups. Find a reversed weekly listing with the missing-games checkbox selected. Confirm it opens a schedule comparison without offering a Matchups card. Search for an original code on a schedule-only game and check the replacement team and one-microsecond kickoff change. Confirm Close and Escape restore focus, including when the weekly file crosses 24 hours with the dialog open.
 
 After rendering, change the original or weekly teams, duplicate an ID, change the weekly timestamp or remove the roster. A stale button must not open a comparison. A revised board-only card and an unresolved opponent must never offer a weekly comparison. Repeat the later schedule tests and check the filtered table and dialogs with axe-core at 360, 768 and 1280 pixels.
 
@@ -249,6 +249,8 @@ Run the coverage tests and weekly browser suite. Check both missing sides, a sid
 
 In private, compare every status with the weekly source. Simulate losses and restorations in a disposable earlier copy, hold scores and weekly timestamps fixed and check the exact IDs in each filter. Confirm no new verified results or changes to notes and storage.
 
+Verify that two identical schedules can show persistent missing keys with zero weekly changes. Check one or both sides, partial restoration, a newly missing second side, a switch, repeated codes and missing times. Filter by shared side and file direction. Search by exact ID, follow a filtered link by keyboard and inspect both UTC file times. In a private replay compare the ID set with the raw weekly listings and check that legacy files clear the panel.
+
 ## Weekly verification changes
 
 In the weekly browser suite, reconcile earlier verified IDs plus gains minus losses with the current total. Test a scoreless tie after an unverified final, a missing score, a new listing, missing and repeated team codes, reversed teams, a week move and a one-microsecond kickoff change. Check loss categories and distinguish corrections from differing scores on revised listings. Intersect filters, including an empty result, then confirm invalid and unchanged comparisons clear prior controls.
@@ -355,7 +357,7 @@ When Node.js is available, unit discovery also syntax-checks the assembled seaso
 
 ## Exact event lookup across football comparisons
 
-Run the weekly Chromium suite. Check IDs 1, 10 and 01, lowercase NFL IDs, pasted Event labels, markup, moved weeks and comparisons with zero weekly changes. Exercise all eight tables. Combine ID lookup with week, frozen matchup, verification and follow-up filters. Check that totals stay fixed and a local filter leaves other tables’ open evidence intact.
+Run the weekly Chromium suite. Check IDs 1, 10 and 01, lowercase NFL IDs, pasted Event labels, markup, moved weeks and comparisons with zero weekly changes. Exercise all comparison tables, including persistent team keys. Combine ID lookup with week, frozen matchup, verification and follow-up filters. Check that totals stay fixed and a local filter leaves other tables’ open evidence intact.
 
 Use Enter to reach a closed table or a filter hiding a match. Check dialog focus return, clearing the ID without resetting local filters, a replacement review and an invalid upload. For private replay, follow a known unresolved game across its scheduled kickoff and check displayed IDs against both weekly indexes and the original frozen evidence.
 

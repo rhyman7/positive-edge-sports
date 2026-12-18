@@ -433,3 +433,7 @@ Data health now shows how many result gaps have missing team identifiers. Open a
 ## Compare college team keys · December 17, 2026
 
 Data health can now filter weekly changes by newly missing or restored team identifiers. The earlier and current columns identify the affected side. Reviews without the new information still support the existing comparison.
+
+## Follow up on persistent college team keys · December 17, 2026
+
+Weekly comparisons now show games missing a key on the same side in both reviews, even with zero changed events. Filter by side or weekly timestamp and use exact event search to inspect the matchup and file times.

@@ -789,9 +789,18 @@ def frozen_starts(browser, url, width):
         'delete d.forward',
     ):
         page.evaluate("() => {d=JSON.parse(window.savedStarts)[0]; render()}")
+        # Opening details queues a filter refresh. Let it finish before
+        # changing the evidence so the stale button is still actionable.
+        page.evaluate("""() => {
+          window.startsOpened = new Promise(resolve =>
+            document.querySelector("#scheduleStarts").addEventListener(
+              "toggle", () => resolve(true), {once:true}));
+        }""")
         page.click("#scheduleStarts summary")
+        page.evaluate("window.startsOpened")
         select.select_option("revised")
         page.fill("#startQuery", "oLd")
+        expect(moved).to_be_visible()
         page.evaluate("() => {" + change + "}")
         moved.press("Enter")
         assert not modal.count(), change

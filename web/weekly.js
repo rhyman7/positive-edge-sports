@@ -219,16 +219,23 @@ function keyTransition(a, b, before, after) {
   if (
     !before ||
     !after ||
-    before === after ||
+    (before === "present" && after === "present") ||
     !a.start ||
     !sameListing(a, b) ||
     unresolvedTeams(a.away, a.home)
   )
     return;
-  // A change between the two single missing sides is both a loss and a gain.
-  const missing = after !== "present" && before !== "both";
-  const restored = before !== "present" && after !== "both";
-  return { before, after, missing, restored };
+  // Compare each side independently. A partial restoration can leave the
+  // other side missing, while a switch has no missing side in common.
+  const sides = (status) =>
+    ["away", "home"].filter((side) => status === side || status === "both");
+  const earlier = sides(before);
+  const current = sides(after);
+  const shared = earlier.filter((side) => current.includes(side));
+  const persistent = shared.length === 2 ? "both" : shared[0];
+  const missing = current.length > shared.length;
+  const restored = earlier.length > shared.length;
+  return { before, after, missing, restored, persistent };
 }
 
 function keyChangeFilter(changes) {
@@ -252,6 +259,7 @@ function keyChangeFilter(changes) {
 
 function weeklyDiff(prior, current) {
   const keyChanges = new Map();
+  const persistentKeys = new Map();
   const results = new Map();
   const timing = new Map();
   const before = prior.games,
@@ -281,7 +289,8 @@ function weeklyDiff(prior, current) {
         prior.keys?.get(id),
         current.keys?.get(id),
       );
-      if (keys) {
+      if (keys?.persistent) persistentKeys.set(id, keys);
+      if (keys?.missing || keys?.restored) {
         keyChanges.set(id, keys);
         if (keys.missing) reasons.push("Team key newly missing");
         if (keys.restored) reasons.push("Team key restored");
@@ -302,7 +311,7 @@ function weeklyDiff(prior, current) {
     }
     if (reasons.length) changes.push([id, reasons.join(" · "), a, b]);
   }
-  return { changes, results, timing, keyChanges };
+  return { changes, results, timing, keyChanges, persistentKeys };
 }
 
 // Derive membership from checked event IDs, including reviews made before
@@ -1012,6 +1021,7 @@ function scheduleLookup(output) {
     evidence: "Archive changes",
     archiveConflict: "Archive conflicts",
     delay: "Overdue games",
+    persistentKey: "Persistent team keys",
   };
   const tables = [];
   function search(changed) {
@@ -1299,6 +1309,46 @@ function showElapsed(lookup, prior, current, reasons) {
     "Follow-up",
     rows,
     { subgroups: groups },
+  );
+}
+
+function showPersistentKeys(lookup, keys, prior, current) {
+  if (!keys.size) return;
+  const rows = [];
+  const times = new Map();
+  for (const [id, { before, after, persistent }] of keys) {
+    const a = prior.games.get(id),
+      b = current.games.get(id);
+    const direction = reportChange(a, b, prior.weeks, current.weeks);
+    times.set(id, direction);
+    rows.push([
+      esc(id),
+      keyLabels.get(persistent),
+      keyLabels.get(before),
+      keyLabels.get(after),
+      "Week " +
+        b.week +
+        "<br>" +
+        schedulePair(b.away, b.home) +
+        "<br>" +
+        exactKickoff(b.start),
+      kickoffReport(
+        b.start,
+        prior.weeks.get(a.week),
+        current.weeks.get(b.week),
+        direction,
+      ),
+    ]);
+  }
+  showReviewRows(
+    lookup,
+    "persistentKey",
+    "Team keys missing in both reviews · " + rows.length,
+    "Each game lacks a key on the same side in both reviews. The week, ordered team codes and kickoff match. A change on the other side can also appear in weekly changes. Expand the weekly report time to check whether the file advanced. These rows do not add to change counts or verify results.",
+    "Filter persistent team keys by side or weekly timestamp",
+    "Missing in both",
+    rows,
+    { columns: ["Weekly matchup", "Weekly report time"], subgroups: times },
   );
 }
 
@@ -1613,7 +1663,10 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const current = scheduleSnapshot(d, currentBuild);
   const { games: before, weeks: oldWeeks } = prior;
   const { games: after, weeks: newWeeks } = current;
-  const { changes, results, timing, keyChanges } = weeklyDiff(prior, current);
+  const { changes, results, timing, keyChanges, persistentKeys } = weeklyDiff(
+    prior,
+    current,
+  );
   const keySummary =
     league !== "cfb"
       ? ""
@@ -1735,6 +1788,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
         subgroups: conflicts.revisions,
       },
     );
+  showPersistentKeys(lookup, persistentKeys, prior, current);
   showDelays(lookup, before, after, oldWeeks, newWeeks);
   if (!changes.length) return;
   output.insertAdjacentHTML(

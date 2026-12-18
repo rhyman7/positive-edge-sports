@@ -557,3 +557,7 @@ The weekly inventory uses the same missing-key test as the result table. Count a
 ## Compare college identifier availability separately from results
 
 A game can leave the gap list for several reasons. Record key availability for every college weekly listing so a disappearing gap cannot imply a restored key. Compare only unchanged, timed matchups when both reviews have explicit evidence. Keep the weekly timestamp warning even for a change in keys alone. A supplied key cannot establish identity, verify a score or change a frozen grade by itself.
+
+## Keep persistent missing keys separate from weekly changes
+
+An unchanged weekly file can turn up in two successive reviews. Show missing identifiers common to both on a separate follow-up table and allow filtering by the direction of the weekly timestamp. Require the same side and an unchanged timed matchup. A partial restoration can appear in both tables because the remaining gap and the restored key concern different teams. No imported evidence changes a grade.

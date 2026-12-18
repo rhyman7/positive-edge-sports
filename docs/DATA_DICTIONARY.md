@@ -166,6 +166,8 @@ The private college audit can include `weeklyKeysV1`, one [event ID, status] row
 
 Compare only shared IDs with unchanged week, distinct known team codes in the same order and identical known kickoff. A side becoming missing counts as a loss of availability. A side becoming present counts as a restoration. A game can have both changes, or a separate verification change, and contributes once to the changed event total.
 
+For each comparable game, intersect the missing sides in the two reviews. A nonempty intersection contributes one row to the persistent keys table, even if the other side changed. A switch between single sides has no intersection. Persistence alone contributes zero weekly changes. Compare timestamps from the matched week separately. A missing timestamp leaves the direction unknown.
+
 ## Weekly verification changes
 
 Earlier verified IDs plus gains minus losses equals current verified IDs. Each ID counts once. Both scores in a verified tie may be zero. A score correction with both files verified leaves these counts unchanged.
@@ -260,7 +262,7 @@ Count each changed ID once. A card appearing on just one side is added or missin
 
 ## Comparison lookup
 
-Match the full event ID as text, preserving leading zeros and ignoring ASCII letter case, surrounding whitespace and an optional “Event ” prefix. Search weekly changes, board coverage changes, window entries, upcoming board-only changes, earlier weekly and board-only starts, archive changes, persistent archive conflicts and overdue games. Hidden matches are a subset of matching tables. These counts describe where to look. A shared ID alone cannot establish that the teams and kickoff agree or that a result is verified.
+Match the full event ID as text, preserving leading zeros and ignoring ASCII letter case, surrounding whitespace and an optional “Event ” prefix. Search weekly changes, board coverage changes, window entries, upcoming board-only changes, earlier weekly and board-only starts, archive changes, persistent archive conflicts, persistent team keys and overdue games. Hidden matches are a subset of matching tables. These counts describe where to look. A shared ID alone cannot establish that the teams and kickoff agree or that a result is verified.
 
 ## Private team history filter impact
 
