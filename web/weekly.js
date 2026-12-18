@@ -798,6 +798,7 @@ function scheduleSnapshot(snapshot, built) {
     weeks,
     labels,
     keys: weeklyKeys(snapshot, games),
+    finals: finalReasons(games, labels, snapshot.audit.gaps),
     archiveFiles: archiveFileIndex(snapshot.audit.gaps, labels),
     conflicts: conflictIndex(snapshot.audit.gaps, labels),
     board: boardWindow(snapshot, games, weeks, built),
@@ -1002,9 +1003,9 @@ function archiveFileDiff(ids, prior, current) {
   return { rows, weeks, summary };
 }
 
-function archiveDiff(earlier, current, finals) {
-  const arrivals = new Map();
-  const priorWeeks = new Map();
+function archiveDiff(earlier, current) {
+  const transitions = new Map();
+  const coverage = new Map();
   const missing = [];
   const rows = [];
   const persistent = [];
@@ -1029,14 +1030,12 @@ function archiveDiff(earlier, current, finals) {
     )
       continue;
     matched++;
+    const pairedFinal =
+      a.result === "unverified" &&
+      b.result === "unverified" &&
+      !unresolvedTeams(b.away, b.home);
     if (oldLabel === newLabel) {
-      if (
-        newLabel === "No entry" &&
-        a.result === "unverified" &&
-        b.result === "unverified" &&
-        !unresolvedTeams(b.away, b.home)
-      )
-        missing.push(id);
+      if (newLabel === "No entry" && pairedFinal) missing.push(id);
       if (
         newLabel === "Different kickoff or teams" &&
         !unresolvedTeams(b.away, b.home)
@@ -1050,27 +1049,36 @@ function archiveDiff(earlier, current, finals) {
         : oldLabel === "Score recorded"
           ? "No longer recorded"
           : "Other status change";
-    let priorFile = "",
+    let priorDetails = "",
       details = "";
-    if (
-      oldLabel === "No entry" &&
-      a.result === "unverified" &&
-      b.result === "unverified" &&
-      !unresolvedTeams(b.away, b.home)
-    ) {
-      const file = earlier.archiveFiles.get(id);
+    if (pairedFinal && (oldLabel === "No entry" || newLabel === "No entry")) {
+      const lost = newLabel === "No entry";
+      const side = lost ? "Current" : "Earlier";
+      const file = (lost ? current : earlier).archiveFiles.get(id);
       const label = file
-        ? archiveWeekLabel(file)
-        : "Earlier coverage unavailable";
-      arrivals.set(id, "New entry still unverified");
-      priorWeeks.set(id, label);
-      priorFile = "<br>" + esc(label);
-      details = verificationDetails(finals.get(id));
+        ? side + " · " + archiveWeekLabel(file)
+        : side + " coverage unavailable";
+      transitions.set(
+        id,
+        lost ? "Entry now missing" : "New entry still unverified",
+      );
+      coverage.set(id, label);
+      // Imported reviews may supply a checked reason, never a disclosure
+      // or a link into the active review's archive.
+      priorDetails = lost
+        ? "<br>Earlier reason · " + esc(earlier.finals.get(id).reason)
+        : "<br>" + esc(label);
+      const gap = current.finals.get(id);
+      if (lost) details = "<br>" + esc(label);
+      // Suppress week-specific guidance when the file evidence conflicts.
+      details += verificationDetails(
+        lost && !file ? { ...gap, archiveWeek: undefined } : gap,
+      );
     }
     rows.push([
       esc(id),
       reason,
-      weeklyCell(a) + "<br>Archive · " + esc(oldLabel) + priorFile,
+      weeklyCell(a) + "<br>Archive · " + esc(oldLabel) + priorDetails,
       weeklyCell(b) + "<br>Archive · " + esc(newLabel) + details,
       reportChange(a, b, earlier.weeks, current.weeks),
     ]);
@@ -1079,8 +1087,8 @@ function archiveDiff(earlier, current, finals) {
     rows,
     persistent,
     missing,
-    arrivals,
-    priorWeeks,
+    transitions,
+    coverage,
     summary: matched
       ? `Archive status changes · ${rows.length} of ${matched} matched unresolved games.`
       : "No matching unresolved games for archive comparison.",
@@ -1653,17 +1661,17 @@ const unverifiedReasons = new Map([
   ["Reconstructed archive", "Reconstructed archive"],
 ]);
 
-// A gap explains a current weekly final only after gapLabels validated
-// its identity and archive status. Never use text from the imported review.
-function currentFinals(current) {
+// Only identified gaps validated by gapLabels can explain a final.
+// Require the exact known reason for that archive state in each review.
+function finalReasons(games, labels, gaps) {
   const reasons = new Map();
-  for (const [id, game] of current.games)
+  for (const [id, game] of games)
     if (game.result === "unverified")
       reasons.set(id, { reason: "Reason unavailable" });
   if (!reasons.size) return reasons;
-  for (const gap of d.audit.gaps || []) {
+  for (const gap of gaps || []) {
     if (!gap.final || !reasons.has(gap.id)) continue;
-    const label = unverifiedReasons.get(current.labels?.get(gap.id));
+    const label = unverifiedReasons.get(labels?.get(gap.id));
     if (label && gap.reason === label) reasons.set(gap.id, gap);
   }
   return reasons;
@@ -1852,7 +1860,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       : d.forward && changes.length
         ? `Changed IDs in the frozen cohort · ${links.size}. `
         : "";
-  const finals = currentFinals(current);
+  const finals = current.finals;
   const reasons = new Map();
   for (const [id] of changes)
     if (finals.has(id)) reasons.set(id, finals.get(id));
@@ -1869,7 +1877,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const confirmation = kinds.size
     ? `Prior board-only games confirmed · ${kinds.get("Weekly confirmation") || 0}. `
     : "";
-  const evidence = archiveDiff(prior, current, finals);
+  const evidence = archiveDiff(prior, current);
   const files = archiveFileDiff(evidence.missing, prior, current);
   const conflicts = persistentConflicts(evidence.persistent, prior, current);
   const board = boardDiff(prior, current);
@@ -1946,21 +1954,21 @@ function compareSchedule(earlier, earlierTime, status, output) {
       "evidence",
       `Review archive changes · ${evidence.rows.length}`,
       "Both files must show an overdue game or an unverified final with the same event ID, week, teams and kickoff. A recorded archive score alone cannot confirm a result. These labels do not show score corrections or change grades." +
-        (evidence.arrivals.size
-          ? " For new entries still unverified, compare the earlier week file with the current archive. Expand the current reason for the next check."
+        (evidence.transitions.size
+          ? " For unverified finals, filter by week coverage on the side missing the entry. If an entry disappears, check the earlier reason. Expand the current reason for the next check."
           : ""),
       "Filter archive changes by reason",
       "Archive change",
       evidence.rows,
       {
-        subgroups: evidence.arrivals,
-        secondary: evidence.arrivals.size && {
+        subgroups: evidence.transitions,
+        secondary: evidence.transitions.size && {
           id: "evidenceWeek",
-          label: "Earlier week coverage for new unverified entries",
-          all: "Any earlier coverage",
-          name: "earlier coverage",
-          values: evidence.priorWeeks,
-          order: [...new Set(evidence.priorWeeks.values())],
+          label: "Week coverage for new or missing entries",
+          all: "Any week coverage",
+          name: "week coverage",
+          values: evidence.coverage,
+          order: [...new Set(evidence.coverage.values())],
         },
       },
     );

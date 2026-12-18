@@ -301,9 +301,11 @@ Private football audit.gaps rows with archive equal to No entry can include arch
 
 An omitted field supplies no file evidence. The archive status remains independent of the week label.
 
-## Newly listed archive entries
+## New and missing archive entries
 
 An earlier No entry followed by another archive status qualifies only for an unverified weekly final in both reviews with unchanged ID, week, distinct known team codes in order and exact kickoff. This subset overlaps the archive change categories. Use earlier coverage only from a consistent, identified gap, and current verification reasons only from the current validated gap. A legacy review can establish an archive change without establishing earlier week coverage.
+
+**Entry now missing** applies the same matchup and final checks when the current status becomes No entry. The earlier reason requires an identified gap with the expected reason for its archive status. The week filter names the review missing the entry. Contradictory week states suppress file-specific advice. Neither direction counts as a verification change.
 
 ## Archive week coverage across reviews
 

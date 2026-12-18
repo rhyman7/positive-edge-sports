@@ -194,6 +194,8 @@ Open **Archive week coverage** when the same unverified game is missing from bot
 
 In **Review archive changes**, choose **New entry still unverified** when a previously missing record appears but the weekly final remains unconfirmed. Filter by earlier week coverage and expand the reason in the current column. **Earlier coverage unavailable** means the comparison lacks consistent, identified evidence about that week. A recorded score can still disagree with the weekly final. Missing or malformed archive results leave affected games ungraded.
 
+Choose **Entry now missing** if an archive record disappeared while the weekly final stayed unverified. Check **Earlier reason** to see why the previous entry failed verification. Filter by **Current · Week file absent** to find missing files or **Current · Week file present** to investigate a missing event ID. Expand **Archive entry missing** for the next check. If the earlier review lacked an identified reason or the week evidence conflicts, that information appears as unavailable.
+
 Open **Review archive changes** when it appears to inspect unresolved games whose archive status changed. Filter for a score now recorded, a score no longer recorded or another change in status. An archive score alone cannot confirm a weekly final. Earlier reviews without per-game archive checks still support schedule comparisons.
 
 ## Review changes to frozen grades

@@ -401,6 +401,8 @@ In the notebook elapsed-time test, simulate a suspended page by moving the syste
 
 Test newly listed archive entries in both football leagues. Compare earlier week availability with missing results, invalid scores, conflicts and reconstructed records. Include a scoreless overdue listing and an unchanged gap. Exercise exact ID navigation, keyboard focus, malformed markup and legacy gaps without IDs. Confirm no new verification gains or changes to saved notes.
 
+Reverse the archive comparison. Check earlier exclusion reasons and expand the current guidance for an absent, present, reconstructed or uncertain week. Mix additions and disappearances in one comparison. Include a conflicting file state in the same week, a kickoff moved by one microsecond and an older review without gap IDs. Verify that unavailable evidence cannot produce a specific reason or file recommendation. Check the coverage filter with exact ID lookup and keyboard navigation.
+
 In the evaluation tests, put a valid archived game beside a game with a weekly final and an unusable archive result. Exercise absent, null and non-object result collections, malformed individual rows, oversized integers and invalid kickoff metadata. Only the valid game should enter either metric sample. Keep both weekly finals in the denominator.
 
 ## Archive week differences

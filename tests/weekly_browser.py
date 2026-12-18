@@ -454,12 +454,13 @@ def compare_week_coverage(t, sport):
     assert not panel.count() and "Unavailable · 10" in t.inner_text("#changeStatus")
 
 
-def compare_new_entries(t, sport):
-    """An archive ID can appear without verifying the matching weekly final."""
+def compare_archive_transitions(t, sport):
+    """An archive ID can appear or disappear without verifying the matching weekly final."""
     rows = []
     for i, away in enumerate("ABCDEFG"):
-        key = f"2026_{i:02d}_{away}_Z" if sport == "nfl" else str(i + 1)
-        rows.append(fixture(key, None if i == 5 else "unverified", away, START, i, "Z"))
+        week = i if i < 6 else 0
+        key = f"2026_{week:02d}_{away}_Z" if sport == "nfl" else str(i + 1)
+        rows.append(fixture(key, None if i == 5 else "unverified", away, START, week, "Z"))
     ids = [r[0] for r in rows]
 
     def review(labels, reasons):
@@ -498,7 +499,7 @@ def compare_new_entries(t, sport):
     t.select_option("#evidenceFilter", label="New entry still unverified · 5")
     assert shown.all_inner_texts() == ids[:5]
     assert "<img" not in panel.inner_text() and not panel.locator("img").count()
-    control.select_option(label="Week file absent · 1")
+    control.select_option(label="Earlier · Week file absent · 1")
     assert shown.all_inner_texts() == ids[:1]
     panel.locator("tbody summary").press("Enter")
     assert "Results unavailable" in panel.inner_text()
@@ -508,12 +509,12 @@ def compare_new_entries(t, sport):
     t.select_option("#evidenceFilter", "")
     t.get_by_role("button", name="Archive changes (filtered)").press("Enter")
     expect(control).to_be_focused()
-    control.select_option("Week file present")
+    control.select_option("Earlier · Week file present")
     assert shown.all_inner_texts() == [ids[1]]
     panel.locator("tbody summary").press("Enter")
     assert "recorded scores disagree" in panel.inner_text()
     t.locator("#clearEvent").press("Enter")
-    control.select_option("Week mapping uncertain")
+    control.select_option("Earlier · Week mapping uncertain")
     assert shown.all_inner_texts() == [ids[3]]
     panel.locator("tbody summary").press("Enter")
     assert "valid score before comparing" in panel.inner_text()
@@ -522,6 +523,79 @@ def compare_new_entries(t, sport):
     assert "Reason unavailable" in panel.inner_text()
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert t.evaluate("savedEntries===JSON.stringify([d,notes,localStorage])")
+    # Reverse the two archives. Only paired finals qualify, even if the
+    # earlier entry had a score or the current week cannot be identified.
+    t.evaluate("""review=>{
+      d=review;
+      window.savedEntries=JSON.stringify([d,notes,localStorage]);
+    }""", earlier)
+    compare(t, rows, "0 changed events", sources=current)
+    assert "Newly verified IDs · 0" in t.inner_text("#changeStatus")
+    panel.locator(":scope > summary").press("Enter")
+    t.select_option("#evidenceFilter", label="Entry now missing · 5")
+    assert shown.all_inner_texts() == ids[:5]
+    assert "<img" not in panel.inner_text() and not panel.locator("img").count()
+    control.select_option(label="Current · Week file absent · 1")
+    assert shown.all_inner_texts() == ids[:1]
+    assert "Earlier reason · Archive score missing" in panel.inner_text()
+    panel.locator("tbody summary").press("Enter")
+    assert "original archive file for this week" in panel.inner_text()
+    t.fill("#eventLookup", ids[1])
+    t.select_option("#evidenceFilter", "")
+    t.get_by_role("button", name="Archive changes (filtered)").press("Enter")
+    expect(control).to_be_focused()
+    control.select_option("Current · Week file present")
+    assert shown.all_inner_texts() == [ids[1]]
+    assert "Earlier reason · Score conflict" in panel.inner_text()
+    panel.locator("tbody summary").press("Enter")
+    assert "Check the event ID" in panel.inner_text()
+    t.locator("#clearEvent").press("Enter")
+    control.select_option("Current · Reconstructed week file")
+    assert shown.all_inner_texts() == [ids[2]]
+    assert "Earlier reason · Reconstructed archive" in panel.inner_text()
+    control.select_option("Current · Week mapping uncertain")
+    panel.locator("tbody summary").press("Enter")
+    assert "Check the week numbering" in panel.inner_text()
+    control.select_option("Current coverage unavailable")
+    assert shown.all_inner_texts() == [ids[4]]
+    assert "Earlier reason · Reason unavailable" in panel.inner_text()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert t.evaluate("savedEntries===JSON.stringify([d,notes,localStorage])")
+
+    # Opposite directions in one comparison. An unchanged gap contradicts
+    # the first game's file status, so it cannot support specific advice.
+    before, after = deepcopy(current), deepcopy(earlier)
+    key = ids[1]
+    old, new = before["notebookChecks"], after["notebookChecks"]
+    old[key], new[key] = new[key], old[key]
+    old, new = before["audit"]["gaps"], after["audit"]["gaps"]
+    old[-2], new[-2] = new[-2], old[-2]
+    new[0]["archiveWeek"] = "present"
+    moved = "2026-01-01T18:00:00.000001+00:00"
+    before["weeklyV1"][2][4] = before["notebookChecks"][ids[2]]["time"] = old[-3]["time"] = moved
+    t.evaluate("review=>{d=review}", after)
+    compare(t, rows, "Archive status changes · 5 of 6", sources=before)
+    panel.locator(":scope > summary").press("Enter")
+    t.select_option("#evidenceFilter", label="Entry now missing · 3")
+    control.select_option("Current coverage unavailable")
+    assert shown.all_inner_texts() == [ids[0], ids[4]]
+    panel.locator("tbody summary").first.press("Enter")
+    assert "original archive file for this week" not in panel.inner_text()
+    control.select_option("Earlier · Week file present")
+    assert not shown.count()
+    t.select_option("#evidenceFilter", label="New entry still unverified · 1")
+    assert shown.all_inner_texts() == [ids[1]]
+
+    t.evaluate("review=>{d=review}", earlier)
+    legacy = deepcopy(current)
+    for gap in legacy["audit"]["gaps"]:
+        del gap["id"]
+    compare(t, rows, "0 changed events", sources=legacy)
+    panel.locator(":scope > summary").press("Enter")
+    t.select_option("#evidenceFilter", "Entry now missing")
+    assert panel.inner_text().count("Earlier reason · Reason unavailable") == 5
+
+    t.evaluate("review=>{d=review}", current)
     for gap in earlier["audit"]["gaps"]:
         del gap["id"]
     compare(t, rows, "0 changed events", sources=earlier)
@@ -3377,7 +3451,7 @@ with sync_playwright() as p:
                 compare_key_results(t)
                 compare_archive_weeks(t)
             compare_week_coverage(t, sport)
-            compare_new_entries(t, sport)
+            compare_archive_transitions(t, sport)
             compare_sources(t, sport)
             compare_missing_timing(t, sport)
             compare_persistent_delays(t, sport)

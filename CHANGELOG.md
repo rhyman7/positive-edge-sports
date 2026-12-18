@@ -453,3 +453,7 @@ Football reviews now flag week file changes for unverified finals still missing 
 ## Keep football reviews available when archive results are unusable · December 17, 2026
 
 Missing results collections, malformed individual scores and unreadable kickoff times now leave affected games unverified while other valid games can still be checked. Weekly comparisons show earlier week coverage and current verification reasons for newly available archive entries.
+
+## Track missing football archive entries · December 18, 2026
+
+Weekly comparisons now show why a vanished entry was previously excluded and whether the current week file is available. Filter new and missing entries together or separately without changing grades.

@@ -577,3 +577,7 @@ The same unverified final can stay missing in both archives while a whole week a
 ## Keep unusable archive results isolated
 
 Classify the archive schedule and score before reading score fields. A missing results collection leaves the score unavailable. An invalid record remains excluded as a score conflict, with separate guidance to obtain a usable score. Preserve identity checks, duplicate exclusions and reconstruction exclusions before scoring. A new archive ID is evidence of coverage only. Pair its earlier week status with the current verification reason without promoting the game to a grade.
+
+## Preserve the exclusion when an archive entry disappears
+
+Show the earlier reason only when the gap matches the earlier weekly final by ID and the reason agrees with the checked archive label. Keep disclosures and follow-up actions tied to the current review. A missing game can reflect an absent file, a gap within an available file or uncertain week numbering. Do not infer which occurred from the disappearance alone.
