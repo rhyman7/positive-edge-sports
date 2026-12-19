@@ -59,6 +59,10 @@ In **Performance**, expand **Point forecast coverage** to trace verified footbal
 
 ## Find a missing football game
 
+In **Matchups**, type `Event` followed by a space and the full football ID. For example, `Event 10` excludes `100`. A bare ID still finds partial matches. If a date hides the card, **Show this game on all dates** keeps your exact search.
+
+If the game has no card, **Find this event in Data health** opens its coverage row, later listing, unknown kickoff, score check or result gap when available. The destination search keeps the exact ID. A game in its first six hours at build can move to reminders while the file is open. A verified weekly final alone cannot establish forecast eligibility.
+
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.
 
 Use **Frozen matchup in schedule** to check which starts belong to the original forecast sample. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** means the ID matches but the teams or kickoff changed. **Unresolved teams** flags a matching ID with uncertain team codes. **Outside sample** means the ID is absent from the frozen roster.

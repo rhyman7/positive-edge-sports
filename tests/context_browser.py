@@ -60,6 +60,84 @@ def open_review(browser, url, width, errors):
     return page
 
 
+def locate_board_event(browser, url, width):
+    """Find an exact football ID even when there is no card to open."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.click("[data-league=cfb]")
+    page.evaluate("""() => {
+      const updated=data.built, end="2026-10-08T12:00:00+00:00";
+      const past="2026-10-01T06:00:00+00:00", first="2026-10-01T06:00:00.000001+00:00";
+      const beyond="2026-10-08T12:00:00.000001+00:00";
+      const card=(id,time)=>({...d.games[0],id,time,codes:["V","H"],weeklyAt:updated});
+      d.games=[card("10",end),card("100","2026-10-03T12:00:00+00:00")];
+      d.weeklyListings=[];
+      const rows=[["1",end],["10",end],["100",d.games[1].time],["11",beyond],
+        ["110",beyond],["2",null],["20",null],["3",past],["30",past,"unverified"],
+        ["4",first],["5",past,[7,7]]];
+      d.weeklyV1=rows.map(([id,t,r])=>[id,0,"V","H",t,r??null]);
+      d.notebookChecks=Object.fromEntries(rows.map(([id,time])=>[id,
+        {time,updated,overdue:id==="3",archive:"No score",pair:["Visitors","Hosts"]}]));
+      d.evaluation.finals=2;
+      const gaps=["3","30"].map(id=>({id,week:0,away:"V",home:"H",time:past,updated,
+        final:id==="30",archive:"No score",reason:id==="3"?"Post-kickoff file missing score":"Archive score missing"}));
+      const starts=rows.slice(0,3).map(([id,time])=>({id,time,weeklyAt:updated,away:"V",home:"H",
+        status:id==="1"?"Withheld":"Shown",hidden:id==="1",
+        reason:id==="1"?"Kickoffs differ":"Teams and kickoff agree"}));
+      const weeks=[{week:0,updated,games:11,missing:9,overdue:1,verified:1,unverified:1,undated:2}];
+      d.audit={starts,end,gaps,weeklyCount:11,verified:1,expected:3,matched:2,absent:0,
+        withheld:1,hidden:1,onlyBoard:0,overdue:1,undated:2,inventory:{weeks,gaps:[],unlisted:[]}};
+      window.priorBoard=JSON.stringify([d,notes,localStorage]);
+      configure();
+    }""")
+    search = page.locator("#search")
+    cards = page.locator(".list button")
+    search.fill("10")
+    assert cards.count() == 2
+    search.fill("  eVeNt   10 ")
+    assert cards.count() == 1 and cards.get_attribute("data-game") == "10"
+    page.select_option("#date", "2026-10-03")
+    page.locator("#clearEventDate").press("Enter")
+    expect(search).to_be_focused()
+    assert cards.count() == 1 and search.input_value() == "  eVeNt   10 "
+    link = page.locator("#locateEvent")
+    for key, target, matches in [
+        ("1", "startQuery", "#scheduleStarts tbody tr:visible"),
+        ("11", "laterQuery", "#laterRows tbody tr:visible"),
+        ("2", "pendingQuery", "#pendingRows tbody tr:visible"),
+        ("3", "gapTeam", "#gapRows tbody tr:visible"),
+        ("30", "gapTeam", "#gapRows tbody tr:visible"),
+        ("4", "earlyScoreQuery", "#earlyScoreChecks li:visible"),
+    ]:
+        search.fill("Event " + key)
+        assert not cards.count() and link.count() == 1, key
+        link.press("Enter")
+        expect(page.locator("#" + target)).to_be_focused()
+        assert page.input_value("#" + target) == "Event " + key
+        assert page.locator(matches).count() == 1, key
+        if key == "1":
+            assert not page.locator("[data-open-start]:visible").count()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.click("nav [data-page=Board]")
+    search.fill("Event 4")
+    page.clock.fast_forward(1)
+    link.press("Enter")
+    expect(page.locator("#scoreQuery")).to_be_focused()
+    assert page.locator("#scoreChecks li:visible").count() == 1
+    page.click("nav [data-page=Board]")
+    for key, text in [("5", "Verified weekly final"), ("99", "outside this weekly schedule")]:
+        search.fill("Event " + key)
+        assert text in page.inner_text("#view") and not link.count()
+    search.fill("Event <img src=x>")
+    assert not page.locator("img").count()
+    assert page.evaluate("priorBoard===JSON.stringify([d,notes,localStorage])")
+    page.evaluate("d.weeklyV1.push(d.weeklyV1[0])")
+    search.fill("Event 1")
+    assert "Weekly status unavailable" in page.inner_text("#view") and not link.count()
+    page.close()
+    assert not errors, errors
+
+
 def coverage_navigation(browser, url, width):
     errors = []
     page = open_review(browser, url, width, errors)
@@ -3243,6 +3321,7 @@ if __name__ == "__main__":
             executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
         )
         for width in [360, 768, 1280]:
+            locate_board_event(browser, path.as_uri(), width)
             coverage_navigation(browser, path.as_uri(), width)
             upcoming_files(browser, path.as_uri(), width)
             board_conflicts(browser, path.as_uri(), width)

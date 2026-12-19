@@ -1163,6 +1163,7 @@ function filterStarts(ages, now) {
   const upcoming = $("startUpcoming")?.value;
   const freshness = $("startFreshness");
   const q = $("startQuery").value.trim().toLowerCase();
+  const exactId = exactEventId(q);
   const date = $("startDate").value;
   const status = $("startStatus").value;
   const frozen = $("startFrozen")?.value;
@@ -1186,18 +1187,20 @@ function filterStarts(ages, now) {
         tr.querySelector("[data-start-group]")?.dataset.startGroup !==
           frozen) ||
       (date && day(row.time) !== date) ||
-      (q &&
-        ![
-          row.id,
-          ...names,
-          ...codes,
-          ...revisionTerms(revisions?.get(row.id)),
-          ...(conflicts?.[i]?.terms || []),
-        ].some((v) =>
-          String(v ?? "")
-            .toLowerCase()
-            .includes(q),
-        )),
+      (exactId
+        ? row.id?.toLowerCase() !== exactId
+        : q &&
+          ![
+            row.id,
+            ...names,
+            ...codes,
+            ...revisionTerms(revisions?.get(row.id)),
+            ...(conflicts?.[i]?.terms || []),
+          ].some((v) =>
+            String(v ?? "")
+              .toLowerCase()
+              .includes(q),
+          )),
     );
     if (hide && tr.contains(document.activeElement)) freshness.focus();
     if (tr.hidden !== hide) tr.hidden = hide;
@@ -2014,6 +2017,10 @@ function outsideGapList(panel, exactId) {
   const unavailable = "No matching result gap. Weekly status unavailable.";
   if (!games) return unavailable;
   const game = /^[a-z0-9_]+$/.test(exactId) && games.get(exactId.toUpperCase());
+  return weeklyLookupMessage(game) || unavailable;
+}
+
+function weeklyLookupMessage(game) {
   if (!game) return "This event ID is outside this weekly schedule.";
   const prefix = `Week ${game.week} · `;
   if (Array.isArray(game.result))
@@ -2032,7 +2039,6 @@ function outsideGapList(panel, exactId) {
       "First six hours at build · Check a newer review from " +
       bookUTC(preciseInstant(game.start, 6))
     );
-  return unavailable;
 }
 
 function filterGaps({ resetRange = false, reveal = false } = {}) {
@@ -2330,6 +2336,7 @@ function filterListings(kind) {
     .toLowerCase();
   const weeks = d.audit.inventory.weeks;
   const indexes = new Map(weeks.map((file, i) => [file.week, i]));
+  const exactId = exactEventId(query);
   const listings = listingRows(kind);
   const frozen = later ? frozenLaterGames(listings) : null;
   const groups = frozen?.groups;
@@ -2356,11 +2363,13 @@ function filterListings(kind) {
       ...revisionTerms(revision),
     ];
     if (
-      !terms.some((value) =>
-        String(value || "")
-          .toLowerCase()
-          .includes(query),
-      )
+      exactId
+        ? id.toLowerCase() !== exactId
+        : !terms.some((value) =>
+            String(value || "")
+              .toLowerCase()
+              .includes(query),
+          )
     )
       continue;
     const i = indexes.get(number);
@@ -2800,17 +2809,114 @@ function matchupButton(r) {
     <span class="warning" data-timing="${esc(r.id)}"></span>${teams}</button>`;
 }
 
+// The weekly listing can explain a missing card, but never authorizes one.
+function locateBoardEvent(exactId) {
+  const unavailable = {
+    message: "Weekly status unavailable. Check a newer review.",
+  };
+  try {
+    if (!/^[a-z0-9_]{1,40}$/.test(exactId)) return unavailable;
+    const id = exactId.toUpperCase();
+    const built = reviewTime(data.built);
+    const games = weeklyMap(d, league, built);
+    const weeks = weekCounts(d, games, built);
+    const labels = gapLabels(d, games, weeks, built);
+    if (!labels || !d.audit.inventory) return unavailable;
+    const game = games.get(id);
+    if (!game || Array.isArray(game.result))
+      return { message: weeklyLookupMessage(game) };
+    if (game.overdue || game.result === "unverified") {
+      if (!labels.has(id) || !d.audit.gaps.some((row) => row.id === id))
+        return unavailable;
+      return {
+        message: `Week ${game.week} · ${game.overdue ? "Score overdue" : "Unverified final"} at build.`,
+        target: "gap",
+      };
+    }
+    if (game.missingWindow === "First six hours")
+      return { message: weeklyLookupMessage(game), target: "check" };
+    if (!game.start || reviewTime(game.start) > built + weeklyWindow) {
+      if (
+        reviewTime(d.audit.end) !== built + weeklyWindow ||
+        d.notebookChecks?.[id]?.time !== game.start
+      )
+        return unavailable;
+      return game.start
+        ? {
+            message: `Week ${game.week} · Beyond seven days at build · ${bookUTC(game.start)}`,
+            target: "later",
+          }
+        : { message: weeklyLookupMessage(game), target: "pending" };
+    }
+    const row = boardWindow(d, games, weeks, built)?.rows.get(id);
+    if (!row?.hidden) return unavailable;
+    return {
+      message: `Week ${game.week} · ${row.status} · ${row.reason}`,
+      target: "starts",
+    };
+  } catch {
+    return unavailable;
+  }
+}
+
+function openBoardEvent() {
+  const exactId = exactEventId($("search").value.trim().toLowerCase());
+  if (!exactId || !football || page !== "Board") return;
+  const { target } = locateBoardEvent(exactId);
+  if (!target) return render();
+  const id = exactId.toUpperCase();
+  const query = "Event " + id;
+  page = "Health";
+  configure();
+  if (target === "starts") return showStarts(query);
+  if (target === "pending" || target === "later")
+    return openListings(target, "", { query });
+  if (target === "gap") {
+    $("resultGaps").open = true;
+    $("gapTeam").value = query;
+    filterGaps({ resetRange: true });
+    $("gapTeam").focus();
+    return;
+  }
+  // The device clock may cross six hours between searching and opening.
+  const prefix = ["earlyScore", "score"].find((key) =>
+    [...$(key + "Checks").querySelectorAll("li")].some(
+      (item) => reminderRows.get(item).reminder.id === id,
+    ),
+  );
+  if (!prefix) return $("nextScoreCheck").focus();
+  $(prefix + "Checks").open = true;
+  $(prefix + "Query").value = query;
+  filterScoreChecks(prefix);
+  $(prefix + "Query").focus();
+}
+
 function board() {
   const q = $("search").value.toLowerCase().trim(),
     date = $("date").value;
-  const shown = matchupList().filter(
+  const exactId = football && page === "Board" && exactEventId(q);
+  const cards = matchupList();
+  const shown = cards.filter(
     (g) =>
       (!date || day(g.time) === date) &&
       (page !== "Saved" || Object.hasOwn(notes, key(g))) &&
-      [g.away, g.home, ...(g.codes || []), ...(football ? [g.id] : [])].some(
-        (t) => String(t).toLowerCase().includes(q),
-      ),
+      (exactId
+        ? g.id.toLowerCase() === exactId
+        : [
+            g.away,
+            g.home,
+            ...(g.codes || []),
+            ...(football ? [g.id] : []),
+          ].some((t) => String(t).toLowerCase().includes(q))),
   );
+  if (!shown.length && exactId) {
+    if (date && cards.some((g) => g.id.toLowerCase() === exactId))
+      return '<article><h2>Game hidden by date</h2><button id="clearEventDate">Show this game on all dates</button></article>';
+    const { message, target } = locateBoardEvent(exactId);
+    return `<article><h2>No matching games</h2><p role="status">${esc(message)}</p>
+      ${target ? '<button id="locateEvent">Find this event in Data health</button>' : ""}
+      <button data-page="Board">All games</button></article>`;
+  }
   if (!shown.length)
     return '<article><h2>No matching games</h2><p>Check the date, league and team filters. The notebook shows saved games on this snapshot.</p><button data-page="Board">All games</button></article>';
   const g = shown.find((g) => g.id === selected) || shown[0];
@@ -3750,6 +3856,9 @@ function render() {
     .querySelectorAll("nav button")
     .forEach((b) => b.setAttribute("aria-pressed", b.dataset.page === page));
   $("filters").hidden = !["Board", "Saved", "Teams"].includes(page);
+  $("eventHelp").hidden = !football || page !== "Board";
+  if ($("eventHelp").hidden) $("search").removeAttribute("aria-describedby");
+  else $("search").setAttribute("aria-describedby", "eventHelp");
   $("sort").hidden = page !== "Teams";
   $("date").hidden = page === "Teams";
   $("status").innerHTML =
@@ -4036,6 +4145,13 @@ document.addEventListener("click", (e) => {
   if (!canMove()) return;
   if (x.openStart !== undefined) return openStart(Number(x.openStart));
   if (b.id === "returnStarts" && auditReturn) return returnToStarts();
+  if (b.id === "locateEvent") return openBoardEvent();
+  if (b.id === "clearEventDate") {
+    $("date").value = "";
+    render();
+    $("search").focus();
+    return;
+  }
   if (b.id === "clearStarts") return showStarts();
   if (b.id === "clearLater") return openListings("later", "");
   if (b.id === "browseSoon") {

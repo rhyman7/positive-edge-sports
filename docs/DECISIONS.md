@@ -663,3 +663,7 @@ Use the same manifest validation, weekly reader, inventory rules and seven-day w
 ## Review archive evidence on either side of six hours
 
 The device clock moves games between two independently filtered lists. Both use the same validated weekly identity, inventory and archive labels. A recorded archive score prompts a check for a weekly final. Unavailable evidence stays distinct from a confirmed absence of scores. Keep the selected status at zero when its last game moves and other games remain, so a clock update cannot silently widen a search. Only a rebuilt review can change a grade or an overdue count.
+
+## Follow exact IDs from Matchups
+
+Use the same Event syntax across football cards and weekly lists. A partial match can identify several games, so only exact IDs offer a shortcut. Validate the weekly index, week counts and gap evidence before explaining an absent card. For hidden seven-day starts, also check the board window. Recheck the destination on activation because the device clock can move a game into score reminders. Keep the build-time status, coverage and scoring unchanged.

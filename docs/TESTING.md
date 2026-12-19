@@ -704,3 +704,9 @@ Expect a nonzero exit with counts for stale weeks, unresolved teams, unconfirmed
 Run the context browser suite at all three widths. In the first six hours combine an exact event query with file timing and archive status. Test a recorded score, a missing score and an inconsistent update time. Cross the six-hour boundary as another kickoff enters the list. Verify the selected zero count, keyboard focus, search guidance and independent reminder totals. Remove the inventory and check that search still works without timing or archive filters.
 
 In a private review, advance only the device clock from one millisecond before the check to the deadline. Follow an exact frozen game into Performance, return to reminders and verify the query, archive status and focus. Compare grades, notes and storage with their initial state.
+
+## Missing football cards
+
+In the context browser suite, use overlapping IDs on cards, withheld games, later listings, untimed games and result gaps. Check that clearing a date preserves the query. Use Enter on the shortcut and assert one visible match and focus in the destination search. Advance the device clock across the six-hour boundary before activation. Check verified ties, unknown IDs, duplicate weekly rows and inert markup.
+
+In a private review, look up the entire frozen roster at all three widths. Verify each card against the review, check verified weekly finals separately from grades and follow unverified games to their own evidence. Compare the review, notes and storage before and after.

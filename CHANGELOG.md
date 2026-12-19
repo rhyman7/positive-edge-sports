@@ -537,3 +537,7 @@ Omit the week path to check an entire local season. The report counts upcoming a
 ## Find football games awaiting weekly finals · December 18, 2026
 
 Filter the first six hours and later score reminders by archive status. Search both lists by event or team and check whether a newer weekly file is needed. Returning from Performance restores the reminder’s archive selection.
+
+## Locate missing football games from Matchups · December 18, 2026
+
+Search by an exact event label to see why a card is missing. Clear a blocking date or follow the event directly to the relevant Data health list. Partial searches still work.
