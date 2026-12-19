@@ -65,6 +65,8 @@ In **Matchups**, type `Event` followed by a space and the full football ID. For 
 
 If the game has no card, **Find this event in Data health** opens its coverage row, later listing, unknown kickoff, score check or result gap when available. The destination search keeps the exact ID. A game in its first six hours at build can move to reminders while the file is open. A verified weekly final alone cannot establish forecast eligibility.
 
+For a missing football card, **Review board exclusion** opens the board entry and its first failed check. In **Data health**, expand **Excluded board games** to search by board team code, reason or event ID. This list covers all future board kickoffs at build time, even when the weekly file has no matching ID or lists a different date. A game may also appear in seven-day coverage.
+
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.
 
 Use **Frozen matchup in schedule** to check which starts belong to the original forecast sample. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** means the ID matches but the teams or kickoff changed. **Unresolved teams** flags a matching ID with uncertain team codes. **Outside sample** means the ID is absent from the frozen roster.

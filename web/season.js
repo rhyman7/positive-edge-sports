@@ -2711,6 +2711,81 @@ function weekInventory(inventory, laterCounts, resultGaps) {
     )}</details>`;
 }
 
+// The board can exclude an entry even when its weekly kickoff is unknown,
+// already past or outside the seven-day window.
+function excludedEntries() {
+  const rows = d.audit?.excludedBoard;
+  if (!football || !Array.isArray(rows) || rows.length !== d.conflicts)
+    return [];
+  return rows;
+}
+
+function excludedBoardPanel() {
+  const rows = excludedEntries();
+  if (!rows.length) return "";
+  let games, weeks;
+  try {
+    const built = reviewTime(data.built);
+    games = weeklyMap(d, league, built);
+    weeks = weekCounts(d, games, built);
+  } catch {
+    games = null;
+  }
+  function weeklyCell(id) {
+    if (!games) return "Weekly status unavailable";
+    const game = games.get(id);
+    if (!game) return "No weekly listing";
+    const updated = weeks.get(game.week)?.updatedText;
+    return `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>
+      ${exactKickoff(game.start)}${updated ? "<br>Updated " + stamp(updated) : ""}`;
+  }
+  return `<details id="excludedBoard"><summary>Excluded board games · ${rows.length}</summary>
+    <p>Matchups left out these games scheduled after the build. Compare the board with the weekly listing for the same event ID, away team first. The reason shows the first failed check. This list can overlap seven-day coverage.</p>
+    <div class="startFilters">
+      <label>Board team code, event ID or reason<input type="search" id="excludedQuery"></label>
+      <button id="clearExcluded">Clear search</button>
+    </div>
+    <p id="excludedCount" role="status">${rows.length} of ${rows.length} exclusions shown</p>
+    ${table(
+      ["Event ID", "Reason", "Board at build", "Weekly schedule"],
+      rows.map((row) => [
+        "Event " + esc(row.id),
+        esc(row.reason),
+        schedulePair(row.away, row.home) + "<br>" + exactKickoff(row.time),
+        weeklyCell(row.id),
+      ]),
+      "Excluded football board games",
+    )}</details>`;
+}
+
+function filterExcluded() {
+  const q = $("excludedQuery").value.trim().toLowerCase();
+  const exact = exactEventId(q);
+  const rows = excludedEntries();
+  let count = 0;
+  document.querySelectorAll("#excludedBoard tbody tr").forEach((tr, i) => {
+    const { id, away, home, reason } = rows[i];
+    tr.hidden = exact
+      ? id.toLowerCase() !== exact
+      : ![id, away, home, reason].some((term) =>
+          (term || "").toLowerCase().includes(q),
+        );
+    if (!tr.hidden) count++;
+  });
+  $("excludedCount").textContent = `${count} of ${rows.length} exclusions shown`;
+}
+
+function showExcluded(query) {
+  if (page !== "Health") {
+    page = "Health";
+    configure();
+  }
+  $("excludedBoard").open = true;
+  $("excludedQuery").value = query;
+  filterExcluded();
+  $("excludedQuery").focus();
+}
+
 function scheduleSummary() {
   const a = d.audit;
   if (!a) return "";
@@ -2913,8 +2988,13 @@ function board() {
     if (date && cards.some((g) => g.id.toLowerCase() === exactId))
       return '<article><h2>Game hidden by date</h2><button id="clearEventDate">Show this game on all dates</button></article>';
     const { message, target } = locateBoardEvent(exactId);
+    const excluded = excludedEntries().find(
+      (r) => r.id.toLowerCase() === exactId,
+    );
     return `<article><h2>No matching games</h2><p role="status">${esc(message)}</p>
       ${target ? '<button id="locateEvent">Find this event in Data health</button>' : ""}
+      ${excluded ? `<p>Board game excluded · ${esc(excluded.reason)}</p>
+        <button id="openExcluded">Review board exclusion</button>` : ""}
       <button data-page="Board">All games</button></article>`;
   }
   if (!shown.length)
@@ -3836,6 +3916,7 @@ function health() {
   return `<article><small>STATIC SNAPSHOT · ${stamp(data.built)}</small><h2>Source coverage</h2>
     <p>${d.games.length} board games at build time${d.weeklyListings?.length ? " · " + d.weeklyListings.length + " additional schedule-only listings" : ""} · ${Object.keys(d.teams).length} rated teams · ${d.conflicts} excluded schedule entries.</p>
     <h3>Schedule · ${stamp(d.generated)}</h3><p>${football ? "Football board matched against weekly dashboard files when available. " + d.games.filter((g) => g.matched).length + " games confirmed in both. The college postseason may be board-only. " + d.unresolved + " weekly games lacked one or more team keys." : "Basketball dashboard built from hoopR schedule and team boxes. Only games with rated teams and verified times are included."}</p>
+    ${excludedBoardPanel()}
     ${scheduleSummary()}
     <h3>Ratings · ${stamp(d.ratedAt)}</h3><p>${coverage()}. ${method()}</p>
     <p>${football ? "Football performance uses historical board archives and live forecast logs. Injury counts, when shown, summarize recent NFL feed entries. Wind comes from the board forecast." : "Basketball game histories omit opponents outside this dataset."}</p>
@@ -4146,6 +4227,8 @@ document.addEventListener("click", (e) => {
   if (x.openStart !== undefined) return openStart(Number(x.openStart));
   if (b.id === "returnStarts" && auditReturn) return returnToStarts();
   if (b.id === "locateEvent") return openBoardEvent();
+  if (b.id === "openExcluded") return showExcluded($("search").value.trim());
+  if (b.id === "clearExcluded") return showExcluded("");
   if (b.id === "clearEventDate") {
     $("date").value = "";
     render();
@@ -4213,6 +4296,7 @@ document.addEventListener(
 );
 document.addEventListener("input", (e) => {
   if (e.target.id === "startQuery") return updateStartAges();
+  if (e.target.id === "excludedQuery") return filterExcluded();
   if (e.target.id === "pendingQuery") return filterListings("pending");
   if (e.target.id === "laterQuery") return filterListings("later");
   if (e.target.id === "earlyScoreQuery") return filterScoreChecks("earlyScore");

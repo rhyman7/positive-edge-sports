@@ -545,3 +545,7 @@ Search by an exact event label to see why a card is missing. Clear a blocking da
 ## Reject ambiguous source fields · December 18, 2026
 
 Private refresh now stops when a JSON object repeats a field or a football forecast or exclusion CSV has ambiguous headers, inconsistent row widths or invalid quoting. Weekly preflight also flags repeated fields. Diagnostics omit record contents.
+
+## Find excluded football games · December 18, 2026
+
+Data health now explains excluded board games across the full future schedule. An exact event search in Matchups can open the board exclusion even when there is no weekly listing.

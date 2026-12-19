@@ -673,3 +673,7 @@ Use the same Event syntax across football cards and weekly lists. A partial matc
 Standard JSON and CSV readers can silently retain the last value for a repeated name. A second score can mask a conflict and a second league column can hide an exclusion. Reject duplicate names within each decoded JSON object, including equivalent escape sequences. Separate objects can reuse names.
 
 Require the columns used by each football log, unique nonblank headers and one cell per column. A missing delimiter can shift values between forecasts. An explicit empty cell stays in place for the existing missing-value checks. Report the type of structural error without including any source record. Keep earlier reviews intact.
+
+## Trace excluded games from the football board
+
+The weekly seven-day count cannot explain every rejected board game. A board ID can be missing from the weekly schedule or have a weekly kickoff outside the window. Keep an independent list for the full timed board and derive its exclusion count from the list. The two views may share IDs, so their totals must never be added. Reuse the validated weekly index to compare schedules. Keep result review available separately for the same ID.

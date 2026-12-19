@@ -716,3 +716,9 @@ In a private review, look up the entire frozen roster at all three widths. Verif
 Run the unit suite with synthetic repeated manifest counts, weekly completion flags, archive IDs, game IDs and scores. Check both preflight commands for nonzero exit, empty stdout and a redacted diagnostic. A rejected refresh must leave no new review.
 
 Repeat with duplicate source and exclusion columns, missing headers, short and long records and an unterminated quote. Check that no event is verified. Confirm that a quoted multiline reason still excludes its forecast and an empty projection never selects an older forecast. Replay valid files at identical revisions and build time and compare the standalone reviews byte for byte.
+
+## Football board exclusions
+
+Check the synthetic schedule tests for a missing NFL listing, a later weekly date, a pending time, an accepted college board-only card and a withheld weekly start. Reconcile the full count with the excluded IDs while keeping weekly counts fixed. Verify elapsed copies and untimed board rows stay out.
+
+Run the context browser suite at all three widths. Use the keyboard to open an exact exclusion from Matchups. Search by team code and reason, clear a zero count and check focus. Verify overlapping IDs, a microsecond difference, inert markup and a duplicate weekly row. Removing the exclusion list must leave ordinary weekly search intact. On a private replay, compare all future board IDs with the union of cards and exclusions, counting each ID once.

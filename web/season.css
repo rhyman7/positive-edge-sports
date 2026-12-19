@@ -514,6 +514,7 @@ progress {
 }
 #panelRows th[scope="row"],
 #auditRows tr > :nth-child(-n + 2),
+#excludedBoard tr > :nth-child(-n + 2),
 #scheduleStarts tr > :nth-child(-n + 2) {
   white-space: normal;
   overflow-wrap: anywhere;

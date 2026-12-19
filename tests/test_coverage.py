@@ -812,6 +812,43 @@ class MatchupReasons(unittest.TestCase):
         self.events["ONE"]["time"] = event(8 * 24)["time"]
         self.assertFalse(self.build(self.game)[2]["starts"])
 
+    def test_excluded_board_rows_reconcile_outside_the_weekly_window(self):
+        self.events["ONE"]["time"] = event(8 * 24)["time"]
+        self.events["TWO"] = dict(event(None), resolved=True)
+        late = dict(self.game, id="TWO", kickoff=event(9 * 24)["time"].isoformat())
+        absent = dict(self.game, id="THREE", home=[], kickoff=event(1)["time"].isoformat(),
+                      wind={"source": "forecast", "mph": 12}, note="ignore")
+        elapsed = dict(self.game, id="OLD", kickoff=NOW.isoformat())
+        pending = dict(self.game, id="TBD", kickoff=None)
+        games, listings, audit, conflicts, undated = self.build(
+            late, self.game, absent, elapsed, pending
+        )
+        self.assertFalse(games or listings or audit["starts"])
+        self.assertEqual((audit["expected"], audit["hidden"], conflicts, undated), (0, 0, 3, 1))
+        self.assertEqual(audit["excludedBoard"], [
+            dict(id="THREE", time=absent["kickoff"], away="A", home=None,
+                 reason="No weekly NFL listing"),
+            dict(id="ONE", time=self.game["kickoff"], away="A", home="B",
+                 reason="Kickoffs differ"),
+            dict(id="TWO", time=late["kickoff"], away="A", home="B",
+                 reason="Kickoffs differ"),
+        ])
+
+    def test_excluded_board_keeps_weekly_counts_and_valid_college_cards(self):
+        mismatch = dict(self.game, home_name="Other", game_id=1)
+        only = dict(self.game, game_id=2)
+        unknown = dict(self.game, game_id=3, away="C")
+        board = {"slate": {"games": [mismatch, only, unknown]}}
+        games, _, audit, conflicts, _ = matchups(
+            "cfb", board, {"1": self.events["ONE"]}, self.names, self.teams, NOW
+        )
+        self.assertEqual([g["id"] for g in games], ["2"])
+        self.assertEqual((audit["expected"], audit["withheld"], audit["onlyBoard"]), (1, 1, 1))
+        self.assertEqual(conflicts, 2)
+        self.assertEqual([(r["id"], r["reason"]) for r in audit["excludedBoard"]], [
+            ("1", "Board team name differs"), ("3", "No team mapping"),
+        ])
+
     def test_board_evidence_does_not_copy_malformed_codes(self):
         for invalid in (["B"], "X" * 41, " ", None):
             with self.subTest(code=invalid):

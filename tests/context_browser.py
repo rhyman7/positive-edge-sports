@@ -87,6 +87,13 @@ def locate_board_event(browser, url, width):
       const weeks=[{week:0,updated,games:11,missing:9,overdue:1,verified:1,unverified:1,undated:2}];
       d.audit={starts,end,gaps,weeklyCount:11,verified:1,expected:3,matched:2,absent:0,
         withheld:1,hidden:1,onlyBoard:0,overdue:1,undated:2,inventory:{weeks,gaps:[],unlisted:[]}};
+      d.conflicts=4;
+      d.audit.excludedBoard=[
+        {id:"1",time:beyond,away:"V",home:"H",reason:"Kickoffs differ"},
+        {id:"11",time:end,away:"PAN",home:"H",reason:"Kickoffs differ"},
+        {id:"2",time:end,away:"V",home:"H",reason:"Opponent pending"},
+        {id:"111",time:end,away:"<img src=x>",home:null,reason:"No team mapping"}
+      ];
       window.priorBoard=JSON.stringify([d,notes,localStorage]);
       configure();
     }""")
@@ -128,12 +135,47 @@ def locate_board_event(browser, url, width):
     for key, text in [("5", "Verified weekly final"), ("99", "outside this weekly schedule")]:
         search.fill("Event " + key)
         assert text in page.inner_text("#view") and not link.count()
+    search.fill("Event 111")
+    excluded = page.locator("#openExcluded")
+    assert "No team mapping" in page.inner_text("#view") and not link.count()
+    excluded.press("Enter")
+    query = page.locator("#excludedQuery")
+    expect(query).to_be_focused()
+    visible = page.locator("#excludedBoard tbody tr:visible")
+    assert visible.count() == 1 and "No weekly listing" in visible.inner_text()
+    assert "<img src=x>" in visible.inner_text() and not page.locator("img").count()
+    query.fill("kickoffs differ")
+    assert visible.count() == 2
+    query.fill("pan")
+    assert visible.count() == 1 and "Week 0" in visible.inner_text()
+    assert "12:00:00.000001" in visible.inner_text()
+    query.fill("Event 2")
+    assert "Time pending" in visible.inner_text()
+    query.fill("Event 99")
+    assert "0 of 4" in page.inner_text("#excludedCount")
+    page.locator("#clearExcluded").press("Enter")
+    expect(query).to_be_focused()
+    assert visible.count() == 4
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("nav [data-page=Board]")
+    search.fill("Event 11")
+    assert link.count() == 1
+    excluded.press("Enter")
+    assert visible.count() == 1 and query.input_value() == "Event 11"
+    page.click("nav [data-page=Board]")
     search.fill("Event <img src=x>")
     assert not page.locator("img").count()
     assert page.evaluate("priorBoard===JSON.stringify([d,notes,localStorage])")
     page.evaluate("d.weeklyV1.push(d.weeklyV1[0])")
     search.fill("Event 1")
     assert "Weekly status unavailable" in page.inner_text("#view") and not link.count()
+    excluded.press("Enter")
+    assert "Weekly status unavailable" in visible.inner_text()
+    assert "No weekly listing" not in visible.inner_text()
+    page.evaluate("delete d.audit.excludedBoard")
+    page.click("nav [data-page=Board]")
+    search.fill("Event 111")
+    assert not excluded.count()
     page.close()
     assert not errors, errors
 

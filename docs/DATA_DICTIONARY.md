@@ -453,3 +453,9 @@ The five weekly event categories sum to `events` across all listed files at one 
 | `internal_gaps` | Week numbers between the first and last indexed weeks with no corresponding numeric file. Numbering gaps alone cannot establish missing games. |
 
 The check validates the season and week numbers as integers. Week numbers range from 0 to 99. College IDs must be unique across the manifest and contain 1 to 40 ASCII digits. NFL IDs must fit the 40-character weekly index limit and encode the season and week.
+
+## Excluded board games
+
+Private football reviews store one row in `audit.excludedBoard` for each rejected board game with kickoff strictly after build time. The row contains the ID, UTC board kickoff, bounded away and home codes and first failed check. Missing or malformed codes display as unknown. Rows sort by kickoff then ID. The count equals `conflicts`. Untimed board entries remain in `undatedBoard`. A missing list in an older review supplies no exclusion evidence.
+
+The weekly column uses the same event ID, even if the teams or times differ. An invalid weekly index cannot establish that a listing is missing. These rows carry no scores or forecast values and cannot add cards, change seven-day coverage or verify outcomes.

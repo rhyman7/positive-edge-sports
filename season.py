@@ -456,7 +456,7 @@ def matchups(league, board, events, names, teams, now):
     ids = set()
     blocked = {}
     board_differences = {}
-    conflicts = 0
+    excluded = []
     undated = 0
     for g in board["slate"]["games"]:
         # Even an untimed or elapsed board row may signal a schedule conflict.
@@ -493,7 +493,7 @@ def matchups(league, board, events, names, teams, now):
             pair, reason = resolve_pair(codes, names, teams, g)
         if reason:
             blocked[gid] = reason
-            conflicts += 1
+            excluded.append(dict(id=gid, reason=reason, **schedule_keys(ko, *codes)))
             continue
         wind = g.get("wind") or {}
         mph = wind.get("mph")
@@ -520,7 +520,10 @@ def matchups(league, board, events, names, teams, now):
         if row["id"] in board_differences:
             row["boardMatchup"] = board_differences[row["id"]]
     check(audit["matched"] + len(listings) + audit["hidden"] == audit["expected"])
-    return games, listings, audit, conflicts, undated
+    # A conflicting board time can fall on either side of the weekly window.
+    # Retain its own schedule without changing the weekly denominator.
+    audit["excludedBoard"] = sorted(excluded, key=lambda r: (utc(r["time"]), r["id"]))
+    return games, listings, audit, len(excluded), undated
 
 
 def integrate(base, league, now):
