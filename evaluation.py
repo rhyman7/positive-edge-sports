@@ -248,6 +248,26 @@ def forecast_rows(stream, required):
         raise SourceFormatError("Invalid forecast CSV syntax") from None
 
 
+def probability_exclusion(frozen, kickoff, bad, entries, codes):
+    """Return the existing archive category and the first failed timing check."""
+    if not frozen:
+        return "Invalid freeze", "Missing freeze"
+    if frozen >= kickoff:
+        return "Invalid freeze", "Freeze at or after kickoff"
+    if frozen in bad:
+        return "Invalid freeze", "Flagged freeze"
+    if not entries:
+        return "No prior live log", "No eligible live entry"
+    matches = [
+        t for k, t, a, h in entries if k == kickoff and [a, h] == codes
+    ]
+    if not matches:
+        return "No prior live log", "Live teams or kickoff differ"
+    if min(matches) > frozen:
+        return "No prior live log", "First matching live entry after freeze"
+    return None
+
+
 def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
     *, archive_weeks=None,
@@ -291,6 +311,7 @@ def evaluate(
     probabilities, errors, days = [], [], []
     used, seen = set(), set()
     reasons = Counter()
+    probability_exclusions = Counter()
     files = sorted((docs / "archive").glob(f"{season}_w*.json"))
     if not files:
         raise ValueError("Missing weekly archives")
@@ -389,23 +410,26 @@ def evaluate(
                     ])
             if home == away:
                 reasons["Tie"] += 1
+                probability_exclusions["Tie"] += 1
                 continue
             frozen = stamp(g["frozen_at"]) if g.get("frozen_at") else None
-            if not frozen or frozen >= ko or frozen in bad:
-                reasons["Invalid freeze"] += 1
-                continue
-            if not any(
-                k == ko and t <= frozen and [a, h] == event["codes"]
-                for k, t, a, h in native.get(gid, ())
-            ):
-                reasons["No prior live log"] += 1
+            exclusion = probability_exclusion(
+                frozen, ko, bad, native.get(gid), event["codes"]
+            )
+            if exclusion:
+                category, detail = exclusion
+                reasons[category] += 1
+                probability_exclusions[detail] += 1
                 continue
             ps = [g["win"].get(k) for k in ("raw", "adj", "market")]
             if not all(finite(p) and 0 <= p <= 1 for p in ps):
                 reasons["Invalid probability"] += 1
+                probability_exclusions["Invalid probability"] += 1
                 continue
             probabilities.append((int(home > away), *ps))
             days.append(ko.date().isoformat())
+    if len(probabilities) + probability_exclusions.total() != len(used):
+        raise ValueError("Incomplete probability coverage")
     metrics = [
         [mean(abs(e) for e in col), math.sqrt(mean(e * e for e in col))]
         for col in zip(*errors)
@@ -420,6 +444,7 @@ def evaluate(
         finals=sum(e["score"] is not None for e in events.values()),
         archived=len(seen),
         omitted=dict(reasons),
+        probabilityExclusions=dict(probability_exclusions),
         logChecks=dict(excluded),
         pointCoverage=dict(
             verified=len(used),

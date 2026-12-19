@@ -459,3 +459,13 @@ The check validates the season and week numbers as integers. Week numbers range 
 Private football reviews store one row in `audit.excludedBoard` for each rejected board game with kickoff strictly after build time. The row contains the ID, UTC board kickoff, bounded away and home codes and first failed check. Missing or malformed codes display as unknown. Rows sort by kickoff then ID. The count equals `conflicts`. Untimed board entries remain in `undatedBoard`. A missing list in an older review supplies no exclusion evidence.
 
 The weekly column uses the same event ID, even if the teams or times differ. An invalid weekly index cannot establish that a listing is missing. These rows carry no scores or forecast values and cannot add cards, change seven-day coverage or verify outcomes.
+
+## Retrospective probability coverage
+
+The private football review counts reported weekly finals in three mutually exclusive groups.
+
+- Unverified finals come from `audit.gaps` with `final` true, grouped by reason. Overdue games without scores remain outside this denominator.
+- Verified exclusions come from `evaluation.probabilityExclusions`. Each game contributes once, without storing a probability, forecast log or individual forecast timestamp.
+- Scored games are the existing paired sample `evaluation.n`.
+
+The last two counts sum to `audit.verified`. All three sum to `evaluation.finals`. The separate `omitted` and `logChecks` objects count archive entries and log rows. Older reviews without the new field omit the breakdown.

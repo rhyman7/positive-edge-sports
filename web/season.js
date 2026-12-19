@@ -3840,6 +3840,68 @@ function forwardPanel(f) {
     <div id="auditRows">${auditTable(f.audit)}</div></details>
     <p>Refresh the file to check new finals. Missing results, changes in kickoff or team identity and ties are excluded. Small samples cannot demonstrate a lasting advantage.</p></article>`;
 }
+function probabilityCoverage(v) {
+  if (!v.probabilityExclusions) return "";
+  // Count unverified games from the weekly schedule. The archive can contain
+  // several entries for one event, or no entry for a reported final.
+  const unavailable =
+    "<p>Probability coverage unavailable. Check the weekly and scoring totals.</p>";
+  if (!Array.isArray(d.audit?.gaps)) return unavailable;
+  const finals = d.audit.gaps.filter((row) => row.final);
+  const verified = d.audit.verified;
+  const exclusions = Object.entries(v.probabilityExclusions);
+  if (
+    ![v.n, verified, v.finals, ...Object.values(v.probabilityExclusions)].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    ) ||
+    new Set(finals.map((row) => row.id)).size !== finals.length ||
+    finals.length + verified !== v.finals ||
+    exclusions.reduce((n, [, count]) => n + count, v.n) !== verified
+  )
+    return unavailable;
+  if (!v.finals) return "<p>No weekly finals available for probability scoring.</p>";
+  const gaps = new Map();
+  for (const { reason } of finals)
+    gaps.set(reason, (gaps.get(reason) || 0) + 1);
+  return `<details id="probabilityCoverage">
+    <summary>Probability coverage · ${v.n} of ${v.finals} weekly finals scored</summary>
+    <p>Each weekly final counts once. The archive confirmed ${verified} finals by event ID, teams, kickoff and score. Games awaiting a weekly score are outside this table.</p>
+    ${table(
+      ["Weekly final", "Reason", "Games"],
+      [
+        ...Array.from(gaps, ([reason, count]) => [
+          "Unverified",
+          `<button data-final-reason="${esc(reason)}" aria-label="${esc(reason)} · Review in Data health">${esc(reason)}</button>`,
+          count,
+        ]),
+        ...exclusions.map(([reason, count]) => [
+          "Verified · excluded",
+          esc(reason),
+          count,
+        ]),
+        ["Verified · scored", "Included in comparison", v.n],
+      ],
+      "Retrospective probability coverage by weekly final",
+    )}
+    <p>A freeze records the pregame forecast. Scoring requires a matching live entry at or before that freeze. Reconstructed entries, flagged timestamps and entries at or after kickoff cannot qualify. Archive and log totals below count records and can differ from game counts.</p>
+  </details>`;
+}
+
+function reviewFinalReason(reason) {
+  page = "Health";
+  configure();
+  if ($("gapTiming")) $("gapTiming").value = "Unverified final";
+  $("gapReason").value = reason;
+  $("resultGaps").open = true;
+  filterGaps({ resetRange: true });
+  const back = document.createElement("button");
+  back.id = "returnProbability";
+  back.textContent = "Back to probability coverage";
+  back.dataset.returnReason = reason;
+  $("gapTeam").closest("label").before(back);
+  $("gapReason").focus();
+}
+
 function pointCoverage(v) {
   const coverage = v.pointCoverage;
   if (!coverage) return "";
@@ -3877,6 +3939,7 @@ function performanceView() {
       v.evaluations.map((r, i) => [labels[i], val(r.brier, 4), val(r.loss, 4)]),
       "Retrospective Brier score and log loss",
     )}
+    ${probabilityCoverage(v)}
     ${s ? `<div class="finding">Adjusted minus market Brier score · ${val(s[1], 4)}. Leaving out one of ${s[0]} calendar weeks at a time gives ${val(s[2], 4)} to ${val(s[3], 4)}.</div>` : ""}
     <p>Negative differences favor the adjusted board. This sensitivity check is not a confidence interval. The forecasts use market information, can span multiple model versions and cover only part of the season. Even raw board probabilities can incorporate market inputs. These are paired comparisons, not independent market tests.</p>
     <details><summary>Calibration and definitions</summary>
@@ -4224,6 +4287,16 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (!canMove()) return;
+  if (x.finalReason !== undefined) return reviewFinalReason(x.finalReason);
+  if (x.returnReason !== undefined) {
+    page = "Performance";
+    configure();
+    $("probabilityCoverage").open = true;
+    Array.from(document.querySelectorAll("[data-final-reason]"))
+      .find((button) => button.dataset.finalReason === x.returnReason)
+      ?.focus();
+    return;
+  }
   if (x.openStart !== undefined) return openStart(Number(x.openStart));
   if (b.id === "returnStarts" && auditReturn) return returnToStarts();
   if (b.id === "locateEvent") return openBoardEvent();

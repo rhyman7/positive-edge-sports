@@ -440,6 +440,43 @@ class Archive(unittest.TestCase):
         self.assertEqual(result["pointCoverage"]["pairs"], {"changed": 1})
         self.assertEqual(result["revisions"], [1, 0, 3, 3])
 
+    def test_probability_exclusions_require_verified_finals(self):
+        self.outcome["124"] = dict(self.outcome["123"])
+        result = self.run_eval()
+        self.assertEqual((result["finals"], result["n"]), (2, 1))
+        self.assertEqual(result["probabilityExclusions"], {})
+        self.assertEqual(self.run_eval((20, 17))["probabilityExclusions"], {})
+        self.outcome["123"]["score"] = [17, 17]
+        self.assertEqual(self.run_eval((17, 17))["probabilityExclusions"], {"Tie": 1})
+
+    def test_probability_exclusions_preserve_archive_counts(self):
+        original = self.game
+        self.bad += "cfb,2026-11-12 17:54,invalid\n"
+        late = dict(self.row, at="2026-11-12 17:56")
+        wrong = dict(self.row, away="X")
+        for patch, rows, detail, aggregate in [
+            (dict(frozen_at=None), [self.row], "Missing freeze", "Invalid freeze"),
+            (dict(frozen_at="2026-11-12 18:00"), [self.row], "Freeze at or after kickoff", "Invalid freeze"),
+            (dict(frozen_at="2026-11-12 17:54"), [self.row], "Flagged freeze", "Invalid freeze"),
+            ({}, [dict(self.row, source="backfill")], "No eligible live entry", "No prior live log"),
+            ({}, [wrong], "Live teams or kickoff differ", "No prior live log"),
+            ({}, [late, wrong], "First matching live entry after freeze", "No prior live log"),
+            (dict(win={"adj": 2}), [self.row], "Invalid probability", "Invalid probability"),
+        ]:
+            with self.subTest(reason=detail):
+                self.game = dict(original, **patch)
+                self.rows = rows
+                result = self.run_eval()
+                self.assertEqual(self.verified, {"123"})
+                self.assertEqual(result["n"], 0)
+                self.assertEqual(result["omitted"], {aggregate: 1})
+                self.assertEqual(result["probabilityExclusions"], {detail: 1})
+        self.game = original
+        self.rows = [late, wrong, dict(self.row, at="2026-11-12 17:55")]
+        result = self.run_eval()
+        self.assertEqual(result["n"], 1)
+        self.assertEqual(result["probabilityExclusions"], {})
+
     def test_known_bad(self):
         self.bad += "cfb,2026-11-12 17:00,invalid\n"
         self.assertEqual(self.run_eval()["n"], 0)

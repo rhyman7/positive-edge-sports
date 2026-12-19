@@ -677,3 +677,7 @@ Require the columns used by each football log, unique nonblank headers and one c
 ## Trace excluded games from the football board
 
 The weekly seven-day count cannot explain every rejected board game. A board ID can be missing from the weekly schedule or have a weekly kickoff outside the window. Keep an independent list for the full timed board and derive its exclusion count from the list. The two views may share IDs, so their totals must never be added. Reuse the validated weekly index to compare schedules. Keep result review available separately for the same ID.
+
+## Count reported finals once for retrospective probability coverage
+
+An archive can omit an event, repeat it or include future games. Its exclusion counts cannot explain the difference between weekly finals and scored games. Use the weekly result gaps for unverified finals and count the first failed probability check for each verified game. Keep the original archive and log counts for source diagnostics. The review withholds the breakdown if the totals disagree or a final gap repeats an ID.

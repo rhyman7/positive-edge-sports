@@ -60,6 +60,68 @@ def open_review(browser, url, width, errors):
     return page
 
 
+def probability_coverage(browser, url, width):
+    """Count weekly finals once even with repeated or absent archive entries."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const time = "2026-10-01T04:00:00+00:00";
+      const gap = (id,reason,archive,final=true) => ({
+        id,reason,archive,final,week:0,away:"V",home:"H",time,updated:data.built
+      });
+      d.audit={verified:4,overdue:1,starts:[],expected:0,matched:0,hidden:0,onlyBoard:0,
+        absent:0,withheld:0,undated:0,end:"2026-10-08T12:00:00+00:00",gaps:[
+          gap("1","Archive entry missing","No entry"),
+          gap("2","Ambiguous event identity","Ambiguous event identity"),
+          gap("3","Weekly file predates kickoff","No entry",false)
+        ]};
+      d.evaluation={n:1,finals:6,archived:5,nPoint:0,evaluations:[],point:[],revisions:[0],
+        omitted:{"Ambiguous event identity":2},logChecks:{},
+        probabilityExclusions:{"Tie":1,"No eligible live entry":2}};
+      window.beforeProbability=JSON.stringify([d,notes,localStorage]);
+      configure();
+    }""")
+    page.click("nav [data-page=Performance]")
+    summary = page.locator("#probabilityCoverage summary")
+    assert "1 of 6 weekly finals" in summary.inner_text()
+    summary.press("Enter")
+    rows = page.locator("#probabilityCoverage tbody tr")
+    assert rows.count() == 5
+    assert sum(int(v) for v in rows.locator("td:last-child").all_text_contents()) == 6
+    assert "Weekly file predates kickoff" not in page.inner_text("#probabilityCoverage")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for reason in ["Archive entry missing", "Ambiguous event identity"]:
+        button = page.locator(f'[data-final-reason="{reason}"]')
+        button.press("Enter")
+        expect(page.locator("#gapReason")).to_be_focused()
+        assert page.input_value("#gapReason") == reason
+        assert page.input_value("#gapTiming") == "Unverified final"
+        assert "1 of 3" in page.inner_text("#gapCount")
+        assert reason in page.inner_text("#gapRows")
+        page.locator("#returnProbability").press("Enter")
+        expect(button).to_be_focused()
+    assert page.evaluate("beforeProbability===JSON.stringify([d,notes,localStorage])")
+    page.evaluate("d.evaluation.n=0; render()")
+    assert not summary.count() and "Probability coverage unavailable" in page.inner_text("#view")
+    page.evaluate("""() => {
+      d.evaluation.probabilityExclusions={Tie:4};
+      d.audit.gaps[1].id="1";
+      render();
+    }""")
+    assert not summary.count()
+    page.evaluate("""() => {
+      d.audit.gaps=[];
+      d.evaluation.finals=4;
+      render();
+    }""")
+    assert "0 of 4 weekly finals" in summary.inner_text()
+    assert not page.locator("[data-final-reason]").count()
+    page.evaluate("delete d.evaluation.probabilityExclusions; render()")
+    assert not summary.count() and "Probability coverage unavailable" not in page.inner_text("#view")
+    page.close()
+    assert not errors, errors
+
+
 def locate_board_event(browser, url, width):
     """Find an exact football ID even when there is no card to open."""
     errors = []
@@ -3363,6 +3425,7 @@ if __name__ == "__main__":
             executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
         )
         for width in [360, 768, 1280]:
+            probability_coverage(browser, path.as_uri(), width)
             locate_board_event(browser, path.as_uri(), width)
             coverage_navigation(browser, path.as_uri(), width)
             upcoming_files(browser, path.as_uri(), width)

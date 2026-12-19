@@ -57,6 +57,8 @@ Backups created by the notebook include time zones. If you prepare a backup else
 
 Performance now separates the retrospective evaluation from a fixed prospective test. See [model standards](docs/MODEL_STANDARDS.md) for the cohort exclusions and [Cloudflare preparation](docs/DEPLOYMENT.md) for the isolated historical build. No automated production updates.
 
+In **Performance**, open **Probability coverage** to see how many reported football finals reached the retrospective comparison. Select an unverified reason to inspect those games in Data health. **Back to probability coverage** returns to the same reason. A verified final may still lack a qualifying pregame forecast. The frozen prospective panel has its own accounting.
+
 In **Performance**, expand **Point forecast coverage** to trace verified football finals through the one-hour error table and the 24-hour comparison. A game can use one recorded forecast at both cutoffs. The comparison distinguishes those games from later entries with the same adjusted margin or a changed margin. The log alone cannot confirm a fresh update.
 
 ## Find a missing football game

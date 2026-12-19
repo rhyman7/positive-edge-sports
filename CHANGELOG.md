@@ -549,3 +549,7 @@ Private refresh now stops when a JSON object repeats a field or a football forec
 ## Find excluded football games · December 18, 2026
 
 Data health now explains excluded board games across the full future schedule. An exact event search in Matchups can open the board exclusion even when there is no weekly listing.
+
+## Explain retrospective probability coverage · December 19, 2026
+
+Performance counts each reported weekly football final once. Review unverified games by reason in Data health and see why some verified games could not enter the probability comparison.

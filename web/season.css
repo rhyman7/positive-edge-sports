@@ -512,6 +512,11 @@ progress {
 .startFilters select {
   width: 100%;
 }
+#probabilityCoverage tr > :nth-child(-n + 2),
+#probabilityCoverage button {
+  white-space: normal;
+  text-align: left;
+}
 #panelRows th[scope="row"],
 #auditRows tr > :nth-child(-n + 2),
 #excludedBoard tr > :nth-child(-n + 2),

@@ -722,3 +722,9 @@ Repeat with duplicate source and exclusion columns, missing headers, short and l
 Check the synthetic schedule tests for a missing NFL listing, a later weekly date, a pending time, an accepted college board-only card and a withheld weekly start. Reconcile the full count with the excluded IDs while keeping weekly counts fixed. Verify elapsed copies and untimed board rows stay out.
 
 Run the context browser suite at all three widths. Use the keyboard to open an exact exclusion from Matchups. Search by team code and reason, clear a zero count and check focus. Verify overlapping IDs, a microsecond difference, inert markup and a duplicate weekly row. Removing the exclusion list must leave ordinary weekly search intact. On a private replay, compare all future board IDs with the union of cards and exclusions, counting each ID once.
+
+## Probability coverage by weekly final
+
+Run the unit tests for ties, absent and conflicting archive results, missing, late and flagged freezes, reconstructed entries, wrong teams, mixed timestamps, equality at the freeze and invalid probabilities. Verify the archive exclusions still use the original categories. Check that verified exclusions plus scored games equal the verified total.
+
+In the context browser suite, check a repeated archive ID, an absent entry and an overdue game without a final. Use the keyboard to open each final reason in Data health and return to the same button. Exercise inconsistent totals, repeated weekly IDs, no scored games and a review without the new field. In a private replay, compare normalized data at one clock, independently tally both leagues and confirm that each shortcut lists only the expected unverified finals.
