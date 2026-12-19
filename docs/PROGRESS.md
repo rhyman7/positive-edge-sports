@@ -1532,3 +1532,11 @@ Performance now partitions reported weekly football finals into unverified games
 At 12:51 a.m. Eastern, an independent replay reconciled all 1,114 weekly finals. All four leagues matched the parent at identical revisions and build time except for the new exclusion counts. Both original digests matched and the 67 prospective games retained 18 graded, 46 pending and three unverified. Two were overdue. The three college weekly files still predated kickoff and the archive lacked confirming scores. All 19 NFL and 14 college starts within seven days matched by ID, ordered teams and kickoff with weekly files within 24 hours. Next, recheck the three college IDs when either source advances. Require matching evidence before grading.
 
 The standalone build, 135 unit and release tests including public-file safety and all six Chromium suites passed. At 360, 768 and 1280 pixels all 18 keyboard trips to unverified final groups and back preserved counts, focus, review data, notes and storage. Six scoped axe checks found no violations.
+
+## Identify missing evidence for unverified forecasts · December 19, 2026
+
+Performance now groups unverified frozen games by which source needs confirmation and separates genuine score disagreements from unusable archive values. Each shortcut keeps the search and focuses the result filter. The breakdown requires consistent evidence for every unverified game.
+
+At 1:50 a.m. Eastern, independent checks confirmed both frozen digests and all 67 original games. The sample retained 18 graded, 46 pending and three unverified college games, two overdue at build time. All three needed both sources. The weekly updates predated kickoff and the archive lacked confirming scores. Next, recheck these IDs when the weekly or archive evidence advances. Keep them ungraded until both sources agree.
+
+All 19 NFL and 14 college starts in the seven-day window matched by ID, ordered teams and kickoff. Their weekly files were within 24 hours. All four normalized leagues matched the parent at the same time and revisions. The standalone build, 135 unit and release tests including public-file safety and all six Chromium suites passed. At 360, 768 and 1280 pixels the private review retained the same evidence, grades, notes and storage across a simulated six-hour boundary. Six scoped axe checks found no violations.

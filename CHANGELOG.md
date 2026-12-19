@@ -553,3 +553,7 @@ Data health now explains excluded board games across the full future schedule. A
 ## Explain retrospective probability coverage · December 19, 2026
 
 Performance counts each reported weekly football final once. Review unverified games by reason in Data health and see why some verified games could not enter the probability comparison.
+
+## Find which football results need another source · December 19, 2026
+
+Performance now groups unverified frozen games by the evidence still needed. Open a group to inspect the weekly and archive checks. The review separates invalid archive values from two conflicting scores.

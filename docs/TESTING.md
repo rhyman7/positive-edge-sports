@@ -728,3 +728,9 @@ Run the context browser suite at all three widths. Use the keyboard to open an e
 Run the unit tests for ties, absent and conflicting archive results, missing, late and flagged freezes, reconstructed entries, wrong teams, mixed timestamps, equality at the freeze and invalid probabilities. Verify the archive exclusions still use the original categories. Check that verified exclusions plus scored games equal the verified total.
 
 In the context browser suite, check a repeated archive ID, an absent entry and an overdue game without a final. Use the keyboard to open each final reason in Data health and return to the same button. Exercise inconsistent totals, repeated weekly IDs, no scored games and a review without the new field. In a private replay, compare normalized data at one clock, independently tally both leagues and confirm that each shortcut lists only the expected unverified finals.
+
+## Frozen evidence groups
+
+In the private season browser suite, exercise all four groups with synthetic events. Include an invalid score and a genuine disagreement, a reconstructed entry, a missing listing, an early score check and overdue games. Verify exact group membership and keyboard focus. Combine the group with reason, file timing and status. Clear filters and check that the search survives. Cross the six-hour deadline and verify the original review, notes and storage remain unchanged.
+
+Remove the weekly inventory or notebook checks, repeat a gap, change a kickoff or supply contradictory reasons or labels. No partial grouping should remain. For a private replay compare each unresolved ID against the frozen schedule, weekly result and matching original archive entry without copying individual scores into the repository.

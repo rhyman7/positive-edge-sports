@@ -681,3 +681,7 @@ The weekly seven-day count cannot explain every rejected board game. A board ID 
 ## Count reported finals once for retrospective probability coverage
 
 An archive can omit an event, repeat it or include future games. Its exclusion counts cannot explain the difference between weekly finals and scored games. Use the weekly result gaps for unverified finals and count the first failed probability check for each verified game. Keep the original archive and log counts for source diagnostics. The review withholds the breakdown if the totals disagree or a final gap repeats an ID.
+
+## Route unverified frozen games by missing evidence
+
+A single exclusion reason cannot tell a reviewer which source to check. A missing weekly final can coexist with a missing archive score. The legacy Score conflict reason also includes invalid archive values. Use the validated frozen roster, current weekly listing, archive label and matching gap or early evidence to distinguish these cases. Withhold the whole breakdown if any unverified event cannot be classified consistently. Keep the original exclusion reasons and scoring unchanged.

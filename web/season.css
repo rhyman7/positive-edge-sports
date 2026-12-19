@@ -512,6 +512,11 @@ progress {
 .startFilters select {
   width: 100%;
 }
+#resultSources button {
+  margin-top: 8px;
+  max-width: 100%;
+  color: var(--mint);
+}
 #probabilityCoverage tr > :nth-child(-n + 2),
 #probabilityCoverage button {
   white-space: normal;

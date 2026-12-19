@@ -1170,6 +1170,91 @@ def check_unverified_files(t):
     t.evaluate("() => { d=oldReview.league; data.built=oldReview.built; render(); }")
 
 
+def check_result_sources(t):
+    """The two sources must describe the original game before a score counts."""
+    t.evaluate("""() => {
+      window.savedSources={d,built:data.built,clock:Date.now};
+      data.built="2026-12-13T20:00:00+00:00";
+      Date.now=()=>Date.parse(data.built);
+      const cutoff="2026-12-12T12:00:00+00:00", updated=data.built;
+      const time="2026-12-13T14:00:00+00:00", early="2026-12-13T18:00:00+00:00";
+      const weeklyV1=[], notebookChecks={}, gaps=[];
+      const audit=[
+        ["A","Score recorded","Score conflict",true],
+        ["C","Invalid score","Score conflict",true],
+        ["D","No score","Archive score missing",true],
+        ["E","Score recorded","Post-kickoff file missing score",false],
+        ["F","Reconstructed archive","Post-kickoff file missing score",false],
+        ["G","No score","Post-kickoff file missing score",false],
+        ["H","Score recorded","No weekly listing",false],
+      ].map(([away,archive,reason,final],i)=>{
+        const id="2026_01_"+away+"_B", home="B", start=i===5?early:time;
+        const overdue=i===3||i===4;
+        if(i!==6){
+          weeklyV1.push([id,1,away,home,start,final?"unverified":null]);
+          notebookChecks[id]={time:start,archive,reason,updated,overdue};
+          if(final||overdue) gaps.push({id,week:1,away,home,time:start,archive,reason,updated,final});
+        }
+        return {id,away,home,time:start,archive,reason,weeklyAt:i===6?null:updated,
+                overdue,status:"Unverified",outcome:null};
+      });
+      const weeks=[{week:1,updated,games:6,verified:0,unverified:3,overdue:2,missing:3}];
+      d={...d,season:2026,weeklyV1,notebookChecks,evaluation:{...d.evaluation,finals:3},
+        audit:{weeklyCount:6,verified:0,overdue:2,gaps,starts:[],inventory:{weeks,unlisted:[],gaps:[]}},
+        forward:{snapshotDigest:"a".repeat(64),cutoff,generated:cutoff,size:7,graded:0,
+          counts:{Unverified:7},audit}};
+      window.sourceFixture=JSON.stringify([d,notes,localStorage]);
+      render();
+    }""")
+    summary = t.locator("#resultSources")
+    assert summary.count() == 1
+    groups = t.locator("#auditEvidence")
+    rows = t.locator("#auditRows tbody tr")
+    for key, codes in [("weekly", "EH"), ("archive", "CD"), ("both", "FG"), ("conflict", "A")]:
+        button = summary.locator(f'[data-evidence="{key}"]')
+        assert str(len(codes)) in button.inner_text()
+        button.press("Enter")
+        assert groups.evaluate("s=>s===document.activeElement")
+        assert groups.input_value() == key
+        assert rows.count() == len(codes)
+        for code in codes:
+            assert "Event 2026_01_" + code + "_B" in t.inner_text("#auditRows")
+    groups.select_option("weekly")
+    t.select_option("#auditTiming", "No weekly listing")
+    assert rows.count() == 1 and "2026_01_H_B" in rows.inner_text()
+    summary.locator('[data-evidence="archive"]').press("Enter")
+    t.select_option("#auditReason", "Score conflict")
+    assert rows.count() == 1 and "Invalid score" in rows.inner_text()
+    summary.locator('[data-evidence="both"]').press("Enter")
+    t.select_option("#auditFilter", "overdue")
+    assert rows.count() == 1 and "Reconstructed archive" in rows.inner_text()
+    t.fill("#auditQuery", "Event 2026_01_G_B")
+    assert "hidden by filters" in t.inner_text("#auditCount")
+    t.locator("#clearAuditFilters").press("Enter")
+    assert groups.input_value() == "" and rows.count() == 1
+    summary.locator('[data-evidence="both"]').press("Enter")
+    assert t.input_value("#auditQuery") == "Event 2026_01_G_B"
+    assert rows.count() == 1
+    t.select_option("#auditFilter", "scoreDue")
+    assert not rows.count()
+    t.evaluate("Date.now=()=>Date.parse(data.built)+4*3600000; updateTimes()")
+    assert rows.count() == 1 and "2026_01_G_B" in rows.inner_text()
+    assert t.evaluate("sourceFixture===JSON.stringify([d,notes,localStorage])")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for change in (
+        "d.audit.gaps[0].reason='Archive score missing'",
+        "d.forward.audit[1].archive='Score recorded'",
+        "d.forward.audit[6].reason='Score conflict'",
+        "delete d.notebookChecks", "delete d.audit.inventory",
+        "d.audit.gaps.push(d.audit.gaps[1])",
+        "d.forward.audit[5].time=d.forward.audit[0].time",
+    ):
+        t.evaluate("()=>{d=JSON.parse(sourceFixture)[0];" + change + ";render()}")
+        assert not groups.count() and not summary.count(), change
+    t.evaluate("""()=>{d=savedSources.d;data.built=savedSources.built;
+      Date.now=savedSources.clock;render()}""")
+
+
 def check_delayed_scores(t):
     """Exercise overdue and absent listings even before real results arrive."""
     t.evaluate("""() => {
@@ -1804,6 +1889,7 @@ with sync_playwright() as p:
                     check_grade_evidence(t)
                     check_pending_files(t)
                     check_unverified_files(t)
+                    check_result_sources(t)
                     check_delayed_scores(t)
                     check_schedule_review(t)
                     check_gap_review(t)

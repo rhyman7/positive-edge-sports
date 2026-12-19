@@ -264,6 +264,8 @@ To plan ahead, choose **Pending · Recheck before kickoff** when available. This
 
 At exactly 24 hours a file is still recent. Once it passes that mark, the game moves from the advance list into **Pending · File over 24h**. The forecast stays pending until a new review checks the evidence.
 
+In **Performance**, use **Unverified games at build time** to see which original forecasts need a weekly final, archive confirmation or both. **Scores disagree** requires two usable scores for the same game. An invalid archive score still needs archive confirmation. Each group opens the forecast review and keeps your search. Use **Result checks for unverified games** inside the review to combine the group with other filters, including overdue status. Missing or inconsistent evidence can prevent the breakdown from appearing.
+
 For unverified games, choose **Weekly file timing for unverified games** to see which updates came before, at or after kickoff. **No weekly listing** identifies missing games. Under **Weekly update**, open the file timing to compare the scheduled kickoff, file update and review build in UTC. A file from kickoff or earlier cannot verify a final. A later update still needs a matching score in the original archive.
 
 In **Performance**, choose **Filter by status → First six hours at build** to find ungraded frozen games that had passed scheduled kickoff but still lacked a weekly score when the review was built. Open **Weekly evidence** to compare kickoff, weekly update, build time and the six-hour check in UTC. The archive status helps you decide what to check next. Even a recorded archive score needs confirmation from the weekly file. This filter stays fixed when the device clock advances.

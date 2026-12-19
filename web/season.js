@@ -3513,6 +3513,54 @@ function auditTimingFilter(unresolved) {
   return `<label>Weekly file timing for unverified games<select id="auditTiming">${options([["", "Any file timing"], ...groups])}</select></label>`;
 }
 
+// Classify only unchanged frozen games using the evidence at build time.
+// An invalid archive value is not a second score to compare.
+const evidenceLabels = {
+  weekly: "Weekly final needed",
+  archive: "Archive confirmation needed",
+  both: "Both sources needed",
+  conflict: "Scores disagree",
+};
+let auditEvidence = new Map();
+
+function resultEvidence(roster, unresolved) {
+  const groups = new Map();
+  if (!d.notebookChecks || !Array.isArray(d.audit?.gaps)) return groups;
+  for (const row of unresolved) {
+    const entry = roster.get(row.id);
+    if (entry?.row !== row || !archiveLabels.has(row.archive)) return new Map();
+    const event = entry.event;
+    const recorded = row.archive === "Score recorded";
+    if (!event) {
+      if (row.reason !== "No weekly listing") return new Map();
+    } else if (event.result === "unverified") {
+      if (
+        !linkedGap(row.id)?.gap.final ||
+        row.reason !== unverifiedReasons.get(row.archive)
+      )
+        return new Map();
+      groups.set(row.id, recorded ? "conflict" : "archive");
+      continue;
+    } else if (
+      event.result !== null ||
+      row.reason !== bookMissingReason(row.weeklyAt, preciseInstant(row.time)) ||
+      !(row.overdue ? linkedGap(row.id) : auditEarly.has(row.id))
+    )
+      return new Map();
+    groups.set(row.id, recorded ? "weekly" : "both");
+  }
+  return groups;
+}
+
+function evidenceChoices() {
+  const counts = new Map();
+  for (const key of auditEvidence.values())
+    counts.set(key, (counts.get(key) || 0) + 1);
+  return Object.entries(evidenceLabels)
+    .filter(([key]) => counts.has(key))
+    .map(([key, label]) => [key, `${label} (${counts.get(key)})`]);
+}
+
 function auditWeeklyUpdate(row, planned) {
   if (!row.weeklyAt) return "No listing";
   const limit = auditFileLimits.get(row.id);
@@ -3706,6 +3754,7 @@ function scheduleMatches(row, query) {
 }
 function auditFilter(checks = refreshAuditChecks(reviewClock())) {
   const filter = $("auditFilter").value;
+  const evidence = $("auditEvidence")?.value;
   const timing = $("auditTiming")?.value;
   const reason = $("auditReason").value;
   const archive = $("auditArchive").value;
@@ -3735,6 +3784,7 @@ function auditFilter(checks = refreshAuditChecks(reviewClock())) {
   const rows = matches.filter(
     (r) =>
       matchesStatus(r) &&
+      (!evidence || auditEvidence.get(r.id) === evidence) &&
       (!timing || unverifiedTiming(r) === timing) &&
       (!reason || r.reason === reason) &&
       (!archive || r.archive === archive) &&
@@ -3766,6 +3816,8 @@ function forwardPanel(f) {
   for (const row of f.audit)
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
   const unresolved = f.audit.filter((r) => r.status === "Unverified");
+  auditEvidence = resultEvidence(roster, unresolved);
+  const choices = evidenceChoices();
   const recorded = unresolved.filter(
     (r) => r.archive === "Score recorded",
   ).length;
@@ -3805,6 +3857,12 @@ function forwardPanel(f) {
       .map(([k, v]) => esc(k) + " · " + v)
       .join(" &nbsp; / &nbsp; ")}</p>
     ${unresolved.length ? `<p>${recorded} of ${unresolved.length} unverified games have a score in a matching archive entry. Verification still requires agreement with a post-kickoff weekly file. Where available, open the file timing under Weekly update for exact UTC timestamps.</p>` : ""}
+    ${choices.length ? `<section id="resultSources" aria-labelledby="sourceHeading">
+      <h3 id="sourceHeading">Unverified games at build time</h3>
+      <p>Each game appears once. Check for a weekly final and a valid score in a unique original archive entry. If both sources report different scores for the same matchup, check for a correction.</p>
+      <p id="sourceAction">Choose a group to replace the review filters and keep your search.</p>
+      ${choices.map(([key, label]) => `<button type="button" data-evidence="${key}" aria-controls="forwardAudit" aria-describedby="sourceAction">${label}</button>`).join(" ")}
+    </section>` : ""}
     ${late ? `<p class="warning">${late} weekly ${late === 1 ? "listing" : "listings"} still lacked a score at least six hours after scheduled kickoff. A delay does not establish a final result.</p>` : ""}
     ${
       f.snapshotDigest
@@ -3832,6 +3890,7 @@ function forwardPanel(f) {
     <p id="auditSearchHelp">For an exact match, enter Event followed by a space and the full ID.</p>
     <label>Verified outcome<select id="auditOutcome">${options([["", "All outcomes"], ...Array.from(outcomes, ([label, n]) => [label, label + " (" + n + ")"])])}</select></label>
     <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...statuses])}</select></label>
+    ${choices.length ? `<label>Result checks for unverified games<select id="auditEvidence">${options([["", "All games"], ...choices])}</select></label>` : ""}
     <label>Filter by reason<select id="auditReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
     ${auditTimingFilter(unresolved)}
     ${archiveFilter("auditArchive", f.audit)}
@@ -4177,9 +4236,14 @@ document.addEventListener("click", (e) => {
     $("bookQuery").focus();
     return;
   }
-  if (b.id === "clearAuditFilters") {
+  if (b.id === "clearAuditFilters" || x.evidence !== undefined) {
     for (const select of $("forwardAudit").querySelectorAll("select"))
       select.value = "";
+    if (x.evidence !== undefined) {
+      $("forwardAudit").open = true;
+      $("auditEvidence").value = x.evidence;
+      $("auditEvidence").focus();
+    }
     return auditFilter();
   }
   if (b.id === "revealGap") {
@@ -4426,6 +4490,7 @@ document.addEventListener("change", (e) => {
       "auditArchive",
       "auditOutcome",
       "auditTiming",
+      "auditEvidence",
     ].includes(e.target.id)
   )
     return auditFilter();

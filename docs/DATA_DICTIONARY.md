@@ -469,3 +469,16 @@ The private football review counts reported weekly finals in three mutually excl
 - Scored games are the existing paired sample `evaluation.n`.
 
 The last two counts sum to `audit.verified`. All three sum to `evaluation.finals`. The separate `omitted` and `logChecks` objects count archive entries and log rows. Older reviews without the new field omit the breakdown.
+
+## Frozen result checks by source
+
+Performance derives one group per unverified frozen event from the current private review. Only a matching original archive entry labeled Score recorded counts as a usable archive score. A missing weekly listing supplies no final.
+
+| Weekly final | Usable archive score | Check |
+|---|---|---|
+| Missing | Present | Weekly final needed |
+| Present | Missing | Archive confirmation needed |
+| Missing | Missing | Both sources needed |
+| Present | Present and conflicting | Scores disagree |
+
+An invalid score, reconstructed entry, changed archive matchup or ambiguous ID cannot establish a second score. The detailed archive status remains available. Group membership stays fixed at build time. The six-hour reminder uses the device clock independently. Pending games, changed schedules, ties and grades remain outside these counts.
