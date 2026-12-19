@@ -138,7 +138,7 @@ In a private NFL or college football review, open Data health. When a weekly fil
 
 Open **Data health → Weekly results across the season** for the next score check. If the status line says **Recheck**, expand the reminder to find the games, IDs and check times. Your device clock drives these reminders. Build a newer private review to check for a postponement or a score. The open file cannot fetch results.
 
-Expand **First six hours** to see weekly games awaiting scores in order of their next check, including games outside the frozen sample. Compare the kickoff with the weekly file time and archive status. At six hours after scheduled kickoff the game moves into **Recheck**. A recorded archive score alone cannot confirm a final.
+Expand **First six hours** to see weekly games awaiting scores in order of their next check, including games outside the frozen sample. Choose **Time until score check → Within one hour** to plan the next round of checks. The summary counts all games in that window. The list also respects your search, file timing, frozen matchup and archive filters. At six hours after scheduled kickoff the game moves into **Recheck**. A recorded archive score alone cannot confirm a final.
 
 In either list, choose **Score recorded** under **Archive status** to find games that have an archive score and still need a matching weekly final. **No score** means the archive entry lacks a score. **Status unavailable** means the review could not establish the archive status. If the weekly inventory fails validation, both the archive and timing filters are hidden.
 

@@ -366,8 +366,15 @@ function reminderFiles() {
   }
 }
 
+const checkWindows = [
+  ["", "All check times"],
+  ["soon", "Within one hour"],
+  ["later", "More than one hour"],
+];
+
 function filterScoreChecks(prefix = "score") {
   const early = prefix === "earlyScore";
+  const windowFilter = early && $("earlyScoreWindow");
   const timing = $(prefix + "Timing").value;
   const archive = $(prefix + "Archive").value;
   const filter = $(prefix + "Frozen");
@@ -376,19 +383,34 @@ function filterScoreChecks(prefix = "score") {
   const input = $(prefix + "Query");
   const query = input.value.trim().toLowerCase();
   const exactId = exactEventId(query);
-  const items = $(prefix + "Checks").querySelectorAll("li");
+  const panel = $(prefix + "Checks");
+  const items = panel.querySelectorAll("li");
+  let soon = 0;
   let shown = 0,
     matched = 0;
   for (const item of items) {
     const { reminder, revision } = reminderRows.get(item);
+    const bucket = early && (reminder.check <= panel.dataset.nextHour ? "soon" : "later");
+    if (bucket === "soon") soon++;
     const found = matchesWeeklyEvent(reminder, revision, query, exactId);
     if (found) matched++;
     item.hidden =
       !found ||
+      Boolean(windowFilter?.value && windowFilter.value !== bucket) ||
       Boolean(group && item.dataset.group !== group) ||
       Boolean(archive && item.dataset.archive !== archive) ||
       Boolean(timing && item.dataset.timingGroup !== timing);
     if (!item.hidden) shown++;
+  }
+  if (early) {
+    const count = items.length;
+    const totals = { "": count, soon, later: count - soon };
+    for (const [index, [key, label]] of checkWindows.entries())
+      setTiming(windowFilter.options[index], `${label} (${totals[key]})`);
+    setTiming(
+      panel.querySelector("summary"),
+      `First six hours · ${count} awaiting a weekly score · ${soon} due within one hour`,
+    );
   }
   let status = `${shown} of ${items.length} ${early ? "games" : "reminders"} shown`;
   if (query && !shown) {
@@ -604,10 +626,16 @@ function updateScoreChecks(now) {
   const list = panel.querySelector("ol");
   const earlyPanel = $("earlyScoreChecks");
   const waiting = earlyPanel.querySelector("ol");
+  // Keep the filter on the same clock as list membership between ticks.
+  earlyPanel.dataset.nextHour = preciseInstant(now, 1);
   // In a fixed snapshot a check can leave the early list at the same
   // instant another enters. The due count catches that replacement.
   const dueChanged = list.childElementCount !== count;
-  if (!dueChanged && waiting.childElementCount === early.length) return;
+  if (!dueChanged && waiting.childElementCount === early.length) {
+    // A game can enter the last hour without either list changing.
+    if (early.length) filterScoreChecks("earlyScore");
+    return;
+  }
   const focusedId = reminderId(document.activeElement);
   if (!count && panel.contains(document.activeElement))
     $("nextScoreCheck").focus();
@@ -620,10 +648,7 @@ function updateScoreChecks(now) {
   if (!early.length && earlyPanel.contains(document.activeElement))
     (count ? panel.querySelector("summary") : $("nextScoreCheck")).focus();
   earlyPanel.hidden = !early.length;
-  setTiming(
-    earlyPanel.querySelector("summary"),
-    `First six hours · ${early.length} awaiting a weekly score`,
-  );
+  if (!early.length) $("earlyScoreWindow").value = "";
   const validated = roster ? performanceRoster(roster) : new Map();
   // Refresh reminders first so an exact early search can identify a game
   // that crossed six hours on this clock tick.
@@ -2240,6 +2265,7 @@ function scoreFilters(prefix) {
       : ""
   }
   <div class="row">
+    ${early ? `<label>Time until score check<select id="earlyScoreWindow">${options(checkWindows)}</select></label>` : ""}
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
     <label>Search ${early ? "first six hours" : "score reminders"}<input type="search" id="${prefix}Query" aria-describedby="${prefix}QueryHelp"></label>
@@ -4495,6 +4521,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "earlyScoreWindow") return filterScoreChecks("earlyScore");
   for (const prefix of ["score", "earlyScore"]) {
     if (
       ["Frozen", "Timing", "Archive"].some(

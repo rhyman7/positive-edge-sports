@@ -585,6 +585,11 @@ def early_score_checks(browser, url, width):
     summary.press("Enter")
     items = panel.locator("li")
     assert items.count() == 3
+    window = panel.get_by_role("combobox", name="Time until score check")
+    assert window.count() == 1
+    assert "1 due within one hour" in summary.inner_text()
+    window.select_option(label="Within one hour (1)")
+    assert panel.locator("li:visible").count() == 1
     assert " · 3 · Kickoff" in items.first.inner_text()
     assert "12:00:00.000001 UTC" in items.first.inner_text()
     assert "Weekly file · After kickoff" in items.first.inner_text()
@@ -596,6 +601,7 @@ def early_score_checks(browser, url, width):
     assert not page.locator("#scoreChecks li").count()
     archive = panel.get_by_role("combobox", name="Archive status in first six hours")
     assert archive.count() == 1
+    window.select_option("")
     archive.select_option("Status unavailable")
     visible = panel.locator("li:visible")
     assert visible.count() == 1 and " · 4 · " in visible.inner_text()
@@ -603,6 +609,7 @@ def early_score_checks(browser, url, width):
     search.fill("Event 3")
     assert not visible.count() and "hidden" in panel.get_by_role("status").inner_text()
     archive.select_option("Score recorded")
+    window.select_option("soon")
     assert visible.count() == 1 and " · 3 · " in visible.inner_text()
     assert "matching weekly final" in visible.inner_text()
     panel.locator("#earlyScoreTiming").select_option("Before kickoff")
@@ -618,18 +625,37 @@ def early_score_checks(browser, url, width):
     expect(archive).to_be_focused()
     assert archive.input_value() == "Score recorded" and not visible.count()
     assert "Score recorded (0)" in archive.inner_text()
+    assert window.input_value() == "soon" and "Within one hour (0)" in window.inner_text()
     assert "score reminders" in panel.get_by_role("status").inner_text()
     panel.get_by_role("button", name="Clear first six hours search").press("Enter")
     expect(search).to_be_focused()
     archive.select_option("")
     panel.locator("#earlyScoreTiming").select_option("")
+    assert visible.count() == 0
+    window.select_option(label="More than one hour (3)")
+    assert visible.count() == 3
+    # Membership stays fixed as two checks enter the window together.
+    window.focus()
+    page.clock.fast_forward(5 * HOUR - 2)
+    page.evaluate("updateTimes()")
+    assert visible.count() == 3
+    page.clock.fast_forward(1)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(window).to_be_focused()
+    assert "2 due within one hour" in summary.inner_text()
+    assert " · 1 · Kickoff" in visible.inner_text()
+    assert "1 of 3" in panel.get_by_role("status").inner_text()
+    page.clock.fast_forward(1)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert not visible.count() and window.input_value() == "later"
+    window.select_option(label="Within one hour (3)")
     assert visible.count() == 3
     due = page.locator("#scoreChecks")
     due.locator("summary").press("Enter")
     due.locator("#scoreArchive").select_option("Score recorded")
     assert due.locator("li:visible").count() == 1
     summary.focus()
-    page.clock.fast_forward(6 * HOUR - 1)
+    page.clock.fast_forward(HOUR - 1)
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     assert items.count() == 1 and " · 1 · Kickoff" in items.inner_text()
     assert page.locator("#scoreChecks li").count() == 3

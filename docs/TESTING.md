@@ -758,3 +758,7 @@ Replay both current and pinned inputs at the same instant as their respective pa
 Run the synthetic preflight tests with a single week and a season. Check file age exactly 24 hours at kickoff and a microsecond later, the inclusive seven-day endpoint and a file already stale at check time. Confirm that the three early file timing counts sum to games awaiting a weekly final in the first six hours. Test equality and either side of five and six hours, college running scores, a valid final and unknown kickoff. Check that the advisory counts alone preserve successful exit status without printing game records.
 
 In a private replay, independently compare generation time plus 24 hours with each upcoming kickoff. Add six hours to each recent start without a weekly final and count checks strictly after the build through one hour later. Compare the parent and new review at a fixed clock, retaining all original forecast identities and exclusions.
+
+## Next-hour score checks in Data health
+
+Run the synthetic early score checks in `tests/context_browser.py` at 360, 768 and 1280 pixels. Confirm that two simultaneous checks enter the one-hour window at exactly five elapsed hours while a third one microsecond later stays outside. Advance again, retaining focus and a zero-count selection. Combine archive, file timing and exact ID filters and confirm that a game reaching six hours moves to reminders. Check keyboard focus when the list empties and confirm that the review, notes and storage remain unchanged.

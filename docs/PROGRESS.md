@@ -1574,3 +1574,13 @@ At 5:53 p.m. Eastern, independent checks matched all 19 NFL and 16 college start
 Compared with the 4:51 a.m. Eastern review, the three previously overdue college games had matching weekly and original archive finals. Both frozen digests and all 67 games matched. The cohort now has 21 graded, 43 pending and three newly started unverified games. No grades were withdrawn or winners reversed. All three new gaps had pregame weekly files and no archive scores. Next, recheck both sources, starting with the one college game reaching the six-hour threshold within an hour of the build. Timing alone cannot verify a result.
 
 The standalone build, 152 unit and release tests including public-file safety, 297 additional synthetic timing combinations and all six Chromium suites passed. Both league comparisons passed at 360, 768 and 1280 pixels without changing the review, notes or storage. The private HTML matched the parent byte for byte at identical source revisions and build time.
+
+## Find weekly score checks due within one hour · December 19, 2026
+
+Data health now counts and filters six-hour checks due within the next hour. A game enters this window exactly five hours after scheduled kickoff. The filter refreshes even when no game enters or leaves the early list. Search, file timing, frozen matchup and archive filters still apply.
+
+At 6:56 p.m. Eastern, all 19 NFL and 16 college starts in the next seven days matched on event ID, ordered teams and kickoff. All weekly files were within 24 hours. Without another update, files for 18 NFL and 15 college starts would exceed that age by kickoff.
+
+Compared with the 5:53 p.m. review, both frozen digests and all 67 original matchups checked out. The same 21 games were graded, 43 pending and three unverified. No grades changed. The overdue college game now has an archive score, but its weekly file predates kickoff. Next, check for a matching weekly final and recheck both sources for the two other games, whose archives still lacked scores.
+
+The standalone build, 152 unit and release tests including public-file safety and all six Chromium suites passed. Keyboard and comparison checks passed in both leagues at 360, 768 and 1280 pixels. Axe found no violations in the expanded early list at those widths. The normalized data matched the parent at identical revisions and build time.

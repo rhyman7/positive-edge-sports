@@ -707,3 +707,7 @@ The reviewed current and pinned college archives explicitly distinguish reconstr
 A current file can cover an early kickoff yet be too old for a later game in the same week. Count individual games against their scheduled kickoffs and keep already stale starts separate. Compute these counts once in weekly validation so the single-week and season commands agree.
 
 A pregame file can still be recent after kickoff. Partition games without a final in the first six hours by the weekly update relative to kickoff. Count checks due within an hour separately for follow-up. These advisories disclose no game identifiers or scores and do not change exit status or scoring.
+
+## Use one clock for the early score list and its filters · December 19, 2026
+
+A game can enter the last hour before a score check without any change in list membership. Refresh the cutoff on every clock update and reuse that cutoff during searches. Keep the selected window even when its count drops to zero while other games remain. This keeps keyboard focus and prevents unrelated games from appearing when a check moves to reminders. Only a newer review can change the underlying result evidence.

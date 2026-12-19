@@ -573,3 +573,7 @@ Private refresh now stops when ambiguous source labels could hide a flagged buil
 ## Plan football file updates before kickoff and score checks · December 19, 2026
 
 Single-week and season preflight now distinguish weekly files already stale from those that will age past 24 hours before kickoff. They also count games awaiting weekly finals by update timing and show how many reach the six-hour check within an hour.
+
+## Find score checks due within an hour · December 19, 2026
+
+Data health now shows how many weekly games will reach the six-hour score check within an hour. Filter the list by time remaining alongside the existing evidence filters and search. Offline clock changes leave grades and result evidence unchanged.

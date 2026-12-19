@@ -403,6 +403,8 @@ Each game contributes once to the current result filter. A result group can span
 
 Include weekly games with a known start and a null result from scheduled kickoff inclusive until kickoff plus six hours exclusive. Use the later of build time and device time. At the deadline, games move to the reminder list unless already overdue at build. A weekly final awaiting verification has a result and belongs to neither list.
 
+The next-hour count includes deadlines strictly after the review clock and at most one hour ahead. Games enter at exactly five elapsed hours and leave at six. The summary and time options count the full early list before other filters. Only the visible count reflects all active filters.
+
 Use the weekly inventory for file time and age. Validate the archive label against the event ID, kickoff, weekly timestamp and overdue flag at build. A failed check leaves archive status unavailable. The same event may also appear in Performance or Notebook. Counts across views overlap.
 
 ## Retrospective point forecast coverage
