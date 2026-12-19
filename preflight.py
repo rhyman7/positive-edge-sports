@@ -23,11 +23,23 @@ def source_json(raw):
     return json.loads(raw, object_pairs_hook=_unique_object)
 
 
+# fromisoformat accepts overflowing offset minutes and silently drops digits
+# past microseconds. Neither may turn a different kickoff into an exact match.
+SOURCE_TIME = re.compile(
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6}0{0,3})?)?"
+    r"(?:Z|[+-]\d{2}:[0-5]\d)",
+    re.ASCII,
+)
+
+
 def utc(value):
-    dt = datetime.fromisoformat(value)
-    if dt.tzinfo is None:
-        raise ValueError("Missing UTC offset")
-    return dt.astimezone(timezone.utc)
+    """Require an explicit offset and an instant exactly representable in UTC."""
+    if isinstance(value, str) and SOURCE_TIME.fullmatch(value):
+        try:
+            return datetime.fromisoformat(value).astimezone(timezone.utc)
+        except (ValueError, OverflowError):
+            pass
+    raise SourceFormatError("Invalid source timestamp")
 
 
 def weekly_kickoff(game, college):

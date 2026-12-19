@@ -689,3 +689,9 @@ A single exclusion reason cannot tell a reviewer which source to check. A missin
 ## Separate weekly file age from score evidence
 
 A weekly update can be recent and still precede an overdue kickoff. Show its current age independently of the fixed kickoff comparison. Count games so reviewers can reconcile the totals with the full gap list. Preserve an active age filter even when its last match expires. A clock change cannot supply new evidence or change a grade.
+
+## Keep source timestamps exact before reconciliation
+
+The standard parser can normalize an offset with 60 minutes or discard fractional digits after microseconds. Either can make a different kickoff appear to match a weekly final. Require exact conversion before schedule matching, freshness checks and grading. Accept equivalent offsets and zero padding that preserve the instant. Reject ambiguous forecast minutes consistently across the live log, freezes and exclusions.
+
+Keep the existing archive conflict path for a malformed kickoff so an unrelated game can still be verified. Never round a timestamp, replace a frozen game or substitute a forecast to obtain a match.

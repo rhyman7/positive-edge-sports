@@ -325,13 +325,57 @@ class Archive(unittest.TestCase):
                 self.assertEqual(result["omitted"], {"Score disagreement or absent grade": 1})
 
     def test_malformed_archive_schedule_cannot_verify_a_weekly_final(self):
-        for patch in ({"kickoff": "unknown"}, {"home": None}):
+        for patch in (
+            {"kickoff": "unknown"},
+            {"kickoff": "2026-11-12T18:00:00.0000001Z"},
+            {"kickoff": "2026-11-12T19:00+00:60"},
+            {"home": None},
+        ):
             original = self.game
             self.game = {**original, **patch}
             self.assertEqual(self.run_eval()["n"], 0)
             self.assertEqual(self.checks["123"], "Kickoff or identity conflict")
             self.assertFalse(self.verified)
             self.game = original
+
+    def test_unrepresentable_live_kickoff_cannot_match_an_archive(self):
+        self.row["kickoff"] = "2026-11-12T18:00:00.0000001Z"
+        with self.assertRaises(SourceFormatError):
+            self.run_eval()
+        self.assertFalse(self.verified)
+
+    def test_unrepresentable_archive_time_only_excludes_affected_game(self):
+        self.outcome["124"] = dict(self.outcome["123"])
+        game = dict(self.game, id="B", game_id=124, kickoff="2026-11-12T18:00:00.0000001Z")
+        week = dict(
+            season=2026, week=2, games={"B": game},
+            results={"B": dict(away_score=17, home_score=21)},
+        )
+        (self.docs / "archive/2026_w02.json").write_text(json.dumps(week))
+        result = self.run_eval()
+        self.assertEqual(self.verified, {"123"})
+        self.assertEqual(self.checks["124"], "Kickoff or identity conflict")
+        self.assertEqual((result["finals"], result["n"], result["nPoint"]), (2, 1, 1))
+        self.assertEqual(result["omitted"], {"Kickoff or identity conflict": 1})
+
+    def test_minute_clocks_must_be_unambiguous(self):
+        for value in ["2026-11-12 17:0", "2026-11-12  17:00", "2026-11-31 17:00"]:
+            with self.subTest(value=value):
+                self.bad = "league,at,reason\ncfb," + value + ",flagged\n"
+                with self.assertRaisesRegex(SourceFormatError, "^Invalid forecast timestamp$"):
+                    self.run_eval()
+                self.assertFalse(self.verified)
+        self.bad = "league,at,reason\n"
+        self.game["frozen_at"] = "2026-11-12 17:5 UTC"
+        with self.assertRaises(SourceFormatError):
+            self.run_eval()
+
+    def test_optional_utc_suffix_cannot_bypass_exclusions(self):
+        self.bad += "cfb,2026-11-12 17:00 UTC,flagged\n"
+        result = self.run_eval()
+        self.assertEqual(result["logChecks"], {"Invalid or flagged log rows": 1})
+        self.assertEqual((result["nPoint"], result["n"]), (0, 0))
+        self.assertEqual(self.verified, {"123"})
 
     def test_archive_without_weekly_final(self):
         self.outcome = {}

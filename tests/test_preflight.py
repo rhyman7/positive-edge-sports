@@ -5,7 +5,35 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from preflight import inspect, inspect_season, utc
+from preflight import SourceFormatError, inspect, inspect_season, utc
+
+
+class SourceClockTests(unittest.TestCase):
+    def test_exact_instants_across_offsets_and_fraction_widths(self):
+        expected = datetime(2026, 9, 1, 0, 0, 0, 123456, tzinfo=timezone.utc)
+        for value in [
+            "2026-08-31T20:00:00.123456-04:00",
+            "2026-09-01T05:30:00.123456000+05:30",
+            "2026-09-01T00:00:00.123456Z",
+        ]:
+            self.assertEqual(utc(value), expected)
+        self.assertEqual(utc("2026-09-01T00:00Z"), expected.replace(microsecond=0))
+
+    def test_reject_lossy_or_malformed_source_times_without_echoing_values(self):
+        for value in [
+            "2026-09-01T00:00:00.123456001Z",
+            "2026-09-01T00:00.5Z",
+            "2026-09-01T01:00+00:60",
+            "2026-09-01T01:00-00:59:60",
+            "2026-09-01X00:00Z",
+            "2026-09-01T00:00",
+            "2026-02-29T00:00Z",
+            "0001-01-01T00:00+01:00",
+            None,
+        ]:
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(SourceFormatError, "^Invalid source timestamp$"):
+                    utc(value)
 
 
 class FeedTests(unittest.TestCase):
@@ -20,6 +48,25 @@ class FeedTests(unittest.TestCase):
 
     def check(self):
         return inspect("CFB",self.manifest,self.week,self.now)
+
+    def test_clock_precision_cannot_move_a_start_or_hide_a_future_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "weeks").mkdir()
+
+            def window(fraction):
+                self.game["start"] = f"2026-09-08T12:00:00.{fraction}Z"
+                (folder / "weeks/1.json").write_text(json.dumps(self.week))
+                return inspect_season("CFB", self.manifest, folder, self.now)["upcoming_7d"]
+
+            self.assertEqual(window("000000000"), 1)
+            self.assertEqual(window("000001"), 0)
+            with self.assertRaises(SourceFormatError):
+                window("0000001")
+        self.game["start"] = "2026-09-02T12:00Z"
+        self.week["generatedAt"] = "2026-09-01T12:00:00.0000001Z"
+        with self.assertRaises(SourceFormatError):
+            self.check()
 
     def test_duplicate_fields_rejected_without_printing_weekly_data(self):
         with tempfile.TemporaryDirectory() as tmp:

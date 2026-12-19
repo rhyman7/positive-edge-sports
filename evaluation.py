@@ -11,10 +11,18 @@ from statistics import mean
 from preflight import SourceFormatError, source_json, utc
 
 
+FORECAST_TIME = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?: UTC)?", re.ASCII)
+
+
 def stamp(value):
-    return datetime.strptime(value.removesuffix(" UTC"), "%Y-%m-%d %H:%M").replace(
-        tzinfo=timezone.utc
-    )
+    """Board freezes, live entries and exclusion keys use whole UTC minutes."""
+    if isinstance(value, str) and FORECAST_TIME.fullmatch(value):
+        try:
+            minute = datetime.fromisoformat(value.removesuffix(" UTC"))
+            return minute.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    raise SourceFormatError("Invalid forecast timestamp")
 
 
 def finite(x):

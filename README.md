@@ -15,7 +15,7 @@ On macOS or Linux run `python3 refresh.py`. The builder reads five public reposi
 - Football performance with paired model and market scores, calibration, changes at two horizons and coverage checks
 - Local notebook, personal probabilities and a pause control
 
-If refresh reports a duplicate JSON field or an invalid forecast CSV, keep the previous review and check its date. Retry with corrected source files. Removing a column or filling a missing score by hand can change which forecasts qualify.
+If refresh reports a duplicate JSON field, an invalid forecast CSV or an invalid timestamp, keep the previous review and check its date. Retry with corrected source files. Do not round kickoff times or fill missing scores by hand. A malformed archive kickoff leaves that game unverified. See the [timestamp formats](docs/DATA_DICTIONARY.md#source-timestamp-formats).
 
 This is a dated snapshot. It does not update in the background. The browser may isolate saved entries by filename. Saving a new snapshot does not migrate notes.
 

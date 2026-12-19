@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 from evaluation import archive_entry
 from forward import DIGEST, EXPECTED, review, load_review
-from preflight import utc
+from preflight import SourceFormatError, utc
 
 
 class ForwardTests(unittest.TestCase):
@@ -60,6 +60,12 @@ class ForwardTests(unittest.TestCase):
         self.assertEqual(v["size"], 1)
         self.assertEqual(v["graded"], 1)
         self.assertEqual([x["brier"] for x in v["results"]], [0.5625, 0.25, 0.0625])
+
+    def test_submicrosecond_kickoffs_cannot_hide_at_cutoff_or_match_a_final(self):
+        for kickoff in ("2026-12-13T14:07:16.0000001Z", "2026-12-13T18:00:00.0000001Z"):
+            self.game["kickoff"] = kickoff
+            with self.subTest(kickoff=kickoff), self.assertRaises(SourceFormatError):
+                self.score()
 
     def test_cutoff_and_delay(self):
         self.game["kickoff"] = "2026-12-13T14:07:16Z"

@@ -740,3 +740,9 @@ Remove the weekly inventory or notebook checks, repeat a gap, change a kickoff o
 Run the context browser suite at all three widths. Check an update exactly 24 hours old, one a microsecond older, multiple games per file and a recent update before kickoff. Advance and rewind the device clock. Confirm that counts cover the full list and a valid range survives aging. With a hidden exact ID, use the keyboard to remove only the blocking filter. When the last matching game expires, check focus, the zero count and reset.
 
 For a private replay, compare each gap timestamp with its original weekly file. Combine age with overdue status and exact frozen matchup. Confirm that moving the clock changes the visible age group without changing the source data, grades or notebook.
+
+## Exact source timestamps
+
+Run unit discovery with the synthetic preflight, coverage, evaluation and forward fixtures. Check the seven-day endpoint and prospective cutoff with extra zero padding, a one-microsecond difference and a nonzero digit beyond microseconds. Confirm equivalent offsets match, malformed offsets cannot verify scores and unrelated archive games remain eligible. Test malformed forecast minutes and a flagged entry with the optional UTC suffix.
+
+Repeat a private build with the parent’s clock and inputs. Compare the entire HTML byte for byte and independently check the original identities, grades and outstanding evidence. Never publish either review.

@@ -486,3 +486,10 @@ An invalid score, reconstructed entry, changed archive matchup or ambiguous ID c
 ## Weekly result file age
 
 Each result gap uses its weekly file’s existing `updated` timestamp. Within 24 hours includes equality. Over 24 hours starts strictly after that instant. The review clock uses the later of the build timestamp and device time. Counts cover all gap games in the league before other filters, including multiple games in the same file. Age conveys no information about when the archive last changed.
+
+## Source timestamp formats
+
+- Schedules and source updates use `YYYY-MM-DDTHH:MM` with optional seconds and an explicit `Z` or signed `HH:MM` offset. A decimal fraction can follow seconds. Up to nine digits are accepted when every digit after the sixth is zero. The UTC instant must fit the calendar and microsecond precision of the review.
+- Board generation, forecast freezes, live log entries and known-bad build times use `YYYY-MM-DD HH:MM` in UTC. The optional trailing ` UTC` denotes the same minute. All fields use fixed-width ASCII digits.
+
+An unparseable archive kickoff cannot verify a result. A malformed required time in a schedule or live forecast input stops refresh with a fixed diagnostic. An explicitly pending kickoff still uses the existing unknown-time rules.

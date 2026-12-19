@@ -1548,3 +1548,11 @@ Data health now filters unverified weekly finals and overdue games by the curren
 At 2:49 a.m. Eastern, all 19 NFL and 14 college starts in the seven-day window matched on event ID, ordered teams and kickoff with weekly files within 24 hours. Independent checks matched both frozen digests and all 67 games. The sample retained 18 graded, 46 pending and three unverified college games. All three were overdue and had weekly files within 24 hours that still predated kickoff. No matching archive score was available. Next, recheck both sources for those games when the weekly results or archive advances. Keep all three ungraded until the evidence agrees.
 
 All four normalized leagues matched the parent at the same clock and revisions. The standalone build, 135 unit and release tests including public-file safety and six Chromium suites passed. At 360, 768 and 1280 pixels the private review moved the three games between age groups without changing grades, evidence, notes or storage. Six scoped axe checks found no violations.
+
+## Protect kickoff identity and forecast cutoffs · December 19, 2026
+
+Synthetic tests reproduced distinct instants collapsing to the same kickoff through fractional truncation and offset normalization. The importer now requires exact source timestamps and fixed-width UTC forecast minutes. A malformed archive kickoff leaves the weekly final unverified without affecting other games. The standalone build, 144 unit and release tests including public-file safety and all six Chromium suites passed. A separate preflight check confirmed that the diagnostic omitted the rejected value.
+
+At 3:53 a.m. Eastern the private review matched the parent byte for byte at identical revisions and build time. Independent checks matched the 19 NFL and 14 college starts in the next seven days by ID, ordered teams and kickoff. Their weekly files were within 24 hours. Both frozen digests and all 67 original games matched. The sample retained 18 graded, 46 pending and three overdue unverified college games.
+
+Next, recheck those three games when the weekly files or archive advance. The weekly updates still predated kickoff and the archive still lacked scores. Require matching final evidence from both sources before grading.

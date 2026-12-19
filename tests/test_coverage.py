@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from evaluation import ArchiveEntry, ArchiveWeeks
-from preflight import inspect, utc
+from preflight import SourceFormatError, inspect, utc
 from season import (
     adjacent_starts,
     football_history,
@@ -777,6 +777,19 @@ class MatchupReasons(unittest.TestCase):
     def build(self, *rows):
         board = {"slate": {"games": rows}}
         return matchups("nfl", board, self.events, self.names, self.teams, NOW)
+
+    def test_board_match_requires_exact_kickoff(self):
+        def at(clock):
+            return self.build(dict(self.game, kickoff="2026-12-13T" + clock))
+
+        games, _, audit, _, _ = at("09:00:00.000000000-05:00")
+        self.assertEqual((len(games), audit["matched"]), (1, 1))
+        games, _, audit, _, _ = at("14:00:00.000001Z")
+        self.assertFalse(games)
+        self.assertEqual(audit["starts"][0]["reason"], "Kickoffs differ")
+        for clock in ("14:00:00.0000001Z", "15:00+00:60"):
+            with self.subTest(clock=clock), self.assertRaises(SourceFormatError):
+                at(clock)
 
     def test_timed_conflicts_do_not_become_listing(self):
         for patch, reason in [

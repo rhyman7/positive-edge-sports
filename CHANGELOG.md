@@ -561,3 +561,7 @@ Performance now groups unverified frozen games by the evidence still needed. Ope
 ## Check the age of weekly football results · December 19, 2026
 
 Data health can filter overdue games and unverified finals by the age of their weekly files. Age labels update in the results and team tables as time passes. Kickoff timing and result verification stay fixed for the review.
+
+## Require exact football timestamps · December 19, 2026
+
+Private refresh now rejects timestamps that would silently change a kickoff or forecast cutoff. A malformed archive kickoff leaves its game unverified while other games remain eligible for review.
