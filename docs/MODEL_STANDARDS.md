@@ -40,3 +40,9 @@ The earlier review is user-supplied evidence for inspection only. Structural che
 ### Retrospective probability exclusions by game
 
 For each verified final, check ties first. A missing freeze, a freeze at or after kickoff and a flagged freeze all retain the archive category Invalid freeze. If the freeze qualifies, check the same archive game ID for eligible live log entries. Distinguish none, entries without a matching kickoff and ordered teams, and matching entries that all came after the freeze. Each retains the archive category No prior live log. One matching entry at or before the freeze suffices. Check the three probabilities last. These counts explain the existing sample and leave point scoring and the original prospective cohort independent.
+
+### Forecast source checks
+
+Validate the shared known-bad file before choosing a league. Each exclusion needs a valid UTC minute and an exact `nfl` or `cfb` label. Apply the exclusion only to its league. The forecast log distinguishes `live` and `backfill`. Only live rows can qualify. Reconstructed rows still count toward the log exclusions. Unknown values stop refresh because skipping a later row could change the forecast selected at a cutoff.
+
+Check the archive origin flags across all weeks before accepting a final. College entries require a boolean `backfilled` field. NFL originals may omit it. In either league, an explicit true marks a reconstructed entry and false marks an original. A malformed flag stops the review. Duplicate event identities retain the existing ambiguity exclusion even when one occurrence is reconstructed. Original status alone cannot verify a result.

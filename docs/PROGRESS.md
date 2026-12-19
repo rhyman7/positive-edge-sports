@@ -1556,3 +1556,11 @@ Synthetic tests reproduced distinct instants collapsing to the same kickoff thro
 At 3:53 a.m. Eastern the private review matched the parent byte for byte at identical revisions and build time. Independent checks matched the 19 NFL and 14 college starts in the next seven days by ID, ordered teams and kickoff. Their weekly files were within 24 hours. Both frozen digests and all 67 original games matched. The sample retained 18 graded, 46 pending and three overdue unverified college games.
 
 Next, recheck those three games when the weekly files or archive advance. The weekly updates still predated kickoff and the archive still lacked scores. Require matching final evidence from both sources before grading.
+
+## Validate football forecast sources before grading · December 19, 2026
+
+Refresh now rejects unknown exclusion leagues, ambiguous CSV headers, unknown log sources and invalid archive reconstruction flags. The first pass checks all archive weeks in each league before accepting results. Synthetic tests reproduced a missed exclusion, fallback to an older forecast and malformed flags being treated as original evidence.
+
+Both current and pinned private reviews matched their parent builds byte for byte at the same clock. Independent checks reproduced the reconstructed, flagged or late log counts and duplicate and reconstructed archive exclusions. The standalone build, 150 unit and release tests including public-file safety and all six Chromium suites passed. The archive browser suite timed out on the notes field once during parallel execution and passed four consecutive standalone runs at 360, 768 and 1280 pixels.
+
+At 4:51 a.m. Eastern, the 19 NFL and 14 college starts in the next seven days matched by event ID, ordered teams and kickoff. Their weekly files were within 24 hours. Both frozen digests and all 67 original games matched. The cohort retained 18 graded, 46 pending and three overdue college games without confirmed results. Next, check for newer weekly finals and matching original archive scores. All three weekly updates still predated kickoff and the archive lacked scores.

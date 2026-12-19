@@ -135,6 +135,7 @@ class Archive(unittest.TestCase):
             frozen_at="2026-11-12 17:55 UTC",
             win=dict(raw=0.6, adj=0.7, market=0.8),
             game_id=123,
+            backfilled=False,
         )
         self.outcome = {
             "123": dict(time=utc(self.ko), codes=["V", "H"], score=[17, 21])
@@ -142,13 +143,13 @@ class Archive(unittest.TestCase):
         self.bad = "league,at,reason\n"
         self.rows = [self.row]
 
-    def run_eval(self, scores=(21, 17), *, extra=None):
+    def run_eval(self, scores=(21, 17), *, extra=None, league="cfb"):
         self.checks = {}
         self.archive = {}
         self.weeks = ArchiveWeeks()
         self.verified = set()
         (self.log / "known_bad.csv").write_text(self.bad)
-        with (self.log / "cfb_2026.csv").open("w", newline="") as f:
+        with (self.log / f"{league}_2026.csv").open("w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=self.row)
             writer.writeheader()
             writer.writerows(self.rows)
@@ -160,7 +161,7 @@ class Archive(unittest.TestCase):
         )
         (self.docs / "archive/2026_w01.json").write_text(json.dumps(w))
         return evaluate(
-            "cfb",
+            league,
             self.root,
             self.docs,
             2026,
@@ -216,6 +217,75 @@ class Archive(unittest.TestCase):
     def test_quoted_multiline_exclusion_keeps_matching_timestamp(self):
         self.bad += 'cfb,2026-11-12 17:00,"flagged,\ncheck"\n'
         self.assertEqual(self.run_eval()["n"], 0)
+
+    def test_exclusion_league_cannot_silently_miss_a_flagged_build(self):
+        for league in ("", "CFB", "cfb ", " nfl", "unknown"):
+            self.bad = f"league,at,reason\n{league},2026-11-12 17:00,flagged\n"
+            with self.subTest(league=league):
+                with self.assertRaisesRegex(SourceFormatError, "^Invalid exclusion league$"):
+                    self.run_eval()
+                self.assertFalse(self.verified)
+        self.bad = "league,at,reason\nnfl,2026-11-12 17:00,other league\n"
+        self.assertEqual(self.run_eval()["n"], 1)
+
+    def test_lookalike_headers_cannot_hide_exclusions_or_reconstruction(self):
+        self.run_eval()
+        log = self.log / "cfb_2026.csv"
+        header, row = log.read_text().splitlines()
+        for name in ("League", "league "):
+            text = f"league,{name},at\nnfl,cfb,2026-11-12 17:00\n"
+            self.assert_rejected(self.log / "known_bad.csv", text, "forecast CSV header")
+        self.run_eval()
+        for name in ("SOURCE", " source"):
+            text = f"{header},{name}\n{row},backfill\n"
+            self.assert_rejected(log, text, "forecast CSV header")
+
+    def test_unknown_log_source_cannot_fall_back_to_an_older_live_row(self):
+        earlier = dict(self.row, at="2026-11-11 17:00")
+        for source in ("", "LIVE", "live ", "unknown"):
+            self.rows = [earlier, dict(self.row, source=source)]
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(SourceFormatError, "^Invalid forecast source$"):
+                    self.run_eval()
+                self.assertFalse(self.verified)
+        self.rows = [earlier, dict(self.row, source="backfill")]
+        result = self.run_eval()
+        self.assertEqual(result["logChecks"], {"Reconstructed log rows": 1})
+        self.assertEqual(result["nPoint"], 1)
+
+    def test_college_archive_requires_explicit_boolean_origin(self):
+        del self.game["backfilled"]
+        with self.assertRaisesRegex(SourceFormatError, "^Invalid archive backfill flag$"):
+            self.run_eval()
+        self.assertFalse(self.verified)
+        for flag in (None, 0, 1, "", "false", [], {}):
+            self.game["backfilled"] = flag
+            with self.subTest(flag=flag):
+                with self.assertRaisesRegex(SourceFormatError, "^Invalid archive backfill flag$"):
+                    self.run_eval()
+                self.assertFalse(self.verified)
+        self.game["backfilled"] = True
+        self.assertEqual(self.run_eval()["omitted"], {"Reconstructed archive": 1})
+        self.assertFalse(self.verified)
+
+    def test_invalid_origin_in_later_week_rejects_before_any_grading(self):
+        game = dict(self.game, id="B", game_id=124, backfilled=None)
+        path = self.docs / "archive/2026_w02.json"
+        path.write_text(json.dumps(dict(season=2026, week=2, games={"B": game})))
+        with self.assertRaisesRegex(SourceFormatError, "^Invalid archive backfill flag$"):
+            self.run_eval()
+        self.assertFalse(self.verified or self.checks or self.archive or self.weeks.files)
+
+    def test_nfl_archive_can_omit_backfill_flag_but_cannot_coerce_it(self):
+        del self.game["game_id"], self.game["backfilled"]
+        self.outcome = {"A": self.outcome["123"]}
+        self.assertEqual(self.run_eval(league="nfl")["n"], 1)
+        self.game["backfilled"] = True
+        self.assertEqual(self.run_eval(league="nfl")["n"], 0)
+        self.game["backfilled"] = 0
+        with self.assertRaisesRegex(SourceFormatError, "^Invalid archive backfill flag$"):
+            self.run_eval(league="nfl")
+        self.assertFalse(self.verified)
 
     def status(self):
         return archive_status(self.archive, "123", utc(self.ko), ["V", "H"])

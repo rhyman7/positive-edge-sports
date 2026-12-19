@@ -565,3 +565,7 @@ Data health can filter overdue games and unverified finals by the age of their w
 ## Require exact football timestamps · December 19, 2026
 
 Private refresh now rejects timestamps that would silently change a kickoff or forecast cutoff. A malformed archive kickoff leaves its game unverified while other games remain eligible for review.
+
+## Protect football forecast exclusions · December 19, 2026
+
+Private refresh now stops when ambiguous source labels could hide a flagged build, substitute an older forecast or admit a reconstructed result. Earlier reviews stay intact.

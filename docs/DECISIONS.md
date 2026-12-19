@@ -695,3 +695,9 @@ A weekly update can be recent and still precede an overdue kickoff. Show its cur
 The standard parser can normalize an offset with 60 minutes or discard fractional digits after microseconds. Either can make a different kickoff appear to match a weekly final. Require exact conversion before schedule matching, freshness checks and grading. Accept equivalent offsets and zero padding that preserve the instant. Reject ambiguous forecast minutes consistently across the live log, freezes and exclusions.
 
 Keep the existing archive conflict path for a malformed kickoff so an unrelated game can still be verified. Never round a timestamp, replace a frozen game or substitute a forecast to obtain a match.
+
+## Reject ambiguous evidence of forecast origin
+
+A misspelled league can leave a flagged build eligible. A blank source can silently remove a later forecast from consideration. An explicit null or numeric zero in an archive can be mistaken for the boolean false. Treat these as structural errors and stop before grading the affected league. Report the field category without repeating input values. Check for duplicate CSV headers after trimming and ignoring case, while still requiring the exact column names and values.
+
+The reviewed current and pinned college archives explicitly distinguish reconstructed entries from originals. The NFL archives omit that marker. Preserve this distinction and validate it during the existing event count pass so a malformed later week cannot leave partial verification behind.

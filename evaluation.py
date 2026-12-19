@@ -155,7 +155,8 @@ class ArchiveWeeks:
             self.files.add(header)
 
     def observe(self, week, game, linked, *, unique, event_id=None):
-        if not game.get("backfilled"):
+        rebuilt = game.get("backfilled", False)
+        if not rebuilt:
             self.originals.add(week)
         number = game.get("week")
         if type(number) is not int or number != week:
@@ -167,7 +168,7 @@ class ArchiveWeeks:
             # Do not consult the results dictionary for an ambiguous identity.
             if event_id is not None and not unique:
                 self.duplicates.setdefault(event_id, []).append(
-                    (week, bool(game.get("backfilled")), archive_entry(game, None))
+                    (week, rebuilt, archive_entry(game, None))
                 )
             # Keep every duplicate occurrence, including an aligned one.
             if event_id is not None and (linked != week or not unique):
@@ -178,12 +179,12 @@ class ArchiveWeeks:
                 row["files"].append(dict(
                     week=week,
                     gameWeek=number if valid else None,
-                    reconstructed=bool(game.get("backfilled")),
+                    reconstructed=rebuilt,
                 ))
             if linked != week:
                 self.disputed.update((week, linked))
             elif unique:
-                if game.get("backfilled"):
+                if rebuilt:
                     self.rebuilt.add(week)
                 else:
                     self.aligned.add(week)
@@ -244,7 +245,7 @@ def forecast_rows(stream, required):
         names = reader.fieldnames or []
         if (
             not required.issubset(names)
-            or len(set(names)) != len(names)
+            or len({name.strip().casefold() for name in names}) != len(names)
             or any(not name.strip() for name in names)
         ):
             raise SourceFormatError("Invalid forecast CSV header")
@@ -254,6 +255,29 @@ def forecast_rows(stream, required):
             yield row
     except csv.Error:
         raise SourceFormatError("Invalid forecast CSV syntax") from None
+
+
+def flagged_minutes(stream, league):
+    """Check the shared exclusion file before selecting one league's builds."""
+    bad = set()
+    for row in forecast_rows(stream, {"league", "at"}):
+        if row["league"] not in ("nfl", "cfb"):
+            raise SourceFormatError("Invalid exclusion league")
+        minute = stamp(row["at"])
+        if row["league"] == league:
+            bad.add(minute)
+    return bad
+
+
+def archive_games(week, league):
+    """Validate origin during the full identity scan and again on replay."""
+    # NFL originals omit the flag. College files explicitly mark both origins.
+    default = False if league == "nfl" else None
+    for gid, game in week["games"].items():
+        if type(game.get("backfilled", default)) is not bool:
+            raise SourceFormatError("Invalid archive backfill flag")
+        event_id = str(game["game_id"]) if league == "cfb" else gid
+        yield gid, event_id, game
 
 
 def probability_exclusion(frozen, kickoff, bad, entries, codes):
@@ -284,8 +308,7 @@ def evaluate(
         checks = {}
     log = root / "data/forecast_log"
     with (log / "known_bad.csv").open(newline="") as f:
-        exclusions = forecast_rows(f, {"league", "at"})
-        bad = {stamp(r["at"]) for r in exclusions if r["league"] == league}
+        bad = flagged_minutes(f, league)
     samples = set()
     early = {}
     movement = []
@@ -296,9 +319,11 @@ def evaluate(
     with (log / f"{league}_{season}.csv").open(newline="") as f:
         required = {"season", "source", "at", "kickoff", "game_id", "away", "home", *POINT_FIELDS}
         for r in forecast_rows(f, required):
-            if r["source"] != "live":
+            if r["source"] == "backfill":
                 excluded["Reconstructed log rows"] += 1
                 continue
+            if r["source"] != "live":
+                raise SourceFormatError("Invalid forecast source")
             at = stamp(r["at"])
             kickoff = utc(r["kickoff"])
             if at in bad or at >= min(now, kickoff):
@@ -324,9 +349,9 @@ def evaluate(
     if not files:
         raise ValueError("Missing weekly archives")
     counts = Counter(
-        str(g["game_id"]) if league == "cfb" else gid
+        event_id
         for file in files
-        for gid, g in source_json(file.read_bytes())["games"].items()
+        for _, event_id, _ in archive_games(source_json(file.read_bytes()), league)
     )
     for file in files:
         w = source_json(file.read_bytes())
@@ -334,8 +359,7 @@ def evaluate(
             raise ValueError("Wrong season")
         if archive_weeks is not None:
             archive_weeks.register(file, season, w.get("week"))
-        for gid, g in w["games"].items():
-            event_id = str(g["game_id"]) if league == "cfb" else gid
+        for gid, event_id, g in archive_games(w, league):
             if gid in seen or gid != g["id"]:
                 raise ValueError("Duplicate or inconsistent archive ID")
             seen.add(gid)

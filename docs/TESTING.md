@@ -746,3 +746,9 @@ For a private replay, compare each gap timestamp with its original weekly file. 
 Run unit discovery with the synthetic preflight, coverage, evaluation and forward fixtures. Check the seven-day endpoint and prospective cutoff with extra zero padding, a one-microsecond difference and a nonzero digit beyond microseconds. Confirm equivalent offsets match, malformed offsets cannot verify scores and unrelated archive games remain eligible. Test malformed forecast minutes and a flagged entry with the optional UTC suffix.
 
 Repeat a private build with the parent’s clock and inputs. Compare the entire HTML byte for byte and independently check the original identities, grades and outstanding evidence. Never publish either review.
+
+## Forecast exclusion and origin checks
+
+Run the evaluation fixtures with mistyped league labels, headers differing only by case or surrounding spaces, a later unknown source after an eligible live entry and a legitimate backfill. Verify that a valid exclusion for another league leaves the current league eligible. Check omitted and malformed flags separately for each league. Put a malformed flag in the last archive week and confirm that no earlier game was marked verified.
+
+Replay both current and pinned inputs at the same instant as their respective parent builds. Compare complete HTML files and independently count reconstructed rows, flagged or late log rows, duplicate event identities and reconstructed archive exclusions. Keep source records and generated reviews outside Git.
