@@ -8,7 +8,7 @@ from pathlib import Path
 from evaluation import (
     ArchiveWeeks, archive_entry, archive_status, evaluate, sensitivity, summarize,
 )
-from preflight import utc
+from preflight import SourceFormatError, utc
 from build import season_page
 from season import duplicate_schedules, ratings
 
@@ -171,6 +171,51 @@ class Archive(unittest.TestCase):
             self.archive,
             archive_weeks=self.weeks,
         )
+
+    def assert_rejected(self, path, text, message):
+        path.write_text(text)
+        verified = set()
+        with self.assertRaisesRegex(SourceFormatError, message):
+            evaluate("cfb", self.root, self.docs, 2026, self.outcome,
+                     utc("2026-11-13T00:00Z"), verified)
+        self.assertFalse(verified)
+
+    def test_duplicate_archive_fields_cannot_replace_scores_or_games(self):
+        self.run_eval()
+        self.assertEqual(self.verified, {"123"})
+        path = self.docs / "archive/2026_w01.json"
+        raw = path.read_text()
+        for field, prefix in [
+            ('"home_score":', '"home_score": 0, '),
+            ('"game_id":', '"game_id": 123, '),
+            ('"A":', r'"\u0041": {}, '),
+        ]:
+            with self.subTest(field=field):
+                self.assert_rejected(path, raw.replace(field, prefix + field, 1),
+                                     "Duplicate JSON field")
+
+    def test_ambiguous_forecast_and_exclusion_files_stop_grading(self):
+        self.run_eval()
+        path = self.log / "cfb_2026.csv"
+        header, row = path.read_text().splitlines()
+        for columns, values in [
+            ("source," + header, "rebuilt," + row),
+            (" ," + header, "unused," + row),
+            (header, row + ",extra"),
+            (header, row.rsplit(",", 1)[0]),
+            (header, '"' + row),
+            (header.replace("proj_margin", "other"), row),
+        ]:
+            with self.subTest(columns=columns, values=values):
+                self.assert_rejected(path, columns + "\n" + values + "\n", "forecast CSV")
+        self.run_eval()
+        for bad in ["", "league,reason\n", "league,league,at\ncfb,nfl,2026-11-12 17:00\n"]:
+            with self.subTest(bad=bad):
+                self.assert_rejected(self.log / "known_bad.csv", bad, "forecast CSV")
+
+    def test_quoted_multiline_exclusion_keeps_matching_timestamp(self):
+        self.bad += 'cfb,2026-11-12 17:00,"flagged,\ncheck"\n'
+        self.assertEqual(self.run_eval()["n"], 0)
 
     def status(self):
         return archive_status(self.archive, "123", utc(self.ko), ["V", "H"])

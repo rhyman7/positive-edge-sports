@@ -15,6 +15,8 @@ On macOS or Linux run `python3 refresh.py`. The builder reads five public reposi
 - Football performance with paired model and market scores, calibration, changes at two horizons and coverage checks
 - Local notebook, personal probabilities and a pause control
 
+If refresh reports a duplicate JSON field or an invalid forecast CSV, keep the previous review and check its date. Retry with corrected source files. Removing a column or filling a missing score by hand can change which forecasts qualify.
+
 This is a dated snapshot. It does not update in the background. The browser may isolate saved entries by filename. Saving a new snapshot does not migrate notes.
 
 Check a local football season with `python preflight.py NFL /path/to/season.json` or use `CFB`. The check reads the listed files in the adjacent `weeks` directory. Look at `stale_upcoming_7d` to see how many starts in the next seven days rely on files over 24 hours old. For overdue games, `overdue_file_before_kickoff` counts those whose latest weekly file still predates kickoff, even if it is recent.

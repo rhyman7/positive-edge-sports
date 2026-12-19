@@ -13,6 +13,7 @@ import tempfile
 import time
 
 from forward import REVISION
+from preflight import SourceFormatError, source_json
 from season import OutputPathError, render_review, review_path, write_review
 
 SOURCES = {
@@ -91,7 +92,7 @@ def collect(tmp, pinned):
         refs[repo] = sha
         pattern = PATTERNS[repo]
         if repo == "fb-value-board":
-            manifest = json.loads((tmp / "nfl/data/season.json").read_bytes())
+            manifest = source_json((tmp / "nfl/data/season.json").read_bytes())
             pattern = pattern.replace("SEASON", str(int(manifest["season"])))
         paths = git(cache, "ls-tree", "-r", "--name-only", sha).decode().splitlines()
         selected = [p for p in paths if re.fullmatch(pattern, p)]
@@ -152,6 +153,8 @@ if __name__ == "__main__":
         output = run_refresh(
             args.output or Path.home() / "PositiveEdge" / name, args.pinned
         )
+    except SourceFormatError as exc:
+        sys.exit(f"Refresh rejected. {exc}. Check the source revision and try again.")
     except (SourceError, OutputPathError) as exc:
         sys.exit(str(exc))
     except FileExistsError:

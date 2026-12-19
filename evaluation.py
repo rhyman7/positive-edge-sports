@@ -1,7 +1,6 @@
 """Paired, retrospective checks of existing board outputs. No model fitting."""
 
 import csv
-import json
 import math
 import re
 from collections import Counter
@@ -9,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from statistics import mean
 
-from preflight import utc
+from preflight import SourceFormatError, source_json, utc
 
 
 def stamp(value):
@@ -230,6 +229,25 @@ def point_values(selected, event, fields, exclusions):
     return values
 
 
+def forecast_rows(stream, required):
+    """Preserve empty cells, but reject ambiguous columns and shifted rows."""
+    try:
+        reader = csv.DictReader(stream, strict=True)
+        names = reader.fieldnames or []
+        if (
+            not required.issubset(names)
+            or len(set(names)) != len(names)
+            or any(not name.strip() for name in names)
+        ):
+            raise SourceFormatError("Invalid forecast CSV header")
+        for row in reader:
+            if None in row or None in row.values():
+                raise SourceFormatError("Invalid forecast CSV row width")
+            yield row
+    except csv.Error:
+        raise SourceFormatError("Invalid forecast CSV syntax") from None
+
+
 def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
     *, archive_weeks=None,
@@ -237,8 +255,9 @@ def evaluate(
     if checks is None:
         checks = {}
     log = root / "data/forecast_log"
-    with (log / "known_bad.csv").open() as f:
-        bad = {stamp(r["at"]) for r in csv.DictReader(f) if r["league"] == league}
+    with (log / "known_bad.csv").open(newline="") as f:
+        exclusions = forecast_rows(f, {"league", "at"})
+        bad = {stamp(r["at"]) for r in exclusions if r["league"] == league}
     samples = set()
     early = {}
     movement = []
@@ -246,8 +265,9 @@ def evaluate(
     by_id = {}
     native = {}
     excluded = Counter()
-    with (log / f"{league}_{season}.csv").open() as f:
-        for r in csv.DictReader(f):
+    with (log / f"{league}_{season}.csv").open(newline="") as f:
+        required = {"season", "source", "at", "kickoff", "game_id", "away", "home", *POINT_FIELDS}
+        for r in forecast_rows(f, required):
             if r["source"] != "live":
                 excluded["Reconstructed log rows"] += 1
                 continue
@@ -277,10 +297,10 @@ def evaluate(
     counts = Counter(
         str(g["game_id"]) if league == "cfb" else gid
         for file in files
-        for gid, g in json.loads(file.read_bytes())["games"].items()
+        for gid, g in source_json(file.read_bytes())["games"].items()
     )
     for file in files:
-        w = json.loads(file.read_bytes())
+        w = source_json(file.read_bytes())
         if w["season"] != season:
             raise ValueError("Wrong season")
         if archive_weeks is not None:

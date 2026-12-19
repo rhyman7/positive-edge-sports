@@ -667,3 +667,9 @@ The device clock moves games between two independently filtered lists. Both use 
 ## Follow exact IDs from Matchups
 
 Use the same Event syntax across football cards and weekly lists. A partial match can identify several games, so only exact IDs offer a shortcut. Validate the weekly index, week counts and gap evidence before explaining an absent card. For hidden seven-day starts, also check the board window. Recheck the destination on activation because the device clock can move a game into score reminders. Keep the build-time status, coverage and scoring unchanged.
+
+## Reject ambiguous fields before scoring
+
+Standard JSON and CSV readers can silently retain the last value for a repeated name. A second score can mask a conflict and a second league column can hide an exclusion. Reject duplicate names within each decoded JSON object, including equivalent escape sequences. Separate objects can reuse names.
+
+Require the columns used by each football log, unique nonblank headers and one cell per column. A missing delimiter can shift values between forecasts. An explicit empty cell stays in place for the existing missing-value checks. Report the type of structural error without including any source record. Keep earlier reviews intact.

@@ -2,7 +2,6 @@
 
 from collections import Counter
 from hashlib import sha256
-import json
 
 from evaluation import (
     archive_status,
@@ -11,7 +10,7 @@ from evaluation import (
     stamp,
     summarize,
 )
-from preflight import overdue, utc
+from preflight import overdue, source_json, utc
 
 REVISION = "3b362739ef50d66232cc650d01b57ead6c01eb13"
 CUTOFF = utc("2026-12-13T14:07:16Z")
@@ -117,7 +116,7 @@ def load_review(path, league, events, verified, now, season, checks=None, archiv
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != DIGEST[league]:
         raise ValueError("Frozen snapshot has changed")
-    result = review(league, json.loads(raw), events, verified, now, checks, archive)
+    result = review(league, source_json(raw), events, verified, now, checks, archive)
     if result["size"] != EXPECTED[league]:
         raise ValueError("Incomplete forward sample")
     result["snapshotDigest"] = DIGEST[league]

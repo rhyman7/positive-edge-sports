@@ -21,6 +21,26 @@ class FeedTests(unittest.TestCase):
     def check(self):
         return inspect("CFB",self.manifest,self.week,self.now)
 
+    def test_duplicate_fields_rejected_without_printing_weekly_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "season.json"
+            week = Path(tmp) / "weeks/1.json"
+            week.parent.mkdir()
+            cmd = [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                   "CFB", manifest]
+            for path, key in [(manifest, "games"), (week, "completed")]:
+                manifest.write_text(json.dumps(self.manifest))
+                week.write_text(json.dumps(self.week))
+                field = json.dumps(key) + ":"
+                path.write_text(path.read_text().replace(field, field + '"private fixture", ' + field))
+                for args in [cmd, [*cmd, week]]:
+                    with self.subTest(key=key, single_week=len(args) > len(cmd)):
+                        result = subprocess.run(args, capture_output=True, text=True)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertFalse(result.stdout)
+                        self.assertEqual(result.stderr.strip(), "Rejected weekly input. Duplicate JSON field.")
+                        self.assertNotIn("private fixture", result.stderr)
+
     def test_quality(self):
         self.assertEqual(self.check()["unresolved_pairings"],0)
         self.game["home"]["key"]=None

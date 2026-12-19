@@ -7,6 +7,22 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 
+class SourceFormatError(ValueError):
+    """A fixed diagnostic safe to display without any source names or values."""
+
+
+def _unique_object(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise SourceFormatError("Duplicate JSON field")
+    return fields
+
+
+def source_json(raw):
+    """Reject repeated names in each object before any evidence can be lost."""
+    return json.loads(raw, object_pairs_hook=_unique_object)
+
+
 def utc(value):
     dt = datetime.fromisoformat(value)
     if dt.tzinfo is None:
@@ -130,7 +146,7 @@ def in_window(event, now):
 
 def checked_weeks(league, manifest, folder, now):
     for number, entry in manifest_weeks(league, manifest).items():
-        week = json.loads((folder / "weeks" / f"{number}.json").read_bytes())
+        week = source_json((folder / "weeks" / f"{number}.json").read_bytes())
         report, events = _inspect_entry(league, manifest["season"], entry, week, now)
         yield week, report, events
 
@@ -239,11 +255,11 @@ def _inspect_entry(league, season, entry, week, now):
 if __name__ == "__main__":
     try:
         _, league, path, *files = sys.argv
-        manifest = json.loads(Path(path).read_bytes())
+        manifest = source_json(Path(path).read_bytes())
         now = datetime.now(timezone.utc)
         if files:
             week, = files
-            report = inspect(league, manifest, json.loads(Path(week).read_bytes()), now)
+            report = inspect(league, manifest, source_json(Path(week).read_bytes()), now)
         else:
             report = inspect_season(league, manifest, Path(path).parent, now)
         print(report)
@@ -252,5 +268,7 @@ if __name__ == "__main__":
             "stale_weeks", "unlisted_files", "internal_gaps",
         )):
             sys.exit("Review required. Check coverage, file age, pairings, kickoff times and overdue scores.")
+    except SourceFormatError as exc:
+        sys.exit(f"Rejected weekly input. {exc}.")
     except (KeyError, TypeError, ValueError, OSError, OverflowError, AttributeError, RecursionError):
         sys.exit("Rejected weekly input. Check file, schema, identity, coverage and time.")

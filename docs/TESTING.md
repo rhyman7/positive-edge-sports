@@ -710,3 +710,9 @@ In a private review, advance only the device clock from one millisecond before t
 In the context browser suite, use overlapping IDs on cards, withheld games, later listings, untimed games and result gaps. Check that clearing a date preserves the query. Use Enter on the shortcut and assert one visible match and focus in the destination search. Advance the device clock across the six-hour boundary before activation. Check verified ties, unknown IDs, duplicate weekly rows and inert markup.
 
 In a private review, look up the entire frozen roster at all three widths. Verify each card against the review, check verified weekly finals separately from grades and follow unverified games to their own evidence. Compare the review, notes and storage before and after.
+
+## Ambiguous source fields
+
+Run the unit suite with synthetic repeated manifest counts, weekly completion flags, archive IDs, game IDs and scores. Check both preflight commands for nonzero exit, empty stdout and a redacted diagnostic. A rejected refresh must leave no new review.
+
+Repeat with duplicate source and exclusion columns, missing headers, short and long records and an unterminated quote. Check that no event is verified. Confirm that a quoted multiline reason still excludes its forecast and an empty projection never selects an older forecast. Replay valid files at identical revisions and build time and compare the standalone reviews byte for byte.

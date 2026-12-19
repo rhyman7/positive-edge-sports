@@ -1,7 +1,6 @@
 """Build a local review page from read-only football snapshots."""
 
 import argparse
-import json
 import os
 import tempfile
 import re
@@ -20,7 +19,7 @@ from evaluation import (
     missing_score_reason,
     stamp,
 )
-from preflight import checked_weeks, in_window, overdue, utc, week_files
+from preflight import checked_weeks, in_window, overdue, source_json, utc, week_files
 
 SIDES = ("away", "home")
 
@@ -31,7 +30,7 @@ def check(condition):
 
 
 def read(path):
-    return json.loads(path.read_bytes())
+    return source_json(path.read_bytes())
 
 
 def ratings(data, season, now):

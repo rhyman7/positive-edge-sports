@@ -115,6 +115,19 @@ class PrivateOutput(unittest.TestCase):
             collect.assert_not_called()
         self.assertEqual(self.output.read_bytes(), b"earlier")
 
+    def test_duplicate_source_fields_fail_before_writing_a_review(self):
+        def collect(inputs, pinned):
+            folder = inputs / "nfl/data"
+            folder.mkdir(parents=True)
+            (folder / "season.json").write_text(
+                '{"season":2026,"private field":"private value","private field":0}'
+            )
+
+        with patch("refresh.collect", side_effect=collect):
+            with self.assertRaisesRegex(refresh.SourceFormatError, "^Duplicate JSON field$"):
+                refresh.run_refresh(self.output, False)
+        self.assertFalse(self.output.exists())
+
     def test_failed_source_or_render_preserves_previous_snapshot(self):
         previous = self.folder / "earlier.html"
         previous.write_bytes(b"keep")

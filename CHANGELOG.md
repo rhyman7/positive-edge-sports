@@ -541,3 +541,7 @@ Filter the first six hours and later score reminders by archive status. Search b
 ## Locate missing football games from Matchups · December 18, 2026
 
 Search by an exact event label to see why a card is missing. Clear a blocking date or follow the event directly to the relevant Data health list. Partial searches still work.
+
+## Reject ambiguous source fields · December 18, 2026
+
+Private refresh now stops when a JSON object repeats a field or a football forecast or exclusion CSV has ambiguous headers, inconsistent row widths or invalid quoting. Weekly preflight also flags repeated fields. Diagnostics omit record contents.
