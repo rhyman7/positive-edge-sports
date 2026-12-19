@@ -557,3 +557,7 @@ Performance counts each reported weekly football final once. Review unverified g
 ## Find which football results need another source · December 19, 2026
 
 Performance now groups unverified frozen games by the evidence still needed. Open a group to inspect the weekly and archive checks. The review separates invalid archive values from two conflicting scores.
+
+## Check the age of weekly football results · December 19, 2026
+
+Data health can filter overdue games and unverified finals by the age of their weekly files. Age labels update in the results and team tables as time passes. Kickoff timing and result verification stay fixed for the review.

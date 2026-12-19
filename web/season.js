@@ -1062,6 +1062,8 @@ function updateTimes() {
   if ($("bookRefresh")) updateBookRefresh(now);
   if ($("pendingRecheck") || $("auditScoreChecks")) updateAuditChecks(now);
   if (!d.audit) return;
+  if ($("resultGaps")?.open) filterGaps({ clockTick: true, now });
+  else updateGapLabels(document, gapFileAgeAt(now));
   updateScoreChecks(now);
   updateRefreshPlan(now);
   const { starts } = d.audit;
@@ -1864,7 +1866,29 @@ function gapKeyWarning(side) {
   return `<br><span class="warning">${label}</span>`;
 }
 
-function gapTable(rows, label, groups) {
+// A weekly update can cover many games. Cache only for this clock reading.
+function gapFileAgeAt(now) {
+  const ages = new Map();
+  return (updated) => {
+    if (!ages.has(updated))
+      ages.set(updated, stale(updated, 24, now) ? "old" : "recent");
+    return ages.get(updated);
+  };
+}
+
+function updateGapLabels(root, fileAge) {
+  for (const label of root.querySelectorAll("[data-gap-age]")) {
+    const age = fileAge(label.dataset.gapAge);
+    setTiming(label, startAgeLabels[age]);
+    label.classList.toggle("warning", age === "old");
+  }
+}
+
+function gapUpdate(updated, age) {
+  return `${stamp(updated)}<br><span data-gap-age="${esc(updated)}" class="${age === "old" ? "warning" : ""}">${startAgeLabels[age]}</span>`;
+}
+
+function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
     [
@@ -1885,7 +1909,7 @@ function gapTable(rows, label, groups) {
         gapKeyWarning(r.missingKeySide) +
         gapMatchup(r.id, groups?.get(r.id)),
       stamp(r.time),
-      stamp(r.updated),
+      gapUpdate(r.updated, fileAge(r.updated)),
       gapStatus(r),
       esc(r.reason),
       esc(r.archive) + archiveDetails(r),
@@ -1952,7 +1976,7 @@ function gapRange(start, count) {
   return `${start + 1}–${Math.min(start + gapPageSize, count)}`;
 }
 
-function renderGapPage() {
+function renderGapPage(fileAge) {
   const panel = $("gapRows");
   const rows = displayedGaps.get(panel);
   const value = $("gapPage").value;
@@ -1965,6 +1989,7 @@ function renderGapPage() {
     all ? rows : rows.slice(start, start + gapPageSize),
     "Weekly result gaps",
     frozenGapGroups.get(panel),
+    fileAge,
   );
 }
 
@@ -1973,6 +1998,7 @@ function showGaps(week = "", archive = "", keys = "", reason = "") {
   $("gapWeek").value = week;
   $("gapArchive").value = archive;
   $("gapReason").value = reason;
+  $("gapAge").value = "";
   $("gapTeam").value = "";
   if ($("gapTiming")) $("gapTiming").value = "";
   if ($("gapKeys")) $("gapKeys").value = keys;
@@ -2041,8 +2067,20 @@ function weeklyLookupMessage(game) {
     );
 }
 
-function filterGaps({ resetRange = false, reveal = false } = {}) {
+function filterGaps({
+  resetRange = false,
+  reveal = false,
+  clockTick = false,
+  now = reviewClock(),
+} = {}) {
   const panel = $("gapRows");
+  const fileAge = gapFileAgeAt(now);
+  const counts = { "": d.audit.gaps.length, recent: 0, old: 0 };
+  for (const { updated } of d.audit.gaps) counts[fileAge(updated)]++;
+  const age = $("gapAge");
+  updateAgeCounts(age, counts);
+  if (clockTick && !age.value) return updateGapLabels(panel, fileAge);
+  const focused = document.activeElement;
   const groups = gapGroups(panel);
   const q = $("gapTeam").value.trim().toLowerCase();
   const exactId = exactEventId(q);
@@ -2054,6 +2092,7 @@ function filterGaps({ resetRange = false, reveal = false } = {}) {
   const filters = [
     ["gapFrozen", "Frozen matchup", (r, v) => groups.get(r.id).group === v],
     ["gapTiming", "Status and weekly file timing", matchesGapTiming],
+    ["gapAge", "Result file age", (r, v) => fileAge(r.updated) === v],
     ["gapWeek", "Week", (r, v) => String(r.week) === v],
     ["gapKeys", "Weekly team keys", matchesGapKeys],
     [
@@ -2122,8 +2161,8 @@ function filterGaps({ resetRange = false, reveal = false } = {}) {
   ) {
     if (resetRange && $("gapPage").selectedIndex > 0) {
       $("gapPage").selectedIndex = 0;
-      renderGapPage();
-    }
+      renderGapPage(fileAge);
+    } else updateGapLabels(panel, fileAge);
     return;
   }
   $("gapCount").textContent =
@@ -2135,10 +2174,19 @@ function filterGaps({ resetRange = false, reveal = false } = {}) {
       ranges.push([i, gapRange(i, rows.length)]);
     ranges.push(["all", "Show all " + rows.length]);
   }
+  const range = $("gapPage").value;
   $("gapPage").innerHTML = options(ranges);
+  if (clockTick && ranges.some(([key]) => String(key) === range))
+    $("gapPage").value = range;
   $("gapPages").hidden = !ranges.length;
   displayedGaps.set(panel, rows);
-  renderGapPage();
+  renderGapPage(fileAge);
+  if (
+    clockTick &&
+    focused &&
+    (!focused.isConnected || focused.closest("[hidden]"))
+  )
+    age.focus();
 }
 // A missing archive entry can affect a whole week or a single game.
 // Count only weekly finals here. Overdue starts need a weekly score first.
@@ -2229,6 +2277,8 @@ function resultSummary(a) {
     ${a.gaps.some(archiveWeekLabel) ? "<p>No entry means the event ID was absent across all supplied archive files. Week file status refers to the same numbered week in this review. A reconstructed week file contains only reconstructed entries. Uncertain means the schedules could not be aligned reliably. File availability alone cannot verify a result.</p>" : ""}
     ${d.forward ? '<div id="gapFrozenControls"></div>' : ""}
     ${gapTimingFilter(a)}
+    <label>Result file age<select id="gapAge" aria-describedby="gapAgeHelp">${options(["", "recent", "old"].map((key) => [key, startAgeLabels[key]]))}</select></label>
+    <p id="gapAgeHelp">Counts include all games in this list. Age tracks the weekly update against the device clock, starting at review time. A recent file can still predate kickoff. Results stay fixed until a new review.</p>
     <label>Week<select id="gapWeek">${options([["", "All weeks"], ...[...new Set(a.gaps.map((r) => r.week))].sort((x, y) => x - y).map((w) => [w, "Week " + w])])}</select></label>
     ${gapKeyFilter(a.gaps)}
     ${archiveFilter("gapArchive", a.gaps)}
@@ -4478,6 +4528,7 @@ document.addEventListener("change", (e) => {
       "gapReason",
       "gapArchive",
       "gapTiming",
+      "gapAge",
       "gapFrozen",
       "gapKeys",
     ].includes(e.target.id)

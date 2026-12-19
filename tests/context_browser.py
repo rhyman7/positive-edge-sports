@@ -2302,6 +2302,78 @@ def frozen_gaps(browser, url, width):
     assert not errors, errors
 
 
+def gap_file_age(browser, url, width):
+    """A recent file can predate kickoff. Aging cannot supply a score."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const gaps=Array.from({length:54},(_,i)=>({
+        id:"G"+i, week:i<2?0:i===2?1:2, away:"VIS", home:"HST",
+        final:i!==0, time:i===0?"2026-10-01T04:00:00+00:00":"2026-09-25T18:00:00+00:00",
+        updated:i<2?"2026-09-30T12:00:00+00:00":
+          i===2?"2026-09-30T11:59:59.999999+00:00":data.built,
+        archive:"No score", reason:i===0?"Weekly file predates kickoff":"Score missing"
+      }));
+      d.audit={gaps,verified:0,overdue:1,starts:[],expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:data.built};
+      d.evaluation={finals:53};
+      window.beforeAging=JSON.stringify([d,notes,localStorage]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    page.locator("#resultGaps > summary").press("Enter")
+    age = page.get_by_role("combobox", name="Result file age")
+    rows = page.locator("#gapRows tbody tr")
+    expect(age.locator("option")).to_have_text(
+        ["All ages (54)", "Within 24 hours (53)", "Over 24 hours (1)"]
+    )
+    assert "Within 24 hours" in rows.first.inner_text()
+    assert "Over 24 hours" in rows.nth(2).inner_text()
+    page.locator("#gapRows summary").first.press("Enter")
+    page.clock.fast_forward(1)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert "Over 24 hours" in rows.first.inner_text()
+    assert page.locator("#gapRows details").first.evaluate("el=>el.open")
+    page.clock.set_system_time(BASE)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert "Within 24 hours" in rows.first.inner_text()
+    age.select_option("recent")
+    page.select_option("#gapPage", "50")
+    page.clock.fast_forward(1)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert page.input_value("#gapPage") == "50" and rows.count() == 1
+    assert "Event G53" in rows.inner_text()
+    assert page.inner_text("#gapCount") == "51 of 54 games"
+    page.select_option("#gapTiming", "Before kickoff")
+    page.fill("#gapTeam", "Event G0")
+    assert not rows.count() and "hidden by Result file age" in page.inner_text("#gapLookup")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    expect(page.locator("#gapRows .scroll")).to_be_focused()
+    assert age.input_value() == "" and page.input_value("#gapTiming") == "Before kickoff"
+    assert rows.count() == 1 and "Over 24 hours" in rows.inner_text()
+    assert "Overdue" in rows.inner_text()
+    page.locator("#clearGaps").press("Enter")
+    age.select_option("old")
+    assert rows.count() == 3
+    assert "Unverified final" in rows.nth(1).inner_text()
+    page.locator("#gapRows summary").first.press("Enter")
+    page.clock.fast_forward(30000)
+    assert page.locator("#gapRows details").first.evaluate("el=>el.open")
+    age.select_option("recent")
+    page.locator("#gapRows .scroll").focus()
+    page.clock.fast_forward(24 * HOUR)
+    expect(age).to_be_focused()
+    assert age.input_value() == "recent" and not rows.count()
+    assert "Within 24 hours (0)" in age.inner_text()
+    page.locator("#clearGaps").press("Enter")
+    assert age.input_value() == "" and rows.count() == 50
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert page.evaluate("beforeAging===JSON.stringify([d,notes,localStorage])")
+    page.close()
+    assert not errors, errors
+
+
 def gap_lookup(browser, url, width):
     """Explain zero matches using the weekly evidence at build time."""
     errors = []
@@ -3443,6 +3515,7 @@ if __name__ == "__main__":
             exercise(browser, path.as_uri(), width)
             filter_impact(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
+            gap_file_age(browser, path.as_uri(), width)
             gap_lookup(browser, path.as_uri(), width)
             large_gap_filters(browser, path.as_uri(), width)
             frozen_gaps(browser, path.as_uri(), width)

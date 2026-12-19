@@ -1540,3 +1540,11 @@ Performance now groups unverified frozen games by which source needs confirmatio
 At 1:50 a.m. Eastern, independent checks confirmed both frozen digests and all 67 original games. The sample retained 18 graded, 46 pending and three unverified college games, two overdue at build time. All three needed both sources. The weekly updates predated kickoff and the archive lacked confirming scores. Next, recheck these IDs when the weekly or archive evidence advances. Keep them ungraded until both sources agree.
 
 All 19 NFL and 14 college starts in the seven-day window matched by ID, ordered teams and kickoff. Their weekly files were within 24 hours. All four normalized leagues matched the parent at the same time and revisions. The standalone build, 135 unit and release tests including public-file safety and all six Chromium suites passed. At 360, 768 and 1280 pixels the private review retained the same evidence, grades, notes and storage across a simulated six-hour boundary. Six scoped axe checks found no violations.
+
+## Review weekly result gaps by file age · December 19, 2026
+
+Data health now filters unverified weekly finals and overdue games by the current age of the weekly file. Team result gaps also show age. Counts include every gap before filtering. The age check preserves valid ranges, supports exact event lookup and keeps a selected group visible at zero.
+
+At 2:49 a.m. Eastern, all 19 NFL and 14 college starts in the seven-day window matched on event ID, ordered teams and kickoff with weekly files within 24 hours. Independent checks matched both frozen digests and all 67 games. The sample retained 18 graded, 46 pending and three unverified college games. All three were overdue and had weekly files within 24 hours that still predated kickoff. No matching archive score was available. Next, recheck both sources for those games when the weekly results or archive advances. Keep all three ungraded until the evidence agrees.
+
+All four normalized leagues matched the parent at the same clock and revisions. The standalone build, 135 unit and release tests including public-file safety and six Chromium suites passed. At 360, 768 and 1280 pixels the private review moved the three games between age groups without changing grades, evidence, notes or storage. Six scoped axe checks found no violations.

@@ -482,3 +482,7 @@ Performance derives one group per unverified frozen event from the current priva
 | Present | Present and conflicting | Scores disagree |
 
 An invalid score, reconstructed entry, changed archive matchup or ambiguous ID cannot establish a second score. The detailed archive status remains available. Group membership stays fixed at build time. The six-hour reminder uses the device clock independently. Pending games, changed schedules, ties and grades remain outside these counts.
+
+## Weekly result file age
+
+Each result gap uses its weekly file’s existing `updated` timestamp. Within 24 hours includes equality. Over 24 hours starts strictly after that instant. The review clock uses the later of the build timestamp and device time. Counts cover all gap games in the league before other filters, including multiple games in the same file. Age conveys no information about when the archive last changed.

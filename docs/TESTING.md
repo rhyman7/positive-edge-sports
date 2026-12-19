@@ -734,3 +734,9 @@ In the context browser suite, check a repeated archive ID, an absent entry and a
 In the private season browser suite, exercise all four groups with synthetic events. Include an invalid score and a genuine disagreement, a reconstructed entry, a missing listing, an early score check and overdue games. Verify exact group membership and keyboard focus. Combine the group with reason, file timing and status. Clear filters and check that the search survives. Cross the six-hour deadline and verify the original review, notes and storage remain unchanged.
 
 Remove the weekly inventory or notebook checks, repeat a gap, change a kickoff or supply contradictory reasons or labels. No partial grouping should remain. For a private replay compare each unresolved ID against the frozen schedule, weekly result and matching original archive entry without copying individual scores into the repository.
+
+## File age in weekly result gaps
+
+Run the context browser suite at all three widths. Check an update exactly 24 hours old, one a microsecond older, multiple games per file and a recent update before kickoff. Advance and rewind the device clock. Confirm that counts cover the full list and a valid range survives aging. With a hidden exact ID, use the keyboard to remove only the blocking filter. When the last matching game expires, check focus, the zero count and reset.
+
+For a private replay, compare each gap timestamp with its original weekly file. Combine age with overdue status and exact frozen matchup. Confirm that moving the clock changes the visible age group without changing the source data, grades or notebook.
