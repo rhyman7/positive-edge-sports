@@ -569,3 +569,7 @@ Private refresh now rejects timestamps that would silently change a kickoff or f
 ## Protect football forecast exclusions · December 19, 2026
 
 Private refresh now stops when ambiguous source labels could hide a flagged build, substitute an older forecast or admit a reconstructed result. Earlier reviews stay intact.
+
+## Plan football file updates before kickoff and score checks · December 19, 2026
+
+Single-week and season preflight now distinguish weekly files already stale from those that will age past 24 hours before kickoff. They also count games awaiting weekly finals by update timing and show how many reach the six-hour check within an hour.

@@ -701,3 +701,9 @@ Keep the existing archive conflict path for a malformed kickoff so an unrelated 
 A misspelled league can leave a flagged build eligible. A blank source can silently remove a later forecast from consideration. An explicit null or numeric zero in an archive can be mistaken for the boolean false. Treat these as structural errors and stop before grading the affected league. Report the field category without repeating input values. Check for duplicate CSV headers after trimming and ignoring case, while still requiring the exact column names and values.
 
 The reviewed current and pinned college archives explicitly distinguish reconstructed entries from originals. The NFL archives omit that marker. Preserve this distinction and validate it during the existing event count pass so a malformed later week cannot leave partial verification behind.
+
+## Warn before weekly files age out and score checks become due
+
+A current file can cover an early kickoff yet be too old for a later game in the same week. Count individual games against their scheduled kickoffs and keep already stale starts separate. Compute these counts once in weekly validation so the single-week and season commands agree.
+
+A pregame file can still be recent after kickoff. Partition games without a final in the first six hours by the weekly update relative to kickoff. Count checks due within an hour separately for follow-up. These advisories disclose no game identifiers or scores and do not change exit status or scoring.

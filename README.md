@@ -23,6 +23,8 @@ This is a dated snapshot. It does not update in the background. The browser may 
 
 Check a local football season with `python preflight.py NFL /path/to/season.json` or use `CFB`. The check reads the listed files in the adjacent `weeks` directory. Look at `stale_upcoming_7d` to see how many starts in the next seven days rely on files over 24 hours old. For overdue games, `overdue_file_before_kickoff` counts those whose latest weekly file still predates kickoff, even if it is recent.
 
+Use `expiring_upcoming_7d` to plan refreshes for games whose current weekly file will be more than 24 hours old at kickoff. This count excludes already stale files. Check `early_file_before_kickoff` for recently started games still using a pregame file. The `score_checks_next_hour` count tells you how many games will reach six hours after scheduled kickoff within the next hour. Check a newer file then. These counts are advisory and cannot establish that play ended.
+
 Append the weekly file path for a [single-week check](docs/TESTING.md). The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
 
 ## Historical example

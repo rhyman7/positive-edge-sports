@@ -94,10 +94,14 @@ def weekly_score(game, college, kickoff, generated):
     return scores
 
 
+SCORE_DELAY = timedelta(hours=6)
+FILE_LIMIT = timedelta(hours=24)
+
+
 def overdue(event, now):
     return (
         event["time"] is not None
-        and event["time"] <= now - timedelta(hours=6)
+        and now - event["time"] >= SCORE_DELAY
         and event["score"] is None
     )
 
@@ -165,19 +169,11 @@ def checked_weeks(league, manifest, folder, now):
 
 def inspect_season(league, manifest, folder, now):
     """Count exposure to stale files without treating weekly scores as verified."""
-    totals = Counter(stale_weeks=0, stale_upcoming_7d=0, stale_overdue=0)
-    for _, report, events in checked_weeks(league, manifest, folder, now):
+    totals = Counter(stale_weeks=0)
+    for _, report, _ in checked_weeks(league, manifest, folder, now):
         totals["weeks"] += 1
-        upcoming = sum(in_window(event, now) for event in events.values())
-        totals["upcoming_7d"] += upcoming
-        totals["overdue_file_before_kickoff"] += sum(
-            overdue(event, now) and event["generated"] < event["time"]
-            for event in events.values()
-        )
         if report.pop("older_than_24h"):
             totals["stale_weeks"] += 1
-            totals["stale_upcoming_7d"] += upcoming
-            totals["stale_overdue"] += report["overdue"]
         totals.update(report)
     unlisted, gaps = week_files(folder, [entry["week"] for entry in manifest["weeks"]])
     return dict(totals, unlisted_files=len(unlisted), internal_gaps=len(gaps))
@@ -210,7 +206,13 @@ def _inspect_entry(league, season, entry, week, now):
         slate = schedule["games"]
     events = {}
     unresolved = 0
-    counts = dict(unconfirmed=0, upcoming=0, first_six_hours=0, overdue=0, weekly_finals=0)
+    stale = now - generated > FILE_LIMIT
+    counts = dict(
+        unconfirmed=0, upcoming=0, first_six_hours=0, overdue=0, weekly_finals=0,
+        upcoming_7d=0, expiring_upcoming_7d=0, overdue_file_before_kickoff=0,
+        early_file_before_kickoff=0, early_file_at_kickoff=0,
+        early_file_after_kickoff=0, score_checks_next_hour=0,
+    )
     for game in slate:
         gid = game["id"]
         if not isinstance(gid, str) or gid in events:
@@ -247,10 +249,25 @@ def _inspect_entry(league, season, entry, week, now):
             counts["weekly_finals"] += 1
         elif kickoff > now:
             counts["upcoming"] += 1
+            if in_window(event, now):
+                counts["upcoming_7d"] += 1
+                if not stale and kickoff - generated > FILE_LIMIT:
+                    counts["expiring_upcoming_7d"] += 1
         elif overdue(event, now):
             counts["overdue"] += 1
+            if generated < kickoff:
+                counts["overdue_file_before_kickoff"] += 1
         else:
             counts["first_six_hours"] += 1
+            if generated < kickoff:
+                counts["early_file_before_kickoff"] += 1
+            elif generated == kickoff:
+                counts["early_file_at_kickoff"] += 1
+            else:
+                counts["early_file_after_kickoff"] += 1
+            # Advisory only. The six-hour check does not establish a final.
+            if SCORE_DELAY - (now - kickoff) <= timedelta(hours=1):
+                counts["score_checks_next_hour"] += 1
     if len(events) != entry["games"]:
         raise ValueError("Incomplete schedule")
     if college and set(entry["ids"]) != events.keys():
@@ -258,7 +275,10 @@ def _inspect_entry(league, season, entry, week, now):
     report = dict(
         unresolved_pairings=unresolved,
         events=len(events),
-        older_than_24h=now - generated > timedelta(days=1),
+        older_than_24h=stale,
+        stale_upcoming_7d=counts["upcoming_7d"] if stale else 0,
+        stale_first_six_hours=counts["first_six_hours"] if stale else 0,
+        stale_overdue=counts["overdue"] if stale else 0,
         **counts,
     )
     return report, events

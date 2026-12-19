@@ -447,10 +447,16 @@ The five weekly event categories sum to `events` across all listed files at one 
 |---|---|
 | `weeks`, `stale_weeks` | Listed weeks and the subset generated more than 24 hours ago, including past weeks. |
 | `upcoming_7d`, `stale_upcoming_7d` | Weekly starts strictly after the check through 168 hours inclusive and the subset in stale files. Includes withheld games. |
+| `expiring_upcoming_7d` | Seven-day starts with a file at most 24 hours old now but strictly older than 24 hours at scheduled kickoff without an update. Excludes starts in already stale files. |
+| `early_file_before_kickoff`, `early_file_at_kickoff`, `early_file_after_kickoff` | Games in the first six hours by weekly file generation time relative to kickoff. These three counts sum to `first_six_hours`. |
+| `stale_first_six_hours` | Games in the first six hours whose file is already more than 24 hours old. |
+| `score_checks_next_hour` | Games without a weekly final at least five but strictly less than six hours after kickoff. A check exactly one hour away counts. |
 | `stale_overdue` | Overdue games in stale files. |
 | `overdue_file_before_kickoff` | Overdue games whose weekly file predates kickoff, regardless of file age. |
 | `unlisted_files` | Numeric week filenames outside the expected set, including padded aliases. Their contents are ignored. |
 | `internal_gaps` | Week numbers between the first and last indexed weeks with no corresponding numeric file. Numbering gaps alone cannot establish missing games. |
+
+Single-week checks use the same game counts. File inventory totals and numbering gaps require the full season check. The early timing and expiry counts are advisory and leave exit status unchanged.
 
 The check validates the season and week numbers as integers. Week numbers range from 0 to 99. College IDs must be unique across the manifest and contain 1 to 40 ASCII digits. NFL IDs must fit the 40-character weekly index limit and encode the season and week.
 

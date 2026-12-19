@@ -752,3 +752,9 @@ Repeat a private build with the parent’s clock and inputs. Compare the entire 
 Run the evaluation fixtures with mistyped league labels, headers differing only by case or surrounding spaces, a later unknown source after an eligible live entry and a legitimate backfill. Verify that a valid exclusion for another league leaves the current league eligible. Check omitted and malformed flags separately for each league. Put a malformed flag in the last archive week and confirm that no earlier game was marked verified.
 
 Replay both current and pinned inputs at the same instant as their respective parent builds. Compare complete HTML files and independently count reconstructed rows, flagged or late log rows, duplicate event identities and reconstructed archive exclusions. Keep source records and generated reviews outside Git.
+
+## Advance weekly file and result checks
+
+Run the synthetic preflight tests with a single week and a season. Check file age exactly 24 hours at kickoff and a microsecond later, the inclusive seven-day endpoint and a file already stale at check time. Confirm that the three early file timing counts sum to games awaiting a weekly final in the first six hours. Test equality and either side of five and six hours, college running scores, a valid final and unknown kickoff. Check that the advisory counts alone preserve successful exit status without printing game records.
+
+In a private replay, independently compare generation time plus 24 hours with each upcoming kickoff. Add six hours to each recent start without a weekly final and count checks strictly after the build through one hour later. Compare the parent and new review at a fixed clock, retaining all original forecast identities and exclusions.

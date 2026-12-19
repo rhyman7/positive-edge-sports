@@ -96,6 +96,10 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(self.check(), dict(
             unresolved_pairings=1, events=1, unconfirmed=1, older_than_24h=True,
             weekly_finals=0, first_six_hours=0, overdue=0, upcoming=0,
+            upcoming_7d=0, stale_upcoming_7d=0, expiring_upcoming_7d=0,
+            stale_first_six_hours=0, early_file_before_kickoff=0,
+            early_file_at_kickoff=0, early_file_after_kickoff=0,
+            score_checks_next_hour=0, stale_overdue=0, overdue_file_before_kickoff=0,
         ))
 
     def test_rejections(self):
@@ -160,12 +164,54 @@ class FeedTests(unittest.TestCase):
             self.assertEqual(report, dict(
                 weeks=2, events=5, unlisted_files=1, internal_gaps=1, stale_weeks=1,
                 upcoming=3, upcoming_7d=2, stale_upcoming_7d=1, first_six_hours=1,
+                expiring_upcoming_7d=1, stale_first_six_hours=1,
+                early_file_before_kickoff=1, early_file_at_kickoff=0,
+                early_file_after_kickoff=0, score_checks_next_hour=0,
                 overdue=1, stale_overdue=1, overdue_file_before_kickoff=1, weekly_finals=0, unconfirmed=0,
                 unresolved_pairings=0,
             ))
             (weeks / "0.json").write_text((weeks / "3.json").read_text())
             with self.assertRaises(ValueError):
                 inspect_season("CFB", manifest, folder, self.now)
+
+    def test_early_file_timing_and_next_hour_boundaries(self):
+        # The file is one hour old. A running score cannot remove a reminder.
+        self.game["away"]["score"] = 7
+        self.game["home"]["score"] = 3
+        for elapsed, micros, timing, due in [
+            (0, 0, "before", 0),
+            (1, -1, "before", 0),
+            (1, 0, "at", 0),
+            (1, 1, "after", 0),
+            (5, -1, "after", 0),
+            (5, 0, "after", 1),
+            (6, -1, "after", 1),
+            (6, 0, None, 0),
+        ]:
+            with self.subTest(elapsed=elapsed, micros=micros):
+                start = self.now - timedelta(hours=elapsed, microseconds=micros)
+                self.game["start"] = start.isoformat()
+                report = self.check()
+                self.assertEqual(report["score_checks_next_hour"], due)
+                self.assertEqual(report["first_six_hours"], int(timing is not None))
+                for key in ("before", "at", "after"):
+                    self.assertEqual(report[f"early_file_{key}_kickoff"], int(timing == key))
+        self.game["completed"] = True
+        self.game["start"] = (self.now - timedelta(hours=5)).isoformat()
+        self.assertEqual(self.check()["score_checks_next_hour"], 0)
+
+    def test_freshness_risk_does_not_double_count_stale_starts(self):
+        for hours, micros, expiring in [(23, 0, 0), (23, 1, 1), (168, 0, 1), (168, 1, 0)]:
+            self.game["start"] = (self.now + timedelta(hours=hours, microseconds=micros)).isoformat()
+            with self.subTest(hours=hours, micros=micros):
+                self.assertEqual(self.check()["expiring_upcoming_7d"], expiring)
+        self.week["generatedAt"] = (self.now - timedelta(days=1, microseconds=1)).isoformat()
+        self.game["start"] = (self.now + timedelta(hours=1)).isoformat()
+        report = self.check()
+        self.assertEqual((report["stale_upcoming_7d"], report["expiring_upcoming_7d"]), (1, 0))
+        self.game["start"] = (self.now - timedelta(hours=5)).isoformat()
+        report = self.check()
+        self.assertEqual((report["stale_first_six_hours"], report["score_checks_next_hour"]), (1, 1))
 
     def test_recent_week_can_still_precede_an_overdue_kickoff(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -205,6 +251,15 @@ class FeedTests(unittest.TestCase):
             fresh = run()
             self.assertEqual(fresh.returncode, 0)
             self.assertIn("'upcoming_7d': 1", fresh.stdout)
+            game["start"] = (now - timedelta(hours=5, minutes=15)).isoformat()
+            week["generatedAt"] = (now - timedelta(hours=7)).isoformat()
+            path.write_text(json.dumps(week))
+            early = run()
+            self.assertEqual(early.returncode, 0)
+            self.assertIn("'early_file_before_kickoff': 1", early.stdout)
+            self.assertIn("'score_checks_next_hour': 1", early.stdout)
+            self.assertNotIn(game["start"], early.stdout + early.stderr)
+            game["start"] = (now + timedelta(days=1)).isoformat()
             week["generatedAt"] = (now - timedelta(days=2)).isoformat()
             path.write_text(json.dumps(week))
             stale = run()
@@ -215,7 +270,7 @@ class FeedTests(unittest.TestCase):
             invalid = run()
             self.assertNotEqual(invalid.returncode, 0)
             self.assertFalse(invalid.stdout)
-            for result in (missing, fresh, stale, invalid):
+            for result in (missing, fresh, early, stale, invalid):
                 for token in (tmp, "2026_01_A_B", "Alpha"):
                     self.assertNotIn(token, result.stdout + result.stderr)
 
