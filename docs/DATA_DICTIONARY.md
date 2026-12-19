@@ -438,3 +438,18 @@ An ID absent from the checked weekly index is outside that schedule. An inconsis
 ## Board details for withheld football starts
 
 In a private review, a seven-day weekly start withheld for differing teams or kickoff can carry `boardMatchup`. It contains only the future board kickoff (`time`, UTC) and the ordered codes (`away`, `home`, up to 40 characters each, null if invalid). The row retains the weekly values. The comparison uses the league’s `generated` and the row’s `weeklyAt` for file times. Missing or invalid codes, inconsistent times or a missing unique weekly index and inventory match suppress the comparison.
+
+## Season preflight
+
+The five weekly event categories sum to `events` across all listed files at one UTC instant. These additional counts can overlap.
+
+| Count | Meaning |
+|---|---|
+| `weeks`, `stale_weeks` | Listed weeks and the subset generated more than 24 hours ago, including past weeks. |
+| `upcoming_7d`, `stale_upcoming_7d` | Weekly starts strictly after the check through 168 hours inclusive and the subset in stale files. Includes withheld games. |
+| `stale_overdue` | Overdue games in stale files. |
+| `overdue_file_before_kickoff` | Overdue games whose weekly file predates kickoff, regardless of file age. |
+| `unlisted_files` | Numeric week filenames outside the expected set, including padded aliases. Their contents are ignored. |
+| `internal_gaps` | Week numbers between the first and last indexed weeks with no corresponding numeric file. Numbering gaps alone cannot establish missing games. |
+
+The check validates the season and week numbers as integers. Week numbers range from 0 to 99. College IDs must be unique across the manifest and contain 1 to 40 ASCII digits. NFL IDs must fit the 40-character weekly index limit and encode the season and week.

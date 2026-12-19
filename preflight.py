@@ -1,4 +1,5 @@
 """Check a local weekly feed against its manifest. Never emit provider records."""
+from collections import Counter
 import json
 import re
 import sys
@@ -78,17 +79,107 @@ def inspect(league, manifest, week, now):
     return report
 
 
+def manifest_weeks(league, manifest):
+    """Validate the index before reading any paths or accepting a single week."""
+    weeks = manifest["weeks"]
+    if league not in ("NFL", "CFB") or not isinstance(weeks, list) or not weeks:
+        raise ValueError("Invalid league or weeks")
+    if type(manifest.get("season")) is not int or not 1000 <= manifest["season"] <= 9999:
+        raise ValueError("Invalid season")
+    indexed = {}
+    seen = set()
+    for entry in weeks:
+        number, count = entry["week"], entry["games"]
+        if type(number) is not int or not 0 <= number <= 99 or number in indexed:
+            raise ValueError("Invalid or repeated week")
+        if type(count) is not int or count < 1:
+            raise ValueError("Invalid weekly count")
+        if league == "CFB":
+            ids = entry["ids"]
+            if not isinstance(ids, list) or len(ids) != count:
+                raise ValueError("Inconsistent college manifest IDs")
+            for gid in ids:
+                if not isinstance(gid, str) or not re.fullmatch(r"[0-9]{1,40}", gid) or gid in seen:
+                    raise ValueError("Invalid or repeated college event")
+                seen.add(gid)
+        indexed[number] = entry
+    return indexed
+
+
+def week_files(folder, indexed):
+    files = {
+        path.stem
+        for path in (folder / "weeks").iterdir()
+        if re.fullmatch(r"[0-9]{1,2}\.json", path.name) and path.is_file()
+    }
+    expected = {str(n) for n in indexed}
+    if not expected <= files:
+        raise ValueError("Missing weekly file")
+    # Only report gaps between indexed numbers. Never infer season boundaries.
+    gaps = set(range(min(indexed), max(indexed) + 1)) - {int(s) for s in files}
+    return sorted(files - expected, key=lambda s: (int(s), s)), sorted(gaps)
+
+
+def in_window(event, now):
+    return (
+        event["time"] is not None
+        and now < event["time"] <= now + timedelta(days=7)
+        and event["score"] is None
+    )
+
+
+def checked_weeks(league, manifest, folder, now):
+    for number, entry in manifest_weeks(league, manifest).items():
+        week = json.loads((folder / "weeks" / f"{number}.json").read_bytes())
+        report, events = _inspect_entry(league, manifest["season"], entry, week, now)
+        yield week, report, events
+
+
+def inspect_season(league, manifest, folder, now):
+    """Count exposure to stale files without treating weekly scores as verified."""
+    totals = Counter(stale_weeks=0, stale_upcoming_7d=0, stale_overdue=0)
+    for _, report, events in checked_weeks(league, manifest, folder, now):
+        totals["weeks"] += 1
+        upcoming = sum(in_window(event, now) for event in events.values())
+        totals["upcoming_7d"] += upcoming
+        totals["overdue_file_before_kickoff"] += sum(
+            overdue(event, now) and event["generated"] < event["time"]
+            for event in events.values()
+        )
+        if report.pop("older_than_24h"):
+            totals["stale_weeks"] += 1
+            totals["stale_upcoming_7d"] += upcoming
+            totals["stale_overdue"] += report["overdue"]
+        totals.update(report)
+    unlisted, gaps = week_files(folder, [entry["week"] for entry in manifest["weeks"]])
+    return dict(totals, unlisted_files=len(unlisted), internal_gaps=len(gaps))
+
+
 def inspect_week(league, manifest, week, now):
+    entry = manifest_weeks(league, manifest).get(week["week"])
+    if entry is None:
+        raise ValueError("Week missing from manifest")
+    return _inspect_entry(league, manifest["season"], entry, week, now)
+
+
+def _inspect_entry(league, season, entry, week, now):
     """Keep event details local to the builder. Only the report is printable."""
-    if league not in ("NFL","CFB") or manifest["season"] != week["season"]:
-        raise ValueError("League or season mismatch")
-    number = week["week"]
-    entry, = [x for x in manifest["weeks"] if x["week"] == number]
+    number = entry["week"]
+    if type(week["season"]) is not int or week["season"] != season:
+        raise ValueError("Season mismatch")
+    if type(week["week"]) is not int or week["week"] != number:
+        raise ValueError("Week mismatch")
     generated = utc(week["generatedAt"])
     if generated > now:
         raise ValueError("Future timestamp")
     college = league == "CFB"
-    slate = week["weekGames"] if college else week["schedule"]["games"]
+    if college:
+        slate = week["weekGames"]
+    else:
+        schedule = week["schedule"]
+        if type(schedule["week"]) is not int or schedule["week"] != number:
+            raise ValueError("NFL schedule week mismatch")
+        slate = schedule["games"]
     events = {}
     unresolved = 0
     counts = dict(unconfirmed=0, upcoming=0, first_six_hours=0, overdue=0, weekly_finals=0)
@@ -98,7 +189,7 @@ def inspect_week(league, manifest, week, now):
             raise ValueError("Invalid event key")
         placeholders = 0
         if college:
-            if not gid.isdigit() or game["week"] != number:
+            if type(game["week"]) is not int or game["week"] != number:
                 raise ValueError("Invalid college game")
             placeholders = pending_opponents(game)
             keys = [game[x]["key"] for x in ("away","home")]
@@ -111,8 +202,7 @@ def inspect_week(league, manifest, week, now):
             elif keys[0] == keys[1]:
                 raise ValueError("Invalid college keys")
         else:
-            if (week["schedule"]["week"] != number or
-                    not re.fullmatch(f'{week["season"]}_{number:02d}_[A-Z]+_[A-Z]+',gid)):
+            if len(gid) > 40 or not re.fullmatch(f"{season}_{number:02d}_[A-Z]+_[A-Z]+", gid):
                 raise ValueError("Invalid NFL game")
             sides = [game["away"],game["home"]]
         if any(not isinstance(s, str) or not s.strip() for s in sides) or (
@@ -133,12 +223,10 @@ def inspect_week(league, manifest, week, now):
             counts["overdue"] += 1
         else:
             counts["first_six_hours"] += 1
-    if not events or type(entry["games"]) is not int or len(events) != entry["games"]:
+    if len(events) != entry["games"]:
         raise ValueError("Incomplete schedule")
-    if college:
-        ids = entry["ids"]
-        if not isinstance(ids, list) or len(ids) != len(events) or set(ids) != events.keys():
-            raise ValueError("Inconsistent college manifest IDs")
+    if college and set(entry["ids"]) != events.keys():
+        raise ValueError("Inconsistent college manifest IDs")
     report = dict(
         unresolved_pairings=unresolved,
         events=len(events),
@@ -150,15 +238,19 @@ def inspect_week(league, manifest, week, now):
 
 if __name__ == "__main__":
     try:
-        _, league, manifest, week = sys.argv
-        report = inspect(
-            league, json.loads(Path(manifest).read_bytes()),
-            json.loads(Path(week).read_bytes()), datetime.now(timezone.utc),
-        )
+        _, league, path, *files = sys.argv
+        manifest = json.loads(Path(path).read_bytes())
+        now = datetime.now(timezone.utc)
+        if files:
+            week, = files
+            report = inspect(league, manifest, json.loads(Path(week).read_bytes()), now)
+        else:
+            report = inspect_season(league, manifest, Path(path).parent, now)
         print(report)
-        if any(report[key] for key in (
-            "unresolved_pairings", "unconfirmed", "older_than_24h", "overdue"
+        if any(report.get(key) for key in (
+            "unresolved_pairings", "unconfirmed", "older_than_24h", "overdue",
+            "stale_weeks", "unlisted_files", "internal_gaps",
         )):
-            sys.exit("Review required. Check file age, pairings, kickoff times and overdue scores.")
-    except (KeyError,TypeError,ValueError,OSError,OverflowError,AttributeError):
+            sys.exit("Review required. Check coverage, file age, pairings, kickoff times and overdue scores.")
+    except (KeyError, TypeError, ValueError, OSError, OverflowError, AttributeError, RecursionError):
         sys.exit("Rejected weekly input. Check file, schema, identity, coverage and time.")

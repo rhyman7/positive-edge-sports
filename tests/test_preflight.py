@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from preflight import inspect, utc
+from preflight import inspect, inspect_season, utc
 
 
 class FeedTests(unittest.TestCase):
@@ -46,6 +46,111 @@ class FeedTests(unittest.TestCase):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
                 manifest = dict(self.manifest, weeks=[dict(entry, **patch)])
                 inspect("CFB", manifest, self.week, self.now)
+
+    def test_manifest_ownership_before_checking_one_week(self):
+        for extra in [
+            dict(week=2, games=1, ids=["123"]),
+            dict(week=2, games=2, ids=["456", "456"]),
+            dict(week=1, games=1, ids=["456"]),
+            dict(week=True, games=1, ids=["456"]),
+            dict(week=100, games=1, ids=["456"]),
+        ]:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                manifest = dict(self.manifest, weeks=self.manifest["weeks"] + [extra])
+                inspect("CFB", manifest, self.week, self.now)
+
+    def test_week_identity_is_not_coerced(self):
+        for value in [True, 1.0]:
+            for row in (self.week, self.game, self.manifest["weeks"][0]):
+                row["week"] = value
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    self.check()
+                row["week"] = 1
+        for gid in ["１２３", "1" * 41]:
+            self.game["id"] = gid
+            self.manifest["weeks"][0]["ids"] = [gid]
+            with self.subTest(gid=gid), self.assertRaises(ValueError):
+                self.check()
+
+    def test_season_coverage_and_age_use_one_clock(self):
+        manifest = dict(season=2026, weeks=[])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            weeks = folder / "weeks"
+            weeks.mkdir()
+            for n, age, hours in [(3, 24, [2, 169]), (0, 25, [168, 0, -6])]:
+                games = [
+                    dict(self.game, id=str(n * 10 + i), week=n,
+                         start=(self.now + timedelta(hours=h)).isoformat())
+                    for i, h in enumerate(hours)
+                ]
+                manifest["weeks"].append(dict(week=n, games=len(games), ids=[g["id"] for g in games]))
+                week = dict(self.week, week=n, weekGames=games,
+                            generatedAt=(self.now - timedelta(hours=age)).isoformat())
+                (weeks / f"{n}.json").write_text(json.dumps(week))
+            (weeks / "1.json").write_text("unlisted file must never be parsed")
+            report = inspect_season("CFB", manifest, folder, self.now)
+            self.assertEqual(report, dict(
+                weeks=2, events=5, unlisted_files=1, internal_gaps=1, stale_weeks=1,
+                upcoming=3, upcoming_7d=2, stale_upcoming_7d=1, first_six_hours=1,
+                overdue=1, stale_overdue=1, overdue_file_before_kickoff=1, weekly_finals=0, unconfirmed=0,
+                unresolved_pairings=0,
+            ))
+            (weeks / "0.json").write_text((weeks / "3.json").read_text())
+            with self.assertRaises(ValueError):
+                inspect_season("CFB", manifest, folder, self.now)
+
+    def test_recent_week_can_still_precede_an_overdue_kickoff(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "weeks").mkdir()
+            start = self.now - timedelta(hours=6)
+            self.game["start"] = start.isoformat()
+            for offset in (-1, 0, 1):
+                self.week["generatedAt"] = (start + timedelta(microseconds=offset)).isoformat()
+                (folder / "weeks/1.json").write_text(json.dumps(self.week))
+                report = inspect_season("CFB", self.manifest, folder, self.now)
+                self.assertEqual((report["stale_overdue"], report["overdue"]), (0, 1))
+                self.assertEqual(report["overdue_file_before_kickoff"], int(offset < 0))
+
+    def test_season_cli_rejects_partial_files_without_leaking_records(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            manifest = folder / "season.json"
+            manifest.write_text(json.dumps(self.manifest))
+            weeks = folder / "weeks"
+            weeks.mkdir()
+            cmd = [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                   "NFL", manifest]
+            def run():
+                return subprocess.run(cmd, capture_output=True, text=True)
+
+            missing = run()
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertFalse(missing.stdout)
+            now = datetime.now(timezone.utc)
+            game = dict(id="2026_01_A_B", away="Alpha", home="Beta",
+                        awayScore=None, homeScore=None, start=(now + timedelta(days=1)).isoformat())
+            week = dict(season=2026, week=1, generatedAt=now.isoformat(),
+                        schedule=dict(week=1, games=[game]))
+            path = weeks / "1.json"
+            path.write_text(json.dumps(week))
+            fresh = run()
+            self.assertEqual(fresh.returncode, 0)
+            self.assertIn("'upcoming_7d': 1", fresh.stdout)
+            week["generatedAt"] = (now - timedelta(days=2)).isoformat()
+            path.write_text(json.dumps(week))
+            stale = run()
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertIn("'stale_upcoming_7d': 1", stale.stdout)
+            week["schedule"]["week"] = True
+            path.write_text(json.dumps(week))
+            invalid = run()
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertFalse(invalid.stdout)
+            for result in (missing, fresh, stale, invalid):
+                for token in (tmp, "2026_01_A_B", "Alpha"):
+                    self.assertNotIn(token, result.stdout + result.stderr)
 
     def test_nfl(self):
         game = dict(

@@ -1482,3 +1482,15 @@ Data health now shows both ordered team pairs, kickoffs and file times when the 
 At 6:46 p.m. Eastern, all 18 NFL and 15 college starts in the seven-day window matched by ID, team order and kickoff. All four normalized leagues matched the parent at the same time and revisions. Both frozen digests matched. Independent checks of the original 67 confirmed 18 graded, 47 pending with weekly files within 24 hours and two unverified college games. One was overdue. Both weekly files predated kickoff and both archive scores were missing.
 
 The standalone build, 121 unit and release tests including public-file safety and six Chromium suites passed. Simulated conflicts in both leagues at 360, 768 and 1280 pixels stayed withheld despite exact frozen matches. Six scoped axe checks found no violations. A second check at 6:51 p.m. Eastern found no scores for either game in the updated archive. Recheck both games after the next weekly or archive update. Keep them ungraded until the evidence agrees.
+
+## Season-wide football coverage and score delays · December 18, 2026
+
+Season preflight now counts stale seven-day starts, overdue games in stale weeks and overdue games whose file predates kickoff. It shares validation with the season build. Even a single-week check rejects college event IDs assigned to multiple weeks.
+
+At 7:55 p.m. Eastern, independent counts covered 272 NFL and 949 college games in 34 weeks. All 18 NFL and 15 college starts in the seven-day window matched the board by ID, team order and kickoff. None relied on files over 24 hours old. Both season checks flagged older weeks elsewhere. The college check also flagged unresolved pairings, four internal week-number gaps and one overdue game. Numbering gaps alone do not prove missing games.
+
+All four normalized leagues matched the parent at the same clock and revisions. Both frozen digests matched. The original 67 retained 18 grades, 47 pending forecasts and two unverified college games. Both weekly files predated kickoff and neither archive entry contained scores.
+
+At 8 p.m. Eastern, one more college kickoff passed on the same inputs. All 32 remaining seven-day starts matched and had weekly files within 24 hours. The cohort now had 18 graded, 46 pending and three unverified games, one overdue. Next, check all three college IDs for matching weekly and archive results. Keep them ungraded until the evidence agrees.
+
+The standalone build and 126 unit and release tests passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels.

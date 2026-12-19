@@ -655,3 +655,7 @@ A reviewer following an event across snapshots needs to know why a search return
 ## Keep board discrepancies separate from frozen schedule changes
 
 A weekly listing can still match the frozen forecast when the current board disagrees. Show both current listings inline on the withheld row so readers can check the discrepancy without opening a game card. Keep the weekly date and count the start once, even if the board places it beyond seven days. File order helps identify what to recheck but cannot resolve the conflict or change a grade.
+
+## Check weekly coverage before building a review
+
+Use the same manifest validation, weekly reader, inventory rules and seven-day window for local preflight and the season build. Validate college event ownership across the manifest even when checking one file. Reject invalid input before printing totals so a partial season cannot look complete. Report file age and timing relative to kickoff separately because a recent file can still predate an overdue game. Preflight reads no forecasts or archive results and cannot award grades.

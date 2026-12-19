@@ -529,3 +529,7 @@ An exact event search in Data health now identifies filters hiding a result gap.
 ## Compare conflicting football schedules · December 18, 2026
 
 Data health now shows both listings when a team or kickoff disagreement keeps a game out of Matchups. Search by either set of team codes, the difference or which file was updated last.
+
+## Season-wide football preflight · December 18, 2026
+
+Omit the week path to check an entire local season. The report counts upcoming and overdue games affected by older files. Single-week checks now also detect repeated college IDs across the season manifest.

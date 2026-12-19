@@ -17,7 +17,9 @@ On macOS or Linux run `python3 refresh.py`. The builder reads five public reposi
 
 This is a dated snapshot. It does not update in the background. The browser may isolate saved entries by filename. Saving a new snapshot does not migrate notes.
 
-For a local football week, run the [weekly preflight check](docs/TESTING.md) before diagnosing a missing result. The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
+Check a local football season with `python preflight.py NFL /path/to/season.json` or use `CFB`. The check reads the listed files in the adjacent `weeks` directory. Look at `stale_upcoming_7d` to see how many starts in the next seven days rely on files over 24 hours old. For overdue games, `overdue_file_before_kickoff` counts those whose latest weekly file still predates kickoff, even if it is recent.
+
+Append the weekly file path for a [single-week check](docs/TESTING.md). The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
 
 ## Historical example
 

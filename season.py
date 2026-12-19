@@ -20,7 +20,7 @@ from evaluation import (
     missing_score_reason,
     stamp,
 )
-from preflight import inspect_week, overdue, utc
+from preflight import checked_weeks, in_window, overdue, utc, week_files
 
 SIDES = ("away", "home")
 
@@ -55,15 +55,7 @@ def ratings(data, season, now):
 def schedules(folder, league, manifest, now):
     events, names = {}, defaultdict(set)
     unresolved = 0
-    weeks = manifest["weeks"]
-    check(isinstance(weeks, list) and weeks)
-    numbers = [entry["week"] for entry in weeks]
-    check(all(type(n) is int and 0 <= n <= 99 for n in numbers))
-    check(len(numbers) == len(set(numbers)))
-    for entry in weeks:
-        week = read(folder / f'weeks/{entry["week"]}.json')
-        check(week["week"] == entry["week"])
-        report, validated = inspect_week(league.upper(), manifest, week, now)
+    for week, report, validated in checked_weeks(league.upper(), manifest, folder, now):
         unresolved += report["unresolved_pairings"]
         college = league == "cfb"
         for g in week["weekGames"] if college else week["schedule"]["games"]:
@@ -81,7 +73,7 @@ def schedules(folder, league, manifest, now):
                 **validated[g["id"]],
                 codes=codes,
                 resolved=not college or all(g[s]["key"] for s in SIDES),
-                week=entry["week"],
+                week=week["week"],
             )
             if college:
                 # A TBD slot has no named team to identify. Never borrow a
@@ -100,15 +92,7 @@ def schedules(folder, league, manifest, now):
 def week_inventory(folder, manifest, events, verified, now):
     """Count only validated weekly events. Unlisted files supply names only."""
     indexed = {entry["week"]: entry["games"] for entry in manifest["weeks"]}
-    files = {
-        path.stem
-        for path in (folder / "weeks").iterdir()
-        if re.fullmatch(r"[0-9]{1,2}\.json", path.name) and path.is_file()
-    }
-    expected = {str(n) for n in indexed}
-    check(expected <= files)
-    # Only report gaps between indexed numbers. Never infer season boundaries.
-    gaps = set(range(min(indexed), max(indexed) + 1)) - {int(s) for s in files}
+    unlisted, gaps = week_files(folder, indexed)
 
     grouped = defaultdict(list)
     for gid, event in events.items():
@@ -139,8 +123,8 @@ def week_inventory(folder, manifest, events, verified, now):
     future = [start for start in starts if start > now]
     return dict(
         weeks=rows,
-        unlisted=sorted(files - expected, key=lambda s: (int(s), s)),
-        gaps=sorted(gaps),
+        unlisted=unlisted,
+        gaps=gaps,
         nextStart=min(future).isoformat() if future else None,
         lastStart=max(starts).isoformat() if starts else None,
     )
@@ -404,14 +388,6 @@ def weekly_listings(events, board_ids, names, teams, now):
             )
         )
     return sorted(rows, key=lambda row: utc(row["time"])), blocked
-
-
-def in_window(event, now):
-    return (
-        event["time"] is not None
-        and now < event["time"] <= now + timedelta(days=7)
-        and event["score"] is None
-    )
 
 
 def schedule_audit(events, games, board_ids, now, blocked):

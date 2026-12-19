@@ -692,3 +692,9 @@ In a private review, search all frozen IDs across both football leagues. Check w
 ## Withheld football starts
 
 Use the synthetic cases in test_coverage.py and context_browser.py. Check that an upcoming board copy beyond seven days leaves the in-window weekly row withheld and carries only the two codes and kickoff. Combine the missing and withheld filters, search for reversed teams or a board-only code and expand the comparison with Enter. Check microseconds, earlier and later kickoffs, equal and unequal file times, weekly date filtering, focus after refresh and literal rendering of markup. Inconsistent inventory or weekly identity should hide the comparison. Confirm no game opens and notes, storage and review data stay unchanged.
+
+## Season preflight
+
+Run `python preflight.py NFL /path/to/season.json` or substitute `CFB`. Place indexed files under `weeks/<number>.json` beside the manifest. Append one week path to check only that file against the full index.
+
+Expect a nonzero exit with counts for stale weeks, unresolved teams, unconfirmed times, overdue scores, unlisted files or internal gaps. Missing indexed files and invalid input must fail without totals or record details. Test unsorted weeks including zero, duplicate college IDs across weeks, boolean and fractional week numbers, missing files and a swapped week header. Check the 24-hour and seven-day endpoints and weekly updates one microsecond before and after an overdue kickoff. Compare the counts with an independent tally at the same clock.

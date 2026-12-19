@@ -145,9 +145,9 @@ class PrivateOutput(unittest.TestCase):
 
     def test_empty_or_ambiguous_manifest_rejected_before_week_reads(self):
         for numbers in ([], [1, 1], [True], [1.5], ["1"], [-1]):
-            manifest = {"weeks": [{"week": n} for n in numbers]}
+            manifest = {"season": 2026, "weeks": [{"week": n, "games": 1} for n in numbers]}
             with self.subTest(numbers=numbers), patch(
-                "season.read"
+                "pathlib.Path.read_bytes"
             ) as read, self.assertRaises(ValueError):
                 season.schedules(self.folder, "nfl", manifest, None)
             read.assert_not_called()
