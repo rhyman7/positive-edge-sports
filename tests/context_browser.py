@@ -412,16 +412,47 @@ def early_score_checks(browser, url, width):
     assert "Archive · Status unavailable" in items.last.inner_text()
     assert "<img src=x>" in items.last.inner_text() and not panel.locator("img").count()
     assert not page.locator("#scoreChecks li").count()
+    archive = panel.get_by_role("combobox", name="Archive status in first six hours")
+    assert archive.count() == 1
+    archive.select_option("Status unavailable")
+    visible = panel.locator("li:visible")
+    assert visible.count() == 1 and " · 4 · " in visible.inner_text()
+    search = panel.get_by_role("searchbox", name="Search first six hours")
+    search.fill("Event 3")
+    assert not visible.count() and "hidden" in panel.get_by_role("status").inner_text()
+    archive.select_option("Score recorded")
+    assert visible.count() == 1 and " · 3 · " in visible.inner_text()
+    assert "matching weekly final" in visible.inner_text()
+    panel.locator("#earlyScoreTiming").select_option("Before kickoff")
+    assert not visible.count()
+    panel.locator("#earlyScoreTiming").select_option("After kickoff")
+    assert visible.count() == 1
+    archive.focus()
     page.clock.fast_forward(1)
     page.evaluate("window.dispatchEvent(new Event('pageshow'))")
     assert items.count() == 3 and " · 1 · Kickoff" in items.last.inner_text()
     assert " · 3 · Kickoff" not in panel.inner_text()
     assert "Score recorded" in page.locator("#scoreChecks li").text_content()
-    expect(summary).to_be_focused()
+    expect(archive).to_be_focused()
+    assert archive.input_value() == "Score recorded" and not visible.count()
+    assert "Score recorded (0)" in archive.inner_text()
+    assert "score reminders" in panel.get_by_role("status").inner_text()
+    panel.get_by_role("button", name="Clear first six hours search").press("Enter")
+    expect(search).to_be_focused()
+    archive.select_option("")
+    panel.locator("#earlyScoreTiming").select_option("")
+    assert visible.count() == 3
+    due = page.locator("#scoreChecks")
+    due.locator("summary").press("Enter")
+    due.locator("#scoreArchive").select_option("Score recorded")
+    assert due.locator("li:visible").count() == 1
+    summary.focus()
     page.clock.fast_forward(6 * HOUR - 1)
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     assert items.count() == 1 and " · 1 · Kickoff" in items.inner_text()
     assert page.locator("#scoreChecks li").count() == 3
+    assert due.locator("li:visible").count() == 1
+    assert "Score recorded (1)" in due.locator("#scoreArchive").inner_text()
     page.clock.fast_forward(1)
     page.evaluate("updateTimes()")
     assert panel.is_hidden() and not items.count()
@@ -433,6 +464,7 @@ def early_score_checks(browser, url, width):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.evaluate("delete d.audit.inventory;render()")
     assert "Weekly file time unavailable" in panel.text_content()
+    assert panel.locator("#earlyScoreArchive").is_hidden()
     assert "Score recorded" not in panel.text_content()
     page.close()
     assert not errors, errors
@@ -1298,6 +1330,7 @@ def frozen_score_checks(browser, url, width):
     assert shown.count() == 1 and first.is_visible()
     assert "Exact matchup (2)" in group.inner_text()
     page.select_option("#scoreTiming", "After kickoff")
+    page.select_option("#scoreArchive", "Status unavailable")
     first.press("Enter")
     assert page.input_value("#auditQuery") == "Event 1"
     assert rows.count() == 1 and "Unverified" in rows.inner_text()
@@ -1312,6 +1345,7 @@ def frozen_score_checks(browser, url, width):
     assert search.input_value() == "  eVeNt  1 " and shown.count() == 1
     assert "1 of 5" in status.inner_text()
     assert page.input_value("#scoreTiming") == "After kickoff"
+    assert page.input_value("#scoreArchive") == "Status unavailable"
     page.select_option("#scoreTiming", "")
     search.fill("Event 5")
     assert not shown.count() and "hidden" in status.inner_text()
@@ -1409,7 +1443,10 @@ def frozen_reminders(browser, url, width):
     assert [item.split(" · ")[-1] for item in early.all_text_contents()] == [
         "Exact matchup", "Revised matchup", "Revised matchup", "Outside sample",
     ]
+    page.select_option("#earlyScoreFrozen", "exact")
+    assert page.locator("#earlyScoreChecks li:visible").count() == 1
     page.clock.fast_forward(HOUR)
+    assert page.locator("#earlyScoreChecks li:visible").count() == 2
     assert early.count() == 5 and " · 5 · " in early.last.inner_text()
     assert not page.locator("#scoreChecks li").count()
     page.clock.fast_forward(4 * HOUR)

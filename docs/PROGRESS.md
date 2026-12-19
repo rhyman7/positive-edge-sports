@@ -1494,3 +1494,11 @@ All four normalized leagues matched the parent at the same clock and revisions. 
 At 8 p.m. Eastern, one more college kickoff passed on the same inputs. All 32 remaining seven-day starts matched and had weekly files within 24 hours. The cohort now had 18 graded, 46 pending and three unverified games, one overdue. Next, check all three college IDs for matching weekly and archive results. Keep them ungraded until the evidence agrees.
 
 The standalone build and 126 unit and release tests passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels.
+
+## Filter games awaiting weekly finals · December 18, 2026
+
+Data health now offers independent archive, weekly timing, frozen matchup and search filters during the first six hours and in later reminders. An exact search can identify a game that moved into reminders. The archive selection survives a return from Performance.
+
+At 8:49 p.m. Eastern, all 19 NFL and 14 college starts in the seven-day window matched the board by ID, kickoff and ordered teams. Their weekly files were within 24 hours. All four normalized leagues matched the parent at the same clock and revisions. Independent checks confirmed both frozen digests and 18 graded, 46 pending and three unverified games in the original 67. Two were overdue. All three weekly files predated kickoff and the archive had no scores for those events.
+
+The standalone build, 126 unit and release tests including public-file safety and all six Chromium suites passed. In a private replay at 360, 768 and 1280 pixels, advancing the device clock across the six-hour boundary preserved the review, notes and storage. Six scoped axe checks found no violations. Recorded archive scores awaiting weekly finals were tested with synthetic fixtures. Next, recheck the three college IDs when the weekly files or archive advance. Keep them ungraded until matching evidence arrives.

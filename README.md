@@ -126,9 +126,13 @@ Open **Data health → Weekly results across the season** for the next score che
 
 Expand **First six hours** to see weekly games awaiting scores in order of their next check, including games outside the frozen sample. Compare the kickoff with the weekly file time and archive status. At six hours after scheduled kickoff the game moves into **Recheck**. A recorded archive score alone cannot confirm a final.
 
+In either list, choose **Score recorded** under **Archive status** to find games that have an archive score and still need a matching weekly final. **No score** means the archive entry lacks a score. **Status unavailable** means the review could not establish the archive status. If the weekly inventory fails validation, both the archive and timing filters are hidden.
+
+Use **Search first six hours** to find an event by team code or ID. Combine it with the frozen matchup, weekly file timing and archive filters. Each list has its own selections. Counts in each menu cover its full list. If an exact ID leaves the first list while other games remain, the search tells you when to look in the reminders.
+
 Choose **Weekly file timing for reminders** to see which files were updated before, at or after the listed kickoff. Compare the two UTC times and check whether the file is over 24 hours old. A post-kickoff file can still lack a final score. The menu counts all due reminders, including games outside the frozen sample. If the weekly inventory cannot be validated, the timing filter is unavailable and you can still search the reminders.
 
-Use **Search score reminders** to find a team code or part of an event ID. Type `Event 1` to match ID 1 exactly and leave out ID 10. Where **Compare schedules** is available, you can also search by the original team code or a change such as `kickoff changed`. **Clear reminder search** keeps the filters. Returning from Performance restores the search and both filters.
+Use **Search score reminders** to find a team code or part of an event ID. Type `Event 1` to match ID 1 exactly and leave out ID 10. Where **Compare schedules** is available, you can also search by the original team code or a change such as `kickoff changed`. **Clear reminder search** keeps the filters. Returning from Performance restores the reminder search and filters.
 
 When the review includes a frozen sample, use **Frozen matchup** in the reminder list. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** means the ID matches but the teams or start changed. **Outside sample** shows other weekly games. Each count covers the full reminder list. If the roster fails validation, you can still search all weekly reminders. The matchup filter is unavailable.
 

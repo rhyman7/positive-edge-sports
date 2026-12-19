@@ -659,3 +659,7 @@ A weekly listing can still match the frozen forecast when the current board disa
 ## Check weekly coverage before building a review
 
 Use the same manifest validation, weekly reader, inventory rules and seven-day window for local preflight and the season build. Validate college event ownership across the manifest even when checking one file. Reject invalid input before printing totals so a partial season cannot look complete. Report file age and timing relative to kickoff separately because a recent file can still predate an overdue game. Preflight reads no forecasts or archive results and cannot award grades.
+
+## Review archive evidence on either side of six hours
+
+The device clock moves games between two independently filtered lists. Both use the same validated weekly identity, inventory and archive labels. A recorded archive score prompts a check for a weekly final. Unavailable evidence stays distinct from a confirmed absence of scores. Keep the selected status at zero when its last game moves and other games remain, so a clock update cannot silently widen a search. Only a rebuilt review can change a grade or an overdue count.

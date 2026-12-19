@@ -533,3 +533,7 @@ Data health now shows both listings when a team or kickoff disagreement keeps a 
 ## Season-wide football preflight · December 18, 2026
 
 Omit the week path to check an entire local season. The report counts upcoming and overdue games affected by older files. Single-week checks now also detect repeated college IDs across the season manifest.
+
+## Find football games awaiting weekly finals · December 18, 2026
+
+Filter the first six hours and later score reminders by archive status. Search both lists by event or team and check whether a newer weekly file is needed. Returning from Performance restores the reminder’s archive selection.

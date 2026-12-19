@@ -698,3 +698,9 @@ Use the synthetic cases in test_coverage.py and context_browser.py. Check that a
 Run `python preflight.py NFL /path/to/season.json` or substitute `CFB`. Place indexed files under `weeks/<number>.json` beside the manifest. Append one week path to check only that file against the full index.
 
 Expect a nonzero exit with counts for stale weeks, unresolved teams, unconfirmed times, overdue scores, unlisted files or internal gaps. Missing indexed files and invalid input must fail without totals or record details. Test unsorted weeks including zero, duplicate college IDs across weeks, boolean and fractional week numbers, missing files and a swapped week header. Check the 24-hour and seven-day endpoints and weekly updates one microsecond before and after an overdue kickoff. Compare the counts with an independent tally at the same clock.
+
+## Archive filters on weekly score reminders
+
+Run the context browser suite at all three widths. In the first six hours combine an exact event query with file timing and archive status. Test a recorded score, a missing score and an inconsistent update time. Cross the six-hour boundary as another kickoff enters the list. Verify the selected zero count, keyboard focus, search guidance and independent reminder totals. Remove the inventory and check that search still works without timing or archive filters.
+
+In a private review, advance only the device clock from one millisecond before the check to the deadline. Follow an exact frozen game into Performance, return to reminders and verify the query, archive status and focus. Compare grades, notes and storage with their initial state.
