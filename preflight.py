@@ -187,6 +187,8 @@ def _week_recheck(week, report, events, now):
     """Use existing buckets. Only the first upcoming deadline orders a week."""
     counts = {key: report[key] for key in (
         "overdue", "stale_upcoming_7d", "score_checks_next_hour", "expiring_upcoming_7d",
+        "first_six_hours", "early_file_before_kickoff", "early_file_at_kickoff",
+        "early_file_after_kickoff",
     )}
     if not any(counts.values()):
         return None
@@ -195,13 +197,18 @@ def _week_recheck(week, report, events, now):
     file_delay = score_delay = None
     if counts["expiring_upcoming_7d"]:
         file_delay = FILE_LIMIT - (now - utc(week["generatedAt"]))
-    if counts["score_checks_next_hour"]:
-        score_delay = min(
-            SCORE_DELAY - (now - event["time"])
-            for event in events.values()
+    next_games = 0
+    if counts["first_six_hours"]:
+        # A score check can precede the file age limit by several hours.
+        # Count simultaneous starts before rounding the displayed wait.
+        starts = Counter(
+            event["time"] for event in events.values()
             if event["score"] is None and event["time"] is not None
             and now - SCORE_DELAY < event["time"] <= now
         )
+        first = min(starts)
+        score_delay = SCORE_DELAY - (now - first)
+        next_games = starts[first]
 
     def minutes(delay):
         return None if delay is None else delay // timedelta(minutes=1)
@@ -213,7 +220,7 @@ def _week_recheck(week, report, events, now):
         value for value in (file_delay, score_delay) if value is not None
     )
     row = dict(week=number, **counts, file_limit_minutes=minutes(file_delay),
-               next_score_check_minutes=minutes(score_delay))
+               next_score_check_minutes=minutes(score_delay), next_score_check_games=next_games)
     return (not immediate, delay, number), row
 
 

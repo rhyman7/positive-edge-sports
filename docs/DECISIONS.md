@@ -777,3 +777,7 @@ Two files can have the same number of weekly finals while disagreeing on a winne
 A trailing space in a synthetic live ID separated a newer entry from its history. The evaluator then selected an older forecast. Integer conversion also accepted season fields containing separators and non-ASCII digits. Reject malformed keys and seasons before selecting either cutoff. Trimming an ID could combine unrelated records.
 
 Check archive identity across all weeks before recording verified outcomes. Compare each file's digest when reopening it so the second pass cannot grade different data from the first. Keep distinct college board keys that share a weekly event ID in the existing ambiguity counts.
+
+## Show the next weekly score check from kickoff · December 20, 2026
+
+A week's next six-hour score check can be earlier than its file age deadline even when no score check falls in the next hour. Include every started game still awaiting a weekly final during those six hours. Count simultaneous checks using exact timestamps so rounding cannot merge distinct kickoffs. Retain the one-hour count for urgency. Early reminders alone do not change the exit status, establish completion or affect grading.

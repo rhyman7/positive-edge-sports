@@ -1726,3 +1726,13 @@ A newer synthetic forecast with a trailing space in its ID previously left an ol
 At 12:52 p.m. Eastern, independent checks covered 13,303 log rows and 980 archive entries. Both normalized football reviews matched the parent at the same clock and inputs. Both frozen digests and all 67 matchups checked out, with 26 graded and 41 pending. All 19 NFL and 16 college starts within seven days matched the board and had recent weekly files.
 
 The standalone build and 190 tests passed, including public-file safety. Chromium was unavailable for browser checks. Next, check the afternoon starts for post-kickoff weekly finals and archive agreement. Recheck the seven NFL and 16 college starts whose weekly files would exceed 24 hours by kickoff.
+
+## Show pending weekly score checks from kickoff · December 20, 2026
+
+The local recheck queue previously omitted score deadlines more than an hour away. It now shows each week's earliest six-hour check from kickoff, how many games reach it together and whether weekly files predate, coincide with or follow kickoff. Early reminders remain advisory.
+
+At 1:53 p.m. Eastern, eight NFL games had reached kickoff with pre-kickoff weekly files and no archive scores. Independent timing checks confirmed a shared deadline 307 minutes away. Both frozen digests and all 67 original matchups matched. The cohort retained 26 grades, with 33 pending and eight unverified. None was overdue. All 17 NFL and 16 college starts within seven days matched the board with recent weekly files.
+
+The standalone build and 193 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
+
+Next, seek post-kickoff weekly finals and matching original archive scores for all eight games. If still missing, their six-hour checks fall at 7 p.m. Eastern. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.

@@ -224,7 +224,14 @@ class Rechecks(unittest.TestCase):
             for token in ("Fixture", "10100", str(previous), then.isoformat(), "27"):
                 self.assertNotIn(token, result.stdout + result.stderr)
             data = json.loads(result.stdout)
-            self.assertEqual(data["rechecks"], [])
+            if game["completed"]:
+                self.assertEqual(data["rechecks"], [])
+            else:
+                row, = data["rechecks"]
+                self.assertEqual(row["first_six_hours"], 1)
+                self.assertEqual(row["early_file_after_kickoff"], 1)
+                self.assertEqual(row["next_score_check_games"], 1)
+                self.assertEqual(row["score_checks_next_hour"], 0)
             return data["final_changes"]
 
         self.assertEqual(compare(0)["review_weeks"], [])
@@ -378,13 +385,89 @@ class Rechecks(unittest.TestCase):
         report = self.report()
         rows = report.pop("rechecks")
         self.assertEqual(report, inspect_season("CFB", self.manifest, self.folder, self.now))
-        self.assertEqual([r["week"] for r in rows], [2, 1, 3, 0])
-        self.assertEqual([r["file_limit_minutes"] for r in rows], [None, 0, 1380, 60])
-        self.assertEqual([r["next_score_check_minutes"] for r in rows], [None, None, 0, None])
+        self.assertEqual([r["week"] for r in rows], [2, 1, 3, 0, 4])
+        self.assertEqual([r["file_limit_minutes"] for r in rows], [None, 0, 1380, 60, None])
+        self.assertEqual([r["next_score_check_minutes"] for r in rows], [None, None, 0, None, 240])
+        self.assertEqual([r["next_score_check_games"] for r in rows], [0, 0, 1, 0, 1])
         self.assertEqual(rows[2]["score_checks_next_hour"], 2)
         self.assertEqual(rows[3]["expiring_upcoming_7d"], 2)
-        for key in ("overdue", "stale_upcoming_7d", "score_checks_next_hour", "expiring_upcoming_7d"):
+        for key in ("overdue", "stale_upcoming_7d", "score_checks_next_hour", "expiring_upcoming_7d",
+                    "first_six_hours", "early_file_before_kickoff", "early_file_at_kickoff",
+                    "early_file_after_kickoff"):
             self.assertEqual(sum(r[key] for r in rows), report[key])
+
+    def test_early_score_deadline_precedes_file_expiry_with_no_checks_due_this_hour(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(1, 20 * hour, [5 * hour])
+        self.add(2, 2 * hour, [-3 * hour, -3 * hour, -3 * hour + tick,
+                               -2 * hour, -hour, 23 * hour])
+        self.add(3, 21 * hour + tick, [5 * hour])
+        rows = self.report()["rechecks"]
+        self.assertEqual([row["week"] for row in rows], [3, 2, 1])
+        row = rows[1]
+        self.assertEqual(row["file_limit_minutes"], 1320)
+        self.assertEqual(row["next_score_check_minutes"], 180)
+        self.assertEqual(row["next_score_check_games"], 2)
+        self.assertEqual(row["score_checks_next_hour"], 0)
+        self.assertEqual(row["first_six_hours"], 5)
+        self.assertEqual(row["early_file_before_kickoff"], 1)
+        self.assertEqual(row["early_file_at_kickoff"], 1)
+        self.assertEqual(row["early_file_after_kickoff"], 3)
+
+    def test_nfl_kickoff_through_six_hours_without_a_schedule_warning(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.manifest["weeks"].append(dict(week=1, games=1))
+        game = dict(id="2026_01_AA_BB", away="Fixture A", home="Fixture B",
+                    awayScore=None, homeScore=None, start=self.now.isoformat())
+        week = dict(season=2026, week=1, schedule=dict(week=1, games=[game]),
+                    generatedAt=(self.now - hour).isoformat())
+        path = self.folder / "weeks/1.json"
+        path.write_text(json.dumps(week))
+
+        def queue(elapsed):
+            return inspect_season("NFL", self.manifest, self.folder, self.now + elapsed,
+                                  recheck=True)["rechecks"]
+
+        self.assertEqual(queue(-tick), [])
+        for elapsed, minutes, due in ((timedelta(0), 360, 0), (5 * hour - tick, 60, 0),
+                                      (5 * hour, 60, 1), (6 * hour - tick, 0, 1)):
+            with self.subTest(elapsed=elapsed):
+                row, = queue(elapsed)
+                self.assertEqual(row["first_six_hours"], 1)
+                self.assertEqual(row["early_file_before_kickoff"], 1)
+                self.assertEqual(row["score_checks_next_hour"], due)
+                self.assertEqual(row["next_score_check_minutes"], minutes)
+                self.assertEqual(row["next_score_check_games"], 1)
+                self.assertEqual(row["overdue"], 0)
+        row, = queue(6 * hour)
+        self.assertEqual(row["overdue"], 1)
+        self.assertEqual(row["first_six_hours"], 0)
+        self.assertIsNone(row["next_score_check_minutes"])
+        self.assertEqual(row["next_score_check_games"], 0)
+        week["generatedAt"] = (self.now + 4 * hour).isoformat()
+        game.update(awayScore=0, homeScore=0)
+        path.write_text(json.dumps(week))
+        self.assertEqual(queue(4 * hour), [])
+
+    def test_early_only_week_cli_is_advisory(self):
+        self.now = datetime.now(timezone.utc)
+        self.add(0, timedelta(hours=2), [-timedelta(hours=1)] * 3)
+        path = self.folder / "season.json"
+        path.write_text(json.dumps(self.manifest))
+        result = subprocess.run(
+            [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+             "CFB", path, "--recheck"], capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertFalse(result.stderr)
+        row, = json.loads(result.stdout)["rechecks"]
+        self.assertEqual(row["next_score_check_games"], 3)
+        self.assertEqual(row["early_file_before_kickoff"], 3)
+        self.assertEqual(row["score_checks_next_hour"], 0)
+        for token in ("Fixture", "10000", str(path), self.now.date().isoformat()):
+            self.assertNotIn(token, result.stdout)
 
     def test_empty_and_tied_deadlines(self):
         hour = timedelta(hours=1)

@@ -846,3 +846,9 @@ Check CLI exit status for unchanged scores, timestamp regression and an in-progr
 Run `python -m unittest discover -s tests -p test_evaluation.py`. At both cutoffs supply an earlier valid row followed by a malformed key. Check both leagues, season spelling, padding, embedded newlines, non-ASCII characters, week zero and college punctuation. Confirm excluded rows retain their counts. A later archive with a mismatched season, conflicting embedded ID or repeated board key must fail before any verification. Change the file between reads and require rejection even if only the score changes.
 
 Independently check source keys and compare both normalized football reviews with the parent using the same revisions and clock. Reconcile frozen identities, archive agreement, pending counts, seven-day board coverage and weekly file ages separately.
+
+## Score reminders from kickoff · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Check an NFL start just before kickoff, at kickoff, at five and six hours and one microsecond before each boundary. Confirm a weekly tie removes the reminder. Include simultaneous college starts and one a microsecond later, a file deadline competing with the score check, a running score replacing a final and an early-only advisory CLI run. Reconcile all timing groups with season totals and check the default report remains unchanged.
+
+On private weekly files, independently group unscored starts by week and exact kickoff. Compare earliest check, number due together and file timing. Confirm normalized football output still matches the parent at a fixed clock.
