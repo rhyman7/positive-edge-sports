@@ -54,3 +54,11 @@ Require exact whole archive scores within the supported range before comparing e
 ### Point forecast arithmetic
 
 Use the same paired games and metrics for all six one-hour fields. When the mean of squared errors overflows or falls below the normal floating-point range, divide the errors by their largest absolute value before squaring, then multiply the root mean square by that scale. All-zero errors yield zero. This preserves finite adverse errors without clipping. If subtracting the selected margins yields a nonfinite change, record one invalid 24-hour comparison. Keep the one-hour errors, verified outcome and independent probability checks.
+
+## Retrospective football identity checks
+
+After excluding reconstructed, flagged and late rows, require the exact season text and a valid board game ID before grouping live entries. The key contains the season, a two-digit week and two uppercase team codes separated by underscores. College codes also permit internal hyphens and ampersands. The maximum key length is 40 characters. Preserve the key exactly. Review any new source format before extending the accepted syntax.
+
+Archive seasons must be matching JSON integers. Each board key must match its embedded ID and be unique across files. Check all keys before verification and require each archive file to match its first-pass digest on replay. A mismatch stops the review. This check detects changes during evaluation and cannot establish the authenticity of the upstream data.
+
+The board key does not establish a weekly matchup. Continue to check ordered team fields and exact kickoff, retain ambiguous college event IDs as exclusions and keep week differences visible. The original prospective selection and scoring rules are unchanged.

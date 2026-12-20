@@ -771,3 +771,9 @@ An unchanged weekly file can pass 24 hours between checks. A newer one can also 
 ## Detect changes to weekly football finals before grading · December 20, 2026
 
 Two files can have the same number of weekly finals while disagreeing on a winner. A newly posted score can also hide a withdrawal, including one before the six-hour overdue check. Compare all weekly candidates using exact matchup identity and preserve both sides of an identity change. Include affected weeks for local investigation. Keep records and score values out of the diagnostic. Archive verification and the frozen cohort remain independent.
+
+## Check football forecast keys before selection · December 20, 2026
+
+A trailing space in a synthetic live ID separated a newer entry from its history. The evaluator then selected an older forecast. Integer conversion also accepted season fields containing separators and non-ASCII digits. Reject malformed keys and seasons before selecting either cutoff. Trimming an ID could combine unrelated records.
+
+Check archive identity across all weeks before recording verified outcomes. Compare each file's digest when reopening it so the second pass cannot grade different data from the first. Keep distinct college board keys that share a weekly event ID in the existing ambiguity counts.

@@ -7,6 +7,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
 from statistics import mean
 from sys import float_info
 
@@ -105,8 +106,13 @@ def _archive_decimal(token):
         return math.nan
 
 
-def _archive_week(file):
-    return source_json(file.read_bytes(), parse_float=_archive_decimal)
+def _archive_week(file, digests):
+    """Replay only the bytes used to establish archive identity and counts."""
+    raw = file.read_bytes()
+    digest = sha256(raw).digest()
+    if digests.setdefault(file, digest) != digest:
+        raise SourceFormatError("Archive changed during evaluation")
+    return source_json(raw, parse_float=_archive_decimal)
 
 
 def _archive_in_range(value, upper):
@@ -329,11 +335,23 @@ def flagged_minutes(stream, league):
     return bad
 
 
-def archive_games(week, league):
-    """Validate origin during the full identity scan and again on replay."""
+def _check_forecast_id(gid, league, season):
+    """Validate the board key without rewriting it or inferring a matchup."""
+    code = r"[A-Z]+(?:[&-][A-Z]+)*" if league == "cfb" else r"[A-Z]+"
+    if len(gid) > 40 or not re.fullmatch(rf"{season}_[0-9]{{2}}_{code}_{code}", gid):
+        raise SourceFormatError("Invalid forecast game ID")
+
+
+def archive_games(week, league, season):
+    """Validate origin and identity during the full scan and again on replay."""
+    if type(week.get("season")) is not int or week["season"] != season:
+        raise SourceFormatError("Invalid archive season")
     # NFL originals omit the flag. College files explicitly mark both origins.
     default = False if league == "nfl" else None
     for gid, game in week["games"].items():
+        _check_forecast_id(gid, league, season)
+        if gid != game.get("id"):
+            raise SourceFormatError("Inconsistent archive game ID")
         if type(game.get("backfilled", default)) is not bool:
             raise SourceFormatError("Invalid archive backfill flag")
         event_id = gid
@@ -397,8 +415,11 @@ def evaluate(
                 excluded["Invalid or flagged log rows"] += 1
                 continue
             gid = r["game_id"]
-            if (gid, at) in samples or int(r["season"]) != season:
-                raise ValueError("Duplicate timestamp or inconsistent season")
+            if r["season"] != str(season):
+                raise SourceFormatError("Invalid forecast season")
+            _check_forecast_id(gid, league, season)
+            if (gid, at) in samples:
+                raise SourceFormatError("Duplicate forecast timestamp")
             samples.add((gid, at))
             native.setdefault(gid, set()).add((kickoff, at, r["away"], r["home"]))
             if at <= kickoff - timedelta(hours=24):
@@ -415,21 +436,21 @@ def evaluate(
     files = sorted((docs / "archive").glob(f"{season}_w*.json"))
     if not files:
         raise ValueError("Missing weekly archives")
-    counts = Counter(
-        event_id
-        for file in files
-        for _, event_id, _ in archive_games(_archive_week(file), league)
-    )
+    # Reject duplicate board keys before writing any verification evidence.
+    # Multiple college board keys for one weekly event remain counted exclusions.
+    counts = Counter()
+    digests = {}
     for file in files:
-        w = _archive_week(file)
-        if w["season"] != season:
-            raise ValueError("Wrong season")
+        for gid, event_id, _ in archive_games(_archive_week(file, digests), league, season):
+            if gid in seen:
+                raise SourceFormatError("Duplicate archive game ID")
+            seen.add(gid)
+            counts[event_id] += 1
+    for file in files:
+        w = _archive_week(file, digests)
         if archive_weeks is not None:
             archive_weeks.register(file, season, w.get("week"))
-        for gid, event_id, g in archive_games(w, league):
-            if gid in seen or gid != g["id"]:
-                raise ValueError("Duplicate or inconsistent archive ID")
-            seen.add(gid)
+        for gid, event_id, g in archive_games(w, league, season):
             if archive_weeks is not None and not archive_weeks.invalid:
                 archive_weeks.observe(
                     w["week"], g, events.get(event_id, {}).get("week"),

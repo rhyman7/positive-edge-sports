@@ -4,6 +4,7 @@ import math
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from evaluation import (
     ArchiveWeeks, archive_entry, archive_status, evaluate, sensitivity, summarize,
@@ -102,6 +103,11 @@ class Scores(unittest.TestCase):
                 )
 
 
+FIRST_ID = "2026_01_V_H"
+SECOND_ID = "2026_02_V_H"
+THIRD_ID = "2026_03_V_H"
+
+
 class Archive(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -117,7 +123,7 @@ class Archive(unittest.TestCase):
             source="live",
             at="2026-11-12 17:00",
             kickoff=self.ko,
-            game_id="A",
+            game_id=FIRST_ID,
             home="H",
             away="V",
             model_margin=2,
@@ -128,7 +134,7 @@ class Archive(unittest.TestCase):
             market_total=42,
         )
         self.game = dict(
-            id="A",
+            id=FIRST_ID,
             away="V",
             home="H",
             kickoff=self.ko,
@@ -156,8 +162,8 @@ class Archive(unittest.TestCase):
         w = dict(
             season=2026,
             week=1,
-            games={"A": self.game, **(extra or {})},
-            results={"A": dict(home_score=scores[0], away_score=scores[1])},
+            games={FIRST_ID: self.game, **(extra or {})},
+            results={FIRST_ID: dict(home_score=scores[0], away_score=scores[1])},
         )
         (self.docs / "archive/2026_w01.json").write_text(json.dumps(w))
         return evaluate(
@@ -189,7 +195,7 @@ class Archive(unittest.TestCase):
         for field, prefix in [
             ('"home_score":', '"home_score": 0, '),
             ('"game_id":', '"game_id": 123, '),
-            ('"A":', r'"\u0041": {}, '),
+            ('"2026_01_V_H":', r'"2026_01_V_\u0048": {}, '),
         ]:
             with self.subTest(field=field):
                 self.assert_rejected(path, raw.replace(field, prefix + field, 1),
@@ -253,6 +259,77 @@ class Archive(unittest.TestCase):
         self.assertEqual(result["logChecks"], {"Reconstructed log rows": 1})
         self.assertEqual(result["nPoint"], 1)
 
+    def test_invalid_live_key_cannot_select_an_older_forecast(self):
+        earlier = dict(self.row, at="2026-11-10 12:00", proj_margin=10)
+        for league in ("nfl", "cfb"):
+            for at in ("2026-11-11 18:00", "2026-11-12 17:00"):
+                for key in ("", FIRST_ID + " ", " " + FIRST_ID, FIRST_ID + "\n",
+                            "2026_01_v_H", "2026_1_V_H", "2026_01__H", "2026_01_V_Ｈ",
+                            "2025_01_V_H", "2026_01_V_Secret", "2026_01_V_" + "H" * 41):
+                    self.rows = [earlier, dict(self.row, at=at, game_id=key)]
+                    with self.subTest(league=league, at=at, key=key):
+                        with self.assertRaisesRegex(SourceFormatError, "^Invalid forecast game ID$"):
+                            self.run_eval(league=league)
+                        self.assertFalse(self.verified or self.archive or self.checks)
+
+    def test_live_season_is_exact_and_excluded_rows_stay_excluded(self):
+        for season in ("2_026", "２０２６", "02026", "2026 ", "+2026", "2025", ""):
+            self.rows = [dict(self.row, season=season)]
+            with self.subTest(season=season):
+                with self.assertRaisesRegex(SourceFormatError, "^Invalid forecast season$"):
+                    self.run_eval()
+                self.assertFalse(self.verified)
+        self.bad += "cfb,2026-11-12 16:00,excluded\n"
+        self.rows = [self.row, dict(self.row, source="backfill", game_id=""),
+                     dict(self.row, at="2026-11-12 16:00", game_id="")]
+        self.assertEqual(self.run_eval()["logChecks"], {
+            "Reconstructed log rows": 1, "Invalid or flagged log rows": 1,
+        })
+
+    def test_college_punctuation_and_week_zero_remain_valid(self):
+        self.game.update(away="A&M", home="H-X")
+        self.row.update(away="A&M", home="H-X")
+        self.outcome["123"]["codes"] = ["A&M", "H-X"]
+        self.run_eval()
+        path = self.docs / "archive/2026_w01.json"
+        log = self.log / "cfb_2026.csv"
+        key = "2026_00_A&M_H-X"
+        for file in (path, log):
+            file.write_text(file.read_text().replace(FIRST_ID, key))
+        report = evaluate("cfb", self.root, self.docs, 2026, self.outcome,
+                          utc("2026-11-13T00:00Z"))
+        self.assertEqual((report["n"], report["nPoint"]), (1, 1))
+        self.rows = [dict(self.row, game_id=key)]
+        with self.assertRaisesRegex(SourceFormatError, "^Invalid forecast game ID$"):
+            self.run_eval(league="nfl")
+
+    def test_archive_replay_rejects_a_changed_score_or_key(self):
+        self.run_eval()
+        original = (self.docs / "archive/2026_w01.json").read_bytes()
+        for changed in (original.replace(b'"home_score": 21', b'"home_score": 20'),
+                        original.replace(FIRST_ID.encode(), SECOND_ID.encode())):
+            self.assertNotEqual(changed, original)
+            with patch.object(Path, "read_bytes", side_effect=[original, changed]):
+                with self.assertRaisesRegex(SourceFormatError, "^Archive changed during evaluation$"):
+                    self.run_eval()
+            self.assertFalse(self.verified or self.checks or self.archive or self.weeks.files)
+
+    def test_later_archive_identity_error_prevents_partial_verification(self):
+        path = self.docs / "archive/2026_w02.json"
+        for season, key, embedded, message in (
+            (2026.0, SECOND_ID, SECOND_ID, "Invalid archive season"),
+            (2025, SECOND_ID, SECOND_ID, "Invalid archive season"),
+            (2026, SECOND_ID + " ", SECOND_ID + " ", "Invalid forecast game ID"),
+            (2026, SECOND_ID, FIRST_ID, "Inconsistent archive game ID"),
+            (2026, FIRST_ID, FIRST_ID, "Duplicate archive game ID"),
+        ):
+            with self.subTest(season=season, key=key, embedded=embedded):
+                game = dict(self.game, id=embedded, game_id=124)
+                path.write_text(json.dumps(dict(season=season, week=2, games={key: game})))
+                with self.assertRaisesRegex(SourceFormatError, "^" + message + "$"):
+                    self.run_eval()
+                self.assertFalse(self.verified or self.checks or self.archive or self.weeks.files)
+
     def test_college_archive_requires_explicit_boolean_origin(self):
         del self.game["backfilled"]
         with self.assertRaisesRegex(SourceFormatError, "^Invalid archive backfill flag$"):
@@ -269,16 +346,16 @@ class Archive(unittest.TestCase):
         self.assertFalse(self.verified)
 
     def test_invalid_origin_in_later_week_rejects_before_any_grading(self):
-        game = dict(self.game, id="B", game_id=124, backfilled=None)
+        game = dict(self.game, id=SECOND_ID, game_id=124, backfilled=None)
         path = self.docs / "archive/2026_w02.json"
-        path.write_text(json.dumps(dict(season=2026, week=2, games={"B": game})))
+        path.write_text(json.dumps(dict(season=2026, week=2, games={SECOND_ID: game})))
         with self.assertRaisesRegex(SourceFormatError, "^Invalid archive backfill flag$"):
             self.run_eval()
         self.assertFalse(self.verified or self.checks or self.archive or self.weeks.files)
 
     def test_nfl_archive_can_omit_backfill_flag_but_cannot_coerce_it(self):
         del self.game["game_id"], self.game["backfilled"]
-        self.outcome = {"A": self.outcome["123"]}
+        self.outcome = {FIRST_ID: self.outcome["123"]}
         self.assertEqual(self.run_eval(league="nfl")["n"], 1)
         self.game["backfilled"] = True
         self.assertEqual(self.run_eval(league="nfl")["n"], 0)
@@ -310,10 +387,10 @@ class Archive(unittest.TestCase):
         self.game["week"] = 1
         self.outcome["123"]["week"] = 1
         self.outcome["1230"] = dict(self.outcome["123"], week=2)
-        other = dict(self.game, id="B", kickoff="2026-11-12T13:00:00.000001-05:00",
+        other = dict(self.game, id=SECOND_ID, kickoff="2026-11-12T13:00:00.000001-05:00",
                      away="H", home="V", backfilled=True)
-        broken = dict(self.game, id="C", kickoff="bad", away=[], home="X" * 41)
-        self.run_eval(extra={"B": other, "C": broken})
+        broken = dict(self.game, id=THIRD_ID, kickoff="bad", away=[], home="X" * 41)
+        self.run_eval(extra={SECOND_ID: other, THIRD_ID: broken})
         self.assertEqual(self.weeks.differences(), [])
         self.assertFalse(self.verified)
         self.assertEqual(self.status(), "Ambiguous event identity")
@@ -330,9 +407,9 @@ class Archive(unittest.TestCase):
     def test_duplicate_week_evidence_keeps_all_occurrences_without_grading(self):
         self.outcome["123"]["week"] = 1
         self.game["week"] = 1
-        other = dict(self.game, id="B", week=2, backfilled=True)
+        other = dict(self.game, id=SECOND_ID, week=2, backfilled=True)
         path = self.docs / "archive/2026_w02.json"
-        path.write_text(json.dumps(dict(season=2026, week=2, games={"B": other})))
+        path.write_text(json.dumps(dict(season=2026, week=2, games={SECOND_ID: other})))
         self.run_eval()
         self.assertFalse(self.verified)
         self.assertEqual(self.status(), "Ambiguous event identity")
@@ -344,7 +421,7 @@ class Archive(unittest.TestCase):
         ])
         row, = duplicate_schedules(self.weeks, self.outcome)
         self.assertEqual([entry["week"] for entry in row["entries"]], [1, 2])
-        path.write_text(json.dumps(dict(season=2026, week=7, games={"B": other})))
+        path.write_text(json.dumps(dict(season=2026, week=7, games={SECOND_ID: other})))
         self.run_eval()
         self.assertIsNone(self.weeks.differences())
         self.assertIsNone(duplicate_schedules(self.weeks, self.outcome))
@@ -364,10 +441,10 @@ class Archive(unittest.TestCase):
     def test_archive_score_must_be_whole_before_rounding(self):
         # Write raw JSON numbers so the fixture itself cannot round them.
         path = self.docs / "archive/2026_w02.json"
-        for league, first, second in (("cfb", "123", "124"), ("nfl", "A", "B")):
+        for league, first, second in (("cfb", "123", "124"), ("nfl", FIRST_ID, SECOND_ID)):
             base = dict(time=utc(self.ko), codes=["V", "H"], score=[17, 21])
             self.outcome = {first: base, second: dict(base)}
-            game = dict(self.game, id="B", game_id=124, week=2)
+            game = dict(self.game, id=SECOND_ID, game_id=124, week=2)
             for token, score, valid in (
                 ("17.00000000000000001", 17, False),
                 ("16.99999999999999999", 17, False),
@@ -381,8 +458,8 @@ class Archive(unittest.TestCase):
             ):
                 with self.subTest(league=league, token=token):
                     self.outcome[second]["score"] = [score, 21]
-                    week = dict(season=2026, week=2, games={"B": game},
-                                results={"B": dict(away_score="TOKEN", home_score=21.0)})
+                    week = dict(season=2026, week=2, games={SECOND_ID: game},
+                                results={SECOND_ID: dict(away_score="TOKEN", home_score=21.0)})
                     path.write_text(json.dumps(week).replace('"TOKEN"', token))
                     result = self.run_eval(league=league)
                     self.assertEqual(self.verified, {first, second} if valid else {first})
@@ -435,27 +512,27 @@ class Archive(unittest.TestCase):
             (None, "Results unavailable"),
             ([], "Results unavailable"),
             ({}, "No score"),
-            ({"A": None}, "Invalid score"),
-            ({"A": {"home_score": 10**500, "away_score": 0}}, "Invalid score"),
+            ({FIRST_ID: None}, "Invalid score"),
+            ({FIRST_ID: {"home_score": 10**500, "away_score": 0}}, "Invalid score"),
         ]:
             self.assertEqual(archive_entry(self.game, results).label, label)
 
     def test_unusable_archive_results_do_not_block_other_games(self):
-        # B has a weekly final and a unique original entry, but no usable result.
+        # The second game has a weekly final and a unique original entry, but no usable result.
         self.outcome["124"] = dict(self.outcome["123"])
-        game = dict(self.game, id="B", game_id=124)
+        game = dict(self.game, id=SECOND_ID, game_id=124)
         path = self.docs / "archive/2026_w02.json"
         for fields, label, reason in [
             ({}, "Results unavailable", "Archive score missing"),
             ({"results": None}, "Results unavailable", "Archive score missing"),
             ({"results": []}, "Results unavailable", "Archive score missing"),
-            ({"results": {"B": None}}, "Invalid score", "Score conflict"),
-            ({"results": {"B": [17, 21]}}, "Invalid score", "Score conflict"),
-            ({"results": {"B": {"away_score": 17, "home_score": 10**500}}},
+            ({"results": {SECOND_ID: None}}, "Invalid score", "Score conflict"),
+            ({"results": {SECOND_ID: [17, 21]}}, "Invalid score", "Score conflict"),
+            ({"results": {SECOND_ID: {"away_score": 17, "home_score": 10**500}}},
              "Invalid score", "Score conflict"),
         ]:
             with self.subTest(label=label, fields=fields):
-                path.write_text(json.dumps(dict(season=2026, week=2, games={"B": game}, **fields)))
+                path.write_text(json.dumps(dict(season=2026, week=2, games={SECOND_ID: game}, **fields)))
                 result = self.run_eval()
                 self.assertEqual(self.archive["124"].label, label)
                 self.assertEqual(self.checks["124"], reason)
@@ -480,13 +557,13 @@ class Archive(unittest.TestCase):
 
     def test_unresolved_codes_preserve_other_results_and_origin_checks(self):
         self.outcome["124"] = dict(time=utc(self.ko), codes=["V", None], score=[17, 21])
-        game = dict(self.game, id="B", game_id=124, home=None)
+        game = dict(self.game, id=SECOND_ID, game_id=124, home=None)
         path = self.docs / "archive/2026_w02.json"
         for rebuilt, label in [(False, "Unresolved team codes"), (True, "Reconstructed archive")]:
             game["backfilled"] = rebuilt
             path.write_text(json.dumps(dict(
-                season=2026, week=2, games={"B": game},
-                results={"B": dict(away_score=17, home_score=21)},
+                season=2026, week=2, games={SECOND_ID: game},
+                results={SECOND_ID: dict(away_score=17, home_score=21)},
             )))
             result = self.run_eval()
             self.assertEqual(self.verified, {"123"})
@@ -516,10 +593,10 @@ class Archive(unittest.TestCase):
 
     def test_unrepresentable_archive_time_only_excludes_affected_game(self):
         self.outcome["124"] = dict(self.outcome["123"])
-        game = dict(self.game, id="B", game_id=124, kickoff="2026-11-12T18:00:00.0000001Z")
+        game = dict(self.game, id=SECOND_ID, game_id=124, kickoff="2026-11-12T18:00:00.0000001Z")
         week = dict(
-            season=2026, week=2, games={"B": game},
-            results={"B": dict(away_score=17, home_score=21)},
+            season=2026, week=2, games={SECOND_ID: game},
+            results={SECOND_ID: dict(away_score=17, home_score=21)},
         )
         (self.docs / "archive/2026_w02.json").write_text(json.dumps(week))
         result = self.run_eval()
@@ -650,11 +727,11 @@ class Archive(unittest.TestCase):
 
     def test_large_finite_errors_stay_in_the_paired_sample(self):
         self.row["proj_margin"] = "1e200"
-        self.rows.append(dict(self.row, game_id="B", proj_margin=4))
+        self.rows.append(dict(self.row, game_id=SECOND_ID, proj_margin=4))
         self.outcome["124"] = dict(self.outcome["123"])
-        second = dict(self.game, id="B", game_id=124, week=2)
-        week = dict(season=2026, week=2, games={"B": second},
-                    results={"B": dict(home_score=21, away_score=17)})
+        second = dict(self.game, id=SECOND_ID, game_id=124, week=2)
+        week = dict(season=2026, week=2, games={SECOND_ID: second},
+                    results={SECOND_ID: dict(home_score=21, away_score=17)})
         (self.docs / "archive/2026_w02.json").write_text(json.dumps(week))
         result = self.run_eval()
         self.assertEqual((result["nPoint"], result["n"]), (2, 2))
@@ -764,7 +841,7 @@ class Archive(unittest.TestCase):
             self.run_eval()
 
     def test_duplicate_identity(self):
-        w = dict(season=2026, games={"B": {**self.game, "id": "B"}}, results={})
+        w = dict(season=2026, games={SECOND_ID: {**self.game, "id": SECOND_ID}}, results={})
         (self.docs / "archive/2026_w02.json").write_text(json.dumps(w))
         self.assertEqual(self.run_eval()["omitted"], {"Ambiguous event identity": 2})
         self.assertEqual(self.status(), "Ambiguous event identity")

@@ -1718,3 +1718,11 @@ Independent comparison of the 10:53 a.m. and 11:52 a.m. Eastern snapshots confir
 All 19 NFL and 16 college starts within seven days matched the board and had recent weekly files. Next, recheck the seven NFL and 16 college starts whose files would exceed 24 hours by kickoff. Review any score changes against the original archives before grading.
 
 The standalone build and 185 tests passed, including public-file safety. Both normalized football reviews matched the parent at both fixed clocks with the corresponding inputs. The browser suite could not launch because Chromium was missing.
+
+## Prevent silent fallback to older football forecasts · December 20, 2026
+
+A newer synthetic forecast with a trailing space in its ID previously left an older prediction eligible. The evaluator now rejects malformed live keys and season fields before cutoff selection. It checks all archive identities before verification and rejects files changed between validation and scoring. Existing exclusions and the original prospective panel remain intact.
+
+At 12:52 p.m. Eastern, independent checks covered 13,303 log rows and 980 archive entries. Both normalized football reviews matched the parent at the same clock and inputs. Both frozen digests and all 67 matchups checked out, with 26 graded and 41 pending. All 19 NFL and 16 college starts within seven days matched the board and had recent weekly files.
+
+The standalone build and 190 tests passed, including public-file safety. Chromium was unavailable for browser checks. Next, check the afternoon starts for post-kickoff weekly finals and archive agreement. Recheck the seven NFL and 16 college starts whose weekly files would exceed 24 hours by kickoff.

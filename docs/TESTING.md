@@ -840,3 +840,9 @@ On private snapshots independently count both windows and stale starts. Reconcil
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Offset one withdrawal with one addition. Check scoreless and revised ties, both transitions between tie and decisive score, a different winner and a changed score with the same winner. Check a moved week, changed ID, reversed sides, missing abbreviation, offset-equivalent kickoff and a one-microsecond change. Require the original and current counts to reconcile independently.
 
 Check CLI exit status for unchanged scores, timestamp regression and an in-progress college game replacing a final before six hours. Confirm an empty recheck queue cannot suppress a warning and no team, ID, score or path appears. On private inputs, independently compare every earlier weekly score with the new snapshot. Verify frozen results separately against original archive entries and compare normalized football output with the parent at a fixed clock.
+
+## Retrospective football keys and replay · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_evaluation.py`. At both cutoffs supply an earlier valid row followed by a malformed key. Check both leagues, season spelling, padding, embedded newlines, non-ASCII characters, week zero and college punctuation. Confirm excluded rows retain their counts. A later archive with a mismatched season, conflicting embedded ID or repeated board key must fail before any verification. Change the file between reads and require rejection even if only the score changes.
+
+Independently check source keys and compare both normalized football reviews with the parent using the same revisions and clock. Reconcile frozen identities, archive agreement, pending counts, seven-day board coverage and weekly file ages separately.
