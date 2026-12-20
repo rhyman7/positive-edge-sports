@@ -533,6 +533,7 @@ const archiveLabels = new Set([
   "Invalid score",
   "Score recorded",
   "Different kickoff or teams",
+  "Unresolved team codes",
   "Ambiguous event identity",
   "Reconstructed archive",
 ]);
@@ -2236,6 +2237,7 @@ const unverifiedReasons = new Map([
   ["Invalid score", "Score conflict"],
   ["Score recorded", "Score conflict"],
   ["Different kickoff or teams", "Kickoff or identity conflict"],
+  ["Unresolved team codes", "Unresolved team codes"],
   ["Ambiguous event identity", "Ambiguous event identity"],
   ["Reconstructed archive", "Reconstructed archive"],
 ]);

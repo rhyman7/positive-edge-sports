@@ -1939,9 +1939,7 @@ def exercise(browser, url, width):
       d.injuries = {};
     }""")
     page.click("#gameContext summary")
-    page.wait_for_function(
-        "document.querySelector('#windStatus').textContent.includes('over six hours')"
-    )
+    expect(page.locator("#windStatus")).to_contain_text("over six hours")
     assert "either team" in page.inner_text("#injuryStatus")
     assert not page.locator("#injuryCounts table").count()
     page.close()

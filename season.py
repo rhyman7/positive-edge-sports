@@ -17,6 +17,7 @@ from evaluation import (
     evaluate,
     finite,
     missing_score_reason,
+    resolved_codes,
     stamp,
 )
 from preflight import checked_weeks, in_window, overdue, source_json, utc, week_files
@@ -62,7 +63,7 @@ def schedules(folder, league, manifest, now):
             if college:
                 codes = [g[s]["abbr"] for s in SIDES]
                 for code, side in zip(codes, SIDES):
-                    if g[side]["key"]:
+                    if code and g[side]["key"]:
                         names[code].add(g[side]["key"])
             else:
                 codes = g["id"].split("_")[2:]
@@ -236,10 +237,12 @@ def result_gaps(
 
 def resolve_pair(codes, names, teams, board_game=None):
     """Return the first failed identity check without exposing source fields."""
+    if not resolved_codes(*codes):
+        if any(not isinstance(code, str) or not code.strip() for code in codes):
+            return None, "Missing team code"
+        return None, "Unresolved team codes"
     pair = []
     for side, code in zip(SIDES, codes):
-        if board_game is None and (not isinstance(code, str) or not code.strip()):
-            return None, "Missing team code"
         keys = names.get(code)
         if not keys:
             return None, "No team mapping"

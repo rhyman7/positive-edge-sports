@@ -3088,6 +3088,24 @@ def compare_verification_reasons(t):
     compare(t, games, "0 changed events")
     assert not t.locator("#changeReason").count()
 
+    # Matching placeholders do not establish two opponents.
+    games = [fixture(1, "unverified", home=" v ")]
+    checks = {"1": dict(time=START, updated=EARLIER, overdue=False,
+                        archive="Unresolved team codes")}
+    gap, = gap_rows(games, checks)
+    gap.update(id="1", reason="Unresolved team codes")
+    current = snapshot(games)
+    current["audit"].update(inventory=inventory(games), gaps=[gap])
+    current["notebookChecks"] = checks
+    t.evaluate("current=>{d=current}", current)
+    compare(t, [fixture(1, home=" v ")], "1 changed event")
+    t.select_option("#changeReason", "Unresolved team codes")
+    assert ids.all_inner_texts() == ["1"]
+    t.locator("#changeRows summary").press("Enter")
+    assert "two distinct team codes" in t.inner_text("#changeRows")
+    assert "Score recorded" not in t.inner_text("#changeRows")
+
+
 
 def compare_archive_conflicts(t):
     """A conflict can persist while its archived kickoff or team order changes."""

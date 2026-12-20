@@ -73,6 +73,30 @@ class PendingOpponents(unittest.TestCase):
             (folder / "weeks/20.json").write_text(json.dumps(week))
             return schedules(folder, "cfb", self.manifest, NOW)
 
+    def test_null_code_preserves_schedule_without_confirming_a_score(self):
+        events, names, missing_keys = self.load(
+            start=event(-8)["time"].isoformat(), completed=True,
+            away=dict(self.team, abbr=None, score=7),
+            home=dict(name="Beta", abbr="B", key="Beta", score=10),
+        )
+        self.assertEqual(missing_keys, 0)
+        self.assertNotIn(None, names)
+        self.assertEqual(weekly_index(events, set())[0][-1], "unverified")
+        archive = {"101": ArchiveEntry("Score recorded", events["101"]["time"], None, "B")}
+        checks = {"101": "Unresolved team codes"}
+        gap, = result_gaps(events, set(), checks, NOW, archive)
+        self.assertEqual((gap["reason"], gap["archive"]), (checks["101"], checks["101"]))
+        self.assertTrue(gap["final"])
+        self.assertNotIn("score", gap)
+        self.assertNotIn("archiveMatchup", gap)
+
+    def test_malformed_college_codes_fail_before_mapping(self):
+        for code in (7, True, ["V"], {}, "X" * 41):
+            with self.subTest(code=code), self.assertRaisesRegex(
+                SourceFormatError, "^Invalid college team code$"
+            ):
+                self.load(away=dict(self.team, abbr=code))
+
     def test_pending_teams_stay_in_coverage_without_becoming_matchups(self):
         for away in (self.pending, self.team):
             self.game["away"] = away
@@ -777,6 +801,17 @@ class MatchupReasons(unittest.TestCase):
     def build(self, *rows):
         board = {"slate": {"games": rows}}
         return matchups("nfl", board, self.events, self.names, self.teams, NOW)
+
+    def test_unresolved_team_codes_do_not_create_cards(self):
+        for code in (None, " ", "TBA", " a "):
+            self.names[code] = {"Hosts"}
+            self.events["ONE"]["codes"] = ["A", code]
+            for rows in ([], [dict(self.game, home=code)]):
+                with self.subTest(code=code, board=bool(rows)):
+                    games, listings, audit, _, _ = self.build(*rows)
+                    self.assertFalse(games or listings)
+                    self.assertEqual((audit["expected"], audit["hidden"]), (1, 1))
+                    self.assertEqual(audit["withheld"], int(bool(rows)))
 
     def test_board_match_requires_exact_kickoff(self):
         def at(clock):

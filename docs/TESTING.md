@@ -786,3 +786,9 @@ In a private review, compare each filtered set of IDs against the weekly schedul
 The synthetic compare_later_board case in tests/weekly_browser.py swaps a lost and gained match while keeping the match count constant. Check all six status groups, keyboard focus, exact ID filtering and inert exclusion text. Exclude a revised opponent and a pending opponent. A game on the current seven-day endpoint should show earlier coverage in the entry table. A game one microsecond later stays in the later table. Corrupt the earlier codes, kickoff or exclusion list and confirm that weekly ages remain available without board comparisons.
 
 For a private pair, check the later table against independently matched source IDs. Combine board and timestamp filters, check the expanded section with axe and confirm no page overflow, network requests or storage changes at all three widths.
+
+## Distinct football team codes · December 20, 2026
+
+Use the synthetic cases in tests/test_evaluation.py and tests/test_coverage.py. Match the kickoff, event ID, codes and scores in both sources, then supply a null, blank, placeholder or repeated code in both. Confirm no verification, board card, point sample or probability sample. Check that a valid neighboring result remains eligible, reconstructed entries retain their original exclusion and malformed weekly code types fail before mapping.
+
+In tests/weekly_browser.py, filter changes by Unresolved team codes. Open the explanation using the keyboard and confirm the requested follow-up identifies the two codes without showing a score. Compare reviews built from identical inputs and clocks before and after the fix to check for changes to the frozen cohort.

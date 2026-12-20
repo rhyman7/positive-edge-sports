@@ -174,6 +174,8 @@ For a **Revised matchup**, choose **Compare schedules** in the gap row. Check th
 
 When scores are overdue, use **Status and weekly file timing** to find files generated before kickoff, at kickoff, during the next six hours or later. Open **File** in the Status column to compare the exact kickoff, file and review times. Combine the filter with an archive status, week, reason or team search. A missing score can reflect a postponement.
 
+If **Archive status** shows **Unresolved team codes**, the two records agree on the kickoff and code fields, but those fields cannot identify two opponents. Check both sources for distinct away and home codes. A matching score stays unverified until the matchup can be confirmed.
+
 When **Archive status** includes **Different kickoff or teams**, select it to see all affected games. Under **Matchup differences**, narrow the list to kickoff, team codes, both or incomplete information. Expand the label in the Archive column to compare the weekly and archived teams in away–home order and the two kickoffs in Eastern time and exact UTC. The comparison cannot establish which schedule was correct. Disputed scores stay hidden.
 
 ## Compare private football reviews

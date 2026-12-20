@@ -221,6 +221,10 @@ def _inspect_entry(league, season, entry, week, now):
         if college:
             if type(game["week"]) is not int or game["week"] != number:
                 raise ValueError("Invalid college game")
+            for team in (game["away"], game["home"]):
+                code = team.get("abbr")
+                if code is not None and (not isinstance(code, str) or len(code) > 40):
+                    raise SourceFormatError("Invalid college team code")
             placeholders = pending_opponents(game)
             keys = [game[x]["key"] for x in ("away","home")]
             sides = [game[x]["name"] for x in ("away","home")]

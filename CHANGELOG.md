@@ -593,3 +593,7 @@ Football Data health now separates later weekly games into matched games, withhe
 ## Compare later football coverage · December 20, 2026
 
 The weekly file age comparison now flags board matches lost and gained beyond seven days. Games entering the seven-day window show earlier coverage when available.
+
+## Reject ambiguous football matchups · December 20, 2026
+
+Matching scores can no longer confirm a game when the weekly and archive records repeat missing, placeholder or duplicate team codes. Data health keeps these games visible for follow-up. Matchups with the same issue stay off the board.

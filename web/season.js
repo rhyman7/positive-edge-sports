@@ -1745,6 +1745,8 @@ function gapFollowUp(gap) {
     if (gap.archiveWeek === "uncertain")
       return "Check the week numbering across both schedules before investigating the missing event ID.";
   }
+  if (gap.archive === "Unresolved team codes")
+    return "Check both sources for two distinct team codes in away and home order before comparing scores.";
   if (gap.archive === "Invalid score" && gap.reason === "Score conflict")
     return "Check the original archive for a valid score before comparing it with the weekly final.";
   if (gap.reason === "Score conflict")

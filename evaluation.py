@@ -147,6 +147,22 @@ def archive_entry(game, results):
     return ArchiveEntry(label, kickoff, game.get("away"), game.get("home"))
 
 
+def resolved_codes(away, home):
+    """Reject ambiguous sides. Never normalize codes to create a match."""
+    if not all(isinstance(code, str) and len(code) <= 40 for code in (away, home)):
+        return False
+    a, b = away.strip().upper(), home.strip().upper()
+    return a != b and not {"", "TBD", "TBA"}.intersection((a, b))
+
+
+def archive_match_issue(entry, kickoff, codes):
+    if not kickoff or entry.kickoff != kickoff or [entry.away, entry.home] != codes:
+        return "Different kickoff or teams"
+    if not resolved_codes(*codes):
+        return "Unresolved team codes"
+    return None
+
+
 def archive_status(archive, gid, kickoff, codes):
     """Compare against either the frozen or weekly matchup without grading it."""
     if archive is None:
@@ -156,9 +172,7 @@ def archive_status(archive, gid, kickoff, codes):
         return "No entry"
     if entry.label in ("Ambiguous event identity", "Reconstructed archive"):
         return entry.label
-    if not kickoff or entry.kickoff != kickoff or [entry.away, entry.home] != codes:
-        return "Different kickoff or teams"
-    return entry.label
+    return archive_match_issue(entry, kickoff, codes) or entry.label
 
 
 class ArchiveWeeks:
@@ -422,13 +436,14 @@ def evaluate(
                 reasons["No verified final"] += 1
                 continue
             ko = event["time"]
-            if (
-                entry.kickoff is None
-                or entry.kickoff != ko
-                or [entry.away, entry.home] != event["codes"]
-            ):
-                checks[event_id] = "Kickoff or identity conflict"
-                reasons["Kickoff or identity conflict"] += 1
+            issue = archive_match_issue(entry, ko, event["codes"])
+            if issue:
+                reason = (
+                    "Kickoff or identity conflict"
+                    if issue == "Different kickoff or teams" else issue
+                )
+                checks[event_id] = reason
+                reasons[reason] += 1
                 continue
             # Only a validated score pair is safe to read and compare. Keep
             # unusable results in the denominator without blocking other IDs.

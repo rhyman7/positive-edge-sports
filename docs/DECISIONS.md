@@ -731,3 +731,9 @@ A disagreement over kickoff can put a board entry inside seven days while its we
 ## Compare board coverage for unchanged later matchups · December 20, 2026
 
 A stable match count can hide one game leaving the board while another returns. Report each direction separately within the existing weekly age comparison. Require the same event ID, week, exact kickoff and ordered, resolved teams before comparing. A revised schedule might explain a board difference and belongs in the weekly changes table. Show the earlier board status for games crossing the seven-day boundary without counting the passage of time as a gain. Missing exclusion details in an older review make the board comparison unavailable, leaving weekly ages intact.
+
+## Require two distinct opponents for football verification · December 20, 2026
+
+A matching event ID, kickoff and score cannot establish which side won when both feeds repeat the same missing or ambiguous codes. Use the same identity check for archive availability, final verification and matchup cards. Trim and ignore case only to detect placeholders and collisions. Keep source comparisons exact and preserve the original exclusions for reconstruction, duplicates and schedule differences.
+
+Keep unresolved weekly listings in the schedule audit and unresolved weekly finals in the gap count. A missing rating or college team key remains a separate mapping issue. Neither the original forecasts nor the criteria for selecting forecast timestamps changed.

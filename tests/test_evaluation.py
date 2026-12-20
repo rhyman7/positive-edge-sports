@@ -463,6 +463,37 @@ class Archive(unittest.TestCase):
                 self.assertEqual((result["finals"], result["n"], result["nPoint"]), (2, 1, 1))
                 self.assertEqual(result["omitted"], {"Score disagreement or absent grade": 1})
 
+    def test_matching_unresolved_codes_cannot_verify_a_final(self):
+        for away in (None, "", " ", "tBd", " TBA ", "H", " h ", "A" * 41, 7):
+            with self.subTest(away=away):
+                self.game["away"] = away
+                self.outcome["123"]["codes"] = [away, "H"]
+                result = self.run_eval()
+                self.assertFalse(self.verified)
+                self.assertEqual(self.checks["123"], "Unresolved team codes")
+                self.assertEqual(
+                    archive_status(self.archive, "123", utc(self.ko), [away, "H"]),
+                    "Unresolved team codes",
+                )
+                self.assertEqual((result["finals"], result["n"], result["nPoint"]), (1, 0, 0))
+                self.assertEqual(result["omitted"], {"Unresolved team codes": 1})
+
+    def test_unresolved_codes_preserve_other_results_and_origin_checks(self):
+        self.outcome["124"] = dict(time=utc(self.ko), codes=["V", None], score=[17, 21])
+        game = dict(self.game, id="B", game_id=124, home=None)
+        path = self.docs / "archive/2026_w02.json"
+        for rebuilt, label in [(False, "Unresolved team codes"), (True, "Reconstructed archive")]:
+            game["backfilled"] = rebuilt
+            path.write_text(json.dumps(dict(
+                season=2026, week=2, games={"B": game},
+                results={"B": dict(away_score=17, home_score=21)},
+            )))
+            result = self.run_eval()
+            self.assertEqual(self.verified, {"123"})
+            self.assertEqual((result["finals"], result["n"], result["nPoint"]), (2, 1, 1))
+            self.assertEqual(self.checks["124"], label)
+            self.assertEqual(archive_status(self.archive, "124", utc(self.ko), ["V", None]), label)
+
     def test_malformed_archive_schedule_cannot_verify_a_weekly_final(self):
         for patch in (
             {"kickoff": "unknown"},
