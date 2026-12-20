@@ -190,6 +190,9 @@ table {
   .switch {
     max-width: 100%;
   }
+  #filters #scheduleSource {
+    width: 100%;
+  }
   #filters > * {
     font-size: 14px;
   }

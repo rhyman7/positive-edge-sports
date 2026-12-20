@@ -166,7 +166,14 @@ def locate_board_event(browser, url, width):
     search.fill("  eVeNt   10 ")
     assert cards.count() == 1 and cards.get_attribute("data-game") == "10"
     page.select_option("#date", "2026-10-03")
+    page.select_option("#scheduleSource", "weekly")
+    page.locator("#clearEventFilters").press("Enter")
+    expect(search).to_be_focused()
+    assert cards.count() == 1 and page.input_value("#scheduleSource") == ""
+    page.select_option("#scheduleSource", "matched")
+    page.select_option("#date", "2026-10-03")
     page.locator("#clearEventDate").press("Enter")
+    assert page.input_value("#scheduleSource") == "matched"
     expect(search).to_be_focused()
     assert cards.count() == 1 and search.input_value() == "  eVeNt   10 "
     link = page.locator("#locateEvent")
@@ -267,9 +274,42 @@ def coverage_navigation(browser, url, width):
       d.audit={starts,expected:4,matched:2,absent:1,withheld:1,onlyBoard:1,hidden:1,
                overdue:0,end:"2026-10-08T12:00:00+00:00",undated:0,gaps:[]};
       d.evaluation.finals=0;
+      d.outcomes={};
       window.beforeCoverage=JSON.stringify([d,notes,query]);
       configure();
     }""")
+    source = page.get_by_role("combobox", name="Schedule source")
+    assert source.count() == 1
+    assert source.locator("option").all_text_contents() == [
+        "All sources (4)", "Board and weekly (2)", "Schedule only (1)", "Board only (1)"
+    ]
+    source.focus()
+    source.press("ArrowDown")
+    expect(source).to_be_focused()
+    assert page.locator(".list button").count() == 2
+    source.press("ArrowDown")
+    assert page.locator(".list button").count() == 1
+    assert not page.locator("#chance, #save").count()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#weeklyCoverage").press("Enter")
+    expect(page.locator("#startQuery")).to_be_focused()
+    assert page.input_value("#startQuery") == "Event SCHEDULE"
+    assert page.locator("#scheduleStarts tbody tr:visible").count() == 1
+    page.locator('[data-open-start="2"]').press("Enter")
+    assert page.evaluate("selected") == "SCHEDULE"
+    assert source.input_value() == ""
+    source.select_option("board")
+    assert page.locator(".list button").count() == 1
+    assert "Board only" in page.inner_text("#match")
+    page.select_option("#date", "2026-10-02")
+    page.fill("#search", "Event SCHEDULE")
+    assert "hidden by schedule source" in page.inner_text("#view")
+    page.locator("#clearSource").press("Enter")
+    expect(source).to_be_focused()
+    assert page.input_value("#date") == "2026-10-02"
+    assert page.input_value("#search") == "Event SCHEDULE"
+    assert page.locator("[data-weekly-game]").count() == 1
+    page.click("nav [data-page=Board]")
     page.click("#browseStarts")
     assert page.locator("[data-open-start]").count() == 4
     age = page.get_by_role("combobox", name="Weekly file age")
@@ -374,6 +414,10 @@ def coverage_navigation(browser, url, width):
     page.fill("#note", "Second only")
     page.fill("#chance", "110")
     assert "window expired" in page.inner_text("#windowAge")
+    source.select_option("weekly")
+    assert source.input_value() == ""
+    assert page.input_value("#chance") == "110"
+    assert page.evaluate("dirty && selected==='SECOND'")
     page.click("#returnStarts")
     assert page.input_value("#note") == "Second only"
     page.fill("#chance", "40")
@@ -389,6 +433,11 @@ def coverage_navigation(browser, url, width):
       render();
     }""")
     assert not page.locator("[data-open-start]").count()
+    page.click("nav [data-page=Board]")
+    source.select_option("weekly")
+    assert not page.locator("#weeklyCoverage").count()
+    page.click("nav [data-page=Saved]")
+    assert source.is_hidden() and page.input_value("#scheduleSource") == ""
     page.close()
     assert not errors, errors
 

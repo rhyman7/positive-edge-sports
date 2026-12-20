@@ -1594,3 +1594,13 @@ At 7:58 p.m. Eastern, the 19 NFL and 16 college starts in the next seven days ma
 Both original digests and all 67 frozen matchups matched. Since the 6:56 p.m. review, one college game moved from pending to unverified. The cohort has 21 graded, 42 pending and four unverified. No grade changed. Next, check the overdue college game for a weekly final matching its archive score. All four weekly files predated kickoff and the other three archive scores were absent.
 
 The standalone build, 156 unit and release tests including public-file safety, and all six Chromium suites passed. Independent rational comparisons passed for 4,530 synthetic score checks and 2,265 probability checks. Both private reviews matched their parent builds byte for byte at identical input revisions and clocks.
+
+## Locate schedule-only games from Matchups · December 19, 2026
+
+Football Matchups now filters cards by schedule source and links a schedule-only game to its exact coverage row when both views agree. Date and exact event searches explain which filters hide the game. A blocked autosave restores the previous source selection.
+
+At 8:53 p.m. Eastern, 17 of 19 NFL and all 16 college weekly starts in the seven-day window matched the board. The other two NFL starts matched at 7:58 p.m. but disappeared from the board. Their weekly teams and kickoffs were unchanged. Both remained accessible as schedule-only cards outside the original cohort. All 35 starts had weekly files within 24 hours, and all would need a newer file to stay within that limit at kickoff.
+
+Both frozen digests and all 67 original matchups matched. One NFL game moved from pending to unverified. The cohort retained 21 graded, 41 pending and five unverified games with no withdrawn grades or winner reversals. Next, recheck the two absent board entries and seek weekly finals for all five games. The overdue college game still has only an archive score. The other four lack archive scores.
+
+The standalone build, 156 unit and release tests including public-file safety, and all six Chromium suites passed. A synthetic notebook navigation test needed an empty outcomes map in its fixture. The corrected context suite passed at 360, 768 and 1280 pixels. Both schedule-only cards opened their exact coverage rows at all three widths. Axe found no violations in the tested football filters and filtered views. Comparisons in both leagues preserved notes and storage. Normalized data matched the parent for both private reviews.

@@ -129,6 +129,20 @@ function configure() {
         `<button data-league="${k}" aria-pressed="${k === league}">${k.toUpperCase()}</button>`,
     )
     .join("");
+  const source = $("scheduleSource");
+  source.hidden = !football || page !== "Board";
+  if (!source.hidden) {
+    const counts = { matched: 0, weekly: 0, board: 0 };
+    const cards = matchupList();
+    for (const game of cards) counts[cardSource(game)]++;
+    source.innerHTML = options([
+      ["", `All sources (${cards.length})`],
+      ["matched", `Board and weekly (${counts.matched})`],
+      ["weekly", `Schedule only (${counts.weekly})`],
+      ["board", `Board only (${counts.board})`],
+    ]);
+  }
+  source.value = source.dataset.applied = "";
   $("date").innerHTML = options([
     ["", "All dates"],
     ...[...new Set(matchupList().map((g) => day(g.time)))].map((s) => [
@@ -2890,6 +2904,11 @@ function scheduleSummary() {
   <p>Unconfirmed start times excluded · ${a.undated} weekly entries and ${d.undatedBoard} board entries.</p></section>`;
 }
 
+function cardSource(game) {
+  if (game.scheduleOnly) return "weekly";
+  return game.matched ? "matched" : "board";
+}
+
 function matchupList() {
   if (page !== "Board" || !d.weeklyListings?.length) return d.games;
   return [...d.games, ...d.weeklyListings].sort((a, b) =>
@@ -2935,6 +2954,11 @@ function adjacentStarts(id, away, home) {
     <div class="nearbyTeams">${team(away)}${team(home)}</div></details>`;
 }
 
+function weeklyCoverageRow(g) {
+  const rows = d.audit?.starts.filter((r) => r.id === g.id);
+  return rows?.length === 1 && startCard(rows[0]) === g;
+}
+
 function weeklyDetails(g) {
   return `<article id="match" tabindex="-1">
     <small>${stamp(g.time)}</small>
@@ -2944,7 +2968,9 @@ function weeklyDetails(g) {
     <p>No game forecast, weather, injury report or paper estimate is available here. You can compare the teams’ past results in the Research lab.</p>
     ${adjacentStarts(g.id, g.away, g.home)}
     <button id="weeklyLab">Compare team histories</button>
-    <button data-page="Health">Check coverage</button>
+    ${weeklyCoverageRow(g)
+      ? '<button id="weeklyCoverage">Check coverage for this game</button>'
+      : '<button data-page="Health">Check coverage</button>'}
   </article>`;
 }
 
@@ -3047,7 +3073,7 @@ function board() {
     date = $("date").value;
   const exactId = football && page === "Board" && exactEventId(q);
   const cards = matchupList();
-  const shown = cards.filter(
+  const matches = cards.filter(
     (g) =>
       (!date || day(g.time) === date) &&
       (page !== "Saved" || Object.hasOwn(notes, key(g))) &&
@@ -3060,9 +3086,17 @@ function board() {
             ...(football ? [g.id] : []),
           ].some((t) => String(t).toLowerCase().includes(q))),
   );
+  const source = $("scheduleSource").value;
+  const shown = source ? matches.filter((g) => cardSource(g) === source) : matches;
+  if (!shown.length && matches.length)
+    return '<article><h2>Games hidden by schedule source</h2><button id="clearSource">Show all sources for this search and date</button></article>';
   if (!shown.length && exactId) {
-    if (date && cards.some((g) => g.id.toLowerCase() === exactId))
+    const card = cards.find((g) => g.id.toLowerCase() === exactId);
+    if (date && card) {
+      if (source && cardSource(card) !== source)
+        return '<article><h2>Game hidden by date and schedule source</h2><button id="clearEventFilters">Show this game across all dates and sources</button></article>';
       return '<article><h2>Game hidden by date</h2><button id="clearEventDate">Show this game on all dates</button></article>';
+    }
     const { message, target } = locateBoardEvent(exactId);
     const excluded = excludedEntries().find(
       (r) => r.id.toLowerCase() === exactId,
@@ -4442,10 +4476,20 @@ document.addEventListener("click", (e) => {
   if (b.id === "locateEvent") return openBoardEvent();
   if (b.id === "openExcluded") return showExcluded($("search").value.trim());
   if (b.id === "clearExcluded") return showExcluded("");
-  if (b.id === "clearEventDate") {
-    $("date").value = "";
+  if (["clearSource", "clearEventDate", "clearEventFilters"].includes(b.id)) {
+    if (b.id !== "clearSource") $("date").value = "";
+    const source = $("scheduleSource");
+    if (b.id !== "clearEventDate") source.value = source.dataset.applied = "";
     render();
-    $("search").focus();
+    (b.id === "clearSource" ? source : $("search")).focus();
+    return;
+  }
+  if (b.id === "weeklyCoverage") {
+    const game = d.weeklyListings?.find((g) => g.id === selected);
+    if (!game || !weeklyCoverageRow(game)) return render();
+    page = "Health";
+    configure();
+    showStarts("Event " + game.id);
     return;
   }
   if (b.id === "clearStarts") return showStarts();
@@ -4521,6 +4565,15 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "scheduleSource") {
+    const source = e.target;
+    if (!canMove()) {
+      source.value = source.dataset.applied;
+      return;
+    }
+    source.dataset.applied = source.value;
+    return render();
+  }
   if (e.target.id === "earlyScoreWindow") return filterScoreChecks("earlyScore");
   for (const prefix of ["score", "earlyScore"]) {
     if (

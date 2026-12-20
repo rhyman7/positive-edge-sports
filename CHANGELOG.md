@@ -581,3 +581,7 @@ Data health now shows how many weekly games will reach the six-hour score check 
 ## Validate football archive numbers before grading · December 19, 2026
 
 Fractional archive scores can no longer round into agreement with weekly finals. Retrospective probability checks catch values just outside zero and one while retaining independent point evaluations. Refresh rejects ambiguous college archive ID formats before matching games.
+
+## Find games by schedule source · December 19, 2026
+
+Football Matchups now separates games listed by both sources from schedule-only and board-only games. Review a schedule-only game's coverage directly and recover exact search results hidden by the source or date filters.

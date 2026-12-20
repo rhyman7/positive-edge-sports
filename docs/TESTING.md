@@ -768,3 +768,9 @@ Run the synthetic early score checks in `tests/context_browser.py` at 360, 768 a
 Run `python -m unittest discover -s tests -p test_evaluation.py`. Use raw synthetic JSON number tokens so the test writer cannot round the input. Check both leagues with fractions on either side of a whole score, tiny values near zero, the upper bound and exact integers in decimal or exponent notation. Verify that unrelated games still grade. Check that an out-of-range probability or missing probability group leaves the verified final and point sample intact. Reject a college ID written in exponent notation even when its numeric value is a valid ID.
 
 Compare the complete private reviews from the parent and revised code at the same input revisions and clock. Independently reconcile the original cohort with the weekly and archive sources. Keep these files outside Git.
+
+## Matchups source filters · December 19, 2026
+
+Use the synthetic coverage navigation and exact event tests in `tests/context_browser.py`. Select each source by keyboard, verify counts exclude withheld games and combine the selection with date and exact ID. Confirm that clearing filters preserves the search and any compatible date or source. A blocked autosave must keep the prior selection, game and draft. Open a schedule-only card, follow its coverage link and return to the same event. Reverse its team codes and verify the exact link disappears. Confirm the notebook hides and resets the source control.
+
+In a private review with weekly listings missing from the board, check every schedule-only card against the weekly ID, team order and kickoff. Confirm that estimate and forecast controls stay absent. Check the filters and filtered view with axe at 360, 768 and 1280 pixels and confirm the basketball boards hide the control.

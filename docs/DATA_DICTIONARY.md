@@ -501,3 +501,7 @@ Each result gap uses its weekly file’s existing `updated` timestamp. Within 24
 - Board generation, forecast freezes, live log entries and known-bad build times use `YYYY-MM-DD HH:MM` in UTC. The optional trailing ` UTC` denotes the same minute. All fields use fixed-width ASCII digits.
 
 An unparseable archive kickoff cannot verify a result. A malformed required time in a schedule or live forecast input stops refresh with a fixed diagnostic. An explicitly pending kickoff still uses the existing unknown-time rules.
+
+## Football Matchups source counts
+
+All sources counts every available card across dates, including starts outside the seven-day audit. Board and weekly counts board games matched to a weekly listing. Board only counts displayed board games without weekly confirmation. Schedule only counts additional weekly listings in the seven-day window that resolve to two teams but have no board entry. These three counts partition the cards before search and date filters. Excluded and hidden games remain in Data health. Counts describe the snapshot and stay fixed when the device clock advances.

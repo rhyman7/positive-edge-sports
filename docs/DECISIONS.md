@@ -717,3 +717,9 @@ A game can enter the last hour before a score check without any change in list m
 Binary floating point can round a fractional score to the same integer as a weekly final, or an out-of-range probability to zero or one. Read archive decimals exactly in both the event scan and the scoring pass. Validate each score and probability in that representation. Convert eligible probabilities for the existing metrics only after validation. Other feeds retain their existing number handling.
 
 A malformed score affects that game. An unusable probability leaves verified results and point checks intact. A malformed college event ID stops refresh because it could hide a duplicate across weeks.
+
+## Keep schedule-only games discoverable from Matchups · December 19, 2026
+
+A board update can drop a previously matched event even when its weekly kickoff and teams remain unchanged. Filter the existing cards by source without carrying an older forecast forward. Reuse the seven-day coverage checks for the reverse link from a schedule-only card. Require a unique event, matching timing, ordered teams, codes and weekly timestamp. If the match fails, offer the full coverage view.
+
+Keep the date and search when clearing a source restriction. For an exact event hidden by both filters, clear both together. Reset source selection when switching sections or leagues so the previous view cannot hide a requested game.
