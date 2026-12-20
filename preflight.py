@@ -87,6 +87,14 @@ def weekly_score(game, college, kickoff, generated):
         completed = game.get("completed")
         if type(completed) is not bool:
             raise ValueError("Invalid college completion flag")
+        # Keep status optional for compatibility. When present, it must
+        # corroborate completion before the score reaches archive matching.
+        if "status" in game:
+            status = game["status"]
+            if not isinstance(status, str) or not status.strip():
+                raise SourceFormatError("Invalid college game status")
+            if completed != (status == "STATUS_FINAL"):
+                raise SourceFormatError("Conflicting college completion status")
         if not completed:
             # In-progress games can carry two running scores.
             return None

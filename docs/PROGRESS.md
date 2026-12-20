@@ -1676,3 +1676,13 @@ At 7:53 a.m. Eastern, the board matched all 19 NFL and 16 college starts within 
 Both overdue NFL games gained archive scores. All five overdue games now have archive scores only and weekly files generated before kickoff. Both frozen digests and all 67 original matchups matched. The 21 graded, 41 pending and five unverified games retained their dispositions and outcomes. Next, seek post-kickoff weekly finals for all five, check archive agreement before grading and recheck weekly freshness before the upcoming starts.
 
 The standalone build and 172 tests passed, including public-file safety. Private football HTML matched the parent byte for byte using identical inputs and clock. Chromium was unavailable for browser checks.
+
+## Reject contradictory college football results · December 20, 2026
+
+A synthetic in-progress score previously passed as a weekly final when its completion flag was true. Weekly validation now rejects conflicting status and completion evidence before archive matching. Single-week, season and recheck commands rejected the synthetic conflict without printing records or partial counts.
+
+At 8:54 a.m. Eastern, all 949 college listings had consistent status and completion fields. The board matched all 19 NFL and 16 college starts within seven days. All 35 weekly listings still had files within 24 hours but would exceed that age by kickoff without updates. Both frozen digests and all 67 matchups checked out. Compared with 7:53 a.m., all 21 graded, 41 pending and five unverified games retained their dispositions and outcomes.
+
+The standalone build and 175 tests passed, including public-file safety. The complete private football HTML matched the parent byte for byte with the same inputs and clock. Chromium was unavailable for browser checks.
+
+Next, recheck weekly freshness and seek post-kickoff weekly finals for all five overdue games. All five still had archive scores only. Require status consistency and matching evidence before grading.

@@ -816,3 +816,9 @@ On a private season, independently group weekly games by file age at the check a
 Run `python -m unittest discover -s tests -p test_evaluation.py`. At each cutoff, test digit separators, non-ASCII digits, overflow and a nonzero value that converts to zero. Check signed decimals, exponents and explicit zero. With two paired games, one error of 1e200 and one zero, expect mean absolute error 5e199 and root mean square error 1e200 divided by the square root of two. Check tiny errors and an unrepresentable difference between two finite margins. Require finite JSON and unchanged independent probability eligibility.
 
 Compare the complete private football HTML against the parent using the same source revisions and clock. Reconcile each cutoff against verified finals and compare the frozen roster and outcomes with the previous review.
+
+## College completion status · December 20, 2026
+
+Run the preflight, coverage, recheck and refresh suites. Set a synthetic game to completed while scheduled, in progress, postponed or canceled. Also test an unrecognized status, blank or non-string status, a final status with a false flag and a missing flag. Confirm that contradictory input cannot create a weekly result or print a partial season, single-week or recheck report. The fixed error must omit the supplied status.
+
+With consistent fields, confirm a running score stays hidden and a completed game still needs valid scores and archive agreement. Retain coverage for omitted status. Compare all current college completion flags with their statuses and compare both football reviews against the parent at the same clock.

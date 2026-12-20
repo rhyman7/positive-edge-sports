@@ -344,6 +344,33 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(self.check()["weekly_finals"], 1)
         self.assertEqual(self.check()["overdue"], 0)
 
+    def test_college_final_requires_consistent_status_when_supplied(self):
+        self.game.update(start="2026-09-01T04:00Z", completed=True)
+        self.game["away"]["score"] = 0
+        self.game["home"]["score"] = 7
+        for status in ("STATUS_SCHEDULED", "STATUS_IN_PROGRESS", "STATUS_CANCELED",
+                       "STATUS_POSTPONED", "STATUS_FINAL ", "unknown", None, "", True, []):
+            self.game["status"] = status
+            with self.subTest(status=status), self.assertRaises(SourceFormatError):
+                self.check()
+        self.game["status"] = "STATUS_FINAL"
+        self.assertEqual(self.check()["weekly_finals"], 1)
+        self.game["completed"] = False
+        with self.assertRaises(SourceFormatError):
+            self.check()
+        self.game["status"] = "STATUS_IN_PROGRESS"
+        self.assertEqual(self.check()["weekly_finals"], 0)
+        self.assertEqual(self.check()["overdue"], 1)
+
+    def test_final_status_cannot_supply_missing_completion_or_scores(self):
+        self.game.update(start="2026-09-01T04:00Z", status="STATUS_FINAL")
+        del self.game["completed"]
+        with self.assertRaises(ValueError):
+            self.check()
+        self.game["completed"] = True
+        with self.assertRaises(ValueError):
+            self.check()
+
     def test_kickoff_and_six_hour_boundaries(self):
         for start, bucket in [
             ("12:00:00.000001", "upcoming"),

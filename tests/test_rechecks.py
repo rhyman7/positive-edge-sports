@@ -86,6 +86,28 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(rows[0]["next_score_check_minutes"], 0)
         self.assertEqual(rows[1]["file_limit_minutes"], 0)
 
+    def test_conflicting_late_week_cannot_emit_partial_rechecks(self):
+        self.now = datetime.now(timezone.utc)
+        self.add(0, timedelta(hours=1), [timedelta(days=2)])
+        self.add(1, timedelta(hours=1), [timedelta(hours=-8)])
+        path = self.folder / "season.json"
+        path.write_text(json.dumps(self.manifest))
+        source = self.folder / "weeks/1.json"
+        week = json.loads(source.read_text())
+        game = week["weekGames"][0]
+        game.update(completed=True, status="STATUS_PRIVATE_FIXTURE")
+        game["away"]["score"], game["home"]["score"] = 3, 10
+        source.write_text(json.dumps(week))
+        for option in ([], [source], ["--recheck"]):
+            result = subprocess.run(
+                [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                 "CFB", path, *option], capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(result.stdout)
+            self.assertEqual(result.stderr.strip(),
+                             "Rejected weekly input. Conflicting college completion status.")
+
     def test_cli_advisory_and_failure_are_private(self):
         self.now = datetime.now(timezone.utc)
         self.add(0, timedelta(hours=1), [timedelta(days=2)])

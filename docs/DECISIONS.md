@@ -753,3 +753,9 @@ Season totals alone cannot identify which file needs attention. Offer an optiona
 ## Protect football point comparisons from numeric conversion errors · December 20, 2026
 
 Python accepts some separators and non-ASCII digits in numeric strings. It can also turn a nonzero decimal into zero or overflow when squaring a finite error. Check the selected CSV cells before scoring and rescale the root mean square calculation when needed. Do not impose a sport-specific cap or replace a failed row with an earlier forecast. Require counted exclusions and retained games to reconcile at both cutoffs.
+
+## Require agreement on college completion · December 20, 2026
+
+A synthetic in-progress game with two scores and a true completion flag entered the weekly final count. A matching archive cannot resolve conflicting evidence about whether play ended. Reject inconsistent weekly input before any partial report or replacement snapshot is written. The diagnostic omits source values.
+
+Keep status optional for file compatibility. Recognize only the exact final token observed in the checked college files when status is present. Review any new terminal token against the source before accepting it. The NFL adapter and archive eligibility rules stay unchanged.

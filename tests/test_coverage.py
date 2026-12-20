@@ -167,12 +167,14 @@ class PendingOpponents(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             self.load(**game, completed="false")
-        events, _, _ = self.load(**game, completed=False)
+        with self.assertRaisesRegex(SourceFormatError, "^Conflicting college completion status$"):
+            self.load(**game, completed=True, status="STATUS_IN_PROGRESS")
+        events, _, _ = self.load(**game, completed=False, status="STATUS_IN_PROGRESS")
         self.assertIsNone(weekly_index(events, set())[0][-1])
         gap, = result_gaps(events, set(), {}, NOW)
         self.assertFalse(gap["final"])
         self.assertNotIn("score", gap)
-        events, _, _ = self.load(**game, completed=True)
+        events, _, _ = self.load(**game, completed=True, status="STATUS_FINAL")
         self.assertEqual(weekly_index(events, set())[0][-1], "unverified")
 
     def test_overdue_placeholder_is_not_a_missing_team_key(self):

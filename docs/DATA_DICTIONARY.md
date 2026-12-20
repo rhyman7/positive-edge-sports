@@ -432,7 +432,7 @@ Each event contributes once to one of five counts. Their sum equals `events`. Un
 | `overdue` | At least six hours have elapsed without a weekly final. |
 | `weekly_finals` | A valid weekly score pair awaits separate archive verification. |
 
-A weekly final requires a known kickoff strictly before file generation and two integer scores from 0 through 150. A college completion flag must be boolean. When false, running scores stay out of the result index. The NFL feed uses two null scores for an unreported result. A partial NFL score pair fails validation. College manifest IDs must match the weekly entries exactly once each.
+A weekly final requires a known kickoff strictly before file generation and two integer scores from 0 through 150. A college completion flag must be boolean. If supplied, the weekly game’s `status` must be a nonblank string. Only the exact token `STATUS_FINAL` agrees with `completed=true`. A final status with `completed=false` also fails validation. When the field is absent, the boolean and existing score and time checks still apply. With `completed=false`, running scores stay out of the result index. The NFL feed uses two null scores for an unreported result. A partial NFL score pair fails validation. College manifest IDs must match the weekly entries exactly once each.
 
 ## Exact event lookup in weekly result gaps
 

@@ -31,6 +31,8 @@ To decide which weekly files to check first, run `python preflight.py NFL /path/
 
 Append the weekly file path for a [single-week check](docs/TESTING.md). The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
 
+If a college check reports **Conflicting college completion status**, keep the last valid review and check a newer weekly source. A reported final and the completion flag must agree. Do not change the source fields or substitute an archive score to make the check pass.
+
 ## Historical example
 
 Open **index.html** for the separate, fixed 2024 football playoff archive. Rebuild with `python build.py`. Only this historical example is bundled in Git.

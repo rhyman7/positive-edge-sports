@@ -613,3 +613,7 @@ Use `--recheck` on a local season to see which weeks have overdue scores, upcomi
 ## Football point forecast checks
 
 Reject malformed numeric cells at the selected cutoff. Keep large finite errors in the comparison when squaring them directly would overflow. Check that both cutoff totals account for every eligible game.
+
+## College football result validation
+
+Preflight and private refresh reject a college game whose supplied status contradicts its completion flag. Running scores cannot become weekly finals through a contradictory flag.
