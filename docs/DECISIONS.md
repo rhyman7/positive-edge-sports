@@ -785,3 +785,7 @@ A week's next six-hour score check can be earlier than its file age deadline eve
 ## Follow unscored games through the six-hour mark · December 20, 2026
 
 A synthetic listing disappeared after kickoff while another ID took its place. The current total stayed constant and the previous comparison passed. Track each early unscored game against all current weeks. Use the earlier clock for membership and the current clock for overdue status. Keep missing and revised listings visible without assuming that a game ended or that a new score is verified.
+
+## Check overlapping football team names · December 20, 2026
+
+A synthetic board label for Visitors State confirmed a matchup for Visitors. Both names were in the ratings. Keep mascot suffixes when the label supports the mapped team and no longer known name fits. Withhold a conflicting card without assigning it to another team. Missing or malformed labels should affect only their own games. Keep the existing reason and leave score verification, grade membership and weekly team history unchanged.

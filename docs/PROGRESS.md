@@ -1746,3 +1746,13 @@ At 2:54 p.m. Eastern, all eight NFL starts awaiting scores at 1:53 p.m. still ha
 The standalone build and 196 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
 
 Next, verify any new weekly finals against matching original archive scores. The eight NFL games reach six hours at 7 p.m. Eastern if still unscored. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.
+
+## Withhold football cards with conflicting team names · December 20, 2026
+
+A synthetic longer school name previously passed the board check for a shorter school. Missing and nontext labels could also stop the whole review. The builder now withholds the affected card and keeps the original weekly identity. Independent checks matched all 80 displayed team labels at 3:53 p.m. Eastern, including nine college labels where a shorter rated name also fit.
+
+Compared with 2:54 p.m., 12 NFL week 16 games disappeared from the board. All 12 retained their IDs, ordered teams and kickoff times and remained visible as schedule-only cards. The board matched the other five NFL and all 16 college starts within seven days. All 33 starts had recent weekly files. Both frozen digests and all 67 matchups checked out. The cohort retained 26 grades, 33 pending and eight unverified games. The eight still had pre-kickoff weekly files and no archive scores.
+
+The standalone build and 200 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
+
+Next, check whether the 12 NFL board entries return and seek matching weekly and archive finals for the eight earlier starts. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.

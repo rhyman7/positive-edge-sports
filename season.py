@@ -231,7 +231,23 @@ def result_gaps(
     return sorted(rows, key=lambda row: row["time"], reverse=True)
 
 
-def resolve_pair(codes, names, teams, board_game=None):
+def _board_label_matches(label, team, known_names):
+    """Allow a mascot suffix only if no longer known team name fits."""
+    if not isinstance(label, str) or label != " ".join(label.split()):
+        return False
+    if label == team:
+        return True
+    if not label.startswith(team + " "):
+        return False
+    # Keep the team resolved from the weekly code. Never switch schools
+    # based on a label, even when the label is an exact match elsewhere.
+    return not any(
+        len(other) > len(team) and (label == other or label.startswith(other + " "))
+        for other in known_names
+    )
+
+
+def resolve_pair(codes, names, teams, board_game=None, *, known_names=None):
     """Return the first failed identity check without exposing source fields."""
     if not resolved_codes(*codes):
         if any(not isinstance(code, str) or not code.strip() for code in codes):
@@ -248,8 +264,10 @@ def resolve_pair(codes, names, teams, board_game=None):
         if team not in teams:
             return None, "Team outside ratings"
         if board_game is not None:
-            label = board_game[side + "_name"]
-            if label != team and not label.startswith(team + " "):
+            label = board_game.get(side + "_name")
+            if known_names is None:
+                known_names = set(teams).union(*names.values())
+            if not _board_label_matches(label, team, known_names):
                 return None, "Board team name differs"
         pair.append(team)
     if len(set(pair)) != 2:
@@ -457,6 +475,7 @@ def matchups(league, board, events, names, teams, now):
     board_differences = {}
     excluded = []
     undated = 0
+    known_names = set(teams).union(*names.values())
     for g in board["slate"]["games"]:
         # Even an untimed or elapsed board row may signal a schedule conflict.
         board_id = g.get("game_id" if league == "cfb" else "id")
@@ -489,7 +508,7 @@ def matchups(league, board, events, names, teams, now):
         elif event and event["score"] is not None:
             reason = "Weekly score already present"
         else:
-            pair, reason = resolve_pair(codes, names, teams, g)
+            pair, reason = resolve_pair(codes, names, teams, g, known_names=known_names)
         if reason:
             blocked[gid] = reason
             excluded.append(dict(id=gid, reason=reason, **schedule_keys(ko, *codes)))

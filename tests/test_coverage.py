@@ -829,6 +829,73 @@ class MatchupReasons(unittest.TestCase):
                     self.assertEqual((audit["expected"], audit["hidden"]), (1, 1))
                     self.assertEqual(audit["withheld"], int(bool(rows)))
 
+    def test_longer_team_label_cannot_confirm_a_shorter_mapping(self):
+        self.teams.update({"Visitors State", "Visitors State Tech", "Hosts College"})
+        for side, label in [
+            ("away", "Visitors State"),
+            ("away", "Visitors  State Wolves"),
+            ("away", "Visitors State\tWolves"),
+            ("away", "Visitors State Tech Owls"),
+            ("home", "Hosts College Foxes"),
+        ]:
+            with self.subTest(side=side, label=label):
+                row = dict(self.game, **{side + "_name": label})
+                games, listings, audit, conflicts, _ = self.build(row)
+                self.assertFalse(games or listings)
+                self.assertEqual((audit["expected"], audit["withheld"], conflicts), (1, 1, 1))
+                self.assertEqual(audit["starts"][0]["reason"], "Board team name differs")
+                self.assertNotIn(label, json.dumps(audit))
+        # Exact names, mascots and partial words do not imply a longer school.
+        for label in ("Visitors", "Visitors Hawks", "Visitors Statewide Hawks"):
+            games, _, audit, _, _ = self.build(dict(self.game, away_name=label))
+            self.assertEqual((games[0]["away"], audit["matched"]), ("Visitors", 1))
+
+    def test_weekly_name_outside_ratings_can_contradict_a_shorter_name(self):
+        self.names["C"] = {"Visitors North"}
+        games, listings, audit, conflicts, _ = self.build(
+            dict(self.game, away_name="Visitors North Owls")
+        )
+        self.assertFalse(games or listings)
+        self.assertEqual((audit["withheld"], conflicts), (1, 1))
+        self.assertEqual(audit["starts"][0]["reason"], "Board team name differs")
+        # A conflict must not change the mapping used without the board.
+        self.assertEqual(self.build()[1][0]["away"], "Visitors")
+
+    def test_college_name_conflict_keeps_other_cards_and_weekly_fallback(self):
+        self.teams.update({"Visitors State", "Visitors State Tech"})
+        self.names["C"] = {"Visitors State"}
+        self.names["D"] = {"Visitors State Tech"}
+        events = {
+            "1": dict(event(2), codes=["C", "B"], resolved=True),
+            "2": dict(event(2), codes=["D", "B"], resolved=True),
+            "3": dict(event(2), resolved=True),
+        }
+        for order in (["1", "2", "4"], ["4", "2", "1"]):
+            rows = [
+                dict(self.game, game_id=gid, away="D" if gid == "2" else "C",
+                     away_name="Visitors State Tech Owls") for gid in order
+            ]
+            games, listings, audit, conflicts, _ = matchups(
+                "cfb", {"slate": {"games": rows}}, events, self.names, self.teams, NOW
+            )
+            self.assertEqual([(g["id"], g["away"]) for g in games], [("2", "Visitors State Tech")])
+            self.assertEqual([g["id"] for g in listings], ["3"])
+            self.assertEqual((audit["expected"], audit["matched"], audit["onlyBoard"]), (3, 1, 0))
+            self.assertEqual((audit["withheld"], audit["absent"], conflicts), (1, 1, 2))
+            self.assertEqual({g["id"] for g in audit["excludedBoard"]}, {"1", "4"})
+
+    def test_bad_board_label_withholds_only_the_affected_game(self):
+        self.events["TWO"] = dict(event(2), resolved=True)
+        for fields in ({}, {"home_name": None}, {"home_name": []}, {"home_name": 1}):
+            bad = self.game.copy()
+            del bad["home_name"]
+            bad.update(fields)
+            games, listings, audit, conflicts, _ = self.build(bad, dict(self.game, id="TWO"))
+            self.assertEqual([g["id"] for g in games], ["TWO"])
+            self.assertFalse(listings)
+            self.assertEqual((conflicts, audit["withheld"], audit["matched"]), (1, 1, 1))
+            self.assertEqual(audit["excludedBoard"][0]["reason"], "Board team name differs")
+
     def test_board_match_requires_exact_kickoff(self):
         def at(clock):
             return self.build(dict(self.game, kickoff="2026-12-13T" + clock))

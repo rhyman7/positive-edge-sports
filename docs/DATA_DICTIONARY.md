@@ -48,6 +48,12 @@ Wind uses the board update as a proxy for freshness. The weather provider's fore
 
 Both pregame displays expire at scheduled kickoff. The page checks every 30 seconds, when Game context opens, when visibility changes and on page restoration. Background tabs may throttle timers. The later of device time and build time drives the check. No new observations are fetched.
 
+## Football board team labels
+
+Resolve each team code to a single rated team using the weekly mappings. The board label must match that team exactly or include it as a complete name followed by a space and a suffix such as a mascot. If another known team matches more of the label at a word boundary, withhold the card. Compare against all rated names and weekly team keys, including keys outside the ratings. A label cannot supply a replacement identity.
+
+A missing, nontext or irregularly spaced label fails the same check. The exclusion reason is `Board team name differs`. Keep the weekly start in its original coverage window and block a schedule-only fallback for that ID. A rejected board-only game stays outside the weekly denominator.
+
 ## Schedule-only listings
 
 The private Matchups list combines board games with a separate weeklyListings collection in kickoff order. A weekly start qualifies only within the seven-day window, without a score, with unique team mappings to two different rated teams and with no corresponding event ID anywhere on the board. Even an elapsed or undated board entry blocks the fallback. College games require both weekly team keys.

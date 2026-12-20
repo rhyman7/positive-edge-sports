@@ -858,3 +858,9 @@ On private weekly files, independently group unscored starts by week and exact k
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Compare two seasons at kickoff and six hours with microsecond offsets on both sides. Reconcile the original week totals, including week zero and a moved game. Test a replaced ID with unchanged total, reversed teams, absent code, changed time, equivalent offset, running score, scoreless tie and unchanged or regressing timestamps. Check CLI warnings and absence of input details.
 
 For private inputs independently group games still awaiting scores at the earlier check. Compare IDs, ordered teams, kickoffs and file timestamps against the new weekly sources. Confirm both football reviews match the parent at the same clock and verify the original cohort separately.
+
+## Football board labels · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_coverage.py`. Exercise nested school names on both sides, exact and partial words, mascot suffixes, repeated whitespace, missing or nontext labels and a longer weekly name outside the ratings. Reverse the input order and include a conflicting board-only game. Check the weekly denominator, conflict reason, valid cards and weekly fallback independently. Never expose the rejected label.
+
+On private sources, independently remove trailing words until each displayed board label matches a rated name. Compare that name with the card. Reconcile board absences with weekly listings, compare normalized reviews with the parent at a fixed clock and check the frozen cohort separately.
