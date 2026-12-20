@@ -130,14 +130,17 @@ def collect(tmp, pinned):
     (tmp / "revisions.json").write_text(json.dumps(refs))
 
 
-def run_refresh(output, pinned):
+def run_refresh(output, pinned, *, coverage=False):
     output = review_path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
         collect(inputs, pinned)
-        html = render_review(inputs)
+        lines = []
+        html = render_review(inputs, coverage=lines) if coverage else render_review(inputs)
     write_review(output, html)
+    if lines:
+        print(*lines, sep="\n")
     return output
 
 
@@ -147,11 +150,12 @@ if __name__ == "__main__":
         "--pinned", action="store_true", help="Use the reviewed commits"
     )
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--coverage", action="store_true", help="Print football coverage after saving")
     args = parser.parse_args()
     name = datetime.now(timezone.utc).strftime("Positive-Edge-%Y%m%d-%H%M%S.html")
     try:
         output = run_refresh(
-            args.output or Path.home() / "PositiveEdge" / name, args.pinned
+            args.output or Path.home() / "PositiveEdge" / name, args.pinned, coverage=args.coverage
         )
     except SourceFormatError as exc:
         sys.exit(f"Refresh rejected. {exc}. Check the source revision and try again.")

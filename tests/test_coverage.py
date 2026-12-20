@@ -10,6 +10,7 @@ from evaluation import ArchiveEntry, ArchiveWeeks
 from preflight import SourceFormatError, inspect, utc
 from season import (
     adjacent_starts,
+    coverage_lines,
     football_history,
     notebook_checks,
     notebook_outcomes,
@@ -43,6 +44,53 @@ def game(key, hours, matched=True):
         away="Away",
         home="Home",
     )
+
+
+class RefreshCoverage(unittest.TestCase):
+    def test_weekly_visibility_age_and_missing_scores(self):
+        tick = timedelta(microseconds=1)
+        rows = {
+            "MATCH": dict(event(1), week=0, generated=NOW - timedelta(hours=23)),
+            "FALLBACK": dict(event(168), week=2, generated=NOW - timedelta(days=1)),
+            "HIDDEN": dict(event(1), week=1, generated=NOW - timedelta(days=1) - tick),
+            "CONFLICT": dict(event(2), week=1, generated=NOW - timedelta(days=1) - tick),
+            "STARTED": dict(event(0), week=0),
+            "EARLY": dict(event(-6), week=0, time=NOW - timedelta(hours=6) + tick),
+            "OVERDUE": dict(event(-6), week=0),
+            "FINAL": dict(event(-7, [17, 21]), week=0),
+            "UNKNOWN": dict(event(None), week=2),
+            "LATER": dict(event(169), week=3),
+        }
+        games = [game("MATCH", 1), game("BOARD", 2, matched=False)]
+        audit = schedule_audit(rows, games, {"MATCH", "BOARD", "CONFLICT"}, NOW,
+                               {"HIDDEN": "private reason", "CONFLICT": "other"})
+        data = dict(
+            audit=audit, generated=(NOW - timedelta(days=1)).isoformat(),
+            weeklyV1=weekly_index(rows, set()), weeklyListings=[{"id": "FALLBACK"}],
+            undatedBoard=2, notebookChecks={
+                "STARTED": {"archive": "No score"},
+                "EARLY": {"archive": "Score recorded"},
+                "OVERDUE": {"archive": "Ambiguous event identity"},
+            },
+        )
+        self.assertEqual(coverage_lines("cfb", data, NOW), [
+            "CFB next 7 days | 1 of 4 weekly starts matched | 1 board only | board age within 24 hours",
+            "  Week 0 | 1 matched, 0 schedule only, 0 hidden | stale at build 0, expiring before kickoff 0",
+            "  Week 1 | 0 matched, 0 schedule only, 2 hidden | stale at build 2, expiring before kickoff 0",
+            "  Week 2 | 0 matched, 1 schedule only, 0 hidden | stale at build 0, expiring before kickoff 1",
+            "  Untimed across season | weekly 1, board 2",
+            "  Awaiting weekly finals | 2 under 6 hours, 1 overdue | archive score only 1",
+        ])
+        data["weeklyListings"] = []
+        with self.assertRaises(ValueError):
+            coverage_lines("cfb", data, NOW)
+
+    def test_empty_window_does_not_claim_full_coverage(self):
+        data = dict(audit=schedule_audit({}, [], set(), NOW, {}), weeklyV1=[],
+                    generated=(NOW - timedelta(days=1, microseconds=1)).isoformat(),
+                    weeklyListings=[], undatedBoard=0)
+        self.assertEqual(coverage_lines("nfl", data, NOW)[0],
+                         "NFL next 7 days | no timed weekly starts | 0 board only | board age over 24 hours")
 
 
 class PendingOpponents(unittest.TestCase):

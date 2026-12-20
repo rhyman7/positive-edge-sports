@@ -1,6 +1,6 @@
 """Offline refresh failure cases. No provider files or network access."""
 
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 import os
@@ -197,6 +197,36 @@ class PrivateOutput(unittest.TestCase):
             [revision + ":data/season.json"] + [revision + ":data/weeks/1.json"] * 3,
         )
         self.assertFalse(self.output.exists())
+
+    def test_coverage_prints_only_after_successful_save(self):
+        def render(folder, *, coverage):
+            coverage.extend(["NFL summary", "CFB summary"])
+            return self.html
+
+        log = StringIO()
+        with patch("refresh.collect"), patch("refresh.render_review", side_effect=render), redirect_stdout(log):
+            with patch("refresh.write_review", side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    refresh.run_refresh(self.output, False, coverage=True)
+            self.assertEqual(log.getvalue(), "")
+            refresh.run_refresh(self.output, False, coverage=True)
+        self.assertEqual(log.getvalue(), "NFL summary\nCFB summary\n")
+        self.assertEqual(self.output.read_text(), self.html)
+
+    def test_summary_is_opt_in_and_uses_the_original_build_clock(self):
+        summary = []
+        with patch("season.integrate", return_value={"synthetic": True}) as integrate, patch(
+            "season.season_page", return_value=self.html
+        ) as page, patch("season.coverage_lines", side_effect=[["first"], ["second"]]) as lines:
+            self.assertEqual(season.render_review(self.folder), self.html)
+            lines.assert_not_called()
+            self.assertEqual(season.render_review(self.folder, coverage=summary), self.html)
+        clock = integrate.call_args.args[-1]
+        self.assertEqual(page.call_args.args[1], clock.isoformat())
+        self.assertEqual(summary, ["first", "second"])
+        self.assertEqual(lines.call_args_list, [
+            call("nfl", {"synthetic": True}, clock), call("cfb", {"synthetic": True}, clock),
+        ])
 
     def test_clean_up_inputs_before_final_write(self):
         def render(folder):

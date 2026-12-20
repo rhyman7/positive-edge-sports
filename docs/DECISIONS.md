@@ -789,3 +789,7 @@ A synthetic listing disappeared after kickoff while another ID took its place. T
 ## Check overlapping football team names · December 20, 2026
 
 A synthetic board label for Visitors State confirmed a matchup for Visitors. Both names were in the ratings. Keep mascot suffixes when the label supports the mapped team and no longer known name fits. Withhold a conflicting card without assigning it to another team. Missing or malformed labels should affect only their own games. Keep the existing reason and leave score verification, grade membership and weekly team history unchanged.
+
+## Show board coverage after saving a review · December 20, 2026
+
+A recent board can omit a whole week of timed starts. Give the local refresh command an optional coverage summary using the same validated matchups, timestamps and weekly result states as the saved page. Count schedule-only cards separately from hidden games so a missing board entry does not imply the game disappeared from Matchups. Print only aggregate coverage after the write succeeds. Keep default command output and HTML unchanged.

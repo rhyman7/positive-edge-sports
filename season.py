@@ -20,7 +20,8 @@ from evaluation import (
     stamp,
 )
 from preflight import (
-    checked_weeks, in_window, overdue, resolved_codes, source_json, utc, week_files,
+    FILE_LIMIT, SCORE_DELAY, checked_weeks, in_window, overdue, resolved_codes,
+    source_json, utc, week_files,
 )
 
 SIDES = ("away", "home")
@@ -636,7 +637,67 @@ def integrate(base, league, now):
     )
 
 
-def render_review(folder):
+def coverage_lines(league, data, now):
+    """Aggregate the same football review used for the page. Never print records."""
+    audit = data["audit"]
+    weeks = defaultdict(Counter)
+    by_id = {}
+    early = late = archive_only = 0
+    for gid, week, _, _, kickoff, score in data["weeklyV1"]:
+        by_id[gid] = week
+        if score is not None or kickoff is None:
+            continue
+        start = utc(kickoff)
+        if start > now:
+            continue
+        if now - start >= SCORE_DELAY:
+            late += 1
+        else:
+            early += 1
+        if data["notebookChecks"][gid]["archive"] == "Score recorded":
+            archive_only += 1
+    check(late == audit["overdue"])
+    for row in audit["starts"]:
+        if row["status"] == "Board only":
+            continue
+        counts = weeks[by_id[row["id"]]]
+        if row["hidden"]:
+            counts["hidden"] += 1
+        elif row["status"] == "Shown":
+            counts["matched"] += 1
+        else:
+            counts["schedule"] += 1
+        updated = utc(row["weeklyAt"])
+        if now - updated > FILE_LIMIT:
+            counts["stale"] += 1
+        elif utc(row["time"]) - updated > FILE_LIMIT:
+            counts["expiring"] += 1
+
+    check(sum(row["matched"] for row in weeks.values()) == audit["matched"])
+    check(sum(row["schedule"] for row in weeks.values()) == len(data["weeklyListings"]))
+    check(sum(row["hidden"] for row in weeks.values()) == audit["hidden"])
+    check(audit["matched"] + len(data["weeklyListings"]) + audit["hidden"] == audit["expected"])
+    board_age = "over 24 hours" if now - utc(data["generated"]) > FILE_LIMIT else "within 24 hours"
+    window = (f'{audit["matched"]} of {audit["expected"]} weekly starts matched'
+              if audit["expected"] else "no timed weekly starts")
+    lines = [f'{league.upper()} next 7 days | {window} | {audit["onlyBoard"]} board only | '
+             f'board age {board_age}']
+    for week, counts in sorted(weeks.items()):
+        lines.append(
+            f'  Week {week} | {counts["matched"]} matched, {counts["schedule"]} schedule only, '
+            f'{counts["hidden"]} hidden | stale at build {counts["stale"]}, '
+            f'expiring before kickoff {counts["expiring"]}'
+        )
+    if audit["undated"] or data["undatedBoard"]:
+        lines.append(f'  Untimed across season | weekly {audit["undated"]}, board {data["undatedBoard"]}')
+    lines.append(
+        f'  Awaiting weekly finals | {early} under 6 hours, {late} overdue | '
+        f'archive score only {archive_only}'
+    )
+    return lines
+
+
+def render_review(folder, *, coverage=None):
     now = datetime.now(timezone.utc)
     snapshot = {l: integrate(folder, l, now) for l in ("nfl", "cfb")}
     for league in ("nba", "cbb"):
@@ -650,7 +711,11 @@ def render_review(folder):
             sources = [l, "fb-value-board"] if l in ("nfl", "cfb") else [l]
             check(all(re.fullmatch("[0-9a-f]{40}", refs[k]) for k in sources))
             d["sources"] = {k: refs[k][:10] for k in sources}
-    return season_page(snapshot, now.isoformat())
+    html = season_page(snapshot, now.isoformat())
+    if coverage is not None:
+        for league in ("nfl", "cfb"):
+            coverage.extend(coverage_lines(league, snapshot[league], now))
+    return html
 
 
 class OutputPathError(ValueError):
@@ -693,6 +758,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--coverage", action="store_true", help="Print football coverage after saving")
     args = parser.parse_args()
     output = review_path(args.output)
-    write_review(output, render_review(args.input))
+    coverage = [] if args.coverage else None
+    write_review(output, render_review(args.input, coverage=coverage))
+    if coverage:
+        print(*coverage, sep="\n")

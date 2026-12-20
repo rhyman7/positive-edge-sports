@@ -1756,3 +1756,15 @@ Compared with 2:54 p.m., 12 NFL week 16 games disappeared from the board. All 12
 The standalone build and 200 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
 
 Next, check whether the 12 NFL board entries return and seek matching weekly and archive finals for the eight earlier starts. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.
+
+## Show football coverage when a private review is saved · December 20, 2026
+
+Added `--coverage` to the refresh and local season commands. After a successful save, the summary shows board matches, schedule-only cards, hidden games and weekly file age by week. It also separates early and overdue missing finals and identifies how many have only an archive score.
+
+At 4:51 p.m. Eastern, all 14 NFL week 16 starts within seven days were missing from the board and visible as schedule-only cards. The other two NFL and all 16 college starts matched. All 32 starts had recent files. Fifteen NFL and 16 college starts would exceed 24 hours by kickoff without an update.
+
+Both frozen digests and all 67 matchups checked out. The cohort retained 26 grades, 30 pending and 11 unverified. The eight earlier NFL games and three later starts still had pre-kickoff weekly files and no archive scores. None was overdue.
+
+The standalone build and 204 tests passed, including public-file safety. Independent counts matched the summary. The private football HTML matched the parent byte for byte at a fixed clock. Chromium was unavailable for browser checks.
+
+Next, seek matching weekly and archive finals for all 11 games and recheck week 16 board coverage. The first eight games reach six hours at 7 p.m. Eastern if still unscored.

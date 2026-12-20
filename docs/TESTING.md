@@ -864,3 +864,9 @@ For private inputs independently group games still awaiting scores at the earlie
 Run `python -m unittest discover -s tests -p test_coverage.py`. Exercise nested school names on both sides, exact and partial words, mascot suffixes, repeated whitespace, missing or nontext labels and a longer weekly name outside the ratings. Reverse the input order and include a conflicting board-only game. Check the weekly denominator, conflict reason, valid cards and weekly fallback independently. Never expose the rejected label.
 
 On private sources, independently remove trailing words until each displayed board label matches a rated name. Compare that name with the card. Reconcile board absences with weekly listings, compare normalized reviews with the parent at a fixed clock and check the frozen cohort separately.
+
+## Football coverage summary · December 20, 2026
+
+Run the coverage and refresh suites. Exercise a mixed seven-day window, week zero, both 24-hour boundaries, an empty window, board-only and hidden entries, untimed games, exact kickoff, the six-hour threshold and an unverified weekly final. Check archive-only counts as a subset. Verify the summary contains no source records and a failed save emits no summary.
+
+Run `python season.py /path/to/inputs /path/to/new-review.html --coverage` outside the public output tree. Count visible weekly fallbacks and board matches by week independently. With a fixed build clock and identical inputs, compare the HTML byte for byte with the parent.

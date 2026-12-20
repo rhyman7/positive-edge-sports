@@ -603,3 +603,12 @@ With `--recheck --compare`, `previous_early.first_six_hours` counts games awaiti
 - `new_weekly_score` requires a newer file. `score_without_newer_file` flags a score appearing without a timestamp advance. These counts overlap the current weekly final comparison and cannot verify a grade.
 
 Only a new weekly score or a still-waiting game with a nonregressing file time is advisory in this comparison. Other warnings still apply. Games already overdue at the earlier check appear separately in `previous_overdue`.
+
+## Football coverage at save time
+
+The optional `--coverage` summary in `refresh.py` and `season.py` uses the private review's build clock. It prints after a successful save. No additional source reads or report files are required.
+
+- For each league, matched starts divided by timed weekly starts describes the next seven days. An empty window has no coverage ratio. Board-only cards are outside the denominator.
+- Each weekly start is matched, visible as schedule only or hidden. Hidden includes withheld board conflicts and weekly starts that cannot safely appear as cards. Untimed counts are separate and cover the full inputs.
+- File age counts measure games, including hidden starts. Stale means over 24 hours at build. Expiring means within 24 hours at build and over 24 hours by kickoff. Board age is independent.
+- Across the season, started games without weekly finals are split at six hours. Archive score only is a subset of these games with an original, unambiguous matching archive score. Neither a weekly final candidate awaiting corroboration nor an unconfirmed start enters these counts. The summary does not grade forecasts.
