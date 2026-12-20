@@ -1584,3 +1584,13 @@ At 6:56 p.m. Eastern, all 19 NFL and 16 college starts in the next seven days ma
 Compared with the 5:53 p.m. review, both frozen digests and all 67 original matchups checked out. The same 21 games were graded, 43 pending and three unverified. No grades changed. The overdue college game now has an archive score, but its weekly file predates kickoff. Next, check for a matching weekly final and recheck both sources for the two other games, whose archives still lacked scores.
 
 The standalone build, 152 unit and release tests including public-file safety and all six Chromium suites passed. Keyboard and comparison checks passed in both leagues at 360, 768 and 1280 pixels. Axe found no violations in the expanded early list at those widths. The normalized data matched the parent at identical revisions and build time.
+
+## Prevent rounded archive values from qualifying · December 19, 2026
+
+Synthetic cases in both football leagues reproduced fractional archive scores rounding into agreement with weekly finals. Archive checks now validate the exact decimal score before comparison and the exact probability range before retrospective scoring. An invalid probability preserves the independently verified final and point evaluation. College archive IDs must match the weekly format before the duplicate scan.
+
+At 7:58 p.m. Eastern, the 19 NFL and 16 college starts in the next seven days matched across sources by ID, team order and kickoff. All had weekly files within 24 hours. Without further updates, files for 18 NFL and 16 college games would exceed 24 hours at kickoff.
+
+Both original digests and all 67 frozen matchups matched. Since the 6:56 p.m. review, one college game moved from pending to unverified. The cohort has 21 graded, 42 pending and four unverified. No grade changed. Next, check the overdue college game for a weekly final matching its archive score. All four weekly files predated kickoff and the other three archive scores were absent.
+
+The standalone build, 156 unit and release tests including public-file safety, and all six Chromium suites passed. Independent rational comparisons passed for 4,530 synthetic score checks and 2,265 probability checks. Both private reviews matched their parent builds byte for byte at identical input revisions and clocks.

@@ -60,7 +60,7 @@ Each start has a reason and a hidden flag. Withheld starts failed timing, side o
 
 ## Archive availability in private football reviews
 
-The archive field in forward.audit and audit.gaps contains a label only. No entry means no archive game with that event ID. Repeated college identities and reconstructed entries take precedence over score checks. The remaining rows require matching kickoff instants and ordered team codes. Results unavailable means a missing or malformed results collection. No score means neither side has a score in that collection. One missing value is incomplete. Score recorded requires two whole numbers from 0 through 150, including zero. It says nothing about agreement with the weekly file. The primary reason and verification fields still control exclusions and grades.
+The archive field in forward.audit and audit.gaps contains a label only. No entry means no archive game with that event ID. Repeated college identities and reconstructed entries take precedence over score checks. The remaining rows require matching kickoff instants and ordered team codes. Results unavailable means a missing or malformed results collection. No score means neither side has a score in that collection. One missing value is incomplete. Score recorded requires two whole numbers from 0 through 150, including zero. Archive checks use the exact decimal value. For example, `17.0` and `1.7e1` qualify, while `17.00000000000000001` is an invalid score. It says nothing about agreement with the weekly file. The primary reason and verification fields still control exclusions and grades.
 
 ## Personal result review
 

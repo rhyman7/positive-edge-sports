@@ -577,3 +577,7 @@ Single-week and season preflight now distinguish weekly files already stale from
 ## Find score checks due within an hour · December 19, 2026
 
 Data health now shows how many weekly games will reach the six-hour score check within an hour. Filter the list by time remaining alongside the existing evidence filters and search. Offline clock changes leave grades and result evidence unchanged.
+
+## Validate football archive numbers before grading · December 19, 2026
+
+Fractional archive scores can no longer round into agreement with weekly finals. Retrospective probability checks catch values just outside zero and one while retaining independent point evaluations. Refresh rejects ambiguous college archive ID formats before matching games.

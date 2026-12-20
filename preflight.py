@@ -18,9 +18,9 @@ def _unique_object(pairs):
     return fields
 
 
-def source_json(raw):
+def source_json(raw, *, parse_float=None):
     """Reject repeated names in each object before any evidence can be lost."""
-    return json.loads(raw, object_pairs_hook=_unique_object)
+    return json.loads(raw, object_pairs_hook=_unique_object, parse_float=parse_float)
 
 
 # fromisoformat accepts overflowing offset minutes and silently drops digits

@@ -762,3 +762,9 @@ In a private replay, independently compare generation time plus 24 hours with ea
 ## Next-hour score checks in Data health
 
 Run the synthetic early score checks in `tests/context_browser.py` at 360, 768 and 1280 pixels. Confirm that two simultaneous checks enter the one-hour window at exactly five elapsed hours while a third one microsecond later stays outside. Advance again, retaining focus and a zero-count selection. Combine archive, file timing and exact ID filters and confirm that a game reaching six hours moves to reminders. Check keyboard focus when the list empties and confirm that the review, notes and storage remain unchanged.
+
+## Exact archive values · December 19, 2026
+
+Run `python -m unittest discover -s tests -p test_evaluation.py`. Use raw synthetic JSON number tokens so the test writer cannot round the input. Check both leagues with fractions on either side of a whole score, tiny values near zero, the upper bound and exact integers in decimal or exponent notation. Verify that unrelated games still grade. Check that an out-of-range probability or missing probability group leaves the verified final and point sample intact. Reject a college ID written in exponent notation even when its numeric value is a valid ID.
+
+Compare the complete private reviews from the parent and revised code at the same input revisions and clock. Independently reconcile the original cohort with the weekly and archive sources. Keep these files outside Git.

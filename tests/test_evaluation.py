@@ -361,6 +361,75 @@ class Archive(unittest.TestCase):
         ])
         self.assertFalse(self.verified)
 
+    def test_archive_score_must_be_whole_before_rounding(self):
+        # Write raw JSON numbers so the fixture itself cannot round them.
+        path = self.docs / "archive/2026_w02.json"
+        for league, first, second in (("cfb", "123", "124"), ("nfl", "A", "B")):
+            base = dict(time=utc(self.ko), codes=["V", "H"], score=[17, 21])
+            self.outcome = {first: base, second: dict(base)}
+            game = dict(self.game, id="B", game_id=124, week=2)
+            for token, score, valid in (
+                ("17.00000000000000001", 17, False),
+                ("16.99999999999999999", 17, False),
+                ("150.000000000000001", 150, False),
+                ("-1e-400", 0, False),
+                ("1e-400", 0, False),
+                ("1e-999999999999999999999999", 0, False),
+                ("17.000", 17, True),
+                ("1.5e2", 150, True),
+                ("0e-400", 0, True),
+            ):
+                with self.subTest(league=league, token=token):
+                    self.outcome[second]["score"] = [score, 21]
+                    week = dict(season=2026, week=2, games={"B": game},
+                                results={"B": dict(away_score="TOKEN", home_score=21.0)})
+                    path.write_text(json.dumps(week).replace('"TOKEN"', token))
+                    result = self.run_eval(league=league)
+                    self.assertEqual(self.verified, {first, second} if valid else {first})
+                    self.assertEqual(self.archive[second].label,
+                                     "Score recorded" if valid else "Invalid score")
+                    self.assertEqual(self.checks[second], "Scores agree" if valid else "Score conflict")
+                    self.assertEqual((result["finals"], result["n"], result["nPoint"]), (2, 1, 1))
+
+    def test_archive_probability_range_checked_before_conversion(self):
+        self.run_eval()
+        path = self.docs / "archive/2026_w01.json"
+        raw = path.read_text()
+        for token in ("1.00000000000000001", "-1e-400", "9" * 400, "1e9999"):
+            with self.subTest(token=token):
+                path.write_text(raw.replace('"raw": 0.6', '"raw": ' + token))
+                verified = set()
+                report = evaluate("cfb", self.root, self.docs, 2026, self.outcome,
+                                  utc("2026-11-13T00:00Z"), verified)
+                self.assertEqual(verified, {"123"})
+                self.assertEqual(report["probabilityExclusions"], {"Invalid probability": 1})
+                self.assertEqual((report["n"], report["nPoint"]), (0, 1))
+
+    def test_unusable_probability_container_keeps_verified_result(self):
+        for win in (None, [], "unknown", False, {"raw": 0.2, "adj": True, "market": 0.5}):
+            with self.subTest(win=win):
+                self.game["win"] = win
+                report = self.run_eval()
+                self.assertEqual(self.verified, {"123"})
+                self.assertEqual(report["probabilityExclusions"], {"Invalid probability": 1})
+                self.assertEqual((report["n"], report["nPoint"]), (0, 1))
+        self.game["win"] = dict(raw=0.0, adj=1.0, market=0.5)
+        self.assertEqual(self.run_eval()["n"], 1)
+
+    def test_college_archive_identity_cannot_be_a_decimal_or_boolean(self):
+        for value in (123.0, True, None, " 123", "12.3", ""):
+            self.game["game_id"] = value
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(SourceFormatError, "^Invalid archive event ID$"):
+                    self.run_eval()
+                self.assertFalse(self.verified or self.checks or self.archive)
+        self.game["game_id"] = "123"
+        self.assertEqual(self.run_eval()["n"], 1)
+        # Decimal("1.23e2") stringifies as the otherwise valid ID "123".
+        path = self.docs / "archive/2026_w01.json"
+        self.assert_rejected(path, path.read_text().replace('"123"', '1.23e2'),
+                             "^Invalid archive event ID$")
+
     def test_archive_missing_or_malformed_results(self):
         for results, label in [
             (None, "Results unavailable"),

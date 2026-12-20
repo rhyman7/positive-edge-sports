@@ -6,6 +6,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from statistics import mean
 
 from preflight import SourceFormatError, source_json, utc
@@ -93,6 +94,33 @@ class ArchiveEntry:
     home: str | None = None
 
 
+def _archive_decimal(token):
+    # A binary float could turn a fractional score into a matching integer
+    # or an out-of-range probability into an endpoint.
+    try:
+        return Decimal(token)
+    except InvalidOperation:
+        # An exponent outside Decimal's limits cannot establish a valid value.
+        return math.nan
+
+
+def _archive_week(file):
+    return source_json(file.read_bytes(), parse_float=_archive_decimal)
+
+
+def _archive_in_range(value, upper):
+    return type(value) in (int, float, Decimal) and 0 <= value <= upper
+
+
+def _archive_probabilities(win):
+    if not isinstance(win, dict):
+        return None
+    values = [win.get(k) for k in ("raw", "adj", "market")]
+    if not all(_archive_in_range(p, 1) for p in values):
+        return None
+    return tuple(map(float, values))
+
+
 def archive_entry(game, results):
     """Keep only availability and matching keys, even without a weekly final."""
     try:
@@ -111,7 +139,7 @@ def archive_entry(game, results):
         elif None in scores:
             label = "Incomplete score"
         elif all(
-            type(v) in (int, float) and 0 <= v <= 150 and int(v) == v for v in scores
+            _archive_in_range(v, 150) and int(v) == v for v in scores
         ):
             label = "Score recorded"
         else:
@@ -276,7 +304,14 @@ def archive_games(week, league):
     for gid, game in week["games"].items():
         if type(game.get("backfilled", default)) is not bool:
             raise SourceFormatError("Invalid archive backfill flag")
-        event_id = str(game["game_id"]) if league == "cfb" else gid
+        event_id = gid
+        if league == "cfb":
+            # Decimal notation can stringify as digits. Check the original
+            # JSON type before matching an ID to the weekly manifest.
+            key = game.get("game_id")
+            if type(key) not in (int, str) or not re.fullmatch(r"[0-9]{1,40}", str(key)):
+                raise SourceFormatError("Invalid archive event ID")
+            event_id = str(key)
         yield gid, event_id, game
 
 
@@ -351,10 +386,10 @@ def evaluate(
     counts = Counter(
         event_id
         for file in files
-        for _, event_id, _ in archive_games(source_json(file.read_bytes()), league)
+        for _, event_id, _ in archive_games(_archive_week(file), league)
     )
     for file in files:
-        w = source_json(file.read_bytes())
+        w = _archive_week(file)
         if w["season"] != season:
             raise ValueError("Wrong season")
         if archive_weeks is not None:
@@ -453,8 +488,8 @@ def evaluate(
                 reasons[category] += 1
                 probability_exclusions[detail] += 1
                 continue
-            ps = [g["win"].get(k) for k in ("raw", "adj", "market")]
-            if not all(finite(p) and 0 <= p <= 1 for p in ps):
+            ps = _archive_probabilities(g.get("win"))
+            if ps is None:
                 reasons["Invalid probability"] += 1
                 probability_exclusions["Invalid probability"] += 1
                 continue

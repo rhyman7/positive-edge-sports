@@ -711,3 +711,9 @@ A pregame file can still be recent after kickoff. Partition games without a fina
 ## Use one clock for the early score list and its filters · December 19, 2026
 
 A game can enter the last hour before a score check without any change in list membership. Refresh the cutoff on every clock update and reuse that cutoff during searches. Keep the selected window even when its count drops to zero while other games remain. This keeps keyboard focus and prevents unrelated games from appearing when a check moves to reminders. Only a newer review can change the underlying result evidence.
+
+## Check football archive numbers before rounding · December 19, 2026
+
+Binary floating point can round a fractional score to the same integer as a weekly final, or an out-of-range probability to zero or one. Read archive decimals exactly in both the event scan and the scoring pass. Validate each score and probability in that representation. Convert eligible probabilities for the existing metrics only after validation. Other feeds retain their existing number handling.
+
+A malformed score affects that game. An unusable probability leaves verified results and point checks intact. A malformed college event ID stops refresh because it could hide a duplicate across weeks.
