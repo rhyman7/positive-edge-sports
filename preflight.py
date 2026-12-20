@@ -175,16 +175,58 @@ def checked_weeks(league, manifest, folder, now):
         yield week, report, events
 
 
-def inspect_season(league, manifest, folder, now):
+def _week_recheck(week, report, events, now):
+    """Use existing buckets. Only the first upcoming deadline orders a week."""
+    counts = {key: report[key] for key in (
+        "overdue", "stale_upcoming_7d", "score_checks_next_hour", "expiring_upcoming_7d",
+    )}
+    if not any(counts.values()):
+        return None
+
+    number = week["week"]
+    file_delay = score_delay = None
+    if counts["expiring_upcoming_7d"]:
+        file_delay = FILE_LIMIT - (now - utc(week["generatedAt"]))
+    if counts["score_checks_next_hour"]:
+        score_delay = min(
+            SCORE_DELAY - (now - event["time"])
+            for event in events.values()
+            if event["score"] is None and event["time"] is not None
+            and now - SCORE_DELAY < event["time"] <= now
+        )
+
+    def minutes(delay):
+        return None if delay is None else delay // timedelta(minutes=1)
+
+    # Keep full precision for sorting. An expired file or overdue score
+    # comes before a file exactly at the inclusive age limit.
+    immediate = counts["overdue"] or counts["stale_upcoming_7d"]
+    delay = timedelta(0) if immediate else min(
+        value for value in (file_delay, score_delay) if value is not None
+    )
+    row = dict(week=number, **counts, file_limit_minutes=minutes(file_delay),
+               next_score_check_minutes=minutes(score_delay))
+    return (not immediate, delay, number), row
+
+
+def inspect_season(league, manifest, folder, now, *, recheck=False):
     """Count exposure to stale files without treating weekly scores as verified."""
     totals = Counter(stale_weeks=0)
-    for _, report, _ in checked_weeks(league, manifest, folder, now):
+    queue = []
+    for week, report, events in checked_weeks(league, manifest, folder, now):
+        if recheck:
+            item = _week_recheck(week, report, events, now)
+            if item is not None:
+                queue.append(item)
         totals["weeks"] += 1
         if report.pop("older_than_24h"):
             totals["stale_weeks"] += 1
         totals.update(report)
     unlisted, gaps = week_files(folder, [entry["week"] for entry in manifest["weeks"]])
-    return dict(totals, unlisted_files=len(unlisted), internal_gaps=len(gaps))
+    result = dict(totals, unlisted_files=len(unlisted), internal_gaps=len(gaps))
+    if recheck:
+        result["rechecks"] = [row for _, row in sorted(queue)]
+    return result
 
 
 def inspect_week(league, manifest, week, now):
@@ -314,12 +356,13 @@ if __name__ == "__main__":
         _, league, path, *files = sys.argv
         manifest = source_json(Path(path).read_bytes())
         now = datetime.now(timezone.utc)
-        if files:
+        recheck = files == ["--recheck"]
+        if files and not recheck:
             week, = files
             report = inspect(league, manifest, source_json(Path(week).read_bytes()), now)
         else:
-            report = inspect_season(league, manifest, Path(path).parent, now)
-        print(report)
+            report = inspect_season(league, manifest, Path(path).parent, now, recheck=recheck)
+        print(json.dumps(report) if recheck else report)
         if any(report.get(key) for key in (
             "unresolved_pairings", "unresolved_codes", "unconfirmed", "older_than_24h", "overdue",
             "stale_weeks", "unlisted_files", "internal_gaps",

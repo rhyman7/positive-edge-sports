@@ -804,3 +804,9 @@ In a private review compare group membership against the weekly files and origin
 Run the preflight, coverage and evaluation unit tests. Check the CLI exit status and aggregate output with a missing college abbreviation and a repeated NFL code. Check two pending sides at exactly seven days and one microsecond later. Confirm a missing abbreviation preserves the weekly start without creating a matchup or verifying a score. Check counts again at six hours and with a weekly final candidate.
 
 For private checks, count unusable pairs independently from the weekly files. Compare the complete football HTML against the parent with the same sources and fixed UTC build time, including both frozen panels.
+
+## Local season rechecks · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Check week zero, tied deadlines, microsecond ordering, unchanged default counts, simultaneous schedule and score warnings, the exact 24-hour and seven-day limits, an untimed game and a reported tie. Verify advisory success and review-required JSON output. A malformed later week must produce no partial report.
+
+On a private season, independently group weekly games by file age at the check and kickoff, then count overdue games and those reaching six hours within the next hour. Compare every row and the four season totals. Compare private football HTML with the parent at a fixed clock.

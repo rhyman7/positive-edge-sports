@@ -605,3 +605,7 @@ Data health groups overdue games by the weekly file to recheck. Filter result ga
 ## Football team codes in preflight
 
 Weekly and season checks now flag unusable team codes even when both team keys are present. A missing college abbreviation no longer stops the entire review.
+
+## Football preflight follow-up
+
+Use `--recheck` on a local season to see which weeks have overdue scores, upcoming games in stale files or approaching checks. Default output and exit rules are unchanged.

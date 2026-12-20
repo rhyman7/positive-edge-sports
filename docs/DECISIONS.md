@@ -745,3 +745,7 @@ A researcher can recheck one weekly file for several games. Group overdue starts
 ## Share team code checks across football preflight and review · December 20, 2026
 
 Preflight previously accepted an omitted college abbreviation that the season builder then tried to read as a required field. Pass the original ordered codes from weekly validation to the builder, representing an absent abbreviation as null. Require review but retain the event. Continue rejecting malformed types and inconsistent placeholders. Keep the college key count independent because a team can have a key without a usable abbreviation.
+
+## Prioritize weekly follow-up in local preflight · December 20, 2026
+
+Season totals alone cannot identify which file needs attention. Offer an optional JSON summary using the same validated weekly counts and clock. Group by file so one update can address both upcoming starts and missing scores. Keep only counts, week numbers and relative minutes in the queue. Finish validating the season before printing anything. Leave default callers, advisory exit rules and grading unchanged.

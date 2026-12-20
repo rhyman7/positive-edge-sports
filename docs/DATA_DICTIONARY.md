@@ -536,3 +536,12 @@ The overdue table groups only the first two rows by weekly file number. Earliest
 `unresolved_codes` counts games with a missing, blank, TBD, TBA or repeated code. Check the two college abbreviations or the NFL event ID suffixes. Ignore case and surrounding whitespace only when detecting placeholders and repeated codes. Exact source values still govern matching. Count each game once, even with two pending opponents. This count may overlap `unresolved_pairings`, which tracks missing college keys.
 
 `unresolved_codes_upcoming_7d`, `unresolved_codes_overdue` and `unresolved_codes_finals` intersect that count with the existing seven-day, overdue and weekly final candidate groups. The three counts omit untimed games, later starts and games in their first six hours without a final. A positive total requires review even when all three subsets are empty. None of these counts establishes a result.
+
+## Season preflight rechecks
+
+With `--recheck`, each row in `rechecks` contains a numeric `week` and that week's `overdue`, `stale_upcoming_7d`, `score_checks_next_hour` and `expiring_upcoming_7d` counts. Omit weeks with all four zero. Each column sums to its corresponding season count. Historical file age alone never adds a row.
+
+- `file_limit_minutes` measures time until the 24-hour mark for a recent file that would be too old at one or more seven-day kickoffs.
+- `next_score_check_minutes` measures time until the earliest six-hour check due in the next hour for a started game without a weekly final.
+
+Both fields round down to whole minutes and use null when inapplicable. Zero includes times under one minute. An overdue score or a stale file covering a seven-day start takes priority. Sort other weeks by their earliest applicable deadline before rounding. Break ties in each group by ascending week number. These are reminders at check time. They never refresh files, confirm game completion or issue grades.

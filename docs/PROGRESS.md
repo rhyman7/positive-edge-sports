@@ -1654,3 +1654,15 @@ At 5:48 a.m. Eastern, independent counts across 272 NFL and 949 college listings
 The standalone build and 164 tests passed, including the public-file check. The private football HTML matched the parent byte for byte with the same inputs and clock. Browser suites were unavailable because the Chromium executable was missing and the Playwright download returned HTTP 403.
 
 Next, recheck the two missing NFL board entries and six pending college opponents. Seek post-kickoff weekly finals for all five overdue games and archive scores for the three still missing them.
+
+## Prioritize football files for rechecking · December 20, 2026
+
+Season preflight now supports `--recheck` to group schedule and missing-score warnings by week. Immediate problems come first. Remaining weeks follow the earliest approaching check. The command reads local files only.
+
+At 6:48 a.m. Eastern, independent source counts matched the queue. NFL week 15 had two overdue scores and 13 upcoming starts needing a refresh before kickoff. Week 16 had six such starts. College week 20 had three overdue scores and 16 such starts. All 35 starts still had files within 24 hours. The same two NFL starts remained schedule only.
+
+Compared with 5:48 a.m., one more college archive score appeared. All three overdue college games now have archive scores only. The two overdue NFL games still need both sources. All five weekly updates predated kickoff. Both frozen digests and all 67 original matchups matched. All outcomes and grades stayed unchanged with 21 graded, 41 pending and five unverified.
+
+The standalone build and 168 tests passed, including public-file safety. The private football HTML matched the parent byte for byte using identical inputs and clock. Chromium was unavailable for browser checks.
+
+Next, seek post-kickoff weekly finals for all five games and archive confirmation for both NFL games. Recheck the two NFL board gaps and file ages when the weekly sources update.
