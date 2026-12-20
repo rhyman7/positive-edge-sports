@@ -793,3 +793,7 @@ A synthetic board label for Visitors State confirmed a matchup for Visitors. Bot
 ## Show board coverage after saving a review · December 20, 2026
 
 A recent board can omit a whole week of timed starts. Give the local refresh command an optional coverage summary using the same validated matchups, timestamps and weekly result states as the saved page. Count schedule-only cards separately from hidden games so a missing board entry does not imply the game disappeared from Matchups. Print only aggregate coverage after the write succeeds. Keep default command output and HTML unchanged.
+
+## Validate football board IDs before reconciling starts · December 20, 2026
+
+A placeholder college ID could create a board-only card despite being invalid in the weekly manifest and archive. Use the same digit and type checks before a board row can contribute a card or suppress a weekly listing. Reject malformed timestamps instead of counting them as unknown. When elapsed and undated copies coexist, show the elapsed kickoff reason regardless of input order. A single upcoming copy still decides the matchup.

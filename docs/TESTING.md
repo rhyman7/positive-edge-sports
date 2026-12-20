@@ -870,3 +870,9 @@ On private sources, independently remove trailing words until each displayed boa
 Run the coverage and refresh suites. Exercise a mixed seven-day window, week zero, both 24-hour boundaries, an empty window, board-only and hidden entries, untimed games, exact kickoff, the six-hour threshold and an unverified weekly final. Check archive-only counts as a subset. Verify the summary contains no source records and a failed save emits no summary.
 
 Run `python season.py /path/to/inputs /path/to/new-review.html --coverage` outside the public output tree. Count visible weekly fallbacks and board matches by week independently. With a fixed build clock and identical inputs, compare the HTML byte for byte with the parent.
+
+## Football board identity and kickoff precedence · December 20, 2026
+
+Run the coverage, preflight and evaluation suites. Try placeholder IDs, non-ASCII digits, oversized IDs, booleans, decimals and invalid kickoff values. Verify that an invalid supplied ID stops even an elapsed or untimed row. Check integer and string duplicates, leading zeroes, null and omitted times, and both orders of elapsed and undated copies with and without an upcoming row. Check the hidden reason, undated count and weekly fallback.
+
+Replay valid private football inputs against the parent at the same clock. Compare normalized leagues and rendered HTML, then independently reconcile the seven-day weekly starts and frozen cohort against board and archive evidence. Keep inputs and HTML outside the repository.

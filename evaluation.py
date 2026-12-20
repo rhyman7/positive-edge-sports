@@ -11,7 +11,7 @@ from hashlib import sha256
 from statistics import mean
 from sys import float_info
 
-from preflight import SourceFormatError, resolved_codes, source_json, utc
+from preflight import SourceFormatError, resolved_codes, source_json, utc, valid_college_id
 
 
 FORECAST_TIME = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?: UTC)?", re.ASCII)
@@ -359,7 +359,7 @@ def archive_games(week, league, season):
             # Decimal notation can stringify as digits. Check the original
             # JSON type before matching an ID to the weekly manifest.
             key = game.get("game_id")
-            if type(key) not in (int, str) or not re.fullmatch(r"[0-9]{1,40}", str(key)):
+            if not valid_college_id(key):
                 raise SourceFormatError("Invalid archive event ID")
             event_id = str(key)
         yield gid, event_id, game

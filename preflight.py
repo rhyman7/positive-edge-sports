@@ -127,6 +127,11 @@ def inspect(league, manifest, week, now):
     return report
 
 
+def valid_college_id(value):
+    """Board and archive IDs may be integers. Never coerce floats or trim strings."""
+    return type(value) in (int, str) and re.fullmatch(r"[0-9]{1,40}", str(value)) is not None
+
+
 def manifest_weeks(league, manifest):
     """Validate the index before reading any paths or accepting a single week."""
     weeks = manifest["weeks"]
@@ -147,7 +152,7 @@ def manifest_weeks(league, manifest):
             if not isinstance(ids, list) or len(ids) != count:
                 raise ValueError("Inconsistent college manifest IDs")
             for gid in ids:
-                if not isinstance(gid, str) or not re.fullmatch(r"[0-9]{1,40}", gid) or gid in seen:
+                if not isinstance(gid, str) or not valid_college_id(gid) or gid in seen:
                     raise ValueError("Invalid or repeated college event")
                 seen.add(gid)
         indexed[number] = entry

@@ -20,8 +20,8 @@ from evaluation import (
     stamp,
 )
 from preflight import (
-    FILE_LIMIT, SCORE_DELAY, checked_weeks, in_window, overdue, resolved_codes,
-    source_json, utc, week_files,
+    FILE_LIMIT, SCORE_DELAY, SourceFormatError, checked_weeks, in_window,
+    overdue, resolved_codes, source_json, utc, valid_college_id, week_files,
 )
 
 SIDES = ("away", "home")
@@ -469,6 +469,19 @@ def schedule_audit(events, games, board_ids, now, blocked):
     )
 
 
+def board_event_id(league, game):
+    """Validate supplied IDs before matching or blocking a weekly listing."""
+    key = game.get("game_id" if league == "cfb" else "id")
+    if key is None:
+        return None
+    if league == "cfb":
+        if valid_college_id(key):
+            return str(key)
+    elif isinstance(key, str) and re.fullmatch(r"[A-Z0-9_]{1,40}", key):
+        return key
+    raise SourceFormatError("Invalid board event ID")
+
+
 def matchups(league, board, events, names, teams, now):
     games = []
     ids = set()
@@ -479,20 +492,21 @@ def matchups(league, board, events, names, teams, now):
     known_names = set(teams).union(*names.values())
     for g in board["slate"]["games"]:
         # Even an untimed or elapsed board row may signal a schedule conflict.
-        board_id = g.get("game_id" if league == "cfb" else "id")
-        ko = utc(g["kickoff"]) if g.get("kickoff") else None
-        if ko is None or ko <= now:
-            if ko is None:
-                undated += 1
-            if board_id is not None and str(board_id) not in ids:
-                blocked[str(board_id)] = (
-                    "Board kickoff missing"
-                    if ko is None
-                    else "Board kickoff already passed"
-                )
+        gid = board_event_id(league, g)
+        ko = utc(g["kickoff"]) if g.get("kickoff") is not None else None
+        if ko is None:
+            undated += 1
+            if gid is not None and gid not in ids:
+                # A known elapsed kickoff is stronger evidence than a missing time.
+                blocked.setdefault(gid, "Board kickoff missing")
             continue
-        gid = str(g["game_id"]) if league == "cfb" else g["id"]
-        check(re.fullmatch("[A-Z0-9_]{1,40}", gid) and gid not in ids)
+        if ko <= now:
+            if gid is not None and gid not in ids:
+                blocked[gid] = "Board kickoff already passed"
+            continue
+        if gid is None:
+            raise SourceFormatError("Invalid board event ID")
+        check(gid not in ids)
         ids.add(gid)
         codes = [g[s] for s in SIDES]
         event = events.get(gid)

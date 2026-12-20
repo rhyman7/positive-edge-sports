@@ -1768,3 +1768,15 @@ Both frozen digests and all 67 matchups checked out. The cohort retained 26 grad
 The standalone build and 204 tests passed, including public-file safety. Independent counts matched the summary. The private football HTML matched the parent byte for byte at a fixed clock. Chromium was unavailable for browser checks.
 
 Next, seek matching weekly and archive finals for all 11 games and recheck week 16 board coverage. The first eight games reach six hours at 7 p.m. Eastern if still unscored.
+
+## Validate football board IDs and kickoff evidence · December 20, 2026
+
+Closed a path that let placeholder college IDs produce board-only cards. Invalid supplied IDs and malformed times now stop the review. Elapsed and undated copies of the same event give a consistent reason in either order. A single upcoming copy still takes precedence.
+
+At 5:47 p.m. Eastern, the seven-day check found 14 NFL week 16 starts absent from the board. All 14 remained visible as schedule-only cards. The other two NFL starts and all 16 college starts matched. All 32 weekly listings had files within 24 hours. Without updates, 15 NFL and 16 college listings would exceed that limit by kickoff.
+
+Verified the frozen digests, all 67 matchups and the 26 grades against weekly and archive evidence. Thirty remained pending. All 11 unverified starts had pre-kickoff weekly files and no archive score. No grades, exclusions or models changed.
+
+The standalone build and 208 tests passed, including public-file checks. At a fixed clock both normalized football reviews and the private HTML matched the parent byte for byte. Chromium was unavailable for browser checks.
+
+Next, recheck week 16 board coverage and seek matching weekly and archive finals. If still missing, eight scores reach the six-hour threshold at 7 p.m. Eastern, one at 10:05 p.m. and two at 10:25 p.m.

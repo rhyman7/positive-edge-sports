@@ -612,3 +612,9 @@ The optional `--coverage` summary in `refresh.py` and `season.py` uses the priva
 - Each weekly start is matched, visible as schedule only or hidden. Hidden includes withheld board conflicts and weekly starts that cannot safely appear as cards. Untimed counts are separate and cover the full inputs.
 - File age counts measure games, including hidden starts. Stale means over 24 hours at build. Expiring means within 24 hours at build and over 24 hours by kickoff. Board age is independent.
 - Across the season, started games without weekly finals are split at six hours. Archive score only is a subset of these games with an original, unambiguous matching archive score. Neither a weekly final candidate awaiting corroboration nor an unconfirmed start enters these counts. The summary does not grade forecasts.
+
+## Football board event identity
+
+A college board or archive `game_id` is a nonnegative integer or a string of one to 40 ASCII digits. The same digit limit applies to integers. Manifest IDs remain strings. Integer 1 and string `"1"` refer to the same event, while `"01"` is distinct. NFL board IDs remain strings of one to 40 uppercase ASCII letters, digits or underscores.
+
+Only an omitted or null board kickoff counts as undated. A missing ID is allowed only for an elapsed or undated row, which then cannot block a weekly listing. Invalid supplied IDs or timestamps stop the build. For a shared ID, one upcoming row takes precedence. Without one, an elapsed kickoff takes precedence over an undated copy when explaining a hidden start. All undated rows still count. Multiple upcoming copies fail validation.

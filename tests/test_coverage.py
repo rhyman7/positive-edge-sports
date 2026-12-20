@@ -1,6 +1,7 @@
 """Synthetic reconciliation cases for the seven-day schedule and result lag."""
 
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 import json
 import tempfile
@@ -943,6 +944,57 @@ class MatchupReasons(unittest.TestCase):
             self.assertFalse(listings)
             self.assertEqual((conflicts, audit["withheld"], audit["matched"]), (1, 1, 1))
             self.assertEqual(audit["excludedBoard"][0]["reason"], "Board team name differs")
+
+    def college(self, *rows):
+        return matchups(
+            "cfb", {"slate": {"games": rows}}, {"1": self.events["ONE"]},
+            self.names, self.teams, NOW,
+        )
+
+    def test_board_ids_must_be_valid_even_without_a_weekly_listing(self):
+        for key in ("TBD", "ABC_123", "１", " 1", "1" * 41, -1, True, 1.0, Decimal("1"), [], {}):
+            for kickoff in (self.game["kickoff"], NOW.isoformat(), None):
+                with self.subTest(key=key, kickoff=kickoff), self.assertRaisesRegex(
+                    SourceFormatError, "^Invalid board event ID$"
+                ):
+                    self.college(dict(self.game, game_id=key, kickoff=kickoff))
+        for build in (self.build, self.college):
+            with self.assertRaises(SourceFormatError):
+                build(dict(self.game, id=None))
+        for key in (1, False, "not valid", []):
+            with self.assertRaises(SourceFormatError):
+                self.build(dict(self.game, id=key, kickoff=None))
+
+    def test_college_ids_preserve_leading_zeroes_and_reject_duplicate_upcoming(self):
+        row = dict(self.game, game_id=1)
+        games, listings, audit, _, _ = self.college(row, dict(row, game_id="01"))
+        self.assertEqual([(g["id"], g["matched"]) for g in games], [("1", True), ("01", False)])
+        self.assertFalse(listings)
+        self.assertEqual((audit["matched"], audit["onlyBoard"]), (1, 1))
+        with self.assertRaises(ValueError):
+            self.college(row, dict(row, game_id="1"))
+
+    def test_only_missing_or_null_kickoff_is_undated(self):
+        for value in (False, 0, "", [], {}):
+            with self.subTest(value=value), self.assertRaisesRegex(
+                SourceFormatError, "^Invalid source timestamp$"
+            ):
+                self.build(dict(self.game, kickoff=value))
+        games, listings, audit, _, undated = self.build({}, {"kickoff": None})
+        self.assertEqual((games, len(listings), audit["absent"], undated), ([], 1, 1, 2))
+
+    def test_elapsed_copy_takes_precedence_over_untimed_in_both_orders(self):
+        old = dict(self.game, game_id=1, kickoff=NOW.isoformat())
+        untimed = {"game_id": "1"}
+        future = dict(self.game, game_id="1")
+        for rows in ((old, untimed), (untimed, old)):
+            games, listings, audit, _, undated = self.college(*rows)
+            self.assertFalse(games or listings)
+            self.assertEqual((audit["absent"], audit["hidden"], undated), (1, 1, 1))
+            self.assertEqual(audit["starts"][0]["reason"], "Board kickoff already passed")
+            for copies in ((*rows, future), (future, *rows)):
+                games, _, audit, _, undated = self.college(*copies)
+                self.assertEqual((len(games), audit["matched"], undated), (1, 1, 1))
 
     def test_board_match_requires_exact_kickoff(self):
         def at(clock):
