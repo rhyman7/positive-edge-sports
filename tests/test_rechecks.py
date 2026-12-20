@@ -48,6 +48,100 @@ class Rechecks(unittest.TestCase):
         path.write_text(json.dumps(self.manifest))
         return path, self.now - timedelta(hours=1)
 
+    def test_schedule_age_and_file_direction_are_independent(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        # Earlier check is one hour before self.now.
+        for week, age in enumerate([25 * hour, 25 * hour + tick, 26 * hour,
+                                    24 * hour, 2 * hour, 25 * hour]):
+            self.add(week, age, [hour])
+        previous = self.save_previous()
+        for week, age in [(1, 24 * hour), (4, 3 * hour), (5, 24 * hour + tick)]:
+            path = self.folder / f"weeks/{week}.json"
+            data = json.loads(path.read_text())
+            data["generatedAt"] = (self.now - age).isoformat()
+            path.write_text(json.dumps(data))
+        report = inspect_season("CFB", self.manifest, self.folder, self.now,
+                                recheck=True, previous=previous)
+        self.assertEqual(report.pop("schedule_7d"), dict(
+            previous=6, current=6, previous_only={}, current_only={}, stale_current_only={},
+            shared=dict(became_stale=2, still_stale=1, became_recent=1, still_recent=2),
+            file_times=dict(
+                became_stale=dict(unchanged=1, newer=1), still_stale=dict(unchanged=1),
+                became_recent=dict(newer=1), still_recent=dict(unchanged=1, older=1),
+            ),
+        ))
+        self.assertEqual(report.pop("previous_overdue"), dict(overdue=0, changes={}, weeks=[]))
+        self.assertEqual(report, self.report())
+
+    def test_reconcile_both_schedule_windows_across_week_changes(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 25 * hour, [timedelta(0), tick, 167 * hour, 167 * hour + tick,
+                                168 * hour, 168 * hour + tick, hour, hour, hour, hour, None])
+        previous = self.save_previous()
+        path = self.folder / "weeks/0.json"
+        week = json.loads(path.read_text())
+        games = week["weekGames"]
+        week["week"] = 2
+        for game in games:
+            game["week"] = 2
+        games[2]["start"] = (self.now + 167 * hour).astimezone(timezone(hour)).isoformat()
+        games[6]["id"] = "98765"
+        games[7]["away"], games[7]["home"] = games[7]["home"], games[7]["away"]
+        games[8]["start"] = (self.now + hour + tick).isoformat()
+        games[9]["home"].pop("abbr")
+        games[10].update(timeTbd=False, start=(self.now + hour).isoformat())
+        self.manifest["weeks"][0].update(week=2, ids=[g["id"] for g in games])
+        path.rename(self.folder / "weeks/2.json").write_text(json.dumps(week))
+        report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+        schedule = report["schedule_7d"]
+        self.assertEqual(schedule["previous"], 7)
+        self.assertEqual(schedule["current"], report["upcoming_7d"])
+        self.assertEqual(schedule["shared"], {"became_stale": 2})
+        self.assertEqual(schedule["previous_only"], dict(
+            kickoff_reached=1, missing_listing=1, changed_matchup=2, unresolved_codes=1,
+        ))
+        self.assertEqual(schedule["current_only"], dict(
+            entered_window=2, new_listing=1, changed_matchup=3, unresolved_codes=1,
+        ))
+        self.assertEqual(schedule["stale_current_only"], schedule["current_only"])
+        self.assertEqual(report["stale_upcoming_7d"], 9)
+
+    def test_nfl_schedule_compare_cli_warns_on_lost_listing_and_older_file(self):
+        self.now = datetime.now(timezone.utc)
+        hour = timedelta(hours=1)
+        self.manifest["weeks"].append(dict(week=1, games=1))
+        game = dict(id="2026_01_AA_BB", away="Fixture A", home="Fixture B",
+                    awayScore=None, homeScore=None, start=(self.now + hour).isoformat())
+        week = dict(season=2026, week=1, schedule=dict(week=1, games=[game]),
+                    generatedAt=(self.now - 2 * hour).isoformat())
+        source = self.folder / "weeks/1.json"
+        source.write_text(json.dumps(week))
+        previous, then = self.save_previous()
+        current = self.folder / "season.json"
+        current.write_text(json.dumps(self.manifest))
+
+        def compare(expected):
+            source.write_text(json.dumps(week))
+            result = subprocess.run(
+                [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                 "NFL", current, "--recheck", "--compare", previous, then.isoformat()],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, expected)
+            for token in ("Fixture", "2026_01", "AA", str(previous), then.isoformat()):
+                self.assertNotIn(token, result.stdout + result.stderr)
+            return json.loads(result.stdout)["schedule_7d"]
+
+        self.assertEqual(compare(0)["shared"], {"still_recent": 1})
+        week["generatedAt"] = (self.now - 3 * hour).isoformat()
+        self.assertEqual(compare(1)["file_times"], {"still_recent": {"older": 1}})
+        game["id"] = "2026_01_CC_DD"
+        replaced = compare(1)
+        self.assertEqual(replaced["previous_only"], {"missing_listing": 1})
+        self.assertEqual(replaced["current_only"], {"new_listing": 1})
+
     def test_previous_overdue_keeps_original_week_and_exact_matchup(self):
         hour = timedelta(hours=1)
         tick = timedelta(microseconds=1)
@@ -74,6 +168,7 @@ class Rechecks(unittest.TestCase):
         report = inspect_season("CFB", self.manifest, self.folder, self.now,
                                 recheck=True, previous=previous)
         prior = report.pop("previous_overdue")
+        self.assertEqual(report.pop("schedule_7d")["current"], 0)
         self.assertEqual(report, self.report())
         self.assertEqual(prior["overdue"], 7)
         self.assertEqual(prior["changes"], dict(

@@ -217,14 +217,21 @@ def _week_recheck(week, report, events, now):
     return (not immediate, delay, number), row
 
 
-def _overdue_change(previous, current):
-    """Classify a prior gap without treating a weekly candidate as verified."""
+def _match_issue(previous, current):
     if current is None:
         return "missing_listing"
     if not all(resolved_codes(*event["codes"]) for event in (previous, current)):
         return "unresolved_codes"
     if previous["codes"] != current["codes"] or previous["time"] != current["time"]:
         return "changed_matchup"
+    return None
+
+
+def _overdue_change(previous, current):
+    """Classify a prior gap without treating a weekly candidate as verified."""
+    issue = _match_issue(previous, current)
+    if issue:
+        return issue
     if current["score"] is not None:
         if current["generated"] <= previous["generated"]:
             return "score_without_newer_file"
@@ -236,14 +243,60 @@ def _overdue_change(previous, current):
     return "missing_score_newer_file"
 
 
-def _compare_overdue(league, season, current, now, previous):
+def _compare_schedule(previous, then, current, now):
+    """Reconcile each seven-day window, comparing age only for exact starts."""
+    shared, file_times = Counter(), {}
+    previous_only, current_only, stale_current_only = Counter(), Counter(), Counter()
+    for gid in sorted(previous.keys() | current.keys()):
+        old, new = previous.get(gid), current.get(gid)
+        before = old is not None and in_window(old, then)
+        after = new is not None and in_window(new, now)
+        if not before and not after:
+            continue
+        issue = "new_listing" if old is None else _match_issue(old, new)
+        if issue or not (before and after):
+            # Count a revised matchup on each side where its ID is in range.
+            if before:
+                previous_only[issue or "kickoff_reached"] += 1
+            if after:
+                reason = issue or "entered_window"
+                current_only[reason] += 1
+                if now - new["generated"] > FILE_LIMIT:
+                    stale_current_only[reason] += 1
+            continue
+
+        was_stale = then - old["generated"] > FILE_LIMIT
+        is_stale = now - new["generated"] > FILE_LIMIT
+        if was_stale:
+            age = "still_stale" if is_stale else "became_recent"
+        else:
+            age = "became_stale" if is_stale else "still_recent"
+        shared[age] += 1
+        if new["generated"] == old["generated"]:
+            direction = "unchanged"
+        else:
+            direction = "newer" if new["generated"] > old["generated"] else "older"
+        file_times.setdefault(age, Counter())[direction] += 1
+
+    return dict(
+        previous=shared.total() + previous_only.total(),
+        current=shared.total() + current_only.total(),
+        shared=dict(shared), file_times={age: dict(counts) for age, counts in file_times.items()},
+        previous_only=dict(previous_only), current_only=dict(current_only),
+        stale_current_only=dict(stale_current_only),
+    )
+
+
+def _compare_seasons(league, season, current, now, previous):
     path, then = previous
     manifest = source_json(path.read_bytes())
     if manifest["season"] != season or then >= now:
         raise SourceFormatError("Expected an earlier check of the same season")
     rows = []
     totals = Counter()
+    earlier = {}
     for week, report, events in checked_weeks(league, manifest, path.parent, then):
+        earlier.update(events)
         if not report["overdue"]:
             continue
         counts = Counter(
@@ -252,8 +305,11 @@ def _compare_overdue(league, season, current, now, previous):
         )
         rows.append(dict(week=week["week"], overdue=report["overdue"], changes=dict(counts)))
         totals.update(counts)
-    return dict(overdue=totals.total(), changes=dict(totals),
-                weeks=sorted(rows, key=lambda row: row["week"]))
+    return dict(
+        previous_overdue=dict(overdue=totals.total(), changes=dict(totals),
+                              weeks=sorted(rows, key=lambda row: row["week"])),
+        schedule_7d=_compare_schedule(earlier, then, current, now),
+    )
 
 
 def inspect_season(league, manifest, folder, now, *, recheck=False, previous=None):
@@ -277,9 +333,7 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
     if recheck:
         result["rechecks"] = [row for _, row in sorted(queue)]
     if previous is not None:
-        result["previous_overdue"] = _compare_overdue(
-            league, manifest["season"], current, now, previous
-        )
+        result.update(_compare_seasons(league, manifest["season"], current, now, previous))
     return result
 
 
@@ -425,6 +479,14 @@ if __name__ == "__main__":
                 league, manifest, Path(path).parent, now, recheck=recheck, previous=previous
             )
         print(json.dumps(report) if recheck else report)
+        if previous is not None:
+            schedule = report["schedule_7d"]
+            if (
+                schedule["previous_only"].keys() - {"kickoff_reached"}
+                or schedule["current_only"].keys() - {"new_listing", "entered_window"}
+                or any("older" in counts for counts in schedule["file_times"].values())
+            ):
+                sys.exit("Review required. Check schedule changes, file times and season warnings.")
         changes = report.get("previous_overdue", {}).get("changes", {})
         if changes.keys() - {"new_weekly_score"}:
             sys.exit("Review required. Check previous overdue games and current season warnings.")

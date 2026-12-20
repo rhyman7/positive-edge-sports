@@ -828,3 +828,9 @@ With consistent fields, confirm a running score stays hidden and a completed gam
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Check both leagues at the previous six-hour boundary. Include a moved week, replaced ID, reversed teams, omitted code, equivalent UTC offset, one-microsecond change, scoreless tie and unchanged or regressing file times. Confirm each original gap appears once and the current queue is identical without comparison.
 
 Run the CLI with a future check time, an earlier check predating a file, a different season and a malformed last week. Require no partial output or input details. On two private snapshots, independently compare previous gaps against all listed current games. Check the original cohort and archive scores separately and compare normalized football output against the parent at a fixed clock.
+
+## Seven-day schedule comparison · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Exercise all four file age transitions, including a newer file already stale and a timestamp regression within 24 hours. Check both seven-day boundaries, exact kickoff, equivalent UTC offsets, different week numbers, reversed teams, a changed microsecond, unknown times, missing codes and a replacement ID with equal totals. Confirm CLI warnings omit source details and the default queue stays unchanged.
+
+On private snapshots independently count both windows and stale starts. Reconcile each shared age group with its file timestamp directions. Verify frozen identities, result evidence and board coverage separately. Compare normalized football output at a fixed clock against the parent.

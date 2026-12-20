@@ -1696,3 +1696,15 @@ At 9:48 a.m. Eastern, all three college games overdue at 8:54 a.m. had newer wee
 All 19 NFL and 16 college starts within seven days matched the board. Every weekly file covering these starts was within 24 hours but would exceed that age by kickoff without an update. Next, recheck NFL weeks 15 and 16 as their files reach 24 hours around 10:52 a.m. Eastern and seek post-kickoff finals for both overdue games. Require archive agreement before grading.
 
 The standalone build and 179 tests passed, including public-file safety. Both normalized football reviews matched the parent with identical inputs and clock. The browser suite could not launch because Chromium was missing.
+
+## Reconcile schedule freshness across seven-day windows · December 20, 2026
+
+Season preflight now includes `schedule_7d` with `--recheck --compare`. It separates changes in weekly file age from games entering or leaving the window, replaced listings and revised matchups. An older timestamp for a shared start triggers review even when both files are recent.
+
+Compared with 9:48 a.m. Eastern, the NFL revision available at 10:53 a.m. had crossed the 24-hour limit for all 19 upcoming starts. The next revision appeared at 10:55 a.m. with files generated at 10:51 a.m. The comparison correctly moved all 19 back to recent with newer timestamps. The 16 college starts remained recent. Both checks matched all 35 starts to the board.
+
+Both overdue NFL games gained weekly finals. Independent checks confirmed both scores against unique original archive entries, exact kickoffs and ordered teams. Both frozen digests and all 67 matchups matched. All previously graded scores were retained. The cohort now has 26 graded, 41 pending and none unverified. This is a partial sample.
+
+The standalone build and 182 tests passed, including public-file safety. Both normalized football reviews matched the parent at each fixed clock with the corresponding inputs. Chromium was unavailable for the browser suite.
+
+Next, recheck the seven NFL and 16 college starts whose files would exceed 24 hours by kickoff. Check subsequent results against both sources after kickoff and retain all exclusions.

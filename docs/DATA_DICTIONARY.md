@@ -558,3 +558,16 @@ With `--recheck --compare`, `previous_overdue.overdue` counts games in the earli
 - `missing_score_older_file`, `missing_score_same_file_time` and `missing_score_newer_file` compare file timestamps when the same matchup still lacks a weekly score.
 
 Any prior gap outside `new_weekly_score` requires review and a nonzero exit. Current warnings still apply. Only listed weeks are compared. Neither file time nor a weekly score establishes archive agreement.
+
+## Seven-day schedule comparison
+
+With `--recheck --compare`, `schedule_7d` compares listed weekly games strictly after each check through seven days later, inclusive. All counts measure games. Zero categories are omitted.
+
+- `previous` equals the sum of `shared` and `previous_only` counts. `current` equals the sum of `shared` and `current_only` counts and matches `upcoming_7d`.
+- `shared` requires the same ID, exact kickoff and distinct resolved team codes in the same order in both windows. Compare weekly file age at each check. Exactly 24 hours is recent. The groups are `still_recent`, `became_stale`, `still_stale` and `became_recent`.
+- `file_times` partitions each shared group into `older`, `unchanged` and `newer` by the current file timestamp relative to the earlier one.
+- `previous_only` distinguishes `kickoff_reached` from `missing_listing`. `current_only` distinguishes `entered_window` for an unchanged later game from `new_listing` for an ID absent from the earlier season.
+- Both sides can include `changed_matchup` or `unresolved_codes`. Count each affected side in its own window. A revised start in both windows contributes once to each side and never to `shared`.
+- `stale_current_only` is the subset of `current_only` older than 24 hours by reason. Add its counts to shared starts that became stale or stayed stale to reconcile `stale_upcoming_7d`.
+
+A lost listing, changed matchup, unresolved comparison or older timestamp for a shared game requires review even if all current files are recent. Ordinary window movement and new IDs alone do not trigger failure. Current season warnings and previous overdue checks still apply.

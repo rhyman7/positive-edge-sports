@@ -763,3 +763,7 @@ Keep status optional for file compatibility. Recognize only the exact final toke
 ## Follow previously overdue football games across weekly updates · December 20, 2026
 
 A smaller overdue count can hide a removed listing, a revised kickoff or a different group of late scores. Use the previous check time to fix membership and the previous week to group results. Look across every listed current week for the original ID and require the same ordered team codes and exact kickoff. Flag scores from unchanged or older timestamps for review. Keep the comparison optional, local and aggregate only. It cannot affect forecast selection, archive checks or grading.
+
+## Compare seven-day schedules at both review times · December 20, 2026
+
+An unchanged weekly file can pass 24 hours between checks. A newer one can also age past the limit. For each freshness change, count the direction of the file timestamp separately. Restrict the comparison to exact matchups in both windows and account for the remaining starts on each side. A replacement game must never hide a lost listing. Reuse the validated season inputs and the overdue comparison's identity checks. Keep this local diagnostic independent of board matching, forecasts and scoring.

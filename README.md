@@ -35,6 +35,8 @@ To follow up on previously overdue games, use two local season folders and the t
 
 Read `previous_overdue` by original week alongside the current `rechecks`. A game can disappear from the queue because its listing changed or went missing. Only `new_weekly_score` indicates a matching weekly score in a newer file. Check archive agreement separately before grading. Keep both folders outside the repository.
 
+Check `schedule_7d` in the same report before relying on a refresh. Under `shared`, `became_stale` counts exact starts that crossed the 24-hour limit. Look at `file_times.became_stale` to see how many had unchanged, newer or older timestamps. Use `previous_only` and `current_only` to check for missing or revised matchups even when the two windows have equal totals. The comparison checks weekly listings only. Check the board separately.
+
 Append the weekly file path for a [single-week check](docs/TESTING.md). The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
 
 If a college check reports **Conflicting college completion status**, keep the last valid review and check a newer weekly source. A reported final and the completion flag must agree. Do not change the source fields or substitute an archive score to make the check pass.
