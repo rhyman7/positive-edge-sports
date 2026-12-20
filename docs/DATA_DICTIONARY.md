@@ -517,3 +517,16 @@ The denominator includes weekly games without a result whose known kickoff falls
 - **No upcoming entry** means neither a card nor an excluded future timed board listing had that ID. Earlier and undated board entries fall outside this check.
 
 The comparison leaves weekly listings available if board validation fails. Frozen matchup status and final score verification remain independent.
+
+## Evidence needed in weekly result gaps
+
+A game belongs to one group at build time. The source is the existing result gap row. The grouping adds no score fields.
+
+| Weekly status | Archive check | Evidence filter |
+|---|---|---|
+| Overdue | Score recorded | Weekly final needed |
+| Overdue | Any other status | Both sources needed |
+| Unverified final | Score recorded and reason is Score conflict | Scores disagree |
+| Unverified final | All other cases | Archive confirmation needed |
+
+The overdue table groups only the first two rows by weekly file number. Earliest kickoff refers to the oldest overdue game in that week. The table stays hidden if the overdue count fails to reconcile or the same week has conflicting update times. The individual gaps remain available.

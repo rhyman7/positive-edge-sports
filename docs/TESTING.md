@@ -792,3 +792,9 @@ For a private pair, check the later table against independently matched source I
 Use the synthetic cases in tests/test_evaluation.py and tests/test_coverage.py. Match the kickoff, event ID, codes and scores in both sources, then supply a null, blank, placeholder or repeated code in both. Confirm no verification, board card, point sample or probability sample. Check that a valid neighboring result remains eligible, reconstructed entries retain their original exclusion and malformed weekly code types fail before mapping.
 
 In tests/weekly_browser.py, filter changes by Unresolved team codes. Open the explanation using the keyboard and confirm the requested follow-up identifies the two codes without showing a score. Compare reviews built from identical inputs and clocks before and after the fix to check for changes to the frozen cohort.
+
+## Overdue scores by week · December 20, 2026
+
+Run overdue_weeks in tests/context_browser.py. Check week zero, oldest kickoff first, all four evidence groups and a score conflict with an invalid archive value. From the second page, use a weekly count to reset the range and review that group. Return by keyboard, combine evidence with file age, reveal a hidden exact event and clear the filters. Aging the file must leave the overdue total unchanged. Check that inconsistent weekly timestamps hide the shortcut without losing the gaps.
+
+In a private review compare group membership against the weekly files and original archive entries by ID, kickoff, team order and score availability. Verify both leagues with axe and keyboard navigation in the expanded sections at 360, 768 and 1280 pixels.

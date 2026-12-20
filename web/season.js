@@ -1810,6 +1810,73 @@ function gapStatus(row) {
     <p>Review built<br>${reviewUTC(data.built)}</p></details>`;
 }
 
+// Use the stored archive check, never a device reminder or an inferred score.
+function gapEvidence(row) {
+  if (!row.final) return row.archive === "Score recorded" ? "weekly" : "both";
+  return row.archive === "Score recorded" && row.reason === "Score conflict"
+    ? "conflict"
+    : "archive";
+}
+
+function gapEvidenceFilter(gaps) {
+  const counts = new Map();
+  for (const row of gaps) {
+    const key = gapEvidence(row);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const choices = Object.entries(evidenceLabels)
+    .filter(([key]) => counts.has(key))
+    .map(([key, label]) => [key, label + " (" + counts.get(key) + ")"]);
+  return `<label>Evidence needed in result gaps<select id="gapEvidence" aria-describedby="gapEvidenceHelp">${options([
+    ["", `All evidence (${gaps.length})`],
+    ...choices,
+  ])}</select></label>
+  <p id="gapEvidenceHelp">Counts cover all gaps at build time. Choose <strong>Scores disagree</strong> to find games with conflicting scores for the same matchup. Invalid or incomplete archive scores still need confirmation.</p>`;
+}
+
+function overdueWeeks(audit) {
+  if (!audit.overdue) return "";
+  const weeks = new Map();
+  let total = 0;
+  for (const row of audit.gaps) {
+    if (row.final) continue;
+    if (!Number.isInteger(row.week) || row.week < 0) return "";
+    const group = weeks.get(row.week) || {
+      week: row.week,
+      updated: row.updated,
+      earliest: row.time,
+      weekly: 0,
+      both: 0,
+    };
+    if (group.updated !== row.updated) return "";
+    if (reviewTime(row.time) < reviewTime(group.earliest)) group.earliest = row.time;
+    group[gapEvidence(row)]++;
+    weeks.set(row.week, group);
+    total++;
+  }
+  if (total !== audit.overdue) return "";
+  const games = (n) => n + (n === 1 ? " game" : " games");
+  const review = (group, key) => {
+    const n = group[key];
+    if (!n) return "0";
+    const week = group.week;
+    return `<button type="button" id="due-${week}-${key}" data-due-week="${week}" data-due-source="${key}" aria-controls="resultGaps" aria-label="Review ${games(n)} · Week ${week} · ${evidenceLabels[key]}">Review ${n}</button>`;
+  };
+  const rows = [...weeks.values()]
+    .sort((a, b) => reviewTime(a.earliest) - reviewTime(b.earliest) || a.week - b.week)
+    .map((group) => [
+      group.week,
+      stamp(group.earliest),
+      stamp(group.updated),
+      review(group, "weekly"),
+      review(group, "both"),
+    ]);
+  return `<details id="overdueWeeks"><summary>Overdue scores by week · ${games(total)}</summary>
+    <p>Oldest outstanding kickoffs first. Each game still needs a weekly final. Under <strong>Both sources needed</strong>, the archive also lacks a usable score for that matchup. Choose a count to review those games.</p>
+    ${table(["Week", "Earliest kickoff", "Weekly update", evidenceLabels.weekly, evidenceLabels.both], rows, "Overdue scores by week at build time")}
+  </details>`;
+}
+
 function gapTimingFilter(a) {
   if (!a.overdue) return "";
   const counts = new Map();
@@ -2034,10 +2101,14 @@ function renderGapPage(fileAge) {
   );
 }
 
-function showGaps(week = "", archive = "", keys = "", reason = "") {
+function showGaps(
+  week = "",
+  { archive = "", keys = "", reason = "", evidence = "" } = {},
+) {
   $("resultGaps").open = true;
   $("gapWeek").value = week;
   $("gapArchive").value = archive;
+  $("gapEvidence").value = evidence;
   $("gapReason").value = reason;
   $("gapAge").value = "";
   $("gapTeam").value = "";
@@ -2133,6 +2204,7 @@ function filterGaps({
   const filters = [
     ["gapFrozen", "Frozen matchup", (r, v) => groups.get(r.id).group === v],
     ["gapTiming", "Status and weekly file timing", matchesGapTiming],
+    ["gapEvidence", "Evidence needed", (r, v) => gapEvidence(r) === v],
     ["gapAge", "Result file age", (r, v) => fileAge(r.updated) === v],
     ["gapWeek", "Week", (r, v) => String(r.week) === v],
     ["gapKeys", "Weekly team keys", matchesGapKeys],
@@ -2185,6 +2257,13 @@ function filterGaps({
   if (back) {
     back.hidden = !keys || keys === "other" || !$("keyWeek" + week);
     if (!back.hidden) setTiming(back, `Back to week ${week} in weekly files`);
+  }
+  const dueBack = $("returnOverdueWeek");
+  if (dueBack) {
+    const source = $("gapEvidence").value;
+    dueBack.hidden = !$("due-" + week + "-" + source);
+    if (!dueBack.hidden)
+      setTiming(dueBack, `Back to overdue scores for week ${week}`);
   }
   const archiveBack = $("returnArchiveWeek");
   if (archiveBack) {
@@ -2310,6 +2389,7 @@ function resultSummary(a) {
   <ol></ol></details>
   <p>${finals ? `${a.verified} of ${finals} weekly finals verified against the archive · ${finals - a.verified} unverified.` : "No finals reported in the weekly files."} Verification checks the matchup, kickoff and score. Verified finals include ties and games without eligible forecasts.</p>
   <p>At build time, ${a.overdue} additional weekly games had no reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
+  ${overdueWeeks(a)}
   ${missingArchiveFinals(a.gaps)}
   ${
     a.gaps.length
@@ -2318,6 +2398,7 @@ function resultSummary(a) {
     <p>Archive status checks the weekly matchup independently. A recorded score can still disagree with the weekly file.</p>
     ${a.gaps.some(archiveWeekLabel) ? "<p>No entry means the event ID was absent across all supplied archive files. Week file status refers to the same numbered week in this review. A reconstructed week file contains only reconstructed entries. Uncertain means the schedules could not be aligned reliably. File availability alone cannot verify a result.</p>" : ""}
     ${d.forward ? '<div id="gapFrozenControls"></div>' : ""}
+    ${gapEvidenceFilter(a.gaps)}
     ${gapTimingFilter(a)}
     <label>Result file age<select id="gapAge" aria-describedby="gapAgeHelp">${options(["", "recent", "old"].map((key) => [key, startAgeLabels[key]]))}</select></label>
     <p id="gapAgeHelp">Counts include all games in this list. Age tracks the weekly update against the device clock, starting at review time. A recent file can still predate kickoff. Results stay fixed until a new review.</p>
@@ -2332,6 +2413,7 @@ function resultSummary(a) {
     <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span><span id="gapRange"></span><span id="gapLookup"></span></p>
     <label id="gapPages" hidden>Result range<select id="gapPage" aria-controls="gapRows" aria-describedby="gapStatusText"></select></label>
     <div id="gapRows"></div>
+    <button type="button" id="returnOverdueWeek" hidden>Back to overdue scores</button>
     <button type="button" id="returnArchiveWeek" hidden>Back to missing entries</button>
     <button type="button" id="returnKeyWeek" hidden>Back to weekly files</button></details>`
       : ""
@@ -4408,13 +4490,26 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (b.id === "clearGaps") return showGaps();
+  if (x.dueWeek !== undefined) {
+    showGaps(x.dueWeek, { evidence: x.dueSource });
+    $("gapEvidence").focus();
+    return;
+  }
+  if (b.id === "returnOverdueWeek") {
+    $("overdueWeeks").open = true;
+    $("due-" + $("gapWeek").value + "-" + $("gapEvidence").value).focus();
+    return;
+  }
   if (x.keyWeek !== undefined) {
-    showGaps(x.keyWeek, "", "missing");
+    showGaps(x.keyWeek, { keys: "missing" });
     $("gapKeys").focus();
     return;
   }
   if (x.archiveWeek !== undefined) {
-    showGaps(x.archiveWeek, "No entry", "", "Archive entry missing");
+    showGaps(x.archiveWeek, {
+      archive: "No entry",
+      reason: "Archive entry missing",
+    });
     $("gapWeek").focus();
     return;
   }
@@ -4429,10 +4524,9 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (x.reviewWeek !== undefined || x.uncertainWeek !== undefined) {
-    showGaps(
-      x.uncertainWeek ?? x.reviewWeek,
-      x.uncertainWeek !== undefined ? "Week mapping uncertain" : "",
-    );
+    showGaps(x.uncertainWeek ?? x.reviewWeek, {
+      archive: x.uncertainWeek !== undefined ? "Week mapping uncertain" : "",
+    });
     $("gapWeek").focus();
     return;
   }
@@ -4654,6 +4748,7 @@ document.addEventListener("change", (e) => {
       "gapReason",
       "gapArchive",
       "gapTiming",
+      "gapEvidence",
       "gapAge",
       "gapFrozen",
       "gapKeys",

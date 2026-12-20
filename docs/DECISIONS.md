@@ -737,3 +737,7 @@ A stable match count can hide one game leaving the board while another returns. 
 A matching event ID, kickoff and score cannot establish which side won when both feeds repeat the same missing or ambiguous codes. Use the same identity check for archive availability, final verification and matchup cards. Trim and ignore case only to detect placeholders and collisions. Keep source comparisons exact and preserve the original exclusions for reconstruction, duplicates and schedule differences.
 
 Keep unresolved weekly listings in the schedule audit and unresolved weekly finals in the gap count. A missing rating or college team key remains a separate mapping issue. Neither the original forecasts nor the criteria for selecting forecast timestamps changed.
+
+## Separate overdue checks from disputed results · December 20, 2026
+
+A researcher can recheck one weekly file for several games. Group overdue starts by week and separate games with an archive score from those still needing both sources. Preserve the distinction between an invalid archive value and a conflict between two recorded scores. Use the saved review clock for the groups so a reminder appearing later on the device cannot change the counts. Reuse the result table to retain event lookup, schedule comparisons and exclusions.

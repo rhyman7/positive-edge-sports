@@ -2423,6 +2423,80 @@ def frozen_gaps(browser, url, width):
     assert not errors, errors
 
 
+def overdue_weeks(browser, url, width):
+    """Separate overdue source checks from weekly finals and device reminders."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const gaps=Array.from({length:56},(_,i)=>({
+        id:"G"+i, week:i===0?2:0, away:"V", home:"H",
+        final:i>=52, time:i===0?"2026-10-01T03:00:00+00:00":"2026-10-01T06:00:00+00:00",
+        updated:i===0?"2026-09-30T12:00:00+00:00":data.built,
+        archive:i===0||i===51||i===52?"Score recorded":i===53?"Invalid score":"No entry",
+        reason:i===52||i===53?"Score conflict":i>=54?"Archive entry missing":
+          i===0?"Weekly file predates kickoff":"Post-kickoff file missing score"
+      }));
+      d.audit={gaps,verified:0,overdue:52,starts:[],expected:0,matched:0,
+        absent:0,withheld:0,onlyBoard:0,end:data.built};
+      d.evaluation={finals:4};
+      window.beforeWeeks=JSON.stringify([d,notes,localStorage]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    panel = page.locator("#overdueWeeks")
+    assert panel.count() == 1
+    panel.locator("summary").press("Enter")
+    assert "52 games" in panel.inner_text()
+    assert panel.locator("tbody th").all_inner_texts() == ["2", "0"]
+    page.locator("#resultGaps > summary").press("Enter")
+    rows = page.locator("#gapRows tbody tr")
+    expect(rows).to_have_count(50)
+    evidence = page.get_by_role("combobox", name="Evidence needed in result gaps")
+    expect(evidence.locator("option")).to_have_text([
+        "All evidence (56)", "Weekly final needed (2)", "Archive confirmation needed (3)",
+        "Both sources needed (50)", "Scores disagree (1)",
+    ])
+    evidence.select_option("conflict")
+    assert "Event G52" in rows.inner_text()
+    evidence.select_option("archive")
+    assert rows.count() == 3 and "Event G53" in page.inner_text("#gapRows")
+    evidence.select_option("")
+    page.select_option("#gapPage", "50")
+    button = panel.get_by_role("button", name="Review 50 games · Week 0 · Both sources needed", exact=True)
+    button.press("Enter")
+    expect(evidence).to_be_focused()
+    assert page.input_value("#gapWeek") == "0" and evidence.input_value() == "both"
+    assert rows.count() == 50 and page.locator("#gapPage").is_hidden()
+    page.locator("#returnOverdueWeek").press("Enter")
+    expect(button).to_be_focused()
+    page.fill("#gapTeam", "Event G51")
+    assert "Evidence needed" in page.inner_text("#gapLookup")
+    page.locator("#revealGap").press("Enter")
+    assert "Event G51" in rows.inner_text() and evidence.input_value() == ""
+    assert page.input_value("#gapWeek") == "0"
+    assert page.locator("#returnOverdueWeek").is_hidden()
+    panel.get_by_role("button", name="Review 1 game · Week 2 · Weekly final needed", exact=True).press("Enter")
+    assert "Event G0" in rows.inner_text() and page.input_value("#gapTeam") == ""
+    page.select_option("#gapAge", "old")
+    assert not rows.count()
+    page.clock.fast_forward(1)
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert "Event G0" in rows.inner_text()
+    assert "52 games" in panel.inner_text()
+    page.locator("#clearGaps").press("Enter")
+    assert rows.count() == 50 and evidence.input_value() == ""
+    assert page.evaluate("beforeWeeks===JSON.stringify([d,notes,localStorage])")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.evaluate("d.audit.gaps[1].updated=d.audit.gaps[0].updated;render()")
+    assert not panel.count()
+    page.locator("#resultGaps > summary").press("Enter")
+    expect(rows).to_have_count(50)
+    page.evaluate("d.audit.gaps=d.audit.gaps.filter(g=>g.final);d.audit.overdue=0;render()")
+    assert not panel.count()
+    page.close()
+    assert not errors, errors
+
+
 def gap_file_age(browser, url, width):
     """A recent file can predate kickoff. Aging cannot supply a score."""
     errors = []
@@ -3636,6 +3710,7 @@ if __name__ == "__main__":
             exercise(browser, path.as_uri(), width)
             filter_impact(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
+            overdue_weeks(browser, path.as_uri(), width)
             gap_file_age(browser, path.as_uri(), width)
             gap_lookup(browser, path.as_uri(), width)
             large_gap_filters(browser, path.as_uri(), width)

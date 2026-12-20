@@ -597,3 +597,7 @@ The weekly file age comparison now flags board matches lost and gained beyond se
 ## Reject ambiguous football matchups · December 20, 2026
 
 Matching scores can no longer confirm a game when the weekly and archive records repeat missing, placeholder or duplicate team codes. Data health keeps these games visible for follow-up. Matchups with the same issue stay off the board.
+
+## Find missing football results by week · December 20, 2026
+
+Data health groups overdue games by the weekly file to recheck. Filter result gaps by missing evidence or conflicting scores, then return to the selected week by keyboard.
