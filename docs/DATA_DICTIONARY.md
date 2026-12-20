@@ -587,3 +587,13 @@ With `--recheck --compare`, `final_changes` reconciles every weekly final candid
 - `review_weeks` lists distinct affected week numbers from both files in ascending order. Changes, withdrawals, unmatched finals, older shared files or added scores without a newer file trigger review and a nonzero exit. Other preflight warnings still apply.
 
 These counts can overlap `previous_overdue`. Never add them together or infer an archive match, verified winner or forecast grade from this comparison.
+
+## Tracking the first six hours across reviews
+
+With `--recheck --compare`, `previous_early.first_six_hours` counts games awaiting a weekly score at the earlier check from kickoff up to but excluding six hours later. Games starting since that check stay outside this group. The `changes` counts partition the original group. The `weeks` list repeats those counts by original week, even if a game moved to another file.
+
+- `missing_listing`, `unresolved_codes` and `changed_matchup` take precedence over score checks. Require the original ID, distinct ordered team codes and exact kickoff.
+- `still_waiting` and `became_overdue` distinguish unchanged matchups without weekly finals before and from six hours respectively. For each category, `file_times` counts games with newer, unchanged or older file timestamps.
+- `new_weekly_score` requires a newer file. `score_without_newer_file` flags a score appearing without a timestamp advance. These counts overlap the current weekly final comparison and cannot verify a grade.
+
+Only a new weekly score or a still-waiting game with a nonregressing file time is advisory in this comparison. Other warnings still apply. Games already overdue at the earlier check appear separately in `previous_overdue`.

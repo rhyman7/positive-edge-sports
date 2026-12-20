@@ -781,3 +781,7 @@ Check archive identity across all weeks before recording verified outcomes. Comp
 ## Show the next weekly score check from kickoff · December 20, 2026
 
 A week's next six-hour score check can be earlier than its file age deadline even when no score check falls in the next hour. Include every started game still awaiting a weekly final during those six hours. Count simultaneous checks using exact timestamps so rounding cannot merge distinct kickoffs. Retain the one-hour count for urgency. Early reminders alone do not change the exit status, establish completion or affect grading.
+
+## Follow unscored games through the six-hour mark · December 20, 2026
+
+A synthetic listing disappeared after kickoff while another ID took its place. The current total stayed constant and the previous comparison passed. Track each early unscored game against all current weeks. Use the earlier clock for membership and the current clock for overdue status. Keep missing and revised listings visible without assuming that a game ended or that a new score is verified.

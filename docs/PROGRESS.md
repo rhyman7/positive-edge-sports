@@ -1736,3 +1736,13 @@ At 1:53 p.m. Eastern, eight NFL games had reached kickoff with pre-kickoff weekl
 The standalone build and 193 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
 
 Next, seek post-kickoff weekly finals and matching original archive scores for all eight games. If still missing, their six-hour checks fall at 7 p.m. Eastern. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.
+
+## Track previously unscored starts across weekly updates · December 20, 2026
+
+A synthetic replacement game kept the first-six-hour total unchanged and previously passed the comparison. Season preflight now flags the missing original listing. The optional comparison follows each earlier unscored start by original week and distinguishes revised matchups, new weekly scores, games still waiting and games reaching six hours.
+
+At 2:54 p.m. Eastern, all eight NFL starts awaiting scores at 1:53 p.m. still had the same pre-kickoff weekly timestamps and no archive scores. None was overdue. Both frozen digests and all 67 original matchups matched. The cohort retained 26 grades, 33 pending and eight unverified games. All 17 NFL and 16 college starts within seven days matched the board with recent weekly files.
+
+The standalone build and 196 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
+
+Next, verify any new weekly finals against matching original archive scores. The eight NFL games reach six hours at 7 p.m. Eastern if still unscored. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.

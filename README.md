@@ -31,9 +31,11 @@ To decide which weekly files to check first, run `python preflight.py NFL /path/
 
 From kickoff, `first_six_hours` counts starts still awaiting a weekly final. Check `next_score_check_minutes` and `next_score_check_games` to plan the next review for that week. Several games can reach six hours together. A file generated before kickoff can still be recent. The reminder alone does not mean a game is over or a score is overdue.
 
-To follow up on previously overdue games, use two local season folders and the time of the earlier check. For example, with synthetic paths and a UTC clock, run
+To follow up on started games without weekly finals, use two local season folders and the time of the earlier check. For example, with synthetic paths and a UTC clock, run
 
     python preflight.py CFB current/season.json --recheck --compare previous/season.json 2026-09-01T12:00Z
+
+Start with `previous_early` for games that were less than six hours past kickoff at the earlier check. Look for missing or changed listings even when the number of games awaiting scores stays the same. `still_waiting` and `became_overdue` separate exact matchups by the six-hour mark. Check `file_times` to see whether their weekly files advanced.
 
 Read `previous_overdue` by original week alongside the current `rechecks`. A game can disappear from the queue because its listing changed or went missing. Only `new_weekly_score` indicates a matching weekly score in a newer file. Check archive agreement separately before grading. Keep both folders outside the repository.
 

@@ -183,6 +183,12 @@ def checked_weeks(league, manifest, folder, now):
         yield week, report, events
 
 
+def _awaiting_score(event, now):
+    kickoff = event["time"]
+    return (event["score"] is None and kickoff is not None
+            and now - SCORE_DELAY < kickoff <= now)
+
+
 def _week_recheck(week, report, events, now):
     """Use existing buckets. Only the first upcoming deadline orders a week."""
     counts = {key: report[key] for key in (
@@ -202,9 +208,7 @@ def _week_recheck(week, report, events, now):
         # A score check can precede the file age limit by several hours.
         # Count simultaneous starts before rounding the displayed wait.
         starts = Counter(
-            event["time"] for event in events.values()
-            if event["score"] is None and event["time"] is not None
-            and now - SCORE_DELAY < event["time"] <= now
+            event["time"] for event in events.values() if _awaiting_score(event, now)
         )
         first = min(starts)
         score_delay = SCORE_DELAY - (now - first)
@@ -254,6 +258,36 @@ def _overdue_change(previous, current):
     return "missing_score_newer_file"
 
 
+def _file_direction(old, new):
+    if new["generated"] == old["generated"]:
+        return "unchanged"
+    return "newer" if new["generated"] > old["generated"] else "older"
+
+
+def _compare_early(previous, then, current, now):
+    """Keep each previously unscored start visible through the six-hour boundary."""
+    totals, by_week, file_times = Counter(), {}, {}
+    for gid, old in previous.items():
+        if not _awaiting_score(old, then):
+            continue
+        new = current.get(gid)
+        change = _match_issue(old, new)
+        if not change:
+            if new["score"] is not None:
+                change = _added_score(old, new)
+            else:
+                change = "became_overdue" if overdue(new, now) else "still_waiting"
+                file_times.setdefault(change, Counter())[_file_direction(old, new)] += 1
+        totals[change] += 1
+        by_week.setdefault(old["week"], Counter())[change] += 1
+    return dict(
+        first_six_hours=totals.total(), changes=dict(totals),
+        file_times={state: dict(counts) for state, counts in file_times.items()},
+        weeks=[dict(week=week, first_six_hours=counts.total(), changes=dict(counts))
+               for week, counts in sorted(by_week.items())],
+    )
+
+
 def _compare_schedule(previous, then, current, now):
     """Reconcile each seven-day window, comparing age only for exact starts."""
     shared, file_times = Counter(), {}
@@ -283,11 +317,7 @@ def _compare_schedule(previous, then, current, now):
         else:
             age = "became_stale" if is_stale else "still_recent"
         shared[age] += 1
-        if new["generated"] == old["generated"]:
-            direction = "unchanged"
-        else:
-            direction = "newer" if new["generated"] > old["generated"] else "older"
-        file_times.setdefault(age, Counter())[direction] += 1
+        file_times.setdefault(age, Counter())[_file_direction(old, new)] += 1
 
     return dict(
         previous=shared.total() + previous_only.total(),
@@ -371,6 +401,7 @@ def _compare_seasons(league, season, current, now, previous):
     return dict(
         previous_overdue=dict(overdue=totals.total(), changes=dict(totals),
                               weeks=sorted(rows, key=lambda row: row["week"])),
+        previous_early=_compare_early(earlier, then, current, now),
         schedule_7d=_compare_schedule(earlier, then, current, now),
         final_changes=_compare_finals(earlier, current),
     )
@@ -546,6 +577,12 @@ if __name__ == "__main__":
         if previous is not None:
             if report["final_changes"]["review_weeks"]:
                 sys.exit("Review required. Check weekly final changes and season warnings.")
+            early = report["previous_early"]
+            if (
+                early["changes"].keys() - {"still_waiting", "new_weekly_score"}
+                or any("older" in counts for counts in early["file_times"].values())
+            ):
+                sys.exit("Review required. Check previously started games and season warnings.")
             schedule = report["schedule_7d"]
             if (
                 schedule["previous_only"].keys() - {"kickoff_reached"}

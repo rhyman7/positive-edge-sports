@@ -852,3 +852,9 @@ Independently check source keys and compare both normalized football reviews wit
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Check an NFL start just before kickoff, at kickoff, at five and six hours and one microsecond before each boundary. Confirm a weekly tie removes the reminder. Include simultaneous college starts and one a microsecond later, a file deadline competing with the score check, a running score replacing a final and an early-only advisory CLI run. Reconcile all timing groups with season totals and check the default report remains unchanged.
 
 On private weekly files, independently group unscored starts by week and exact kickoff. Compare earliest check, number due together and file timing. Confirm normalized football output still matches the parent at a fixed clock.
+
+## Earlier unscored starts · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Compare two seasons at kickoff and six hours with microsecond offsets on both sides. Reconcile the original week totals, including week zero and a moved game. Test a replaced ID with unchanged total, reversed teams, absent code, changed time, equivalent offset, running score, scoreless tie and unchanged or regressing timestamps. Check CLI warnings and absence of input details.
+
+For private inputs independently group games still awaiting scores at the earlier check. Compare IDs, ordered teams, kickoffs and file timestamps against the new weekly sources. Confirm both football reviews match the parent at the same clock and verify the original cohort separately.
