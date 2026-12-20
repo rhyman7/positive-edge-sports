@@ -1305,6 +1305,13 @@ def frozen_later(browser, url, width):
       }));
       d.forward={generated:cutoff,cutoff,snapshotDigest:"a".repeat(64),audit,
         size:5,graded:0,counts:{Pending:2,"Schedule changed":3}};
+      d.games=[{id:"1",time:first,weeklyAt:weeks[0].updated,matched:true,
+        away:"Visitors",home:"Hosts",codes:["V","H"]}];
+      d.conflicts=2;
+      d.audit.excludedBoard=[
+        {id:"3",away:"V",home:"H",time:end,reason:"Kickoffs differ"},
+        {id:"4",away:"<img src=x>",home:"H",time:later,reason:"Opponent pending"}
+      ];
       window.originalLater=JSON.stringify([d,notes,query]);
       configure();
     }""")
@@ -1312,6 +1319,31 @@ def frozen_later(browser, url, width):
     page.locator("#laterStarts > summary").press("Enter")
     select = page.get_by_role("combobox", name="Frozen matchup in later games")
     rows = page.locator("#laterRows tbody tr:visible")
+    board = page.get_by_role("combobox", name="Board coverage in later games")
+    expect(board).to_be_visible()
+    expect(board.locator("option")).to_have_text([
+        "All weekly starts (5)", "Matched (1)", "Withheld (2)", "No upcoming entry (2)"
+    ])
+    board.focus()
+    board.press("ArrowDown")
+    expect(board).to_be_focused()
+    assert rows.locator("td:nth-child(3)").all_inner_texts() == ["1"]
+    board.select_option("Withheld")
+    assert rows.count() == 2 and not rows.locator("img").count()
+    assert "<img src=x>" in rows.all_inner_texts()[1]
+    page.fill("#laterQuery", "opponent pending")
+    assert rows.locator("td:nth-child(3)").all_inner_texts() == ["4"]
+    page.fill("#laterQuery", "")
+    select.select_option("revised")
+    assert "Kickoffs differ" in rows.inner_text()
+    assert "12:00:00 UTC" in rows.inner_text()
+    assert "12:00:00.000001 UTC" in rows.inner_text()
+    board.select_option("No upcoming entry")
+    assert rows.locator("td:nth-child(3)").all_inner_texts() == ["2"]
+    page.fill("#laterQuery", "Event 1")
+    assert not rows.count()
+    page.locator("#clearLater").press("Enter")
+    assert board.input_value() == "" and rows.count() == 5
     expected = [
         "All starts (5)", "Exact matchup (1)", "Revised matchup (2)",
         "Outside sample (1)", "Unresolved teams (1)",
@@ -1383,6 +1415,7 @@ def frozen_later(browser, url, width):
     assert not rows.count() and select.input_value() == "revised"
     page.fill("#laterQuery", "")
     select.select_option("exact")
+    board.select_option("Matched")
     page.select_option("#laterWeek", "0")
     page.select_option("#laterDate", "2026-10-08")
     page.fill("#laterQuery", "VisItors")
@@ -1403,7 +1436,7 @@ def frozen_later(browser, url, width):
     expect(select.locator("option")).to_have_text(expected)
     assert page.input_value("#laterQuery") == "VisItors"
     page.locator("#browseSoon").press("Enter")
-    assert select.input_value() == "" and rows.count() == 2
+    assert board.input_value() == "" and select.input_value() == "" and rows.count() == 2
     select.select_option("revised")
     page.locator("#clearLater").press("Enter")
     assert select.input_value() == "" and rows.count() == 5
@@ -1426,6 +1459,21 @@ def frozen_later(browser, url, width):
         expect(rows).to_have_count(5)
         assert not select.count(), change
         assert "Exact matchup" not in page.inner_text("#laterRows")
+    for change in (
+        'd.games[0].time=d.games[0].time.replace("001+", "002+")',
+        'd.games[0].id="999"',
+        'd.games[0].codes.reverse()',
+        'd.games[0].weeklyAt=data.built',
+        'd.audit.excludedBoard[0].id="1"',
+        'd.audit.excludedBoard[0].id="4"',
+        'd.conflicts=3',
+        'delete d.audit.excludedBoard',
+    ):
+        page.evaluate("() => {d=JSON.parse(window.originalLater)[0];" + change + ";render()}")
+        page.locator("#laterStarts > summary").press("Enter")
+        expect(rows).to_have_count(5)
+        assert not board.count(), change
+        assert "Board coverage unavailable" in page.inner_text("#laterStarts")
     page.close()
     assert not errors, errors
 

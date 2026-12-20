@@ -774,3 +774,9 @@ Compare the complete private reviews from the parent and revised code at the sam
 Use the synthetic coverage navigation and exact event tests in `tests/context_browser.py`. Select each source by keyboard, verify counts exclude withheld games and combine the selection with date and exact ID. Confirm that clearing filters preserves the search and any compatible date or source. A blocked autosave must keep the prior selection, game and draft. Open a schedule-only card, follow its coverage link and return to the same event. Reverse its team codes and verify the exact link disappears. Confirm the notebook hides and resets the source control.
 
 In a private review with weekly listings missing from the board, check every schedule-only card against the weekly ID, team order and kickoff. Confirm that estimate and forecast controls stay absent. Check the filters and filtered view with axe at 360, 768 and 1280 pixels and confirm the basketball boards hide the control.
+
+## Board coverage beyond seven days · December 19, 2026
+
+Run the synthetic frozen_later case in tests/context_browser.py. Open the list by keyboard and wait for its controls. Check each group and combine it with frozen status and search. A weekly start one microsecond past the endpoint must show both UTC times when the board lists it exactly at the endpoint. Check that exclusion text renders literally. Verify resets, stable counts during clock changes and continued weekly browsing after conflicting IDs, changed timestamps, reversed teams or missing exclusion data.
+
+In a private review, compare each filtered set of IDs against the weekly schedules and all upcoming timed board entries. Check the expanded list with axe, confirm it fits each viewport and verify that browsing leaves notes and stored data unchanged.

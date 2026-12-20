@@ -505,3 +505,13 @@ An unparseable archive kickoff cannot verify a result. A malformed required time
 ## Football Matchups source counts
 
 All sources counts every available card across dates, including starts outside the seven-day audit. Board and weekly counts board games matched to a weekly listing. Board only counts displayed board games without weekly confirmation. Schedule only counts additional weekly listings in the seven-day window that resolve to two teams but have no board entry. These three counts partition the cards before search and date filters. Excluded and hidden games remain in Data health. Counts describe the snapshot and stay fixed when the device clock advances.
+
+## Board coverage for later weekly starts
+
+The denominator includes weekly games without a result whose known kickoff falls strictly after the review’s seven-day endpoint. Counts stay fixed as the device clock advances. Each event ID belongs to one group.
+
+- **Matched** requires a matched board card with the same kickoff, ordered team codes and weekly update timestamp.
+- **Withheld** links the ID to an excluded future board listing. The row shows the board codes, kickoff and first failed check. The weekly and board times can fall on opposite sides of the endpoint.
+- **No upcoming entry** means neither a card nor an excluded future timed board listing had that ID. Earlier and undated board entries fall outside this check.
+
+The comparison leaves weekly listings available if board validation fails. Frozen matchup status and final score verification remain independent.

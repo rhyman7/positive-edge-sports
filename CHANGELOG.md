@@ -585,3 +585,7 @@ Fractional archive scores can no longer round into agreement with weekly finals.
 ## Find games by schedule source · December 19, 2026
 
 Football Matchups now separates games listed by both sources from schedule-only and board-only games. Review a schedule-only game's coverage directly and recover exact search results hidden by the source or date filters.
+
+## Check board coverage beyond seven days · December 19, 2026
+
+Football Data health now separates later weekly games into matched games, withheld listings and games without an upcoming board entry. Search withheld listings by team code or reason and compare exact kickoff times.

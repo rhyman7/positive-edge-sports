@@ -723,3 +723,7 @@ A malformed score affects that game. An unusable probability leaves verified res
 A board update can drop a previously matched event even when its weekly kickoff and teams remain unchanged. Filter the existing cards by source without carrying an older forecast forward. Reuse the seven-day coverage checks for the reverse link from a schedule-only card. Require a unique event, matching timing, ordered teams, codes and weekly timestamp. If the match fails, offer the full coverage view.
 
 Keep the date and search when clearing a source restriction. For an exact event hidden by both filters, clear both together. Reset source selection when switching sections or leagues so the previous view cannot hide a requested game.
+
+## Use weekly kickoff to group later games · December 19, 2026
+
+A disagreement over kickoff can put a board entry inside seven days while its weekly counterpart falls outside. Select later games by weekly time and look up each ID across all future timed board entries, including exclusions. Show both exact times for withheld games. Keep absence distinct from cancellation and leave the existing seven-day card rules and frozen audit unchanged.

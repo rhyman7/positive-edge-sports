@@ -1604,3 +1604,15 @@ At 8:53 p.m. Eastern, 17 of 19 NFL and all 16 college weekly starts in the seven
 Both frozen digests and all 67 original matchups matched. One NFL game moved from pending to unverified. The cohort retained 21 graded, 41 pending and five unverified games with no withdrawn grades or winner reversals. Next, recheck the two absent board entries and seek weekly finals for all five games. The overdue college game still has only an archive score. The other four lack archive scores.
 
 The standalone build, 156 unit and release tests including public-file safety, and all six Chromium suites passed. A synthetic notebook navigation test needed an empty outcomes map in its fixture. The corrected context suite passed at 360, 768 and 1280 pixels. Both schedule-only cards opened their exact coverage rows at all three widths. Axe found no violations in the tested football filters and filtered views. Comparisons in both leagues preserved notes and storage. Normalized data matched the parent for both private reviews.
+
+## Reconcile later weekly starts with the board · December 19, 2026
+
+Data health now filters weekly games beyond seven days by board coverage. Withheld listings show the first failed check, board codes and both exact kickoff times. The weekly list remains usable when coverage cannot be validated.
+
+At 11:54 p.m. Eastern, all 64 later weekly starts reconciled by ID. The NFL had 10 matched and 32 without an upcoming board entry. College had 16 matched, five without an upcoming entry and one withheld for a pending opponent.
+
+Inside seven days, 17 of 19 NFL starts and all 16 college starts matched. Both NFL games missing at 8:53 p.m. returned while two different games lost board coverage. All weekly kickoffs stayed the same. Both missing games remained available as schedule-only cards outside the frozen sample. All 35 weekly starts had files within 24 hours and would need updates to stay within that limit at kickoff.
+
+Both digests and all 67 frozen matchups matched. The cohort retained 21 graded, 41 pending and five unverified games with no grade changes. All five weekly files predated kickoff. Two overdue college games had archive scores only. One overdue NFL game and two more recent starts lacked archive scores. Next, check newer weekly files for matching finals, recheck coverage by ID and revisit the pending opponent when the teams are confirmed.
+
+The standalone build, 156 unit and release tests including public-file safety, and six Chromium suites passed. The synthetic test now waits for the filter to appear after opening the list. At 360, 768 and 1280 pixels, the filtered IDs matched the source schedules, axe found no violations in the expanded list and browsing preserved notes and storage. Normalized review data matched the parent at both snapshot times.

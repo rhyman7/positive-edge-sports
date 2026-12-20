@@ -122,7 +122,9 @@ Both shortcuts set **Weekly file age** to **Over 24 hours** and clear other filt
 
 When later weekly games come within seven days, select **Review these starts** in Matchups or Data health. This opens the full set behind the alert and clears any previous filters on the later games list. **Kickoff timing on this device** lets you narrow that list to upcoming games within seven days, games farther away or starts that have passed. You can combine timing with a week, Eastern date or team search.
 
-In **Data health → Weekly games beyond seven days**, use **Frozen matchup in later games** to find original forecasts. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** flags a changed team or time for that ID. A pending opponent appears under **Unresolved teams** if the ID is in the sample. All other IDs are **Outside sample**. Only groups with games appear.
+In **Data health → Weekly games beyond seven days**, choose **Board coverage in later games**. **Matched** means the board and weekly schedule agreed on the event ID, team order and kickoff when you built the review. Choose **Withheld** to compare the two listings and search by board code or reason, such as “Opponent pending”. **No upcoming entry** means the board had no future game with a known kickoff for that ID. Check a newer review before assuming a game was canceled.
+
+Use **Frozen matchup in later games** to find original forecasts. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** flags a changed team or time for that ID. A pending opponent appears under **Unresolved teams** if the ID is in the sample. All other IDs are **Outside sample**. Only groups with games appear.
 
 For **Revised matchup**, search by the original or current team code, or enter a reason such as “kickoff changed” or “team order reversed”. Choose **Compare schedules** to see the frozen and weekly teams in away-first order, both kickoffs in Eastern time and exact UTC, and the weekly file age. Close the dialog to continue with the same filters. The original forecast remains ungraded.
 

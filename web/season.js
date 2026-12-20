@@ -2374,11 +2374,12 @@ function listingPanel(kind, rows, counts) {
     .sort(([a], [b]) => a - b)
     .map(([week, n]) => [week, "Week " + week + " (" + n + ")"]);
   return `<details id="${kind}Starts"><summary>${title} · ${rows.length}</summary>
-    <p>${later ? "These weekly starts fell after the seven-day window when the review was built. Check for schedule changes before using them. This list does not establish board coverage or provide forecasts." : "These listings span the season. They stay outside the seven-day window and overdue counts until a weekly file supplies a kickoff."} File updates are shown in ET.</p>
+    <p>${later ? "These weekly starts fell after the seven-day window when the review was built. Check for schedule changes before using them. Board status reflects the original snapshot. This list provides no forecasts." : "These listings span the season. They stay outside the seven-day window and overdue counts until a weekly file supplies a kickoff."} File updates are shown in ET.</p>
     <label>Week<select id="${kind}Week">${options([["", "All weeks"], ...choices])}</select></label>
     ${
       later
-        ? `<label>Kickoff date (ET)<select id="laterDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
+        ? `<div id="laterBoardControls"></div>
+    <label>Kickoff date (ET)<select id="laterDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
     <label>Kickoff timing on this device<select id="laterTiming">${options([
       ["", "All starts"],
       ["upcoming", "All upcoming"],
@@ -2396,8 +2397,91 @@ function listingPanel(kind, rows, counts) {
     <p role="status" id="${kind}Count" data-total="${rows.length}"></p><div id="${kind}Rows"></div></details>`;
 }
 
+// A later weekly kickoff can conflict with an earlier board time. Index
+// every upcoming entry before joining by event ID, regardless of window.
+function laterBoardIndex(listings) {
+  const built = reviewTime(data.built);
+  const weekly = weeklyMap(d, league, built);
+  const weeks = weekCounts(d, weekly, built);
+  const coverage = boardWindow(d, weekly, weeks, built);
+  const excluded = d.audit.excludedBoard;
+  if (!coverage || !Array.isArray(excluded) || excluded.length !== d.conflicts)
+    throw Error();
+  const cards = new Map();
+  for (const card of d.games) {
+    if (card.matched && !weekly.has(card.id)) throw Error();
+    cards.set(card.id, card);
+  }
+  const withheld = new Map();
+  for (const row of excluded) {
+    if (
+      typeof row.id !== "string" ||
+      !/^[A-Z0-9_]{1,40}$/.test(row.id) ||
+      cards.has(row.id) ||
+      withheld.has(row.id) ||
+      reviewTime(row.time) <= built ||
+      typeof row.reason !== "string" ||
+      !row.reason.trim()
+    )
+      throw Error();
+    withheld.set(row.id, row);
+  }
+  const index = new Map();
+  for (const { id, week, start, away, home } of listings) {
+    const card = cards.get(id);
+    const exclusion = withheld.get(id);
+    if (card) {
+      if (
+        !card.matched ||
+        card.time !== start ||
+        card.weeklyAt !== weeks.get(week).updatedText ||
+        !Array.isArray(card.codes) ||
+        card.codes.length !== 2 ||
+        card.codes[0] !== away ||
+        card.codes[1] !== home ||
+        unresolvedTeams(away, home)
+      )
+        throw Error();
+      index.set(id, { status: "Matched" });
+    } else if (exclusion) {
+      index.set(id, { status: "Withheld", exclusion });
+    } else {
+      index.set(id, { status: "No upcoming entry" });
+    }
+  }
+  return index;
+}
+
 // Keep validation and group counts local to the open review. Searches and
 // clock updates must not recheck every week or reset the selected matchup.
+function laterBoardGames(listings) {
+  const controls = $("laterBoardControls");
+  if (scheduleGroups.has(controls)) return scheduleGroups.get(controls);
+  let index;
+  try {
+    index = laterBoardIndex(listings);
+  } catch {
+    controls.textContent = "Board coverage unavailable. Weekly listings are still shown.";
+    scheduleGroups.set(controls, null);
+    return null;
+  }
+  const counts = new Map([["Matched", 0], ["Withheld", 0], ["No upcoming entry", 0]]);
+  for (const { status } of index.values()) counts.set(status, counts.get(status) + 1);
+  controls.innerHTML = `<label>Board coverage in later games<select id="laterBoard" aria-describedby="laterBoardHelp">${options([
+    ["", `All weekly starts (${listings.length})`],
+    ...[...counts].map(([key, n]) => [key, `${key} (${n})`]),
+  ])}</select></label>
+  <p id="laterBoardHelp">Counts cover all later weekly starts at build time. Search by team code or exclusion reason. Matched games have the same event ID, teams in order and kickoff on the board. Withheld games show the board listing and the first failed check. No upcoming entry means the board had no future timed game with that ID.</p>`;
+  scheduleGroups.set(controls, index);
+  return index;
+}
+
+function laterBoardCell({ status, exclusion }) {
+  if (!exclusion) return status;
+  const { reason, away, home, time } = exclusion;
+  return `Withheld · ${esc(reason)}<br>Board · ${schedulePair(away, home)}<br>${bookUTC(time)}`;
+}
+
 function frozenLaterGames(listings) {
   const controls = $("laterFrozenControls");
   if (!controls) return null;
@@ -2428,6 +2512,8 @@ function filterListings(kind) {
   const indexes = new Map(weeks.map((file, i) => [file.week, i]));
   const exactId = exactEventId(query);
   const listings = listingRows(kind);
+  const board = later ? laterBoardGames(listings) : null;
+  const selectedBoard = board && $("laterBoard").value;
   const frozen = later ? frozenLaterGames(listings) : null;
   const groups = frozen?.groups;
   const selectedGroup = groups && $("laterFrozen").value;
@@ -2441,6 +2527,8 @@ function filterListings(kind) {
     kickoff,
     check,
   } of listings) {
+    const entry = board?.get(id);
+    if (selectedBoard && entry.status !== selectedBoard) continue;
     if (selectedGroup && groups.get(id) !== selectedGroup) continue;
     if ((week && String(number) !== week) || (date && day(start) !== date))
       continue;
@@ -2450,6 +2538,9 @@ function filterListings(kind) {
       away,
       home,
       ...(check.pair || []),
+      entry?.exclusion?.reason,
+      entry?.exclusion?.away,
+      entry?.exclusion?.home,
       ...revisionTerms(revision),
     ];
     if (
@@ -2467,7 +2558,7 @@ function filterListings(kind) {
       number,
       ...(later
         ? [
-            stamp(start) +
+            (entry?.exclusion ? exactKickoff(start) : stamp(start)) +
               `<span class="warning" data-later-start="${kickoff}" data-start-week="${number}"></span>` +
               (canCompareListing(check, start)
                 ? `<br><button aria-haspopup="dialog" data-history-event="${esc(id)}" aria-label="Compare histories for ${check.pair.map(name).join(" vs ")} · ${stamp(start)}">Compare histories</button>`
@@ -2475,6 +2566,7 @@ function filterListings(kind) {
           ]
         : []),
       esc(id),
+      ...(entry ? [laterBoardCell(entry)] : []),
       ...(groups
         ? [startGroups[groups.get(id)] + revisionLabel(id, revision)]
         : []),
@@ -2492,6 +2584,7 @@ function filterListings(kind) {
           "Week",
           ...(later ? ["Kickoff (ET)"] : []),
           "Event ID",
+          ...(board ? ["Board at build"] : []),
           ...(groups ? ["Frozen sample"] : []),
           "Team codes",
           "Team mapping",
@@ -2617,6 +2710,7 @@ function openListings(
     $("laterDate").value = "";
     $("laterTiming").value = timing;
     $("laterFreshness").value = freshness;
+    if ($("laterBoard")) $("laterBoard").value = "";
     if ($("laterFrozen")) $("laterFrozen").value = "";
   }
   filterListings(kind);
@@ -4586,7 +4680,7 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "pendingWeek") return filterListings("pending");
   if (["laterTiming", "laterFreshness"].includes(e.target.id))
     return updateTimes();
-  if (["laterWeek", "laterDate", "laterFrozen"].includes(e.target.id))
+  if (["laterWeek", "laterDate", "laterBoard", "laterFrozen"].includes(e.target.id))
     return filterListings("later");
   if (
     [
