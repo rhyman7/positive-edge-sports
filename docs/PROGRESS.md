@@ -1708,3 +1708,13 @@ Both overdue NFL games gained weekly finals. Independent checks confirmed both s
 The standalone build and 182 tests passed, including public-file safety. Both normalized football reviews matched the parent at each fixed clock with the corresponding inputs. Chromium was unavailable for the browser suite.
 
 Next, recheck the seven NFL and 16 college starts whose files would exceed 24 hours by kickoff. Check subsequent results against both sources after kickoff and retain all exclusions.
+
+## Flag changed or withdrawn weekly football scores · December 20, 2026
+
+A synthetic winner reversal passed the previous season comparison with an empty recheck queue. The same input now flags the affected week and exits nonzero. The optional comparison also detects changes involving ties, score revisions with the same winner, withdrawals before six hours and older files. A new final cannot offset a lost one in the diagnostic.
+
+Independent comparison of the 10:53 a.m. and 11:52 a.m. Eastern snapshots confirmed 209 unchanged NFL weekly scores, two additions and 911 unchanged college weekly scores. At 11:54 a.m. all 1,122 weekly candidates remained unchanged. These are source counts only. Separate archive and frozen roster checks retained 26 grades and 41 pending matchups across the original 67 games. Both frozen digests matched.
+
+All 19 NFL and 16 college starts within seven days matched the board and had recent weekly files. Next, recheck the seven NFL and 16 college starts whose files would exceed 24 hours by kickoff. Review any score changes against the original archives before grading.
+
+The standalone build and 185 tests passed, including public-file safety. Both normalized football reviews matched the parent at both fixed clocks with the corresponding inputs. The browser suite could not launch because Chromium was missing.

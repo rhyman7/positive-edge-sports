@@ -227,15 +227,19 @@ def _match_issue(previous, current):
     return None
 
 
+def _added_score(previous, current):
+    if current["generated"] <= previous["generated"]:
+        return "score_without_newer_file"
+    return "new_weekly_score"
+
+
 def _overdue_change(previous, current):
     """Classify a prior gap without treating a weekly candidate as verified."""
     issue = _match_issue(previous, current)
     if issue:
         return issue
     if current["score"] is not None:
-        if current["generated"] <= previous["generated"]:
-            return "score_without_newer_file"
-        return "new_weekly_score"
+        return _added_score(previous, current)
     if current["generated"] < previous["generated"]:
         return "missing_score_older_file"
     if current["generated"] == previous["generated"]:
@@ -287,6 +291,58 @@ def _compare_schedule(previous, then, current, now):
     )
 
 
+def _score_change(before, after):
+    """Compare weekly candidates only after confirming the same matchup."""
+    if before == after:
+        return "unchanged"
+    if before[0] == before[1]:
+        return "tie_score_changed" if after[0] == after[1] else "tie_removed"
+    if after[0] == after[1]:
+        return "became_tie"
+    if (before[0] > before[1]) != (after[0] > after[1]):
+        return "winner_reversed"
+    return "same_winner"
+
+
+def _compare_finals(previous, current):
+    """Keep losses visible even when other scores arrive in the same refresh."""
+    shared, previous_only, current_only = Counter(), Counter(), Counter()
+    review_weeks = set()
+    older = 0
+    for gid in sorted(previous.keys() | current.keys()):
+        old, new = previous.get(gid), current.get(gid)
+        before = old is not None and old["score"] is not None
+        after = new is not None and new["score"] is not None
+        if not before and not after:
+            continue
+        issue = "new_listing" if old is None else _match_issue(old, new)
+        if before and after and not issue:
+            change = _score_change(old["score"], new["score"])
+            shared[change] += 1
+            if new["generated"] < old["generated"]:
+                older += 1
+            elif change == "unchanged":
+                continue
+        else:
+            if before:
+                previous_only[issue or "withdrawn"] += 1
+            if after:
+                reason = issue or _added_score(old, new)
+                current_only[reason] += 1
+                if reason == "new_weekly_score":
+                    continue
+        for event in (old, new):
+            if event is not None:
+                review_weeks.add(event["week"])
+
+    return dict(
+        previous=shared.total() + previous_only.total(),
+        current=shared.total() + current_only.total(),
+        shared=dict(shared), previous_only=dict(previous_only), current_only=dict(current_only),
+        older_shared_file=older, review_weeks=sorted(review_weeks),
+    )
+
+
 def _compare_seasons(league, season, current, now, previous):
     path, then = previous
     manifest = source_json(path.read_bytes())
@@ -296,7 +352,7 @@ def _compare_seasons(league, season, current, now, previous):
     totals = Counter()
     earlier = {}
     for week, report, events in checked_weeks(league, manifest, path.parent, then):
-        earlier.update(events)
+        earlier.update((gid, dict(event, week=week["week"])) for gid, event in events.items())
         if not report["overdue"]:
             continue
         counts = Counter(
@@ -309,6 +365,7 @@ def _compare_seasons(league, season, current, now, previous):
         previous_overdue=dict(overdue=totals.total(), changes=dict(totals),
                               weeks=sorted(rows, key=lambda row: row["week"])),
         schedule_7d=_compare_schedule(earlier, then, current, now),
+        final_changes=_compare_finals(earlier, current),
     )
 
 
@@ -319,7 +376,7 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
     current = {}
     for week, report, events in checked_weeks(league, manifest, folder, now):
         if previous is not None:
-            current.update(events)
+            current.update((gid, dict(event, week=week["week"])) for gid, event in events.items())
         if recheck:
             item = _week_recheck(week, report, events, now)
             if item is not None:
@@ -480,6 +537,8 @@ if __name__ == "__main__":
             )
         print(json.dumps(report) if recheck else report)
         if previous is not None:
+            if report["final_changes"]["review_weeks"]:
+                sys.exit("Review required. Check weekly final changes and season warnings.")
             schedule = report["schedule_7d"]
             if (
                 schedule["previous_only"].keys() - {"kickoff_reached"}

@@ -767,3 +767,7 @@ A smaller overdue count can hide a removed listing, a revised kickoff or a diffe
 ## Compare seven-day schedules at both review times · December 20, 2026
 
 An unchanged weekly file can pass 24 hours between checks. A newer one can also age past the limit. For each freshness change, count the direction of the file timestamp separately. Restrict the comparison to exact matchups in both windows and account for the remaining starts on each side. A replacement game must never hide a lost listing. Reuse the validated season inputs and the overdue comparison's identity checks. Keep this local diagnostic independent of board matching, forecasts and scoring.
+
+## Detect changes to weekly football finals before grading · December 20, 2026
+
+Two files can have the same number of weekly finals while disagreeing on a winner. A newly posted score can also hide a withdrawal, including one before the six-hour overdue check. Compare all weekly candidates using exact matchup identity and preserve both sides of an identity change. Include affected weeks for local investigation. Keep records and score values out of the diagnostic. Archive verification and the frozen cohort remain independent.

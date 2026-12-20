@@ -37,6 +37,8 @@ Read `previous_overdue` by original week alongside the current `rechecks`. A gam
 
 Check `schedule_7d` in the same report before relying on a refresh. Under `shared`, `became_stale` counts exact starts that crossed the 24-hour limit. Look at `file_times.became_stale` to see how many had unchanged, newer or older timestamps. Use `previous_only` and `current_only` to check for missing or revised matchups even when the two windows have equal totals. The comparison checks weekly listings only. Check the board separately.
 
+Check `final_changes.review_weeks` even when the count of weekly finals stays flat. A new score can offset a withdrawal. For flagged weeks, compare both files and verify any revised result against the original archive before using it. `shared` separates score changes that keep the winner from reversals and changes involving ties. This report compares weekly candidates only.
+
 Append the weekly file path for a [single-week check](docs/TESTING.md). The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
 
 If a college check reports **Conflicting college completion status**, keep the last valid review and check a newer weekly source. A reported final and the completion flag must agree. Do not change the source fields or substitute an archive score to make the check pass.

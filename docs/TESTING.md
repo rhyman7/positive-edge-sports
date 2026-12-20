@@ -834,3 +834,9 @@ Run the CLI with a future check time, an earlier check predating a file, a diffe
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Exercise all four file age transitions, including a newer file already stale and a timestamp regression within 24 hours. Check both seven-day boundaries, exact kickoff, equivalent UTC offsets, different week numbers, reversed teams, a changed microsecond, unknown times, missing codes and a replacement ID with equal totals. Confirm CLI warnings omit source details and the default queue stays unchanged.
 
 On private snapshots independently count both windows and stale starts. Reconcile each shared age group with its file timestamp directions. Verify frozen identities, result evidence and board coverage separately. Compare normalized football output at a fixed clock against the parent.
+
+## Weekly final comparison · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Offset one withdrawal with one addition. Check scoreless and revised ties, both transitions between tie and decisive score, a different winner and a changed score with the same winner. Check a moved week, changed ID, reversed sides, missing abbreviation, offset-equivalent kickoff and a one-microsecond change. Require the original and current counts to reconcile independently.
+
+Check CLI exit status for unchanged scores, timestamp regression and an in-progress college game replacing a final before six hours. Confirm an empty recheck queue cannot suppress a warning and no team, ID, score or path appears. On private inputs, independently compare every earlier weekly score with the new snapshot. Verify frozen results separately against original archive entries and compare normalized football output with the parent at a fixed clock.

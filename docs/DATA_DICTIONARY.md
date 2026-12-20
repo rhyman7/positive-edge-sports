@@ -571,3 +571,17 @@ With `--recheck --compare`, `schedule_7d` compares listed weekly games strictly 
 - `stale_current_only` is the subset of `current_only` older than 24 hours by reason. Add its counts to shared starts that became stale or stayed stale to reconcile `stale_upcoming_7d`.
 
 A lost listing, changed matchup, unresolved comparison or older timestamp for a shared game requires review even if all current files are recent. Ordinary window movement and new IDs alone do not trigger failure. Current season warnings and previous overdue checks still apply.
+
+## Weekly final changes
+
+With `--recheck --compare`, `final_changes` reconciles every weekly final candidate in the two listed seasons. A running score on an incomplete college game is never a final. All counts measure games, with empty categories omitted.
+
+- `previous` equals the sum of `shared` and `previous_only` counts. `current` equals the sum of `shared` and `current_only` counts and matches `weekly_finals`.
+- `shared` requires both scores and the same event ID, ordered distinct team codes and exact kickoff. A week number can change. Identical scores count as `unchanged`. Other categories are `same_winner`, `winner_reversed`, `became_tie`, `tie_removed` and `tie_score_changed`.
+- `previous_only` includes `withdrawn` for an exact matchup without a current weekly final, even before six hours, and `missing_listing` for an absent ID.
+- `current_only` includes `new_listing` for a previously absent ID. For an exact matchup gaining a score, distinguish `new_weekly_score` from `score_without_newer_file` by whether the timestamp advanced.
+- Each side can include `changed_matchup` or `unresolved_codes`. Count only sides with a weekly final candidate. Never compare their scores.
+- `older_shared_file` counts shared games with a regressing timestamp, including unchanged scores. This overlaps the shared counts.
+- `review_weeks` lists distinct affected week numbers from both files in ascending order. Changes, withdrawals, unmatched finals, older shared files or added scores without a newer file trigger review and a nonzero exit. Other preflight warnings still apply.
+
+These counts can overlap `previous_overdue`. Never add them together or infer an archive match, verified winner or forecast grade from this comparison.
