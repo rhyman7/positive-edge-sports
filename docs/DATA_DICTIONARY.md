@@ -546,3 +546,15 @@ With `--recheck`, each row in `rechecks` contains a numeric `week` and that week
 - `next_score_check_minutes` measures time until the earliest six-hour check due in the next hour for a started game without a weekly final.
 
 Both fields round down to whole minutes and use null when inapplicable. Zero includes times under one minute. An overdue score or a stale file covering a seven-day start takes priority. Sort other weeks by their earliest applicable deadline before rounding. Break ties in each group by ascending week number. These are reminders at check time. They never refresh files, confirm game completion or issue grades.
+
+## Previous overdue games
+
+With `--recheck --compare`, `previous_overdue.overdue` counts games in the earlier manifest without a weekly score at least six hours after kickoff at the supplied check time. The `changes` object partitions this count. The `weeks` list repeats these counts by previous week, omitting empty weeks and zero categories. Games newly overdue appear only in the current totals and queue.
+
+- `missing_listing` means the previous ID is absent from the current manifest's games.
+- `unresolved_codes` means either pair of team codes cannot establish identity.
+- `changed_matchup` means the ordered codes or exact kickoff differ, including a newly unknown start.
+- `new_weekly_score` and `score_without_newer_file` separate exact matches with a weekly score by whether the file timestamp advanced.
+- `missing_score_older_file`, `missing_score_same_file_time` and `missing_score_newer_file` compare file timestamps when the same matchup still lacks a weekly score.
+
+Any prior gap outside `new_weekly_score` requires review and a nonzero exit. Current warnings still apply. Only listed weeks are compared. Neither file time nor a weekly score establishes archive agreement.

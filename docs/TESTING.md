@@ -822,3 +822,9 @@ Compare the complete private football HTML against the parent using the same sou
 Run the preflight, coverage, recheck and refresh suites. Set a synthetic game to completed while scheduled, in progress, postponed or canceled. Also test an unrecognized status, blank or non-string status, a final status with a false flag and a missing flag. Confirm that contradictory input cannot create a weekly result or print a partial season, single-week or recheck report. The fixed error must omit the supplied status.
 
 With consistent fields, confirm a running score stays hidden and a completed game still needs valid scores and archive agreement. Retain coverage for omitted status. Compare all current college completion flags with their statuses and compare both football reviews against the parent at the same clock.
+
+## Comparing overdue games · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Check both leagues at the previous six-hour boundary. Include a moved week, replaced ID, reversed teams, omitted code, equivalent UTC offset, one-microsecond change, scoreless tie and unchanged or regressing file times. Confirm each original gap appears once and the current queue is identical without comparison.
+
+Run the CLI with a future check time, an earlier check predating a file, a different season and a malformed last week. Require no partial output or input details. On two private snapshots, independently compare previous gaps against all listed current games. Check the original cohort and archive scores separately and compare normalized football output against the parent at a fixed clock.

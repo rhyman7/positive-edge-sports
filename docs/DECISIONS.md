@@ -759,3 +759,7 @@ Python accepts some separators and non-ASCII digits in numeric strings. It can a
 A synthetic in-progress game with two scores and a true completion flag entered the weekly final count. A matching archive cannot resolve conflicting evidence about whether play ended. Reject inconsistent weekly input before any partial report or replacement snapshot is written. The diagnostic omits source values.
 
 Keep status optional for file compatibility. Recognize only the exact final token observed in the checked college files when status is present. Review any new terminal token against the source before accepting it. The NFL adapter and archive eligibility rules stay unchanged.
+
+## Follow previously overdue football games across weekly updates · December 20, 2026
+
+A smaller overdue count can hide a removed listing, a revised kickoff or a different group of late scores. Use the previous check time to fix membership and the previous week to group results. Look across every listed current week for the original ID and require the same ordered team codes and exact kickoff. Flag scores from unchanged or older timestamps for review. Keep the comparison optional, local and aggregate only. It cannot affect forecast selection, archive checks or grading.

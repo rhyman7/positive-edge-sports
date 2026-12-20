@@ -29,6 +29,12 @@ Use `expiring_upcoming_7d` to plan refreshes for games whose current weekly file
 
 To decide which weekly files to check first, run `python preflight.py NFL /path/to/season.json --recheck` or substitute `CFB`. The JSON report keeps the season totals and adds a `rechecks` list. Start with overdue scores and stale files covering upcoming games. Later rows show the next file age limit or six-hour score check in whole minutes. Zero means check now. Run again with updated files to refresh the list. An empty list can still accompany other warnings, so check the totals and exit status.
 
+To follow up on previously overdue games, use two local season folders and the time of the earlier check. For example, with synthetic paths and a UTC clock, run
+
+    python preflight.py CFB current/season.json --recheck --compare previous/season.json 2026-09-01T12:00Z
+
+Read `previous_overdue` by original week alongside the current `rechecks`. A game can disappear from the queue because its listing changed or went missing. Only `new_weekly_score` indicates a matching weekly score in a newer file. Check archive agreement separately before grading. Keep both folders outside the repository.
+
 Append the weekly file path for a [single-week check](docs/TESTING.md). The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
 
 If a college check reports **Conflicting college completion status**, keep the last valid review and check a newer weekly source. A reported final and the completion flag must agree. Do not change the source fields or substitute an archive score to make the check pass.

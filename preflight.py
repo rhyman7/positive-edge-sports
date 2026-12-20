@@ -217,11 +217,53 @@ def _week_recheck(week, report, events, now):
     return (not immediate, delay, number), row
 
 
-def inspect_season(league, manifest, folder, now, *, recheck=False):
+def _overdue_change(previous, current):
+    """Classify a prior gap without treating a weekly candidate as verified."""
+    if current is None:
+        return "missing_listing"
+    if not all(resolved_codes(*event["codes"]) for event in (previous, current)):
+        return "unresolved_codes"
+    if previous["codes"] != current["codes"] or previous["time"] != current["time"]:
+        return "changed_matchup"
+    if current["score"] is not None:
+        if current["generated"] <= previous["generated"]:
+            return "score_without_newer_file"
+        return "new_weekly_score"
+    if current["generated"] < previous["generated"]:
+        return "missing_score_older_file"
+    if current["generated"] == previous["generated"]:
+        return "missing_score_same_file_time"
+    return "missing_score_newer_file"
+
+
+def _compare_overdue(league, season, current, now, previous):
+    path, then = previous
+    manifest = source_json(path.read_bytes())
+    if manifest["season"] != season or then >= now:
+        raise SourceFormatError("Expected an earlier check of the same season")
+    rows = []
+    totals = Counter()
+    for week, report, events in checked_weeks(league, manifest, path.parent, then):
+        if not report["overdue"]:
+            continue
+        counts = Counter(
+            _overdue_change(event, current.get(gid))
+            for gid, event in events.items() if overdue(event, then)
+        )
+        rows.append(dict(week=week["week"], overdue=report["overdue"], changes=dict(counts)))
+        totals.update(counts)
+    return dict(overdue=totals.total(), changes=dict(totals),
+                weeks=sorted(rows, key=lambda row: row["week"]))
+
+
+def inspect_season(league, manifest, folder, now, *, recheck=False, previous=None):
     """Count exposure to stale files without treating weekly scores as verified."""
     totals = Counter(stale_weeks=0)
     queue = []
+    current = {}
     for week, report, events in checked_weeks(league, manifest, folder, now):
+        if previous is not None:
+            current.update(events)
         if recheck:
             item = _week_recheck(week, report, events, now)
             if item is not None:
@@ -234,6 +276,10 @@ def inspect_season(league, manifest, folder, now, *, recheck=False):
     result = dict(totals, unlisted_files=len(unlisted), internal_gaps=len(gaps))
     if recheck:
         result["rechecks"] = [row for _, row in sorted(queue)]
+    if previous is not None:
+        result["previous_overdue"] = _compare_overdue(
+            league, manifest["season"], current, now, previous
+        )
     return result
 
 
@@ -364,13 +410,24 @@ if __name__ == "__main__":
         _, league, path, *files = sys.argv
         manifest = source_json(Path(path).read_bytes())
         now = datetime.now(timezone.utc)
-        recheck = files == ["--recheck"]
+        previous = None
+        recheck = files[:1] == ["--recheck"]
+        if recheck and len(files) > 1:
+            _, option, prior_path, prior_time = files
+            if option != "--compare":
+                raise ValueError("Invalid option")
+            previous = Path(prior_path), utc(prior_time)
         if files and not recheck:
             week, = files
             report = inspect(league, manifest, source_json(Path(week).read_bytes()), now)
         else:
-            report = inspect_season(league, manifest, Path(path).parent, now, recheck=recheck)
+            report = inspect_season(
+                league, manifest, Path(path).parent, now, recheck=recheck, previous=previous
+            )
         print(json.dumps(report) if recheck else report)
+        changes = report.get("previous_overdue", {}).get("changes", {})
+        if changes.keys() - {"new_weekly_score"}:
+            sys.exit("Review required. Check previous overdue games and current season warnings.")
         if any(report.get(key) for key in (
             "unresolved_pairings", "unresolved_codes", "unconfirmed", "older_than_24h", "overdue",
             "stale_weeks", "unlisted_files", "internal_gaps",

@@ -1686,3 +1686,13 @@ At 8:54 a.m. Eastern, all 949 college listings had consistent status and complet
 The standalone build and 175 tests passed, including public-file safety. The complete private football HTML matched the parent byte for byte with the same inputs and clock. Chromium was unavailable for browser checks.
 
 Next, recheck weekly freshness and seek post-kickoff weekly finals for all five overdue games. All five still had archive scores only. Require status consistency and matching evidence before grading.
+
+## Reconcile previously overdue football games · December 20, 2026
+
+Season preflight now compares two local snapshots with `--recheck --compare`. It follows the original overdue games across weeks, separates new weekly scores from changes in identity or file time and keeps missing listings visible. The comparison uses aggregate counts and does not grade games.
+
+At 9:48 a.m. Eastern, all three college games overdue at 8:54 a.m. had newer weekly finals. Independent checks confirmed exact frozen matchups, unique original archive entries and matching scores. The two overdue NFL games still had archive scores only and unchanged weekly files from before kickoff. Both frozen digests and all 67 matchups matched. The cohort now has 24 graded, 41 pending and two unverified games. The 21 previously graded games retained their weekly scores.
+
+All 19 NFL and 16 college starts within seven days matched the board. Every weekly file covering these starts was within 24 hours but would exceed that age by kickoff without an update. Next, recheck NFL weeks 15 and 16 as their files reach 24 hours around 10:52 a.m. Eastern and seek post-kickoff finals for both overdue games. Require archive agreement before grading.
+
+The standalone build and 179 tests passed, including public-file safety. Both normalized football reviews matched the parent with identical inputs and clock. The browser suite could not launch because Chromium was missing.
