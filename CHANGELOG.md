@@ -601,3 +601,7 @@ Matching scores can no longer confirm a game when the weekly and archive records
 ## Find missing football results by week · December 20, 2026
 
 Data health groups overdue games by the weekly file to recheck. Filter result gaps by missing evidence or conflicting scores, then return to the selected week by keyboard.
+
+## Football team codes in preflight
+
+Weekly and season checks now flag unusable team codes even when both team keys are present. A missing college abbreviation no longer stops the entire review.

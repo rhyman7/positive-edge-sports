@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from statistics import mean
 
-from preflight import SourceFormatError, source_json, utc
+from preflight import SourceFormatError, resolved_codes, source_json, utc
 
 
 FORECAST_TIME = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?: UTC)?", re.ASCII)
@@ -145,14 +145,6 @@ def archive_entry(game, results):
         else:
             label = "Invalid score"
     return ArchiveEntry(label, kickoff, game.get("away"), game.get("home"))
-
-
-def resolved_codes(away, home):
-    """Reject ambiguous sides. Never normalize codes to create a match."""
-    if not all(isinstance(code, str) and len(code) <= 40 for code in (away, home)):
-        return False
-    a, b = away.strip().upper(), home.strip().upper()
-    return a != b and not {"", "TBD", "TBA"}.intersection((a, b))
 
 
 def archive_match_issue(entry, kickoff, codes):

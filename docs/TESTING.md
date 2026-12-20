@@ -798,3 +798,9 @@ In tests/weekly_browser.py, filter changes by Unresolved team codes. Open the ex
 Run overdue_weeks in tests/context_browser.py. Check week zero, oldest kickoff first, all four evidence groups and a score conflict with an invalid archive value. From the second page, use a weekly count to reset the range and review that group. Return by keyboard, combine evidence with file age, reveal a hidden exact event and clear the filters. Aging the file must leave the overdue total unchanged. Check that inconsistent weekly timestamps hide the shortcut without losing the gaps.
 
 In a private review compare group membership against the weekly files and original archive entries by ID, kickoff, team order and score availability. Verify both leagues with axe and keyboard navigation in the expanded sections at 360, 768 and 1280 pixels.
+
+## Football preflight team codes · December 20, 2026
+
+Run the preflight, coverage and evaluation unit tests. Check the CLI exit status and aggregate output with a missing college abbreviation and a repeated NFL code. Check two pending sides at exactly seven days and one microsecond later. Confirm a missing abbreviation preserves the weekly start without creating a matchup or verifying a score. Check counts again at six hours and with a weekly final candidate.
+
+For private checks, count unusable pairs independently from the weekly files. Compare the complete football HTML against the parent with the same sources and fixed UTC build time, including both frozen panels.

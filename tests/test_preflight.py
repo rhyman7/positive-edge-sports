@@ -42,7 +42,7 @@ class FeedTests(unittest.TestCase):
         self.manifest = dict(season=2026,weeks=[dict(week=1,games=1,ids=["123"])])
         self.game = dict(
             id="123", week=1, start="2026-09-02T12:00Z", timeTbd=False, completed=False,
-            away=dict(key="A", name="Alpha"), home=dict(key="B", name="Beta"),
+            away=dict(key="A", name="Alpha", abbr="A"), home=dict(key="B", name="Beta", abbr="B"),
         )
         self.week = dict(season=2026,week=1,generatedAt="2026-09-01T11:00Z",weekGames=[self.game])
 
@@ -88,12 +88,47 @@ class FeedTests(unittest.TestCase):
                         self.assertEqual(result.stderr.strip(), "Rejected weekly input. Duplicate JSON field.")
                         self.assertNotIn("private fixture", result.stderr)
 
+    def test_team_code_review_keeps_each_game_in_its_time_bucket(self):
+        self.game["away"]["abbr"] = "TBD"
+        with self.assertRaises(ValueError):
+            self.check()  # Inconsistent placeholder on a named team.
+        for code in (None, "", "  ", "tBa", " b "):
+            self.game["away"]["abbr"] = code
+            with self.subTest(code=code):
+                report = self.check()
+                self.assertEqual(report["unresolved_pairings"], 0)
+                self.assertEqual(report["unresolved_codes"], 1)
+                self.assertEqual(report["unresolved_codes_upcoming_7d"], 1)
+                self.assertEqual(report["upcoming_7d"], 1)
+        self.game["away"]["abbr"] = None
+        self.game["start"] = "2026-09-01T06:00Z"
+        self.assertEqual(self.check()["unresolved_codes_overdue"], 1)
+        self.game["completed"] = True
+        self.game["away"]["score"] = self.game["home"]["score"] = 0
+        report = self.check()
+        self.assertEqual(report["unresolved_codes_finals"], 1)
+        self.assertEqual(report["weekly_finals"], 1)
+        self.assertEqual(report["unresolved_codes_overdue"], 0)
+
+    def test_two_pending_sides_count_once_even_outside_seven_days(self):
+        for side in ("away", "home"):
+            self.game[side] = dict(name="TBD", key=None, abbr="TBD")
+        for start, expected in (("12:00:00", 1), ("12:00:00.000001", 0)):
+            self.game["start"] = f"2026-09-08T{start}Z"
+            report = self.check()
+            self.assertEqual(report["unresolved_pairings"], 1)
+            self.assertEqual(report["unresolved_codes"], 1)
+            self.assertEqual(report["unresolved_codes_upcoming_7d"], expected)
+            self.assertEqual(report["upcoming"], 1)
+
     def test_quality(self):
         self.assertEqual(self.check()["unresolved_pairings"],0)
         self.game["home"]["key"]=None
         self.game.update(timeTbd=True,start=None)
         self.week["generatedAt"]="2026-08-30T11:00Z"
         self.assertEqual(self.check(), dict(
+            unresolved_codes=0, unresolved_codes_upcoming_7d=0,
+            unresolved_codes_overdue=0, unresolved_codes_finals=0,
             unresolved_pairings=1, events=1, unconfirmed=1, older_than_24h=True,
             weekly_finals=0, first_six_hours=0, overdue=0, upcoming=0,
             upcoming_7d=0, stale_upcoming_7d=0, expiring_upcoming_7d=0,
@@ -168,7 +203,8 @@ class FeedTests(unittest.TestCase):
                 early_file_before_kickoff=1, early_file_at_kickoff=0,
                 early_file_after_kickoff=0, score_checks_next_hour=0,
                 overdue=1, stale_overdue=1, overdue_file_before_kickoff=1, weekly_finals=0, unconfirmed=0,
-                unresolved_pairings=0,
+                unresolved_pairings=0, unresolved_codes=0, unresolved_codes_upcoming_7d=0,
+                unresolved_codes_overdue=0, unresolved_codes_finals=0,
             ))
             (weeks / "0.json").write_text((weeks / "3.json").read_text())
             with self.assertRaises(ValueError):
@@ -251,6 +287,13 @@ class FeedTests(unittest.TestCase):
             fresh = run()
             self.assertEqual(fresh.returncode, 0)
             self.assertIn("'upcoming_7d': 1", fresh.stdout)
+            game["id"] = "2026_01_PRIVATE_PRIVATE"
+            path.write_text(json.dumps(week))
+            repeated = run()
+            self.assertNotEqual(repeated.returncode, 0)
+            self.assertIn("'unresolved_codes_upcoming_7d': 1", repeated.stdout)
+            self.assertNotIn("PRIVATE", repeated.stdout + repeated.stderr)
+            game["id"] = "2026_01_A_B"
             game["start"] = (now - timedelta(hours=5, minutes=15)).isoformat()
             week["generatedAt"] = (now - timedelta(hours=7)).isoformat()
             path.write_text(json.dumps(week))
@@ -359,6 +402,13 @@ class FeedTests(unittest.TestCase):
             self.week["generatedAt"] = now.isoformat()
             self.game["start"] = (now - timedelta(hours=1)).isoformat()
             self.assertEqual(run().returncode, 0)
+            del self.game["away"]["abbr"]
+            missing = run()
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("'unresolved_codes': 1", missing.stdout)
+            self.assertIn("Review required", missing.stderr)
+            self.assertNotIn("Alpha", missing.stdout + missing.stderr)
+            self.game["away"]["abbr"] = "A"
             self.game["start"] = (now - timedelta(hours=6)).isoformat()
             late = run()
             self.assertNotEqual(late.returncode, 0)

@@ -55,6 +55,14 @@ def weekly_kickoff(game, college):
     return utc(game["start"])
 
 
+def resolved_codes(away, home):
+    """Reject ambiguous sides. Never normalize codes to create a match."""
+    if not all(isinstance(code, str) and len(code) <= 40 for code in (away, home)):
+        return False
+    a, b = away.strip().upper(), home.strip().upper()
+    return a != b and not {"", "TBD", "TBA"}.intersection((a, b))
+
+
 def pending_opponents(game):
     """Accept only explicit, unscored college opponent placeholders."""
     teams = [game["away"], game["home"]]
@@ -208,6 +216,8 @@ def _inspect_entry(league, season, entry, week, now):
     unresolved = 0
     stale = now - generated > FILE_LIMIT
     counts = dict(
+        unresolved_codes=0, unresolved_codes_upcoming_7d=0,
+        unresolved_codes_overdue=0, unresolved_codes_finals=0,
         unconfirmed=0, upcoming=0, first_six_hours=0, overdue=0, weekly_finals=0,
         upcoming_7d=0, expiring_upcoming_7d=0, overdue_file_before_kickoff=0,
         early_file_before_kickoff=0, early_file_at_kickoff=0,
@@ -221,8 +231,8 @@ def _inspect_entry(league, season, entry, week, now):
         if college:
             if type(game["week"]) is not int or game["week"] != number:
                 raise ValueError("Invalid college game")
-            for team in (game["away"], game["home"]):
-                code = team.get("abbr")
+            codes = [game[side].get("abbr") for side in ("away", "home")]
+            for code in codes:
                 if code is not None and (not isinstance(code, str) or len(code) > 40):
                     raise SourceFormatError("Invalid college team code")
             placeholders = pending_opponents(game)
@@ -238,6 +248,7 @@ def _inspect_entry(league, season, entry, week, now):
         else:
             if len(gid) > 40 or not re.fullmatch(f"{season}_{number:02d}_[A-Z]+_[A-Z]+", gid):
                 raise ValueError("Invalid NFL game")
+            codes = gid.split("_")[2:]
             sides = [game["away"],game["home"]]
         if any(not isinstance(s, str) or not s.strip() for s in sides) or (
             sides[0] == sides[1] and placeholders != 2
@@ -245,7 +256,17 @@ def _inspect_entry(league, season, entry, week, now):
             raise ValueError("Invalid pairing")
         kickoff = weekly_kickoff(game, college)
         score = weekly_score(game, college, kickoff, generated)
-        event = dict(time=kickoff, score=score, generated=generated)
+        event = dict(time=kickoff, score=score, generated=generated, codes=codes)
+        # Count affected games once even if both sides lack a code. Keep
+        # schedule and final candidate totals independent of identity checks.
+        if not resolved_codes(*codes):
+            counts["unresolved_codes"] += 1
+            if score is not None:
+                counts["unresolved_codes_finals"] += 1
+            elif in_window(event, now):
+                counts["unresolved_codes_upcoming_7d"] += 1
+            elif overdue(event, now):
+                counts["unresolved_codes_overdue"] += 1
         events[gid] = event
         if kickoff is None:
             counts["unconfirmed"] += 1
@@ -300,10 +321,10 @@ if __name__ == "__main__":
             report = inspect_season(league, manifest, Path(path).parent, now)
         print(report)
         if any(report.get(key) for key in (
-            "unresolved_pairings", "unconfirmed", "older_than_24h", "overdue",
+            "unresolved_pairings", "unresolved_codes", "unconfirmed", "older_than_24h", "overdue",
             "stale_weeks", "unlisted_files", "internal_gaps",
         )):
-            sys.exit("Review required. Check coverage, file age, pairings, kickoff times and overdue scores.")
+            sys.exit("Review required. Check coverage, file age, pairings, team codes, kickoff times and overdue scores.")
     except SourceFormatError as exc:
         sys.exit(f"Rejected weekly input. {exc}.")
     except (KeyError, TypeError, ValueError, OSError, OverflowError, AttributeError, RecursionError):

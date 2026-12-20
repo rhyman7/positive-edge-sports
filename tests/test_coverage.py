@@ -73,6 +73,20 @@ class PendingOpponents(unittest.TestCase):
             (folder / "weeks/20.json").write_text(json.dumps(week))
             return schedules(folder, "cfb", self.manifest, NOW)
 
+    def test_omitted_code_keeps_start_but_blocks_matchup(self):
+        events, names, missing_keys = self.load(
+            away=dict(name="Alpha", key="Alpha"),
+            home=dict(name="Beta", key="Beta", abbr="B"),
+        )
+        self.assertEqual(missing_keys, 0)
+        self.assertEqual(events["101"]["codes"], [None, "B"])
+        self.assertNotIn(None, names)
+        self.assertEqual(weekly_index(events, set())[0][2:4], [None, "B"])
+        self.assertEqual(
+            weekly_listings(events, set(), names, {"Alpha", "Beta"}, NOW),
+            ([], {"101": "Missing team code"}),
+        )
+
     def test_null_code_preserves_schedule_without_confirming_a_score(self):
         events, names, missing_keys = self.load(
             start=event(-8)["time"].isoformat(), completed=True,

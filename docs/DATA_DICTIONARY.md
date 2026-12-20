@@ -530,3 +530,9 @@ A game belongs to one group at build time. The source is the existing result gap
 | Unverified final | All other cases | Archive confirmation needed |
 
 The overdue table groups only the first two rows by weekly file number. Earliest kickoff refers to the oldest overdue game in that week. The table stays hidden if the overdue count fails to reconcile or the same week has conflicting update times. The individual gaps remain available.
+
+## Football preflight team codes
+
+`unresolved_codes` counts games with a missing, blank, TBD, TBA or repeated code. Check the two college abbreviations or the NFL event ID suffixes. Ignore case and surrounding whitespace only when detecting placeholders and repeated codes. Exact source values still govern matching. Count each game once, even with two pending opponents. This count may overlap `unresolved_pairings`, which tracks missing college keys.
+
+`unresolved_codes_upcoming_7d`, `unresolved_codes_overdue` and `unresolved_codes_finals` intersect that count with the existing seven-day, overdue and weekly final candidate groups. The three counts omit untimed games, later starts and games in their first six hours without a final. A positive total requires review even when all three subsets are empty. None of these counts establishes a result.

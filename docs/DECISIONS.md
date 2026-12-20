@@ -741,3 +741,7 @@ Keep unresolved weekly listings in the schedule audit and unresolved weekly fina
 ## Separate overdue checks from disputed results · December 20, 2026
 
 A researcher can recheck one weekly file for several games. Group overdue starts by week and separate games with an archive score from those still needing both sources. Preserve the distinction between an invalid archive value and a conflict between two recorded scores. Use the saved review clock for the groups so a reminder appearing later on the device cannot change the counts. Reuse the result table to retain event lookup, schedule comparisons and exclusions.
+
+## Share team code checks across football preflight and review · December 20, 2026
+
+Preflight previously accepted an omitted college abbreviation that the season builder then tried to read as a required field. Pass the original ordered codes from weekly validation to the builder, representing an absent abbreviation as null. Require review but retain the event. Continue rejecting malformed types and inconsistent placeholders. Keep the college key count independent because a team can have a key without a usable abbreviation.

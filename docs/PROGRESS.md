@@ -1644,3 +1644,13 @@ At 2:50 a.m. Eastern the second NFL game had reached six hours without a weekly 
 The same two NFL games remained schedule only. All other 33 weekly starts within seven days matched the board. All 35 had files within 24 hours. Next, seek post-kickoff weekly finals for all five overdue games, matching archive scores for the three lacking them and a board update for the two missing NFL entries.
 
 Independent source checks accounted for all 608 result gaps across both leagues, including 603 unverified weekly finals. Both normalized reviews matched the parent at the same inputs and clocks. The standalone build, 161 unit and release tests including public-file safety and six Chromium suites passed. Axe caught a mismatch between the visible and accessible button names. After correction, the expanded overdue and result gap sections passed axe and keyboard checks at 360, 768 and 1280 pixels. The context suite passed again. Notes and storage stayed unchanged.
+
+## Flag unusable team codes before building a football review · December 20, 2026
+
+Synthetic checks reproduced both a preflight pass followed by a missing college abbreviation error and a passing NFL season check with repeated codes. Weekly and season preflight now count affected games and flag them for review. An omitted abbreviation preserves the scheduled game without enabling a matchup or a verified result.
+
+At 5:48 a.m. Eastern, independent counts across 272 NFL and 949 college listings found six affected games, all college starts with pending opponents beyond seven days. All 35 nearer starts had usable codes and weekly files within 24 hours. The board matched 17 of 19 NFL and all 16 college starts. Both frozen digests and all 67 original matchups checked out. The cohort retained 21 grades, 41 pending and five unverified games. All five were overdue with pre-kickoff weekly files. Two had archive scores only.
+
+The standalone build and 164 tests passed, including the public-file check. The private football HTML matched the parent byte for byte with the same inputs and clock. Browser suites were unavailable because the Chromium executable was missing and the Playwright download returned HTTP 403.
+
+Next, recheck the two missing NFL board entries and six pending college opponents. Seek post-kickoff weekly finals for all five overdue games and archive scores for the three still missing them.

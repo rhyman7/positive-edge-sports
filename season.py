@@ -17,10 +17,11 @@ from evaluation import (
     evaluate,
     finite,
     missing_score_reason,
-    resolved_codes,
     stamp,
 )
-from preflight import checked_weeks, in_window, overdue, source_json, utc, week_files
+from preflight import (
+    checked_weeks, in_window, overdue, resolved_codes, source_json, utc, week_files,
+)
 
 SIDES = ("away", "home")
 
@@ -60,18 +61,13 @@ def schedules(folder, league, manifest, now):
         college = league == "cfb"
         for g in week["weekGames"] if college else week["schedule"]["games"]:
             check(g["id"] not in events)
-            if college:
-                codes = [g[s]["abbr"] for s in SIDES]
-                for code, side in zip(codes, SIDES):
-                    if code and g[side]["key"]:
-                        names[code].add(g[side]["key"])
-            else:
-                codes = g["id"].split("_")[2:]
-                for code, side in zip(codes, SIDES):
-                    names[code].add(g[side])
+            event = validated[g["id"]]
+            for code, side in zip(event["codes"], SIDES):
+                key = g[side]["key"] if college else g[side]
+                if code and key:
+                    names[code].add(key)
             events[g["id"]] = dict(
-                **validated[g["id"]],
-                codes=codes,
+                **event,
                 resolved=not college or all(g[s]["key"] for s in SIDES),
                 week=week["week"],
             )
