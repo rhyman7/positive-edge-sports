@@ -1616,3 +1616,13 @@ Inside seven days, 17 of 19 NFL starts and all 16 college starts matched. Both N
 Both digests and all 67 frozen matchups matched. The cohort retained 21 graded, 41 pending and five unverified games with no grade changes. All five weekly files predated kickoff. Two overdue college games had archive scores only. One overdue NFL game and two more recent starts lacked archive scores. Next, check newer weekly files for matching finals, recheck coverage by ID and revisit the pending opponent when the teams are confirmed.
 
 The standalone build, 156 unit and release tests including public-file safety, and six Chromium suites passed. The synthetic test now waits for the filter to appear after opening the list. At 360, 768 and 1280 pixels, the filtered IDs matched the source schedules, axe found no violations in the expanded list and browsing preserved notes and storage. Normalized review data matched the parent at both snapshot times.
+
+## Check later board changes across reviews · December 20, 2026
+
+The weekly file age comparison now shows lost and gained board matches separately, including cases where the total stays the same. Games entering the seven-day window show earlier board coverage when available. Missing or inconsistent exclusion details disable the later board comparison while preserving weekly ages.
+
+Comparing 11:54 p.m. Eastern on December 19 with 12:52 a.m. on December 20, 58 of 64 later weekly starts had confirmed team codes and unchanged schedules. Across both reviews, 26 stayed matched and 32 had no upcoming entry. Six college starts had unresolved opponents. In the next seven days the same two NFL games remained schedule only. All other 33 starts matched. All 35 games had weekly files within 24 hours at the second build. Without updates, those files would exceed that age by kickoff.
+
+Both original digests and all 67 frozen matchups checked out. All 21 grades, 41 pending games and five unverified games stayed unchanged. Two overdue college games had archive scores only. An overdue NFL game and two more recent starts lacked archive scores. Next, recheck the college start approaching six hours, seek newer weekly finals for all five and compare coverage after the next board update.
+
+The standalone build and 156 unit and release tests passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels after changing the duplicate schedule test to wait for the expected two rows and rerunning the season suite. Independent source checks matched every eligible ID at each width. Axe found no violations in the expanded later comparison. Browsing preserved notes and storage, and both normalized snapshots matched the parent at fixed build times.

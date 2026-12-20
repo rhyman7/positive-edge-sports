@@ -705,6 +705,74 @@ function boardWindow(snapshot, games, weeks, built) {
   return { rows, end, boardOnly };
 }
 
+// A later weekly kickoff can conflict with an earlier board time. Index
+// every upcoming entry before joining by event ID, regardless of window.
+function laterBoardIndex(snapshot, weekly, weeks, built, coverage) {
+  if (!coverage) return null;
+  const excluded = snapshot.audit.excludedBoard;
+  if (
+    !Array.isArray(excluded) ||
+    excluded.length !== snapshot.conflicts ||
+    excluded.length > 5000
+  )
+    return null;
+  const cards = new Map();
+  for (const card of snapshot.games) {
+    if (card.matched && weekly.get(card.id)?.start !== card.time) return null;
+    cards.set(card.id, card);
+  }
+  const withheld = new Map();
+  for (const row of excluded) {
+    if (
+      typeof row.id !== "string" ||
+      !/^[A-Z0-9_]{1,40}$/.test(row.id) ||
+      cards.has(row.id) ||
+      withheld.has(row.id) ||
+      ![row.away, row.home].every(
+        (code) => code === null || (typeof code === "string" && code.length <= 40),
+      ) ||
+      reviewTime(row.time) <= built ||
+      typeof row.reason !== "string" ||
+      row.reason.length > 120 ||
+      !row.reason.trim()
+    )
+      return null;
+    withheld.set(row.id, row);
+  }
+  const index = new Map();
+  for (const [id, { week, start, away, home }] of weekly) {
+    if (!start || reviewTime(start) <= coverage.end) continue;
+    const card = cards.get(id);
+    const exclusion = withheld.get(id);
+    if (card) {
+      if (
+        !card.matched ||
+        !card.weeklyAt ||
+        card.weeklyAt !== weeks.get(week).updatedText ||
+        !Array.isArray(card.codes) ||
+        card.codes.length !== 2 ||
+        card.codes[0] !== away ||
+        card.codes[1] !== home ||
+        unresolvedTeams(away, home)
+      )
+        return null;
+      index.set(id, { status: "Matched" });
+    } else if (exclusion) {
+      index.set(id, { status: "Withheld", exclusion });
+    } else {
+      index.set(id, { status: "No upcoming entry" });
+    }
+  }
+  return index;
+}
+
+function laterBoardChange(before, after) {
+  if (before === after) return "Still " + before.toLowerCase();
+  if (before === "Matched") return "Board match lost";
+  if (after === "Matched") return "Board match gained";
+  return "Other status change";
+}
+
 // Weekly transitions and elapsed board cards have separate comparisons.
 function upcomingCards(prior, current) {
   const rows = [];
@@ -812,6 +880,10 @@ function showWeeklyAges(lookup, prior, current, scope, roster) {
   const coverage = new Map();
   const frozen = freshnessMatchups(roster, prefix, group);
   const includeCoverage = shared && Boolean(current.board);
+  const compareLater = !shared && prior.later && current.later;
+  const boardChanges = new Map();
+  let lost = 0,
+    gained = 0;
   const from = shared ? current.built : current.built + weeklyWindow;
   const through = shared ? prior.built + weeklyWindow : Infinity;
   const rows = [];
@@ -860,6 +932,16 @@ function showWeeklyAges(lookup, prior, current, scope, roster) {
     }
     if (includeCoverage)
       coverage.set(id, boardCoverageLabel(current.board.rows.get(id)));
+    if (compareLater) {
+      const before = prior.later.get(id);
+      const after = current.later.get(id);
+      const change = laterBoardChange(before.status, after.status);
+      if (change === "Board match lost") lost++;
+      if (change === "Board match gained") gained++;
+      boardChanges.set(id, change);
+      a.cell += "<br>Board · " + laterBoardCell(before);
+      b.cell += "<br>Board · " + laterBoardCell(after);
+    }
     rows.push([
       esc(id),
       fileAgeChange(a.old, b.old),
@@ -867,6 +949,7 @@ function showWeeklyAges(lookup, prior, current, scope, roster) {
       b.cell,
       direction,
       ...(includeCoverage ? [coverage.get(id)] : []),
+      ...(compareLater ? [boardChanges.get(id)] : []),
       `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>${exactKickoff(game.start)}` +
         frozen.describe(id, game, b.old),
     ]);
@@ -887,6 +970,14 @@ function showWeeklyAges(lookup, prior, current, scope, roster) {
     return;
   }
   rows.sort(([a], [b]) => starts.get(a) - starts.get(b) || a.localeCompare(b));
+  const boardSummary = compareLater
+    ? ` · Board matches lost · ${lost} · Gained · ${gained}`
+    : "";
+  const boardHelp = shared
+    ? ""
+    : compareLater
+      ? " Board changes compare future timed entries at each build. Other status change means a switch between withheld and no upcoming entry. Still withheld can include a different reason."
+      : " Board comparison unavailable for these later games.";
   const weeks = staleWeeks.size;
   const warning = weeks
     ? `${stale.size} over 24 hours across ${weeks} ${weeks === 1 ? "week" : "weeks"}`
@@ -894,8 +985,8 @@ function showWeeklyAges(lookup, prior, current, scope, roster) {
   showReviewRows(
     lookup,
     prefix,
-    `Weekly file age ${range} · ${rows.length} of ${total} matched · ${warning}${frozen.summary()}`,
-    `${exclusions} Age is measured when each review was built. A newer weekly file can still be over 24 hours old. Both reviews must include an update time (UTC) and list the same ID, week, teams in order and kickoff ${range}. Games outside the frozen sample are included. File age alone does not change weekly totals or grades.`.trim(),
+    `Weekly file age ${range} · ${rows.length} of ${total} matched · ${warning}${boardSummary}${frozen.summary()}`,
+    `${exclusions} Age is measured when each review was built. A newer weekly file can still be over 24 hours old. Both reviews must include an update time (UTC) and list the same ID, week, teams in order and kickoff ${range}. Games outside the frozen sample are included. File age alone does not change weekly totals or grades.${boardHelp}`.trim(),
     `Filter ${group} by file age`,
     "File age",
     rows,
@@ -903,11 +994,27 @@ function showWeeklyAges(lookup, prior, current, scope, roster) {
       columns: [
         "Update time",
         ...(includeCoverage ? ["Current coverage"] : []),
+        ...(compareLater ? ["Board change"] : []),
         "Weekly matchup",
       ],
       subgroups: stale,
       extraFilters: [
         directionFilter(prefix, group, directions),
+        compareLater && {
+          id: "laterAgeBoard",
+          label: "Board change for later games",
+          all: "Any board change",
+          name: "board change",
+          values: boardChanges,
+          order: [
+            "Board match lost",
+            "Board match gained",
+            "Other status change",
+            "Still matched",
+            "Still withheld",
+            "Still no upcoming entry",
+          ],
+        },
         includeCoverage && {
           id: "sharedAgeCoverage",
           label: "Current coverage for upcoming games",
@@ -986,6 +1093,8 @@ function boardDiff(prior, current, roster) {
         entryAges.set(id, fileAgeChange(before.old, after.old));
       } else entryAges.set(id, "File times unavailable");
       earlierCell = "Outside earlier window<br>" + before.cell;
+      if (prior.later)
+        earlierCell += "<br>Earlier board · " + laterBoardCell(prior.later.get(id));
       currentCell += "<br>" + after.cell;
       if (b.hidden) unavailable.set(id, "Unavailable in Matchups");
       change = boardCoverageLabel(b);
@@ -1029,6 +1138,14 @@ function scheduleSnapshot(snapshot, built) {
   const games = weeklyMap(snapshot, league, built);
   const weeks = weekCounts(snapshot, games, built);
   const labels = gapLabels(snapshot, games, weeks, built);
+  const board = boardWindow(snapshot, games, weeks, built);
+  // Optional historical evidence must never block weekly file comparisons.
+  let later = null;
+  try {
+    later = laterBoardIndex(snapshot, games, weeks, built, board);
+  } catch {
+    later = null;
+  }
   return {
     built,
     games,
@@ -1038,7 +1155,8 @@ function scheduleSnapshot(snapshot, built) {
     finals: finalReasons(games, labels, snapshot.audit.gaps),
     archiveFiles: archiveFileIndex(snapshot.audit.gaps, labels),
     conflicts: conflictIndex(snapshot.audit.gaps, labels),
-    board: boardWindow(snapshot, games, weeks, built),
+    board,
+    later,
   };
 }
 

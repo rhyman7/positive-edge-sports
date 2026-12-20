@@ -589,3 +589,7 @@ Football Matchups now separates games listed by both sources from schedule-only 
 ## Check board coverage beyond seven days · December 19, 2026
 
 Football Data health now separates later weekly games into matched games, withheld listings and games without an upcoming board entry. Search withheld listings by team code or reason and compare exact kickoff times.
+
+## Compare later football coverage · December 20, 2026
+
+The weekly file age comparison now flags board matches lost and gained beyond seven days. Games entering the seven-day window show earlier coverage when available.

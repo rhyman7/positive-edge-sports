@@ -1139,6 +1139,79 @@ def board_snapshot(rows, states, built, *, board_only=True):
     return data
 
 
+def compare_later_board(t):
+    """Equal board totals can conceal a swap across two unchanged schedules."""
+    edge = "2026-01-10T18:00:00+00:00"
+    after = "2026-01-10T18:00:00.000001+00:00"
+    games = [fixture(i, start=after) for i in range(1, 8)] + [
+        fixture(8, start=edge), fixture(9, start=after, home="TBD"),
+    ]
+    old = board_snapshot(games, {}, EARLIER, board_only=False)
+    current = board_snapshot(games[::-1], {"8": "Absent"}, CURRENT, board_only=False)
+    for data, matched, withheld in [(old, "1358", "46"), (current, "235", "16")]:
+        data["games"].extend(
+            dict(id=i, codes=["V", "H"], time=edge if i == "8" else after,
+                 weeklyAt=EARLIER, matched=True)
+            for i in matched
+        )
+        data["conflicts"] = len(withheld)
+        data["audit"]["excludedBoard"] = [
+            dict(id=i, time=edge, away="<img src=x>", home="H", reason="Kickoffs differ")
+            for i in withheld
+        ]
+    old["weeklyV1"] = deepcopy(games)
+    old["weeklyV1"][4][3] = "X"
+    old["games"][2]["codes"] = ["V", "X"]
+    t.evaluate("current=>{d=current; window.savedBoard=JSON.stringify([d,notes])}", current)
+
+    def upload(prior):
+        compare(t, prior["weeklyV1"], "1 changed event", sources=prior)
+        t.locator("#laterAgeChanges summary").press("Enter")
+
+    upload(old)
+    assert "Board matches lost · 1 · Gained · 1" in t.inner_text("#laterAgeChanges summary")
+    select = t.locator("#laterAgeBoard")
+    expect(select.locator("option")).to_have_text([
+        "Any board change", "Board match lost · 1", "Board match gained · 1",
+        "Other status change · 1", "Still matched · 1", "Still withheld · 1",
+        "Still no upcoming entry · 1",
+    ])
+    rows = t.locator("#laterAgeRows")
+    assert not rows.locator("img").count()
+    assert "<img src=x>" in rows.inner_text()
+    select.press("ArrowDown")
+    expect(select).to_be_focused()
+    assert rows.locator("tbody th").all_inner_texts() == ["1"]
+    assert "Kickoffs differ" in rows.inner_text()
+    for value, key in [("Board match gained", "2"), ("Other status change", "4")]:
+        select.select_option(value)
+        assert rows.locator("tbody th").all_inner_texts() == [key]
+    t.fill("#eventLookup", "2")
+    assert not rows.locator("tbody th").count()
+    select.select_option("Board match gained")
+    assert rows.locator("tbody th").all_inner_texts() == ["2"]
+    t.fill("#eventLookup", "")
+    t.locator("#entryChanges summary").press("Enter")
+    assert "Earlier board · Matched" in t.inner_text("#entryRows")
+    assert "Schedule only" in t.inner_text("#entryRows")
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for edit in [
+        lambda d: d["audit"].pop("excludedBoard"),
+        lambda d: d["games"][0].update(codes=["H", "V"]),
+        lambda d: d["games"][0].update(time=edge),
+        lambda d: d["audit"]["excludedBoard"][0].update(id="1"),
+        lambda d: d["audit"]["excludedBoard"][0].update(away={}),
+    ]:
+        invalid = deepcopy(old)
+        edit(invalid)
+        upload(invalid)
+        assert not select.count()
+        assert rows.locator("tbody th").count() == 6
+        assert "Board comparison unavailable" in t.inner_text("#laterAgeChanges")
+        assert "Earlier board ·" not in t.locator("#entryRows").text_content()
+    assert t.evaluate("window.savedBoard===JSON.stringify([d,notes])")
+
+
 def compare_board(t):
     edge = "2026-01-09T18:00:00+00:00"
     after = "2026-01-09T18:00:00.000001+00:00"
@@ -4484,6 +4557,7 @@ with sync_playwright() as p:
         compare(t, old, "Cannot compare", season=2025)
         compare(t, old, "Cannot compare", truncate=True)
         assert t.evaluate("window.baseline === JSON.stringify(d)")
+        compare_later_board(t)
         compare_board(t)
         compare_window_entries(t)
         compare_elapsed(t)

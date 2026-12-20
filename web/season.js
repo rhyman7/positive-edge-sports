@@ -2397,61 +2397,6 @@ function listingPanel(kind, rows, counts) {
     <p role="status" id="${kind}Count" data-total="${rows.length}"></p><div id="${kind}Rows"></div></details>`;
 }
 
-// A later weekly kickoff can conflict with an earlier board time. Index
-// every upcoming entry before joining by event ID, regardless of window.
-function laterBoardIndex(listings) {
-  const built = reviewTime(data.built);
-  const weekly = weeklyMap(d, league, built);
-  const weeks = weekCounts(d, weekly, built);
-  const coverage = boardWindow(d, weekly, weeks, built);
-  const excluded = d.audit.excludedBoard;
-  if (!coverage || !Array.isArray(excluded) || excluded.length !== d.conflicts)
-    throw Error();
-  const cards = new Map();
-  for (const card of d.games) {
-    if (card.matched && !weekly.has(card.id)) throw Error();
-    cards.set(card.id, card);
-  }
-  const withheld = new Map();
-  for (const row of excluded) {
-    if (
-      typeof row.id !== "string" ||
-      !/^[A-Z0-9_]{1,40}$/.test(row.id) ||
-      cards.has(row.id) ||
-      withheld.has(row.id) ||
-      reviewTime(row.time) <= built ||
-      typeof row.reason !== "string" ||
-      !row.reason.trim()
-    )
-      throw Error();
-    withheld.set(row.id, row);
-  }
-  const index = new Map();
-  for (const { id, week, start, away, home } of listings) {
-    const card = cards.get(id);
-    const exclusion = withheld.get(id);
-    if (card) {
-      if (
-        !card.matched ||
-        card.time !== start ||
-        card.weeklyAt !== weeks.get(week).updatedText ||
-        !Array.isArray(card.codes) ||
-        card.codes.length !== 2 ||
-        card.codes[0] !== away ||
-        card.codes[1] !== home ||
-        unresolvedTeams(away, home)
-      )
-        throw Error();
-      index.set(id, { status: "Matched" });
-    } else if (exclusion) {
-      index.set(id, { status: "Withheld", exclusion });
-    } else {
-      index.set(id, { status: "No upcoming entry" });
-    }
-  }
-  return index;
-}
-
 // Keep validation and group counts local to the open review. Searches and
 // clock updates must not recheck every week or reset the selected matchup.
 function laterBoardGames(listings) {
@@ -2459,7 +2404,12 @@ function laterBoardGames(listings) {
   if (scheduleGroups.has(controls)) return scheduleGroups.get(controls);
   let index;
   try {
-    index = laterBoardIndex(listings);
+    const built = reviewTime(data.built);
+    const weekly = weeklyMap(d, league, built);
+    const weeks = weekCounts(d, weekly, built);
+    const board = boardWindow(d, weekly, weeks, built);
+    index = laterBoardIndex(d, weekly, weeks, built, board);
+    if (!index) throw Error();
   } catch {
     controls.textContent = "Board coverage unavailable. Weekly listings are still shown.";
     scheduleGroups.set(controls, null);

@@ -780,3 +780,9 @@ In a private review with weekly listings missing from the board, check every sch
 Run the synthetic frozen_later case in tests/context_browser.py. Open the list by keyboard and wait for its controls. Check each group and combine it with frozen status and search. A weekly start one microsecond past the endpoint must show both UTC times when the board lists it exactly at the endpoint. Check that exclusion text renders literally. Verify resets, stable counts during clock changes and continued weekly browsing after conflicting IDs, changed timestamps, reversed teams or missing exclusion data.
 
 In a private review, compare each filtered set of IDs against the weekly schedules and all upcoming timed board entries. Check the expanded list with axe, confirm it fits each viewport and verify that browsing leaves notes and stored data unchanged.
+
+## Board changes beyond seven days · December 20, 2026
+
+The synthetic compare_later_board case in tests/weekly_browser.py swaps a lost and gained match while keeping the match count constant. Check all six status groups, keyboard focus, exact ID filtering and inert exclusion text. Exclude a revised opponent and a pending opponent. A game on the current seven-day endpoint should show earlier coverage in the entry table. A game one microsecond later stays in the later table. Corrupt the earlier codes, kickoff or exclusion list and confirm that weekly ages remain available without board comparisons.
+
+For a private pair, check the later table against independently matched source IDs. Combine board and timestamp filters, check the expanded section with axe and confirm no page overflow, network requests or storage changes at all three widths.

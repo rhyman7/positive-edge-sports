@@ -34,6 +34,8 @@ Count every timed current weekly listing strictly beyond 168 hours from the curr
 
 Use the difference between each build time and its weekly file time. Exactly 24 hours qualifies as recent. Both ages determine the transition, while the two update times alone determine Newer, Same or Older. Currently over 24 hours combines new and persistent warnings. Count each affected week once across matched games. These comparisons add no stored fields and do not change listing or result counts.
 
+When both reviews have valid board details, a gain means a later weekly matchup changed from withheld or without an upcoming entry to matched. A loss is the reverse. Other status change covers transitions between withheld and no upcoming entry. Stable labels describe status only. Two withheld entries can have different reasons. Window entrants show the earlier board status separately and never contribute to these counts.
+
 ## Seven-day source ages
 
 The private football review lists one row for each timed weekly start in the build window plus each displayed board-only game in that window. Shown means the weekly game passed the board checks. Absent means its ID was missing from the upcoming timed board. Withheld means its ID was present but the matchup failed validation. Board-only games have no weekly timestamp and stay outside the weekly age count. The table uses weekly team codes where available and board names for board-only games.

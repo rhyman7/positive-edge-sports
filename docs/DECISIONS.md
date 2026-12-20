@@ -727,3 +727,7 @@ Keep the date and search when clearing a source restriction. For an exact event 
 ## Use weekly kickoff to group later games · December 19, 2026
 
 A disagreement over kickoff can put a board entry inside seven days while its weekly counterpart falls outside. Select later games by weekly time and look up each ID across all future timed board entries, including exclusions. Show both exact times for withheld games. Keep absence distinct from cancellation and leave the existing seven-day card rules and frozen audit unchanged.
+
+## Compare board coverage for unchanged later matchups · December 20, 2026
+
+A stable match count can hide one game leaving the board while another returns. Report each direction separately within the existing weekly age comparison. Require the same event ID, week, exact kickoff and ordered, resolved teams before comparing. A revised schedule might explain a board difference and belongs in the weekly changes table. Show the earlier board status for games crossing the seven-day boundary without counting the passage of time as a gain. Missing exclusion details in an older review make the board comparison unavailable, leaving weekly ages intact.

@@ -2,7 +2,7 @@
 
 from collections import Counter
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 import os
 import sys
 
@@ -663,7 +663,7 @@ def check_duplicate_links(t):
         button = t.locator(f'#gapRows [data-duplicate-event="{key}"]')
         button.press("Enter")
         modal = t.get_by_role("dialog", name=f"Duplicate schedules for event {key}", exact=True)
-        assert modal.locator("tbody tr").count() == 2
+        expect(modal.locator("tbody tr")).to_have_count(2)
         assert all(label.splitlines()[0] == key for label in modal.locator("tbody th").all_inner_texts())
         assert ("<img src=x>" in modal.inner_text()) == (key == "E1")
         assert not modal.locator("img").count()
