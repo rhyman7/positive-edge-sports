@@ -415,7 +415,8 @@ In each private football evaluation, `pointCoverage.verified` counts unique week
 
 - `missing` means no eligible live log entry at or before the cutoff.
 - `matchup` means the selected entry differs in ordered teams or kickoff.
-- `invalid` means a required number is absent, unreadable or nonfinite. The one-hour stage requires all six point fields. The 24-hour stage requires only adjusted margin.
+- `invalid` means a required number is absent, malformed, nonfinite or rounds from nonzero to zero during conversion. The one-hour stage requires all six point fields. The 24-hour stage uses only adjusted margin and also counts an unrepresentable difference between the two margins here. The one-hour error remains in its sample.
+- Point fields accept ASCII decimal digits with an optional sign, decimal point and signed or unsigned exponent. Surrounding whitespace is ignored. A separator inside the number or a non-ASCII digit invalidates the selected field. A blank field is missing, and a written zero is valid.
 
 The three `pairs` counts sum to the comparison size. Equal timestamps for the same ID indicate a single entry used twice (`reused`). For distinct entries, compare adjusted margins before rounding (`unchanged` or `changed`). No log rows or individual forecast values are added to the review.
 

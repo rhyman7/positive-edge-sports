@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from statistics import mean
+from sys import float_info
 
 from preflight import SourceFormatError, resolved_codes, source_json, utc
 
@@ -249,6 +250,35 @@ POINT_FIELDS = (
 )
 
 
+POINT_NUMBER = re.compile(
+    r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
+)
+
+
+def _point_number(cell):
+    """Do not let float() accept digit separators or silently erase a value."""
+    if not isinstance(cell, str):
+        raise ValueError("Missing point number")
+    token = cell.strip()
+    if not POINT_NUMBER.fullmatch(token):
+        raise ValueError("Invalid point number")
+    value = float(token)
+    if not math.isfinite(value) or (value == 0 and not Decimal(token).is_zero()):
+        raise ValueError("Unrepresentable point number")
+    return value
+
+
+def _rmse(errors):
+    """Keep ordinary rounding and rescale when direct squaring loses range."""
+    square_mean = mean(e * e for e in errors)
+    if math.isfinite(square_mean) and square_mean >= float_info.min:
+        return math.sqrt(square_mean)
+    scale = max(map(abs, errors))
+    if not scale:
+        return 0.0
+    return scale * math.sqrt(mean((e / scale) ** 2 for e in errors))
+
+
 def point_values(selected, event, fields, exclusions):
     """Check only the selected log entry. Never substitute an older forecast."""
     if selected is None:
@@ -262,14 +292,10 @@ def point_values(selected, event, fields, exclusions):
         exclusions["matchup"] += 1
         return None
     try:
-        values = [float(row[key]) for key in fields]
-    except (TypeError, ValueError):
+        return [_point_number(row[key]) for key in fields]
+    except (InvalidOperation, ValueError):
         exclusions["invalid"] += 1
         return None
-    if not all(map(math.isfinite, values)):
-        exclusions["invalid"] += 1
-        return None
-    return values
 
 
 def forecast_rows(stream, required):
@@ -468,7 +494,11 @@ def evaluate(
                 ])
                 first = early.get(gid)
                 day = point_values(first, event, ("proj_margin",), day_exclusions)
-                if day is not None:
+                if day is not None and not math.isfinite(values[1] - day[0]):
+                    # Only the change is unrepresentable. Retain the one-hour
+                    # errors and run the independent probability checks below.
+                    day_exclusions["invalid"] += 1
+                elif day is not None:
                     initial, revised = day[0], values[1]
                     # A change-only log may reuse one entry for both cutoffs.
                     if first[0] == latest[0]:
@@ -504,8 +534,14 @@ def evaluate(
             days.append(ko.date().isoformat())
     if len(probabilities) + probability_exclusions.total() != len(used):
         raise ValueError("Incomplete probability coverage")
+    if (
+        len(errors) + one_hour_exclusions.total() != len(used)
+        or len(movement) + day_exclusions.total() != len(errors)
+        or pairs.total() != len(movement)
+    ):
+        raise ValueError("Incomplete point coverage")
     metrics = [
-        [mean(abs(e) for e in col), math.sqrt(mean(e * e for e in col))]
+        [mean(abs(e) for e in col), _rmse(col)]
         for col in zip(*errors)
     ]
     return dict(

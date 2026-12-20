@@ -624,6 +624,8 @@ class Archive(unittest.TestCase):
             ("away", "X", "matchup"), ("kickoff", "2026-11-12T18:01Z", "matchup"),
             ("proj_margin", "", "invalid"), ("proj_margin", "n/a", "invalid"),
             ("proj_margin", "NaN", "invalid"), ("proj_margin", "inf", "invalid"),
+            ("proj_margin", "1_0", "invalid"), ("proj_margin", "１２", "invalid"),
+            ("proj_margin", "-1e-500", "invalid"), ("proj_margin", "1e500", "invalid"),
         ]:
             with self.subTest(field=field, value=value):
                 self.rows = [first, {**self.row, field: value}]
@@ -639,6 +641,47 @@ class Archive(unittest.TestCase):
                     "verified": 1, "oneHour": {}, "day": {reason: 1}, "pairs": {},
                 })
                 self.assertEqual((result["nPoint"], result["revisions"]), (1, [0]))
+
+    def test_decimal_point_values_keep_sign_exponent_and_zero(self):
+        self.row.update(model_margin="-2.5", proj_margin="+.5", market_spread="4.",
+                        model_total="4e1", proj_total=" 41 ", market_total="-0.0")
+        result = self.run_eval()
+        self.assertEqual(result["point"], [[x, x] for x in (6.5, 3.5, 0, 2, 3, 38)])
+
+    def test_large_finite_errors_stay_in_the_paired_sample(self):
+        self.row["proj_margin"] = "1e200"
+        self.rows.append(dict(self.row, game_id="B", proj_margin=4))
+        self.outcome["124"] = dict(self.outcome["123"])
+        second = dict(self.game, id="B", game_id=124, week=2)
+        week = dict(season=2026, week=2, games={"B": second},
+                    results={"B": dict(home_score=21, away_score=17)})
+        (self.docs / "archive/2026_w02.json").write_text(json.dumps(week))
+        result = self.run_eval()
+        self.assertEqual((result["nPoint"], result["n"]), (2, 2))
+        self.assertEqual(result["point"][1][0], 5e199)
+        self.assertAlmostEqual(result["point"][1][1] / 1e200, math.sqrt(0.5))
+        self.assertEqual(result["point"][0], [2, 2])
+        json.dumps(result, allow_nan=False)
+
+    def test_tiny_nonzero_error_does_not_square_to_zero(self):
+        self.outcome["123"]["score"] = [0, 0]
+        for token in ("1e-200", "3e-162"):
+            with self.subTest(token=token):
+                self.row["model_total"] = token
+                result = self.run_eval((0, 0))
+                self.assertEqual(result["point"][3], [float(token)] * 2)
+                self.assertEqual(result["omitted"], {"Tie": 1})
+
+    def test_unrepresentable_movement_only_excludes_day_pair(self):
+        self.row["proj_margin"] = "1e308"
+        self.rows.append(dict(self.row, at="2026-11-11 17:00", proj_margin="-1e308"))
+        result = self.run_eval()
+        self.assertEqual(result["pointCoverage"], {
+            "verified": 1, "oneHour": {}, "day": {"invalid": 1}, "pairs": {},
+        })
+        self.assertEqual((result["n"], result["nPoint"], result["revisions"]), (1, 1, [0]))
+        self.assertEqual(self.verified, {"123"})
+        json.dumps(result, allow_nan=False)
 
     def test_point_coverage_starts_with_verified_finals_including_ties(self):
         self.assertEqual(self.run_eval((20, 17))["pointCoverage"]["verified"], 0)

@@ -1666,3 +1666,13 @@ Compared with 5:48 a.m., one more college archive score appeared. All three over
 The standalone build and 168 tests passed, including public-file safety. The private football HTML matched the parent byte for byte using identical inputs and clock. Chromium was unavailable for browser checks.
 
 Next, seek post-kickoff weekly finals for all five games and archive confirmation for both NFL games. Recheck the two NFL board gaps and file ages when the weekly sources update.
+
+## Preserve paired football errors across numeric extremes · December 20, 2026
+
+Synthetic tests reproduced malformed point cells entering the sample and finite errors yielding zero or infinite root mean square errors. The evaluator now checks the selected cells, rescales extreme errors without dropping games and reconciles the paired counts. Only the 24-hour comparison is excluded if the change itself cannot be represented.
+
+At 7:53 a.m. Eastern, the board matched all 19 NFL and 16 college starts within seven days. The two NFL gaps from 6:48 a.m. closed without changes to IDs, teams or kickoff times. Weekly files for all 35 were within 24 hours but would exceed that age by kickoff without updates.
+
+Both overdue NFL games gained archive scores. All five overdue games now have archive scores only and weekly files generated before kickoff. Both frozen digests and all 67 original matchups matched. The 21 graded, 41 pending and five unverified games retained their dispositions and outcomes. Next, seek post-kickoff weekly finals for all five, check archive agreement before grading and recheck weekly freshness before the upcoming starts.
+
+The standalone build and 172 tests passed, including public-file safety. Private football HTML matched the parent byte for byte using identical inputs and clock. Chromium was unavailable for browser checks.

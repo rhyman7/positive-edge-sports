@@ -810,3 +810,9 @@ For private checks, count unusable pairs independently from the weekly files. Co
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Check week zero, tied deadlines, microsecond ordering, unchanged default counts, simultaneous schedule and score warnings, the exact 24-hour and seven-day limits, an untimed game and a reported tie. Verify advisory success and review-required JSON output. A malformed later week must produce no partial report.
 
 On a private season, independently group weekly games by file age at the check and kickoff, then count overdue games and those reaching six hours within the next hour. Compare every row and the four season totals. Compare private football HTML with the parent at a fixed clock.
+
+## Point forecast numeric checks · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_evaluation.py`. At each cutoff, test digit separators, non-ASCII digits, overflow and a nonzero value that converts to zero. Check signed decimals, exponents and explicit zero. With two paired games, one error of 1e200 and one zero, expect mean absolute error 5e199 and root mean square error 1e200 divided by the square root of two. Check tiny errors and an unrepresentable difference between two finite margins. Require finite JSON and unchanged independent probability eligibility.
+
+Compare the complete private football HTML against the parent using the same source revisions and clock. Reconcile each cutoff against verified finals and compare the frozen roster and outcomes with the previous review.

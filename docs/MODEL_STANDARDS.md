@@ -50,3 +50,7 @@ Check the archive origin flags across all weeks before accepting a final. Colleg
 College archive event IDs must be JSON integers or strings of one to 40 ASCII digits. Validate the type before matching to weekly IDs. Decimal and exponent notation can render as an integer string and cannot establish identity.
 
 Require exact whole archive scores within the supported range before comparing either side to the weekly final. Check the three retrospective probabilities against the inclusive range from zero to one before conversion to floating point. A missing or malformed probability group receives the existing Invalid probability exclusion if the game passes the earlier checks. Preserve any verified final and independent point evaluation.
+
+### Point forecast arithmetic
+
+Use the same paired games and metrics for all six one-hour fields. When the mean of squared errors overflows or falls below the normal floating-point range, divide the errors by their largest absolute value before squaring, then multiply the root mean square by that scale. All-zero errors yield zero. This preserves finite adverse errors without clipping. If subtracting the selected margins yields a nonfinite change, record one invalid 24-hour comparison. Keep the one-hour errors, verified outcome and independent probability checks.

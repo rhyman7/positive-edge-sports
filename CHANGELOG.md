@@ -609,3 +609,7 @@ Weekly and season checks now flag unusable team codes even when both team keys a
 ## Football preflight follow-up
 
 Use `--recheck` on a local season to see which weeks have overdue scores, upcoming games in stale files or approaching checks. Default output and exit rules are unchanged.
+
+## Football point forecast checks
+
+Reject malformed numeric cells at the selected cutoff. Keep large finite errors in the comparison when squaring them directly would overflow. Check that both cutoff totals account for every eligible game.

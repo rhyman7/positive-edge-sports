@@ -749,3 +749,7 @@ Preflight previously accepted an omitted college abbreviation that the season bu
 ## Prioritize weekly follow-up in local preflight · December 20, 2026
 
 Season totals alone cannot identify which file needs attention. Offer an optional JSON summary using the same validated weekly counts and clock. Group by file so one update can address both upcoming starts and missing scores. Keep only counts, week numbers and relative minutes in the queue. Finish validating the season before printing anything. Leave default callers, advisory exit rules and grading unchanged.
+
+## Protect football point comparisons from numeric conversion errors · December 20, 2026
+
+Python accepts some separators and non-ASCII digits in numeric strings. It can also turn a nonzero decimal into zero or overflow when squaring a finite error. Check the selected CSV cells before scoring and rescale the root mean square calculation when needed. Do not impose a sport-specific cap or replace a failed row with an earlier forecast. Require counted exclusions and retained games to reconcile at both cutoffs.
