@@ -894,3 +894,9 @@ Reconcile the earlier window's elapsed count to newly reported weekly finals and
 Run `python -m unittest discover -s tests -p test_evaluation.py`. Reuse all four evidence outputs. Withdraw a matching score through a conflict and an incomplete archive result, then restore it. Verify that prospective membership stays fixed, the unverified game has no outcome or scored results, and counts agree after each call. Remove a duplicate week and check that old archive IDs, duplicate evidence and week disputes disappear.
 
 Change a later file during replay, reject a later freeze timestamp and simulate a failure computing the final summary. Check that fresh outputs remain empty and a previously completed review remains unchanged after failure. Retry with valid inputs. Check that the two dictionary destinations cannot alias. Compare private normalized leagues, coverage summary and HTML with the parent at a fixed clock.
+
+## NFL kickoff consistency · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_preflight.py` and the coverage suite. Check Eastern dates across UTC midnight, daylight and standard time, the nonexistent spring hour and both instances of the repeated autumn hour. Retain sub-minute precision. Check each optional field alone, malformed and conflicting fields with and without scores, missing time zone data, unsupported dates, pending markers and college isolation. For a rejected week and season check, require a nonzero exit with no records or partial counts.
+
+For private current and pinned snapshots, reconstruct the NFL instants independently from Eastern dates and times and compare against the weekly timestamps. Verify unchanged coverage output, normalized leagues and HTML against the parent at the same build time.

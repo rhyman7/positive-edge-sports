@@ -106,6 +106,8 @@ The private notebookChecks index supplies the archive label by weekly event ID. 
 
 A true timeTbd flag takes precedence over start. The flag must be boolean and is required for college football. In the NFL adapter an explicit gametime string of TBD or TBA also withholds the kickoff, ignoring case and surrounding whitespace. Without a pending indicator, start must parse with a UTC offset. The compiler rejects a reported final without a timed kickoff.
 
+For a timed NFL game, convert the offset-aware start to America/New_York. When supplied, `gameday` must match its Eastern date (YYYY-MM-DD) and `gametime` its Eastern minute (HH:MM). Check each field independently. Missing fields add no constraint. Malformed, null or contradictory fields stop the review before a score can qualify. The exact UTC instant retains its original precision for matching and deadlines. The college adapter does not use these NFL fields.
+
 A null weeklyV1 kickoff contributes to undated and missing, once per event ID. It contributes neither to seven-day coverage nor overdue games. The review shows weekly file time and age, team codes and either the mapped pair or the mapping failure. Board rows without times remain a separate count. Filtering this view does not change the season totals.
 
 ## Later football listings

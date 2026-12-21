@@ -5,6 +5,7 @@ import re
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 class SourceFormatError(ValueError):
@@ -52,7 +53,21 @@ def weekly_kickoff(game, college):
         not college and isinstance(clock, str) and clock.strip().upper() in {"TBD", "TBA"}
     ):
         return None
-    return utc(game["start"])
+    kickoff = utc(game["start"])
+    if not college and ("gameday" in game or "gametime" in game):
+        # The NFL feed lists Eastern wall time. Convert the explicit instant
+        # to local time so a repeated autumn hour never needs a guessed offset.
+        try:
+            eastern = kickoff.astimezone(ZoneInfo("America/New_York"))
+        except ZoneInfoNotFoundError:
+            raise SourceFormatError("Eastern time zone unavailable. Install tzdata") from None
+        except OverflowError:
+            raise SourceFormatError("Invalid NFL kickoff date") from None
+        if "gameday" in game and game["gameday"] != eastern.date().isoformat():
+            raise SourceFormatError("Inconsistent NFL kickoff date")
+        if "gametime" in game and clock != eastern.time().isoformat(timespec="minutes"):
+            raise SourceFormatError("Inconsistent NFL kickoff time")
+    return kickoff
 
 
 def resolved_codes(away, home):

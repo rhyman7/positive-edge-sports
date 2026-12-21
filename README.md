@@ -8,6 +8,8 @@ Use Git and Python 3.11+ with time zone support. Run from the checkout. On Windo
 
     py -3 refresh.py
 
+The NFL check uses Eastern time to compare the listed date and time with the kickoff timestamp. If Python reports that the Eastern time zone is unavailable, install the free IANA time zone data in the same environment with `py -3 -m pip install tzdata` on Windows or `python3 -m pip install tzdata` in a virtual environment on macOS or Linux. A conflicting date or time needs a corrected source file.
+
 On macOS or Linux run `python3 refresh.py`. The builder reads five public repository revisions, validates fields and writes a new standalone HTML file in the PositiveEdge folder under your home directory. Open it locally. A refresh takes multiple network requests. No subscription, account, GitHub write permissions or runtime network calls are needed. Check source terms before use. Keep the generated file outside public repositories and hosting.
 
 - Matchups, team rankings, adjusted statistics and context across NFL, CFB, NBA and men's college basketball

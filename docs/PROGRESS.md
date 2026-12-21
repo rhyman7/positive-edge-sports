@@ -1816,3 +1816,13 @@ Independent checks matched all verified season IDs, both frozen digests and all 
 The standalone build and 221 tests passed, including public-file safety. Normalized football reviews, coverage output and private HTML matched the parent at a fixed clock. Chromium was unavailable for browser checks.
 
 Next, check a newer NFL week 15 file against the 11 archive scores and seek both sources for the latest start. Recheck the next six-hour threshold at 10:05 p.m. Eastern if still unscored.
+
+## Validate NFL kickoff timestamps against Eastern listings · December 20, 2026
+
+Added a consistency check for the Eastern date and minute supplied with NFL weekly starts. Conflicts stop preflight and the season build before a schedule or score can rely on them. Pending kickoffs still take precedence. Both the current and pinned NFL snapshots passed an independent reconstruction of all 272 starts each.
+
+At 9:54 p.m. Eastern all 16 NFL and 16 college starts in the next seven days matched the board. All 32 had weekly files within 24 hours and would exceed 24 hours by kickoff without updates. Both frozen digests, all 67 matchups and the verified season IDs checked out. The cohort retained 26 grades, 29 pending and 12 unverified. Eleven NFL games had only archive scores, including all eight overdue games. The latest start still had neither score. No model, grade or exclusion changed.
+
+The standalone build and 227 tests passed, including public-file checks. Normalized football reviews, coverage summary and private HTML matched the parent at the same clock. Chromium was unavailable. The missing time zone diagnostic was tested with a simulated failure. Windows was not tested.
+
+Next, seek matching NFL week 15 scores from a newer weekly file and recheck the next six-hour deadline at 10:05 p.m. Eastern. Monitor file age for all 32 upcoming starts.

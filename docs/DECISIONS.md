@@ -809,3 +809,7 @@ Preflight accepted a weekly file that moved backward from two to three hours old
 ## Keep football evaluation evidence together · December 20, 2026
 
 A synthetic repeat evaluation reported zero verified finals after a score conflict while the caller's reused set still held the old verification. A failed replay could also leave the first week visible to a caller. Build the evidence in local containers and replace the caller's outputs only after the full report succeeds. Use the same verified IDs that determine the report's coverage count. The normal season builder already uses fresh containers and stops on errors.
+
+## Cross-check NFL kickoff dates and times · December 20, 2026
+
+The NFL source builds its UTC start from an Eastern date and clock. A conflicting timestamp could previously put a game in the wrong coverage window or make a weekly score appear eligible early. Check the supplied Eastern fields before using the timestamp for schedules, score checks or archive matching. Convert from the explicit instant to avoid guessing which offset applies during the repeated autumn hour. Preserve pending markers and fail with a fixed diagnostic if the time zone is unavailable. See the [source adapter](https://github.com/rhyman7/nfl/blob/3376c9d4076e58dc5911fede98569284950ab847/scripts/build_from_nflverse.py).

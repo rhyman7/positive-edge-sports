@@ -5,7 +5,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from preflight import SourceFormatError, inspect, inspect_season, utc
+from unittest.mock import patch
+from zoneinfo import ZoneInfoNotFoundError
+from preflight import SourceFormatError, inspect, inspect_season, utc, weekly_kickoff
 
 
 class SourceClockTests(unittest.TestCase):
@@ -34,6 +36,88 @@ class SourceClockTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(SourceFormatError, "^Invalid source timestamp$"):
                     utc(value)
+
+
+class NFLKickoffTests(unittest.TestCase):
+    def setUp(self):
+        self.game = dict(
+            id="2026_01_A_B", away="Alpha", home="Beta", awayScore=None, homeScore=None,
+            gameday="2026-09-01", gametime="20:15", start="2026-09-02T00:15Z",
+        )
+        self.manifest = dict(season=2026, weeks=[dict(week=1, games=1)])
+        self.week = dict(season=2026, week=1, generatedAt="2026-09-02T06:00Z",
+                         schedule=dict(week=1, games=[self.game]))
+
+    def test_eastern_date_and_minute_keep_the_exact_instant(self):
+        for day, clock, start in (
+            ("2026-09-01", "20:15", "2026-09-02T00:15:00.000001Z"),
+            ("2026-12-01", "20:15", "2026-12-02T02:15+01:00"),
+            ("2026-03-08", "03:00", "2026-03-08T07:00Z"),
+            ("2026-11-01", "01:15", "2026-11-01T05:15Z"),
+            ("2026-11-01", "01:15", "2026-11-01T06:15Z"),
+        ):
+            row = dict(self.game, gameday=day, gametime=clock, start=start)
+            with self.subTest(start=start):
+                self.assertEqual(weekly_kickoff(row, False), utc(start))
+
+    def test_conflicts_stop_schedule_and_final_checks(self):
+        now = utc("2026-09-02T07:00Z")
+        for fields in (
+            dict(gameday="2026-09-02"), dict(gametime="20:16"),
+            dict(gametime="19:15"), dict(gameday=None), dict(gametime=False),
+            dict(gameday="2026-9-1"), dict(gametime="20:15 "),
+            dict(gameday="2026-03-08", gametime="02:00", start="2026-03-08T07:00Z"),
+        ):
+            for scores in ((None, None), (0, 7)):
+                row = dict(self.game, awayScore=scores[0], homeScore=scores[1], **fields)
+                self.week["schedule"]["games"] = [row]
+                with self.subTest(fields=fields, scores=scores), self.assertRaisesRegex(
+                    SourceFormatError, "^Inconsistent NFL kickoff"
+                ):
+                    inspect("NFL", self.manifest, self.week, now)
+
+    def test_each_supplied_field_is_checked_without_inventing_missing_fields(self):
+        start = self.game["start"]
+        for field, value in (("gameday", "2026-09-02"), ("gametime", "00:15")):
+            with self.subTest(field=field):
+                row = {"start": start, field: self.game[field]}
+                self.assertEqual(weekly_kickoff(row, False), utc(start))
+                row[field] = value
+                with self.assertRaises(SourceFormatError):
+                    weekly_kickoff(row, False)
+                self.assertEqual(weekly_kickoff(dict(row, timeTbd=False), True), utc(start))
+        self.assertEqual(weekly_kickoff(dict(start=start), False), utc(start))
+
+    def test_eastern_date_outside_supported_range_is_rejected(self):
+        row = dict(self.game, start="0001-01-01T00:00Z")
+        with self.assertRaisesRegex(SourceFormatError, "^Invalid NFL kickoff date$"):
+            weekly_kickoff(row, False)
+
+    def test_pending_markers_precede_clock_and_zone_checks(self):
+        with patch("preflight.ZoneInfo", side_effect=ZoneInfoNotFoundError):
+            for fields in (dict(timeTbd=True), dict(gametime=" tba "), dict(gametime="TBD")):
+                row = dict(self.game, gameday="placeholder", start=None, **fields)
+                self.assertIsNone(weekly_kickoff(row, False))
+            with self.assertRaisesRegex(SourceFormatError, "Eastern time zone"):
+                weekly_kickoff(self.game, False)
+
+    def test_conflict_rejects_whole_file_without_printing_records(self):
+        self.week["generatedAt"] = "2020-01-01T00:00Z"
+        self.game["gametime"] = "private fixture"
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "season.json"
+            source = Path(tmp) / "weeks/1.json"
+            source.parent.mkdir()
+            manifest.write_text(json.dumps(self.manifest))
+            source.write_text(json.dumps(self.week))
+            cmd = [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                   "NFL", manifest]
+            for arg in (source, "--recheck"):
+                result = subprocess.run([*cmd, arg], capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(result.stdout)
+                self.assertEqual(result.stderr.strip(),
+                                 "Rejected weekly input. Inconsistent NFL kickoff time.")
 
 
 class FeedTests(unittest.TestCase):
