@@ -687,3 +687,9 @@ For each nonempty group, `--coverage` prints the number of excluded future board
 - **Hidden in weekly window** counts the overlapping withheld starts already included in the weekly hidden total.
 
 The groups together equal `conflicts`. Visible board-only cards and board rows with no confirmed kickoff remain separate. Exclusions add no starts to the weekly denominator or board freshness reminders.
+
+## Weekly calendar bounds
+
+For a week with games, the manifest may omit both `from` and `to`. If either appears, both must be valid calendar dates in `YYYY-MM-DD` format, earliest first. Every confirmed start must fall within that inclusive range after conversion to America/New_York. When all times are known, the earliest and latest game dates must equal the endpoints.
+
+Each pending start can account for at most one distinct endpoint missing from confirmed dates. An unknown time remains unknown even if its date could be inferred. Explicit empty NFL playoff rounds still require both bounds to be null.

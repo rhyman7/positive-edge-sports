@@ -29,7 +29,7 @@ class PlayoffSchedule(unittest.TestCase):
         if listed:
             games.append(dict(id=f"2026_{number:02d}_A_B", away="Alpha", home="Beta",
                               awayScore=None, homeScore=None, start="2027-01-06T00:00Z"))
-        day = "2027-01-06" if listed else None
+        day = "2027-01-05" if listed else None  # Midnight UTC is still the previous Eastern day.
         entries = self.manifest["weeks"]
         entries[:] = [e for e in entries if e["week"] != number]
         entries.append({"week": number, "games": len(games), "from": day, "to": day})

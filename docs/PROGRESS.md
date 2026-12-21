@@ -1912,3 +1912,13 @@ At 5:56 a.m. Eastern, all 52 timed future board entries were accounted for with 
 The build and 270 tests passed, including public-file checks. Coverage, normalized football data and private HTML matched the parent at the same clock. A synthetic extra NFL entry with no weekly listing added just the expected warning to the coverage summary. Chromium remained unavailable.
 
 Next, recheck NFL week 15 against the archive when either source changes. Eleven starts need weekly confirmation and one needs both sources. Recheck college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. Eastern when the files reach 24 hours.
+
+## Reconcile weekly kickoffs with the season calendar · December 21, 2026
+
+Preflight and private season builds now reject NFL and college weekly files that contradict the season index's Eastern date range. Pending times remain unconfirmed. Corrected one synthetic playoff date that used the UTC day.
+
+At 6:48 a.m. Eastern all 34 current and 33 pinned football weeks matched their date bounds. Preflight reports, coverage, normalized football data and private HTML matched the parent. An inconsistent college week 20 range stopped a private simulation before rendering or reporting. The build and 275 tests passed, including public-file safety. Chromium remained unavailable.
+
+All 32 upcoming seven-day starts matched the board. Both frozen digests and all 67 IDs checked out with 26 grades, 29 pending and 12 overdue unverified NFL starts. Models, exclusions and adverse results stayed unchanged.
+
+Next, check college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. when the files reach 24 hours. Compare new week 15 results with the archive. Eleven games need weekly confirmation and one needs both sources.

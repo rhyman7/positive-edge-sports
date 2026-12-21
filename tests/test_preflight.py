@@ -60,6 +60,18 @@ class NFLKickoffTests(unittest.TestCase):
             with self.subTest(start=start):
                 self.assertEqual(weekly_kickoff(row, False), utc(start))
 
+    def test_manifest_day_matches_eastern_kickoff_even_without_local_fields(self):
+        entry = self.manifest["weeks"][0]
+        entry.update({"from": "2026-09-01", "to": "2026-09-01"})
+        now = utc("2026-09-02T07:00Z")
+        self.game.pop("gameday")
+        self.game.pop("gametime")
+        self.assertEqual(inspect("NFL", self.manifest, self.week, now)["overdue"], 1)
+        entry.update({"from": "2026-09-02", "to": "2026-09-02"})
+        self.game.update(awayScore=0, homeScore=7)
+        with self.assertRaisesRegex(SourceFormatError, "Inconsistent weekly date range"):
+            inspect("NFL", self.manifest, self.week, now)
+
     def test_conflicts_stop_schedule_and_final_checks(self):
         now = utc("2026-09-02T07:00Z")
         for fields in (
@@ -132,6 +144,65 @@ class FeedTests(unittest.TestCase):
 
     def check(self):
         return inspect("CFB",self.manifest,self.week,self.now)
+
+    def test_manifest_requires_a_complete_ordered_calendar_range_when_supplied(self):
+        for fields in [
+            {"from": "2026-09-02"}, {"to": "2026-09-02"}, {"from": None, "to": None},
+            {"from": True, "to": "2026-09-02"}, {"from": "2026-09-03", "to": "2026-09-02"},
+            {"from": "2026-02-29", "to": "2026-09-02"}, {"from": "20260902", "to": "2026-09-02"},
+            {"from": "2026-09-02", "to": "private fixture"},
+        ]:
+            self.manifest["weeks"] = [dict(week=1, games=1, ids=["123"], **fields)]
+            with self.subTest(fields=fields), self.assertRaisesRegex(
+                SourceFormatError, "^Invalid weekly date range$"
+            ):
+                self.check()
+
+    def test_manifest_extremes_match_all_games_in_eastern_time(self):
+        entry = self.manifest["weeks"][0]
+        entry.update({"from": "2026-09-01", "to": "2026-09-02"}, games=2, ids=["123", "124"])
+        self.game["start"] = "2026-09-02T04:00:00Z"
+        other = dict(self.game, id="124", start="2026-09-02T05:59:59.999999+02:00")
+        self.week["weekGames"].append(other)
+        self.assertEqual(self.check()["upcoming_7d"], 2)
+        for start in ("2026-09-02T04:00Z", "2026-09-01T03:59Z", "2026-09-03T04:00Z"):
+            other["start"] = start
+            with self.subTest(start=start), self.assertRaisesRegex(
+                SourceFormatError, "Inconsistent weekly date range"
+            ):
+                self.check()
+
+    def test_pending_time_can_supply_an_unknown_endpoint_but_never_a_kickoff(self):
+        entry = self.manifest["weeks"][0]
+        entry.update({"from": "2026-09-01", "to": "2026-09-02"}, games=2, ids=["123", "124"])
+        self.week["weekGames"].append(dict(self.game, id="124", timeTbd=True, start=None))
+        report = self.check()
+        self.assertEqual((report["unconfirmed"], report["upcoming_7d"]), (1, 1))
+        entry["to"] = "2026-09-03"
+        for start in ("2026-09-02T12:00Z", "2026-09-04T12:00Z"):
+            self.game["start"] = start
+            with self.assertRaisesRegex(SourceFormatError, "Inconsistent weekly date range"):
+                self.check()
+
+    def test_conflicting_previous_range_stops_comparison_without_source_details(self):
+        self.week["generatedAt"] = "2020-01-01T00:00Z"
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "weeks").mkdir()
+            (folder / "weeks/1.json").write_text(json.dumps(self.week))
+            current, previous = folder / "season.json", folder / "previous.json"
+            current.write_text(json.dumps(self.manifest))
+            self.manifest["weeks"][0].update({"from": "2026-09-03", "to": "2026-09-03"})
+            previous.write_text(json.dumps(self.manifest))
+            result = subprocess.run(
+                [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                 "CFB", current, "--recheck", "--compare", previous, "2020-01-02T00:00Z"],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(result.stdout)
+            self.assertEqual(result.stderr.strip(),
+                             "Rejected weekly input. Inconsistent weekly date range.")
 
     def test_clock_precision_cannot_move_a_start_or_hide_a_future_file(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 import json
 import re
 import sys
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -43,6 +43,15 @@ def utc(value):
     raise SourceFormatError("Invalid source timestamp")
 
 
+def _eastern(kickoff, error):
+    try:
+        return kickoff.astimezone(ZoneInfo("America/New_York"))
+    except ZoneInfoNotFoundError:
+        raise SourceFormatError("Eastern time zone unavailable. Install tzdata") from None
+    except OverflowError:
+        raise SourceFormatError(error) from None
+
+
 def weekly_kickoff(game, college):
     """An explicit pending time takes precedence over a placeholder start."""
     pending = game["timeTbd"] if college else game.get("timeTbd", False)
@@ -57,12 +66,7 @@ def weekly_kickoff(game, college):
     if not college and ("gameday" in game or "gametime" in game):
         # The NFL feed lists Eastern wall time. Convert the explicit instant
         # to local time so a repeated autumn hour never needs a guessed offset.
-        try:
-            eastern = kickoff.astimezone(ZoneInfo("America/New_York"))
-        except ZoneInfoNotFoundError:
-            raise SourceFormatError("Eastern time zone unavailable. Install tzdata") from None
-        except OverflowError:
-            raise SourceFormatError("Invalid NFL kickoff date") from None
+        eastern = _eastern(kickoff, "Invalid NFL kickoff date")
         if "gameday" in game and game["gameday"] != eastern.date().isoformat():
             raise SourceFormatError("Inconsistent NFL kickoff date")
         if "gametime" in game and clock != eastern.time().isoformat(timespec="minutes"):
@@ -180,6 +184,36 @@ def pending_nfl_round(entry):
     )
 
 
+def _manifest_day(value):
+    try:
+        day = date.fromisoformat(value)
+    except (TypeError, ValueError):
+        raise SourceFormatError("Invalid weekly date range") from None
+    if day.isoformat() != value:
+        raise SourceFormatError("Invalid weekly date range")
+    return day
+
+
+def _check_week_dates(entry, events):
+    if not events or "from" not in entry:
+        return
+    first, last = entry["from"], entry["to"]
+    missing = {first, last}
+    pending = 0
+    for event in events.values():
+        if event["time"] is None:
+            pending += 1
+            continue
+        day = _eastern(event["time"], "Invalid weekly kickoff date").date().isoformat()
+        if not first <= day <= last:
+            raise SourceFormatError("Inconsistent weekly date range")
+        missing.discard(day)
+    # Each unconfirmed start can account for at most one missing endpoint.
+    # Never infer a kickoff from a date or trust a placeholder timestamp.
+    if len(missing) > pending:
+        raise SourceFormatError("Inconsistent weekly date range")
+
+
 def manifest_weeks(league, manifest):
     """Validate the index before reading any paths or accepting a single week."""
     weeks = manifest["weeks"]
@@ -197,6 +231,9 @@ def manifest_weeks(league, manifest):
             raise ValueError("Invalid weekly count")
         if count == 0 and not (league == "NFL" and pending_nfl_round(entry)):
             raise ValueError("Invalid weekly count")
+        if count and ("from" in entry or "to" in entry):
+            if _manifest_day(entry.get("from")) > _manifest_day(entry.get("to")):
+                raise SourceFormatError("Invalid weekly date range")
         if league == "CFB":
             ids = entry["ids"]
             if not isinstance(ids, list) or len(ids) != count:
@@ -787,6 +824,7 @@ def _inspect_entry(league, season, entry, week, now, *, assignments=None):
                 counts["score_checks_next_hour"] += 1
     if len(events) != entry["games"]:
         raise ValueError("Incomplete schedule")
+    _check_week_dates(entry, events)
     if college:
         if set(entry["ids"]) != events.keys():
             raise ValueError("Inconsistent college manifest IDs")

@@ -853,3 +853,9 @@ An unscored start absent from the earlier snapshot could miss both seven-day win
 ## Surface board exclusions separately at refresh · December 21, 2026
 
 A full seven-day match rate can coexist with rejected future board games. For example, a board start with no NFL weekly listing cannot enter the weekly denominator. A disagreement in kickoff times can also place the same ID in different windows. Reconcile all timed future board IDs to displayed games or exclusions. Summarize exclusions by board kickoff and weekly status while preserving the original coverage counts. Only fixed labels and counts reach the terminal.
+
+## Check the first and last game dates before using a week · December 21, 2026
+
+A rescheduled kickoff can leave game counts and IDs unchanged. The [NFL builder](https://github.com/rhyman7/nfl/blob/425a6a18e27440037a6abe4d92cf834542d41a47/scripts/build_from_nflverse.py) indexes the first and last game days. The [college builder](https://github.com/rhyman7/cfb/blob/fe472f601600eca30b11bfca889cd7d370d23cbe/scripts/build_data.py) converts starts to Eastern time before taking those bounds. Check both feeds on the Eastern calendar, including evening games after midnight UTC.
+
+Reject contradictions before using a week in a comparison or evaluation. Preserve older files without date fields and leave explicitly pending starts unresolved. Matching endpoints alone cannot detect a move within the same range or prove that a schedule is current.

@@ -948,3 +948,9 @@ Run the `test_rechecks.py` and `test_playoff_schedule.py` suites. Exercise addit
 Run `python -m unittest discover -s tests -p test_coverage.py`. Check a fully matched weekly window with an extra rejected NFL board row, both directions of a kickoff disagreement across seven days and an exact boundary. Include elapsed and unknown weekly times. Confirm the withheld overlap reconciles and the output contains no source names, IDs or free-text reasons. Reject duplicate or visible exclusions, elapsed board times, missing index rows and mismatched counts.
 
 At a fixed clock compare the original inputs with the parent. In a temporary replay add one synthetic future NFL board row without a weekly listing. Only the exclusion line should change in the coverage output.
+
+## Weekly date ranges
+
+Run the `test_preflight.py` and `test_playoff_schedule.py` suites. Exercise Eastern midnight with different UTC offsets, reversed and impossible dates, missing fields, a weekly score outside the range and a pending start with one or two endpoints unaccounted for. Confirm that a contradictory previous manifest stops the CLI without counts or source details.
+
+Compare current and pinned NFL and college preflight reports to the parent at one clock. Reproduce the private review with unchanged inputs, then change one college date bound in memory and verify that neither league renders or prints coverage.
