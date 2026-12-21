@@ -835,3 +835,7 @@ A synthetic season lost its final week and still passed comparison. The remainin
 The season adapter already checks weekly timestamps. A direct retrospective replay with an earlier review clock could nevertheless count an outcome from a later file. Apply the same final check in both places, before considering archive coverage. Reject the replay on inconsistent timing so it cannot silently remove games from the denominator.
 
 A local build with only the NFL frozen file could render a 30-game review. Keep both existing per-league digest and size checks and require the pair together before rendering. A normal refresh requires both panels for the applicable season. Preserve the earlier pinned replay with neither panel. No changes to forecast selection, outcomes or exclusion rules.
+
+## Allow explicit NFL playoff rounds awaiting listings · December 21, 2026
+
+The [NFL schedule builder](https://github.com/rhyman7/nfl/blob/425a6a18e27440037a6abe4d92cf834542d41a47/scripts/build_from_nflverse.py) starts writing empty playoff weeks when its current week reaches 18. The previous positive game count rule would reject the entire season. Accept only the producer's explicit empty round format. Require the corresponding file, validate its clock and keep it separate from weeks with games. This preserves the weekly comparison's one-to-one relationship between indexed game weeks and events. Continue to flag a previously listed game that disappears.

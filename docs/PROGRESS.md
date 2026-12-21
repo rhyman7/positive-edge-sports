@@ -1874,3 +1874,13 @@ At 1:52 a.m. Eastern, independent checks confirmed the timing of all 1,122 weekl
 The build and 251 tests passed, including public-file checks. At the same clock, normalized league data, HTML and coverage lines matched the parent. The partial private replay failed with no coverage lines. Chromium was unavailable for browser checks.
 
 Next, recheck the later NFL start at the 2:20 a.m. Eastern six-hour threshold on December 21. It still needs both sources. Eleven overdue starts need weekly confirmation against the archive. Continue watching college week 20 for resolved opponents.
+
+## Keep NFL playoff placeholders from blocking refreshes · December 21, 2026
+
+The NFL source can publish playoff weeks with no games yet. Preflight now accepts its explicit empty format for weeks 19 through 22. Data health and `--coverage` identify pending rounds separately. Missing files and withdrawn listings still trigger review.
+
+The build and 256 tests passed, including public-file safety and a Node check of the inventory renderer and weekly comparison. A private simulation with four empty rounds preserved all game and evaluation fields. Current and pinned NFL preflight and inventory matched the parent across 272 games each. Chromium could not launch, so full browser testing remains open.
+
+At 2:57 a.m. Eastern all 32 upcoming starts matched the board. Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. All 12 NFL starts are now overdue. Eleven have only archive scores and one still needs both sources. Models, exclusions and adverse results were unchanged.
+
+Next, compare fresh NFL week 15 results with the archive and watch for the first actual playoff files. Recheck the college week 20 schedule before its weekly file reaches 24 hours at about 9:37 a.m. Eastern on December 21.

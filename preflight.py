@@ -167,6 +167,19 @@ def valid_college_id(value):
     return type(value) in (int, str) and re.fullmatch(r"[0-9]{1,40}", str(value)) is not None
 
 
+NFL_PLAYOFF_WEEKS = range(19, 23)
+
+
+def pending_nfl_round(entry):
+    """Only the NFL producer's explicit postseason placeholders may be empty."""
+    return (
+        entry["week"] in NFL_PLAYOFF_WEEKS
+        and type(entry["games"]) is int and entry["games"] == 0
+        and "from" in entry and entry["from"] is None
+        and "to" in entry and entry["to"] is None
+    )
+
+
 def manifest_weeks(league, manifest):
     """Validate the index before reading any paths or accepting a single week."""
     weeks = manifest["weeks"]
@@ -180,7 +193,9 @@ def manifest_weeks(league, manifest):
         number, count = entry["week"], entry["games"]
         if type(number) is not int or not 0 <= number <= 99 or number in indexed:
             raise ValueError("Invalid or repeated week")
-        if type(count) is not int or count < 1:
+        if type(count) is not int or count < 0:
+            raise ValueError("Invalid weekly count")
+        if count == 0 and not (league == "NFL" and pending_nfl_round(entry)):
             raise ValueError("Invalid weekly count")
         if league == "CFB":
             ids = entry["ids"]
@@ -191,6 +206,8 @@ def manifest_weeks(league, manifest):
                     raise ValueError("Invalid or repeated college event")
                 seen.add(gid)
         indexed[number] = entry
+    if not any(entry["games"] for entry in weeks):
+        raise ValueError("Season has no listed games")
     return indexed
 
 
@@ -579,6 +596,8 @@ def _inspect_entry(league, season, entry, week, now):
         if type(schedule["week"]) is not int or schedule["week"] != number:
             raise ValueError("NFL schedule week mismatch")
         slate = schedule["games"]
+        if entry["games"] == 0 and (slate != [] or schedule.get("byes") != []):
+            raise SourceFormatError("Invalid pending NFL playoff round")
     events = {}
     unresolved = 0
     stale = now - generated > FILE_LIMIT
@@ -673,6 +692,8 @@ def _inspect_entry(league, season, entry, week, now):
         stale_overdue=counts["overdue"] if stale else 0,
         **counts,
     )
+    if not events:
+        report["pending_playoff_rounds"] = 1
     return report, events
 
 

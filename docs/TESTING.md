@@ -926,3 +926,9 @@ On private inputs, compare the earlier and current weekly file identities before
 Run the evaluation, preflight, forward and refresh tests. In both leagues, check weekly timestamps at kickoff, one microsecond later, at the review instant and one microsecond beyond it. Include explicit offsets, missing and naive times, a candidate without archive evidence and an earlier replay following a score conflict. A rejected replay must preserve prior evidence.
 
 For a normal 2026 refresh at the observation cutoff, omit each league in turn and then both. With coverage on and off, require a fixed error before rendering or writing. Check historical inputs without a frozen directory, an empty directory, a complete pair, a pre-cutoff clock and a different season. On private inputs compare the complete review at a fixed clock with its parent and separately confirm that a partial pair produces no coverage lines.
+
+## NFL playoff schedule transition
+
+Run `python -m unittest discover -s tests -p test_playoff_schedule.py`. Check four explicit empty rounds, a first matchup and its subsequent withdrawal. Reject missing files, mismatched headers, future updates, nonempty byes, invalid date bounds, zero-game college or regular-season weeks and an entirely empty season. Check the Node rendering test for the pending message and weekly comparison with and without the optional field.
+
+In a disposable local copy add synthetic empty rounds to the NFL schedule. Confirm that only the pending week list changes in normalized football data and that the coverage summary and Data health show the same weeks. Compare preflight and inventory for unchanged current and pinned NFL schedules against the parent at a fixed clock.

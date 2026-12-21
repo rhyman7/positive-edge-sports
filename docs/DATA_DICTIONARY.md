@@ -655,3 +655,9 @@ In `--coverage`, the week lines below **Awaiting weekly finals** partition start
 - A weekly score moves the game out of these lines even if corroboration is still missing. Check **Season weekly finals** for those unresolved candidates.
 
 These lines use the existing weekly and archive checks. They never imply that a game has ended.
+
+## NFL playoff weeks awaiting listings
+
+An NFL week from 19 through 22 can have integer `games` equal to zero when the manifest explicitly sets both `from` and `to` to null. Its file must match the season and week, have a valid update time no later than the review, and contain empty lists for both `schedule.games` and `schedule.byes`. A season must contain at least one listed game. College and regular-season weeks still require positive counts.
+
+Preflight includes these files in `weeks` and checks them for `stale_weeks`. When present, `pending_playoff_rounds` counts them. The private review lists their sorted week numbers in `audit.inventory.pendingRounds`. The optional field is absent when no rounds are pending. Only weeks with games enter `audit.inventory.weeks`. Empty rounds supply no event IDs, undated games, score checks or grades. They are distinct from missing files and numbering gaps.

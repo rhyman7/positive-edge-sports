@@ -35,6 +35,8 @@ If `unresolved_codes` is positive, check the two team codes in the weekly source
 
 Use `expiring_upcoming_7d` to plan refreshes for games whose current weekly file will be more than 24 hours old at kickoff. This count excludes already stale files. Check `early_file_before_kickoff` for recently started games still using a pregame file. The `score_checks_next_hour` count tells you how many games will reach six hours after scheduled kickoff within the next hour. Check a newer file then. These counts are advisory and cannot establish that play ended.
 
+When NFL playoff matchups are still unknown, **Data health → Weekly schedule files** and `--coverage` show which playoff weeks are waiting for listings. Refresh after games are announced. Empty rounds add no games, scores or reminders. If a previously listed game disappears, compare the two schedules before relying on the newer file.
+
 To decide which weekly files to check first, run `python preflight.py NFL /path/to/season.json --recheck` or substitute `CFB`. The JSON report keeps the season totals and adds a `rechecks` list. Start with overdue scores and stale files covering upcoming games. Later rows show the next file age limit or six-hour score check in whole minutes. Zero means check now. Run again with updated files to refresh the list. An empty list can still accompany other warnings, so check the totals and exit status.
 
 From kickoff, `first_six_hours` counts starts still awaiting a weekly final. Check `next_score_check_minutes` and `next_score_check_games` to plan the next review for that week. Several games can reach six hours together. A file generated before kickoff can still be recent. The reminder alone does not mean a game is over or a score is overdue.

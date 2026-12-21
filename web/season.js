@@ -2858,7 +2858,7 @@ function archiveWeekReview(a) {
 
 function weekInventory(inventory, laterCounts, resultGaps) {
   if (!inventory) return "";
-  const { weeks, gaps, unlisted, lastStart, nextStart } = inventory;
+  const { weeks, gaps, unlisted, lastStart, nextStart, pendingRounds } = inventory;
   // Count affected games, not individual keys. These are a subset of
   // unverified finals and overdue starts, never additional results.
   const missingByWeek = new Map();
@@ -2871,6 +2871,7 @@ function weekInventory(inventory, laterCounts, resultGaps) {
   const games = (n) => n + (n === 1 ? " game" : " games");
   return `<h3>Weekly schedule files</h3>
     <p id="weekRange">At build time · ${nextStart ? "Next listed start " + stamp(nextStart) : "No later timed start listed"} · ${lastStart ? "Latest listed start " + stamp(lastStart) : "No confirmed start times"}. The index can omit games or entire weeks.</p>
+    ${pendingRounds?.length ? `<p>NFL playoff weeks awaiting listings · ${pendingRounds.map(esc).join(", ")}. These files have no games yet. Refresh after matchups are announced.</p>` : ""}
     ${unlisted.length ? `<p class="warning">Files outside the season index · ${unlisted.map((n) => esc(n) + ".json").join(", ")}. Their contents are excluded from schedules and grading.</p>` : ""}
     ${gaps.length ? `<p class="warning">Week numbers with no index entry or file · ${gaps.map(esc).join(", ")}. A numbering gap alone cannot establish whether games were scheduled.</p>` : ""}
     <div id="nextOlder" hidden>
@@ -2879,7 +2880,7 @@ function weekInventory(inventory, laterCounts, resultGaps) {
       <p id="nextOlderLater" hidden></p>
     </div>
     ${refreshPlan()}
-    <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files<span id="olderUpcoming"></span>${affected ? " · " + games(affected) + " with missing team keys" : ""}</summary>
+    <details id="weekInventory"><summary>Review ${weeks.length} indexed weekly files${pendingRounds?.length ? " with games" : ""}<span id="olderUpcoming"></span>${affected ? " · " + games(affected) + " with missing team keys" : ""}</summary>
     <p>Each game counts once under verified, unverified final or no score. Overdue games are part of the no-score count. File age updates on this device. Upcoming counts use the clock on this device and exclude unknown or elapsed kickoffs. For files over 24 hours old, choose a count to review those games in their original window.</p>
     ${affected ? "<p>In the Review column, choose <strong>Missing team keys</strong> to see just those result gaps. Each affected game counts once in the week’s review total, even if both keys are missing.</p>" : ""}
     ${table(

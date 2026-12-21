@@ -20,8 +20,8 @@ from evaluation import (
     stamp,
 )
 from preflight import (
-    FILE_LIMIT, SCORE_DELAY, SourceFormatError, checked_weeks, in_window,
-    overdue, resolved_codes, source_json, utc, valid_college_id, week_files,
+    FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCORE_DELAY, SourceFormatError, checked_weeks, in_window,
+    overdue, pending_nfl_round, resolved_codes, source_json, utc, valid_college_id, week_files,
 )
 
 SIDES = ("away", "home")
@@ -90,6 +90,10 @@ def week_inventory(folder, manifest, events, verified, now):
     """Count only validated weekly events. Unlisted files supply names only."""
     indexed = {entry["week"]: entry["games"] for entry in manifest["weeks"]}
     unlisted, gaps = week_files(folder, indexed)
+    # Keep validated empty files out of the game-based comparison index.
+    pending = sorted(entry["week"] for entry in manifest["weeks"] if pending_nfl_round(entry))
+    for number in pending:
+        del indexed[number]
 
     grouped = defaultdict(list)
     for gid, event in events.items():
@@ -118,13 +122,16 @@ def week_inventory(folder, manifest, events, verified, now):
             )
         )
     future = [start for start in starts if start > now]
-    return dict(
+    inventory = dict(
         weeks=rows,
         unlisted=unlisted,
         gaps=gaps,
         nextStart=min(future).isoformat() if future else None,
         lastStart=max(starts).isoformat() if starts else None,
     )
+    if pending:
+        inventory["pendingRounds"] = pending
+    return inventory
 
 
 def weekly_key_index(events):
@@ -845,6 +852,11 @@ def schedule_coverage_lines(league, data, now):
         count = deadlines[limit, week]
         noun = "start" if count == 1 else "starts"
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
+    pending = audit.get("inventory", {}).get("pendingRounds")
+    if pending:
+        check(league == "nfl" and pending == sorted(set(pending)))
+        check(all(type(w) is int and w in NFL_PLAYOFF_WEEKS for w in pending))
+        lines.append("  NFL playoff weeks awaiting listings | " + ", ".join(map(str, pending)))
     if audit["undated"] or data["undatedBoard"]:
         lines.append(f'  Untimed across season | weekly {audit["undated"]}, board {data["undatedBoard"]}')
     return lines
