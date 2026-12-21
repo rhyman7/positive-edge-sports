@@ -859,3 +859,7 @@ A full seven-day match rate can coexist with rejected future board games. For ex
 A rescheduled kickoff can leave game counts and IDs unchanged. The [NFL builder](https://github.com/rhyman7/nfl/blob/425a6a18e27440037a6abe4d92cf834542d41a47/scripts/build_from_nflverse.py) indexes the first and last game days. The [college builder](https://github.com/rhyman7/cfb/blob/fe472f601600eca30b11bfca889cd7d370d23cbe/scripts/build_data.py) converts starts to Eastern time before taking those bounds. Check both feeds on the Eastern calendar, including evening games after midnight UTC.
 
 Reject contradictions before using a week in a comparison or evaluation. Preserve older files without date fields and leave explicitly pending starts unresolved. Matching endpoints alone cannot detect a move within the same range or prove that a schedule is current.
+
+## Identify the evidence still needed for the frozen sample · December 21, 2026
+
+The season-wide count of missing scores can include games outside the frozen sample and omit original games whose listings disappeared. Give the frozen sample its own follow-up counts in the optional coverage summary. Reconcile the frozen audit with the weekly index, notebook evidence and result gaps at the same build time. Distinguish two valid scores that disagree from an archive value that failed validation. Keep the existing grading rules and never carry a score from one source to the other.

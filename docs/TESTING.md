@@ -954,3 +954,9 @@ At a fixed clock compare the original inputs with the parent. In a temporary rep
 Run the `test_preflight.py` and `test_playoff_schedule.py` suites. Exercise Eastern midnight with different UTC offsets, reversed and impossible dates, missing fields, a weekly score outside the range and a pending start with one or two endpoints unaccounted for. Confirm that a contradictory previous manifest stops the CLI without counts or source details.
 
 Compare current and pinned NFL and college preflight reports to the parent at one clock. Reproduce the private review with unchanged inputs, then change one college date bound in memory and verify that neither league renders or prints coverage.
+
+## Frozen result follow-up
+
+Run `python -m unittest discover -s tests -p test_forward.py`. Verify all four evidence groups, including a missing listing with an archive score, an invalid archive value and two complete scores that disagree. Keep games outside the cohort out of the totals. Cross six hours with only one source, then supply agreement and confirm the follow-up disappears. Reject duplicate weekly IDs and mismatches in ordered teams, exact kickoff, file timestamp, archive status, gap evidence or overdue state.
+
+Compare normalized league data and private HTML with the parent at one clock. Only the new aggregate lines should differ in the summary. Independently check archive uniqueness, original matchup and score completeness for each overdue frozen game.

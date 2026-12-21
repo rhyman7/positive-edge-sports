@@ -752,8 +752,64 @@ def result_coverage_lines(data, now):
     return lines
 
 
-def cohort_coverage_lines(panel, weekly):
+def _frozen_follow_up(data, now, unresolved):
+    """Reconcile the original matchups with the private review's result evidence."""
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    gaps = {row["id"]: row for row in data["audit"]["gaps"]}
+    check(len(weekly) == len(data["weeklyV1"]) and len(gaps) == len(data["audit"]["gaps"]))
+    states, needs = Counter(), Counter()
+    for row in unresolved:
+        gid = row["id"]
+        start = utc(row["time"])
+        check(start < now and row["outcome"] is None and row["archive"] != "Not checked")
+        recorded = row["archive"] == "Score recorded"
+        if gid not in weekly:
+            check(row["weeklyAt"] is None and row["reason"] == "No weekly listing")
+            check(not row["overdue"] and gid not in gaps and gid not in data["notebookChecks"])
+            states["missing"] += 1
+            needs["weekly" if recorded else "both"] += 1
+            continue
+
+        _, week, away, home, kickoff, score = weekly[gid]
+        check((away, home, kickoff) == (row["away"], row["home"], row["time"]))
+        check(score is None or score == "unverified")
+        final = score == "unverified"
+        late = not final and now - start >= SCORE_DELAY
+        updated = utc(row["weeklyAt"])
+        evidence = data["notebookChecks"].get(gid)
+        check(updated <= now and row["overdue"] is late and evidence is not None)
+        check(evidence["overdue"] is late and evidence["updated"] == row["weeklyAt"])
+        check(evidence["time"] == kickoff and evidence["archive"] == row["archive"])
+        gap = gaps.get(gid)
+        if final or late:
+            check(gap is not None and gap["final"] is final and gap["week"] == week)
+            check(gap["updated"] == row["weeklyAt"])
+            check(all(gap[key] == row[key] for key in ("away", "home", "time", "archive", "reason")))
+        else:
+            check(gap is None)
+        if final:
+            check(start < updated)
+            if recorded:
+                check(row["reason"] == "Score conflict")
+            states["final"] += 1
+            needs["conflict" if recorded else "archive"] += 1
+        else:
+            check(row["reason"] == missing_score_reason(dict(time=start, generated=updated)))
+            states["late" if late else "early"] += 1
+            needs["weekly" if recorded else "both"] += 1
+
+    check(states.total() == needs.total() == len(unresolved))
+    return [
+        f'    Unverified | {states["missing"]} missing listing, {states["early"]} under 6 hours, '
+        f'{states["late"]} overdue, {states["final"]} awaiting archive agreement',
+        f'    Frozen follow-up | need weekly only {needs["weekly"]}, archive only {needs["archive"]}, '
+        f'both sources {needs["both"]}, scores disagree {needs["conflict"]}',
+    ]
+
+
+def cohort_coverage_lines(data, now):
     """Count existing prospective dispositions without calculating any grades."""
+    panel = data["forward"]
     if panel is None:
         return ["  Frozen cohort unavailable"]
     check(len({row["id"] for row in panel["audit"]}) == panel["size"])
@@ -767,26 +823,8 @@ def cohort_coverage_lines(panel, weekly):
         f'{counts["Unverified"]} unverified, {counts["Schedule changed"]} changed, {counts["Tie"]} tied'
     ]
     if counts["Unverified"]:
-        scores = {gid: score for gid, *_, score in weekly}
-        missing = early = overdue_count = unconfirmed = 0
-        for row in panel["audit"]:
-            if row["status"] != "Unverified":
-                continue
-            gid = row["id"]
-            if gid not in scores:
-                missing += 1
-            elif scores[gid] == "unverified":
-                unconfirmed += 1
-            else:
-                check(scores[gid] is None)
-                if row["overdue"]:
-                    overdue_count += 1
-                else:
-                    early += 1
-        lines.append(
-            f'    Unverified | {missing} missing listing, {early} under 6 hours, '
-            f'{overdue_count} overdue, {unconfirmed} awaiting archive agreement'
-        )
+        unresolved = [row for row in panel["audit"] if row["status"] == "Unverified"]
+        lines.extend(_frozen_follow_up(data, now, unresolved))
     return lines
 
 
@@ -916,7 +954,7 @@ def coverage_lines(league, data, now):
     """Aggregate the same football review used for the page. Never print records."""
     lines = schedule_coverage_lines(league, data, now)
     lines.extend(result_coverage_lines(data, now))
-    lines.extend(cohort_coverage_lines(data["forward"], data["weeklyV1"]))
+    lines.extend(cohort_coverage_lines(data, now))
     return lines
 
 

@@ -23,6 +23,8 @@ If **Excluded board games** appears, open **Data health → Excluded board games
 
 Under **Awaiting weekly finals**, check the oldest starts first. Each week shows whether its file was generated before, at or after kickoff. **Need weekly only** means a matching archive score is available. **Both sources** means the archive also lacks a usable score for that matchup. A recent file can still predate kickoff. Check for a newer weekly file and confirm agreement before grading.
 
+Under **Frozen follow-up**, check which source the original unverified games still need. If scores disagree, compare both records before relying on either one. The four counts add up to the unverified total within the frozen cohort. They overlap the season checks.
+
 Open **Data health** to investigate individual games. **Season weekly finals** covers reported scores, while **Frozen cohort** tracks the original prospective sample separately. The summary uses the saved review's inputs and build time. It makes no extra data requests.
 
 If refresh reports a duplicate JSON field, an invalid forecast CSV or an invalid timestamp, keep the previous review and check its date. Retry with corrected source files. Do not round kickoff times or fill missing scores by hand. A malformed archive kickoff leaves that game unverified. See the [timestamp formats](docs/DATA_DICTIONARY.md#source-timestamp-formats).

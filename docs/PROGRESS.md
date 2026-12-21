@@ -1922,3 +1922,13 @@ At 6:48 a.m. Eastern all 34 current and 33 pinned football weeks matched their d
 All 32 upcoming seven-day starts matched the board. Both frozen digests and all 67 IDs checked out with 26 grades, 29 pending and 12 overdue unverified NFL starts. Models, exclusions and adverse results stayed unchanged.
 
 Next, check college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. when the files reach 24 hours. Compare new week 15 results with the archive. Eleven games need weekly confirmation and one needs both sources.
+
+## Separate frozen result follow-up from season totals · December 21, 2026
+
+The optional football coverage summary now distinguishes missing weekly evidence, missing archive confirmation, games needing both sources and conflicting scores within the frozen cohort. It checks each unverified row against the weekly and result evidence before printing counts.
+
+At 7:47 a.m. Eastern the updated archive supplied the last outstanding record. All 12 overdue NFL games had unique original archive records matching the frozen teams and kickoffs. The week 15 file still lacked all 12 finals. Both frozen digests and all 67 original matchups checked out with 26 graded, 29 pending and 12 unverified. All 32 upcoming seven-day starts matched the board. No models, exclusions or adverse results changed.
+
+The build and 278 tests passed, including public-file checks. The private replay matched the parent for normalized data and HTML. Only the NFL follow-up line changed in the summary. Chromium remained unavailable.
+
+Next, check a newer NFL week 15 file against all 12 archive records before grading. College week 20 reaches 24 hours at about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 at about 10:52 a.m.

@@ -5,10 +5,10 @@ from unittest.mock import patch
 from datetime import timedelta
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from evaluation import archive_entry
+from evaluation import ArchiveEntry, archive_entry
 from forward import DIGEST, EXPECTED, review, load_review
 from preflight import SourceFormatError, utc
-from season import cohort_coverage_lines, weekly_index
+from season import cohort_coverage_lines, notebook_checks, result_gaps, weekly_index
 
 
 class ForwardTests(unittest.TestCase):
@@ -33,8 +33,18 @@ class ForwardTests(unittest.TestCase):
     def score(self):
         return review("nfl", self.data, {"A": self.event}, {"A"}, self.now)
 
+    def coverage(self, events, verified, checks, archive):
+        for event in events.values():
+            event.update(resolved=True, week=0)
+        return dict(
+            forward=review("nfl", self.data, events, verified, self.now, checks, archive),
+            weeklyV1=weekly_index(events, verified),
+            notebookChecks=notebook_checks(events, {}, {}, {}, verified, checks, archive, self.now),
+            audit=dict(gaps=result_gaps(events, verified, checks, self.now, archive)),
+        )
+
     def test_coverage_keeps_the_frozen_denominator_separate(self):
-        self.assertEqual(cohort_coverage_lines(None, []), ["  Frozen cohort unavailable"])
+        self.assertEqual(cohort_coverage_lines({"forward": None}, self.now), ["  Frozen cohort unavailable"])
         events = {}
         verified = {"grade", "tie", "changed"}
         games = []
@@ -54,18 +64,84 @@ class ForwardTests(unittest.TestCase):
                 row["score"] = None
             events[gid] = row
         self.data["slate"]["games"] = games
-        panel = review("nfl", self.data, events, verified, self.now)
-        index = weekly_index(events, verified)
-        self.assertEqual(cohort_coverage_lines(panel, index), [
+        archive = {gid: ArchiveEntry("Score recorded", utc(self.start), "V", "H",
+                                     tuple(events[gid]["score"])) for gid in verified}
+        archive["late"] = ArchiveEntry("Score recorded", utc(self.start), "V", "H")
+        data = self.coverage(events, verified, dict.fromkeys(verified, "Scores agree"), archive)
+        panel = data["forward"]
+        self.assertEqual(cohort_coverage_lines(data, self.now), [
             "  Frozen cohort | 8 total, 1 graded, 1 pending, 4 unverified, 1 changed, 1 tied",
             "    Unverified | 1 missing listing, 1 under 6 hours, 1 overdue, 1 awaiting archive agreement",
+            "    Frozen follow-up | need weekly only 1, archive only 1, both sources 2, scores disagree 0",
         ])
         duplicate = dict(panel, audit=[dict(row, id="same") for row in panel["audit"]])
         with self.assertRaises(ValueError):
-            cohort_coverage_lines(duplicate, index)
+            cohort_coverage_lines(dict(data, forward=duplicate), self.now)
         panel["graded"] += 1
         with self.assertRaises(ValueError):
-            cohort_coverage_lines(panel, index)
+            cohort_coverage_lines(data, self.now)
+
+    def test_frozen_follow_up_separates_invalid_scores_from_disagreement(self):
+        start = utc(self.start)
+        events = {gid: dict(self.event) for gid in ("conflict", "invalid", "outside")}
+        events["outside"]["score"] = None
+        archive = {
+            "conflict": ArchiveEntry("Score recorded", start, "V", "H"),
+            "invalid": ArchiveEntry("Invalid score", start, "V", "H"),
+            "missing": ArchiveEntry("Score recorded", start, "V", "H"),
+        }
+        self.data["slate"]["games"] = [dict(self.game, id=gid) for gid in archive]
+        checks = dict.fromkeys(("conflict", "invalid"), "Score conflict")
+        data = self.coverage(events, set(), checks, archive)
+        self.assertEqual(cohort_coverage_lines(data, self.now)[-1],
+                         "    Frozen follow-up | need weekly only 1, archive only 1, both sources 0, scores disagree 1")
+        self.assertEqual(data["forward"]["graded"], 0)
+        self.assertTrue(all(row["outcome"] is None for row in data["forward"]["audit"]))
+        data["audit"]["gaps"][0]["archive"] = "No entry"
+        with self.assertRaises(ValueError):
+            cohort_coverage_lines(data, self.now)
+
+    def test_archive_only_stays_ungraded_through_six_hours_until_weekly_agreement(self):
+        start = utc(self.start)
+        events = {"A": dict(self.event, generated=start - timedelta(hours=1), score=None)}
+        archive = {"A": ArchiveEntry("Score recorded", start, "V", "H")}
+        for offset, late in [(-1, 0), (0, 1)]:
+            self.now = start + timedelta(hours=6, microseconds=offset)
+            data = self.coverage(events, set(), {}, archive)
+            lines = cohort_coverage_lines(data, self.now)
+            self.assertIn(f"{late} overdue", lines[1])
+            self.assertIn("need weekly only 1", lines[2])
+            self.assertEqual(data["forward"]["graded"], 0)
+        events["A"].update(score=[7, 0], generated=self.now)
+        archive["A"] = ArchiveEntry("Score recorded", start, "V", "H", (7, 0))
+        data = self.coverage(events, {"A"}, {"A": "Scores agree"}, archive)
+        lines = cohort_coverage_lines(data, self.now)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("1 graded", lines[0])
+
+    def test_frozen_follow_up_requires_exact_weekly_and_archive_evidence(self):
+        self.event["score"] = None
+        archive = {"A": ArchiveEntry("Score recorded", utc(self.start), "V", "H")}
+        for change in ("teams", "time", "archive", "overdue", "duplicate", "clock", "missing"):
+            data = self.coverage({"A": self.event}, set(), {}, archive)
+            weekly = data["weeklyV1"]
+            row = data["forward"]["audit"][0]
+            if change == "teams":
+                weekly[0][2:4] = ["H", "V"]
+            elif change == "time":
+                weekly[0][4] = "2026-12-13T18:00:00.000001Z"
+            elif change == "archive":
+                data["notebookChecks"]["A"]["archive"] = "No entry"
+            elif change == "overdue":
+                row["overdue"] = False
+            elif change == "duplicate":
+                weekly.append(weekly[0])
+            elif change == "clock":
+                row["weeklyAt"] = self.start
+            else:
+                weekly.clear()
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                cohort_coverage_lines(data, self.now)
 
     def test_outcome_is_limited_to_confirmed_original_matchups(self):
         for score, expected in [

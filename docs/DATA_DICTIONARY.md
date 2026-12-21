@@ -693,3 +693,14 @@ The groups together equal `conflicts`. Visible board-only cards and board rows w
 For a week with games, the manifest may omit both `from` and `to`. If either appears, both must be valid calendar dates in `YYYY-MM-DD` format, earliest first. Every confirmed start must fall within that inclusive range after conversion to America/New_York. When all times are known, the earliest and latest game dates must equal the endpoints.
 
 Each pending start can account for at most one distinct endpoint missing from confirmed dates. An unknown time remains unknown even if its date could be inferred. Explicit empty NFL playoff rounds still require both bounds to be null.
+
+## Frozen follow-up in the refresh summary
+
+When the original panel has unverified games, `--coverage` assigns each one to exactly one evidence category.
+
+- **Need weekly only** means a matching original archive score exists but the weekly listing or final is missing.
+- **Archive only** means a weekly final needs a usable matching archive score. This includes invalid or ambiguous archive records.
+- **Both sources** means there is neither a weekly final nor a usable matching archive score.
+- **Scores disagree** means the weekly final conflicts with a complete matching archive score.
+
+These counts describe evidence needed. The separate unverified line describes timing and weekly availability for the same games. Neither line includes changed matchups, pending games, ties or grades. Reaching six hours changes urgency only.
