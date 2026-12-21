@@ -863,3 +863,7 @@ Reject contradictions before using a week in a comparison or evaluation. Preserv
 ## Identify the evidence still needed for the frozen sample · December 21, 2026
 
 The season-wide count of missing scores can include games outside the frozen sample and omit original games whose listings disappeared. Give the frozen sample its own follow-up counts in the optional coverage summary. Reconcile the frozen audit with the weekly index, notebook evidence and result gaps at the same build time. Distinguish two valid scores that disagree from an archive value that failed validation. Keep the existing grading rules and never carry a score from one source to the other.
+
+## Show upcoming refresh deadlines on the selected matchup · December 21, 2026
+
+A football schedule can be recent at review time and over 24 hours old by kickoff. Show the applicable board and weekly deadlines together on the selected game. Keep the list compact and retain existing warnings about single sources, old files and elapsed kickoffs. Use the existing clock and update the status text only when it changes so an open note remains editable. No network request or change in forecast eligibility follows from this reminder.

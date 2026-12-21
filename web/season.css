@@ -293,6 +293,13 @@ progress {
   width: 100%;
   max-width: 340px;
 }
+#matchTiming:not(:empty) {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 [data-timing]:empty {
   display: none;
 }

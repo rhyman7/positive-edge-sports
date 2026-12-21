@@ -137,6 +137,8 @@ Open **Nearby weekly starts** in Matchups or inside a later game's **Compare his
 
 ## Plan a schedule recheck before kickoff
 
+In **Matchups**, select a football game. **Recheck before kickoff** shows which schedule sources will pass 24 hours before that game starts. The earliest deadline comes first, with Eastern time and exact UTC. Run a new private refresh to check for an update. The saved page only updates the clock.
+
 In **Data health → Weekly schedule files**, look for **Weekly files to recheck before kickoff**. It lists recent files that would be over 24 hours old at their next timed start if unchanged. Each week shows when its file reaches 24 hours and when its next game starts, in Eastern time and exact UTC. Rebuild the private review to check for a newer update.
 
 **Plan ahead for later kickoffs** covers weeks where the next game still starts within 24 hours of the file update. It counts only games scheduled after that deadline. For example, if one game starts 12 hours after the update and three start 30 hours after it, the advance notice lists those three. When the first game starts, the week moves to the next-kickoff reminders. Keyboard focus follows the week, including when you close an open game list.

@@ -1932,3 +1932,13 @@ At 7:47 a.m. Eastern the updated archive supplied the last outstanding record. A
 The build and 278 tests passed, including public-file checks. The private replay matched the parent for normalized data and HTML. Only the NFL follow-up line changed in the summary. Chromium remained unavailable.
 
 Next, check a newer NFL week 15 file against all 12 archive records before grading. College week 20 reaches 24 hours at about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 at about 10:52 a.m.
+
+## Show football schedule deadlines before kickoff · December 21, 2026
+
+The selected matchup now shows when its board or weekly schedule will reach 24 hours before kickoff. Each source follows its own clock. The list keeps its shorter warnings and the detail updates in place.
+
+At 8:49 a.m. Eastern all 32 upcoming seven-day starts matched the board. Without another update, all 32 weekly listings and 29 board listings would be over 24 hours old by kickoff. The original 67 matchups and frozen digests checked out with 26 grades, 29 pending and 12 overdue NFL starts awaiting weekly confirmation. No changes to models, exclusions or adverse results.
+
+The build and 281 tests passed, including public-file checks. Node exercised the combined script and synthetic timing transitions. Independent deadline calculations agreed for every displayed football game. Normalized data and coverage matched the parent. Chromium was unavailable, so viewport, keyboard and screen-reader checks remain open.
+
+Next, recheck college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. Compare a fresh week 15 file against the 12 archive records before grading.

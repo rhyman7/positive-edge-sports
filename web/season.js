@@ -238,7 +238,7 @@ function details(g) {
       "</p>";
   return `<article id="match" tabindex="-1">
     <div class="row"><small>${stamp(g.time)}${g.neutral ? " · Neutral site" : ""}</small><button id="save" aria-pressed="${saved}">${saved ? "★ Saved" : "☆ Save"}</button></div>
-    <small class="warning" data-timing="${esc(g.id)}"></small>
+    <small id="matchTiming" role="status" class="warning" data-timing="${esc(g.id)}"></small>
     <div class="versus">${pairing.map((t) => `<div><strong>${name(t)}</strong><p>${rank(t)} · ${metrics[0]} ${display(d.teams[t][0], 0)}</p></div>`).join("<em>vs</em>")}</div>
     ${evidence(g)}
     <section><h2>${football ? "EPA per play" : "Possession efficiency"}</h2>
@@ -297,6 +297,28 @@ function scheduleLabel(g, now = reviewClock()) {
   }
   return warnings.join(" · ");
 }
+// Keep the list compact. Only the selected game shows future deadlines.
+function matchupTiming(g, now) {
+  const current = scheduleLabel(g, now);
+  const start = preciseInstant(g.time);
+  if (!football || !start || start <= now) return current;
+  const deadlines = [];
+  function include(source, updated) {
+    const limit = preciseInstant(updated, 24);
+    if (limit && now <= limit && limit < start)
+      deadlines.push({ source, limit });
+  }
+  if (!g.scheduleOnly) include("Board", d.generated);
+  if (g.scheduleOnly || g.matched) include("Weekly file", g.weeklyAt);
+  if (!deadlines.length) return current;
+  deadlines.sort((a, b) => a.limit.localeCompare(b.limit));
+  const reminders = deadlines.map(
+    ({ source, limit }) =>
+      `${source} reaches 24 hours ${stamp(limit)} (${bookUTC(limit)})`,
+  );
+  return [current, "Recheck before kickoff", ...reminders].filter(Boolean).join("\n");
+}
+
 function setTiming(label, text) {
   // Avoid repeated live-region announcements when no threshold was crossed.
   if (label.textContent !== text) label.textContent = text;
@@ -1088,7 +1110,11 @@ function updateTimes() {
   if ($("windStatus")) updateContext(lookup.get(selected), now);
   for (const label of document.querySelectorAll("[data-timing]")) {
     const g = lookup.get(label.dataset.timing);
-    if (g) setTiming(label, scheduleLabel(g, now));
+    if (g)
+      setTiming(
+        label,
+        label.id === "matchTiming" ? matchupTiming(g, now) : scheduleLabel(g, now),
+      );
   }
   setTiming(
     $("scheduleAge"),
@@ -3092,7 +3118,7 @@ function weeklyDetails(g) {
   return `<article id="match" tabindex="-1">
     <small>${stamp(g.time)}</small>
     <h2>${name(g.away)} vs ${name(g.home)}</h2>
-    <p class="warning" data-timing="${esc(g.id)}"></p>
+    <p id="matchTiming" role="status" class="warning" data-timing="${esc(g.id)}"></p>
     <p>Weekly schedule updated ${stamp(g.weeklyAt)}. This game is missing from the board. Confirm the kickoff before using it.</p>
     <p>No game forecast, weather, injury report or paper estimate is available here. You can compare the teams’ past results in the Research lab.</p>
     ${adjacentStarts(g.id, g.away, g.home)}

@@ -704,3 +704,9 @@ When the original panel has unverified games, `--coverage` assigns each one to e
 - **Scores disagree** means the weekly final conflicts with a complete matching archive score.
 
 These counts describe evidence needed. The separate unverified line describes timing and weekly availability for the same games. Neither line includes changed matchups, pending games, ties or grades. Reaching six hours changes urgency only.
+
+## Matchup refresh deadlines
+
+For the selected football matchup, each source reaches its limit 24 elapsed hours after its update. A matched card uses both the board and weekly clocks. A board-only card uses the board clock and a schedule-only card uses the weekly clock. Show a reminder when the review clock is at or before the limit and kickoff is strictly after it. The review clock is the later of build time and device time. At kickoff the elapsed-start label takes precedence.
+
+Deadlines sort by exact instant, with Eastern and UTC labels. Crossing a limit replaces that source's reminder with its existing age warning. Missing or malformed timestamps supply no deadline. The reminder cannot establish a schedule change or confirm a result.

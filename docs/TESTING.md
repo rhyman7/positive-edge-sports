@@ -960,3 +960,9 @@ Compare current and pinned NFL and college preflight reports to the parent at on
 Run `python -m unittest discover -s tests -p test_forward.py`. Verify all four evidence groups, including a missing listing with an archive score, an invalid archive value and two complete scores that disagree. Keep games outside the cohort out of the totals. Cross six hours with only one source, then supply agreement and confirm the follow-up disappears. Reject duplicate weekly IDs and mismatches in ordered teams, exact kickoff, file timestamp, archive status, gap evidence or overdue state.
 
 Compare normalized league data and private HTML with the parent at one clock. Only the new aggregate lines should differ in the summary. Independently check archive uniqueness, original matchup and score completeness for each overdue frozen game.
+
+## Selected matchup refresh deadlines
+
+Run `python -m unittest discover -s tests -p test_matchup_freshness.py` with Node available. The tests exercise the combined private script with synthetic cards. Check both clocks, each single source, the fall clock change, a microsecond past the deadline, missing time evidence and the transition through kickoff. Check that only the selected detail has a timing status and unchanged ticks leave it alone.
+
+For browser acceptance, review an upcoming football game at all three viewport widths. Check wrapping, Eastern and UTC times, and independent warnings as each deadline passes. Leave a note in progress, switch tabs and return. Confirm focus and draft text survive and a screen reader announces changed timing without repeating unchanged deadlines.
