@@ -1902,3 +1902,13 @@ Football preflight comparisons now count all newly observed IDs by week and stat
 The build and 267 tests passed, including public-file checks. At 4:49 a.m. Eastern, a private replay of the unchanged football inputs matched the parent for coverage, normalized league data and HTML. Both frozen digests and all original IDs checked out. The 67 games retained 26 grades, 29 pending and 12 overdue unverified NFL starts. All 32 upcoming seven-day starts matched the board. No models, exclusions or adverse results changed. Chromium was unavailable for browser tests.
 
 Next, compare NFL week 15 with the archive when the sources update. Eleven starts need weekly confirmation and one needs both sources. College week 20 reaches 24 hours at about 9:37 a.m. Eastern on December 21, followed by NFL weeks 15 and 16 at about 10:52 a.m.
+
+## Report rejected board games even with full weekly coverage · December 21, 2026
+
+The football refresh now accounts for every timed future board ID and reports excluded games by board window and weekly status. Hidden starts shared with the weekly window remain counted once in weekly coverage.
+
+At 5:56 a.m. Eastern, all 52 timed future board entries were accounted for with no exclusions. All 32 weekly starts in the next seven days matched. Both frozen digests and all 67 original IDs checked out. The cohort retained 26 grades, 29 pending and 12 overdue unverified NFL starts. Models, exclusions and adverse results were unchanged.
+
+The build and 270 tests passed, including public-file checks. Coverage, normalized football data and private HTML matched the parent at the same clock. A synthetic extra NFL entry with no weekly listing added just the expected warning to the coverage summary. Chromium remained unavailable.
+
+Next, recheck NFL week 15 against the archive when either source changes. Eleven starts need weekly confirmation and one needs both sources. Recheck college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. Eastern when the files reach 24 hours.

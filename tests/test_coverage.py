@@ -19,6 +19,7 @@ from season import (
     result_coverage_lines,
     result_gaps,
     schedule_audit,
+    schedule_coverage_lines,
     schedules,
     week_inventory,
     weekly_index,
@@ -81,14 +82,16 @@ class RefreshCoverage(unittest.TestCase):
             "STARTED": "No score", "EARLY": "Score recorded",
             "OVERDUE": "Ambiguous event identity",
         })
+        audit.update(weeklyCount=len(rows), excludedBoard=[dict(id="CONFLICT", time=game("CONFLICT", 2)["time"])])
         data["audit"].update(audit)
-        data.update(forward=None, generated=(NOW - timedelta(days=1)).isoformat(),
+        data.update(forward=None, games=games, conflicts=1, generated=(NOW - timedelta(days=1)).isoformat(),
                     weeklyListings=[{"id": "FALLBACK"}], undatedBoard=2)
         self.assertEqual(coverage_lines("cfb", data, NOW), [
             "CFB next 7 days | 1 of 4 weekly starts matched | 1 board only | board age within 24 hours",
             "  Week 0 | 1 matched, 0 schedule only, 0 hidden | stale at build 0, expiring before kickoff 0",
             "  Week 1 | 0 matched, 0 schedule only, 2 hidden | stale at build 2, expiring before kickoff 0",
             "  Week 2 | 0 matched, 1 schedule only, 0 hidden | stale at build 0, expiring before kickoff 1",
+            "  Excluded board games | next 7 days 1 | hidden in weekly window 1",
             "  Schedule freshness | Week 1 | already stale | 2 starts affected",
             "  Schedule freshness | Board | 24-hour limit 2026-12-13T12:00:00+00:00 | 2 starts affected",
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
@@ -1276,6 +1279,82 @@ class MatchupReasons(unittest.TestCase):
             self.assertNotIn("boardMatchup", self.build(other)[2]["starts"][0])
         self.events["ONE"]["time"] = event(8 * 24)["time"]
         self.assertFalse(self.build(self.game)[2]["starts"])
+
+    def exclusion_snapshot(self):
+        self.events.update({
+            "LATE": dict(event(169), resolved=True),
+            "PENDING": dict(event(None), resolved=True),
+            "PAST": dict(event(0), resolved=True),
+            "EDGE": dict(event(168), resolved=True),
+        })
+        for row in self.events.values():
+            row["week"] = 1
+        end = NOW + timedelta(days=7)
+        games, listings, audit, conflicts, undated = self.build(
+            self.game,
+            dict(self.game, id="LATE"),
+            dict(self.game, id="PENDING"),
+            dict(self.game, id="PAST"),
+            dict(self.game, id="MISSING", kickoff=end.isoformat()),
+            dict(self.game, id="EDGE", kickoff=(end + timedelta(microseconds=1)).isoformat()),
+        )
+        audit["weeklyCount"] = len(self.events)
+        return dict(games=games, weeklyListings=listings, audit=audit, conflicts=conflicts,
+                    weeklyV1=weekly_index(self.events, set()), generated=NOW.isoformat(),
+                    undatedBoard=undated)
+
+    def test_exclusions_use_board_window_and_show_overlap_with_hidden_starts(self):
+        data = self.exclusion_snapshot()
+        lines = schedule_coverage_lines("nfl", data, NOW)
+        self.assertEqual(lines[:2], [
+            "NFL next 7 days | 1 of 2 weekly starts matched | 0 board only | board age within 24 hours",
+            "  Week 1 | 1 matched, 0 schedule only, 1 hidden | stale at build 0, expiring before kickoff 1",
+        ])
+        self.assertEqual([s for s in lines if "Excluded board" in s], [
+            "  Excluded board games | next 7 days 4 | no weekly listing 1, weekly time pending 1, "
+            "weekly kickoff reached 1, weekly kickoff beyond 7 days 1",
+            "  Excluded board games | later 1 | hidden in weekly window 1",
+        ])
+        for token in ("PENDING", "EDGE", "MISSING", "Visitors", "Hosts"):
+            self.assertNotIn(token, "\n".join(lines))
+
+    def test_exclusions_surface_even_when_all_weekly_starts_match(self):
+        self.events["ONE"]["week"] = 1
+        games, listings, audit, conflicts, undated = self.build(
+            self.game, dict(self.game, id="PRIVATE")
+        )
+        audit["weeklyCount"] = len(self.events)
+        audit["excludedBoard"][0]["reason"] = "private text"
+        data = dict(audit=audit, games=games, weeklyV1=weekly_index(self.events, set()),
+                    generated=NOW.isoformat(), conflicts=conflicts, weeklyListings=listings,
+                    undatedBoard=undated)
+        lines = schedule_coverage_lines("nfl", data, NOW)
+        self.assertIn("1 of 1 weekly starts matched", lines[0])
+        self.assertIn("  Excluded board games | next 7 days 1 | no weekly listing 1", lines)
+        self.assertNotIn("private", "\n".join(lines).lower())
+
+    def test_exclusion_summary_rejects_inconsistent_evidence(self):
+        for change in ("count", "duplicate", "elapsed", "visible", "lost overlap",
+                       "missing index", "empty exclusions"):
+            data = self.exclusion_snapshot()
+            excluded = data["audit"]["excludedBoard"]
+            if change == "count":
+                data["conflicts"] -= 1
+            elif change == "duplicate":
+                excluded[0] = excluded[1]
+            elif change == "elapsed":
+                excluded[0]["time"] = NOW.isoformat()
+            elif change == "visible":
+                excluded[0]["id"] = "ONE"
+            elif change == "lost overlap":
+                excluded[-1]["id"] = "OTHER"
+            elif change == "empty exclusions":
+                excluded.clear()
+                data["conflicts"] = 0
+            else:
+                data["weeklyV1"] = [r for r in data["weeklyV1"] if r[0] != "PAST"]
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                schedule_coverage_lines("nfl", data, NOW)
 
     def test_excluded_board_rows_reconcile_outside_the_weekly_window(self):
         self.events["ONE"]["time"] = event(8 * 24)["time"]

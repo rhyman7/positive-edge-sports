@@ -19,6 +19,8 @@ On macOS or Linux run `python3 refresh.py`. The builder reads five public reposi
 
 For a quick football coverage check on Windows, run `py -3 refresh.py --coverage`. On macOS or Linux, use `python3 refresh.py --coverage`. After saving the private review, the terminal shows how many weekly starts match the board over the next seven days. Look at each week for schedule-only cards, hidden games and files that need refreshing. Board-only cards are listed separately.
 
+If **Excluded board games** appears, open **Data health → Excluded board games** in the private review. The summary groups rejected games by board kickoff, then shows where the same IDs appear on the weekly schedule. Check this even when all weekly starts match. A board game may have no weekly listing. Games marked **hidden in weekly window** already count toward the weekly hidden total.
+
 Under **Awaiting weekly finals**, check the oldest starts first. Each week shows whether its file was generated before, at or after kickoff. **Need weekly only** means a matching archive score is available. **Both sources** means the archive also lacks a usable score for that matchup. A recent file can still predate kickoff. Check for a newer weekly file and confirm agreement before grading.
 
 Open **Data health** to investigate individual games. **Season weekly finals** covers reported scores, while **Frozen cohort** tracks the original prospective sample separately. The summary uses the saved review's inputs and build time. It makes no extra data requests.

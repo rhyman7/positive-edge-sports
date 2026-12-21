@@ -849,3 +849,7 @@ This detects changes in membership. A club missing throughout a season or a cons
 ## Review games first seen after kickoff · December 21, 2026
 
 An unscored start absent from the earlier snapshot could miss both seven-day windows and pass comparison until six hours elapsed. Check all new IDs across the two seasons immediately. Compare timestamps by week even when the earlier file contained no games. An addition alone cannot establish when the source first published a game, whether it replaced another ID or whether any forecast was available before kickoff. Keep the comparison separate from grading.
+
+## Surface board exclusions separately at refresh · December 21, 2026
+
+A full seven-day match rate can coexist with rejected future board games. For example, a board start with no NFL weekly listing cannot enter the weekly denominator. A disagreement in kickoff times can also place the same ID in different windows. Reconcile all timed future board IDs to displayed games or exclusions. Summarize exclusions by board kickoff and weekly status while preserving the original coverage counts. Only fixed labels and counts reach the terminal.

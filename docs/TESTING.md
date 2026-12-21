@@ -942,3 +942,9 @@ Independently compare the union of playing and idle clubs in each complete regul
 ## First observations in schedule comparisons
 
 Run the `test_rechecks.py` and `test_playoff_schedule.py` suites. Exercise additions at kickoff, six hours and seven days and one microsecond to either side of the relevant cutoffs. Confirm stale and untimed additions, replacement IDs, a week move and first listings after empty playoff files. Check that late additions and unchanged or older file times require review while a fresh future addition passes. Verify sanitized CLI output and reject totals inconsistent with the ID difference, seven-day window or weekly finals.
+
+## Excluded board coverage
+
+Run `python -m unittest discover -s tests -p test_coverage.py`. Check a fully matched weekly window with an extra rejected NFL board row, both directions of a kickoff disagreement across seven days and an exact boundary. Include elapsed and unknown weekly times. Confirm the withheld overlap reconciles and the output contains no source names, IDs or free-text reasons. Reject duplicate or visible exclusions, elapsed board times, missing index rows and mismatched counts.
+
+At a fixed clock compare the original inputs with the parent. In a temporary replay add one synthetic future NFL board row without a weekly listing. Only the exclusion line should change in the coverage output.

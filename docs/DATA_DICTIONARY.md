@@ -675,3 +675,15 @@ With `--recheck --compare`, `new_listings.total` counts current IDs absent from 
 - `counts` and the sorted `weeks` rows split additions into `untimed`, `upcoming_7d`, `later`, `first_six_hours`, `overdue` and `weekly_finals`. Empty categories are omitted. A final candidate takes precedence over the elapsed time. The seven-day and final counts reconcile to the corresponding `current_only.new_listing` values in `schedule_7d` and `final_changes`.
 - Each row includes `stale` for a current file older than 24 hours and `file_time` for its timestamp relative to the same week in the previous manifest. Values are `older`, `unchanged`, `newer` or `new_week` when the week was absent. An empty playoff round supplies a comparison timestamp.
 - `review_weeks` flags any addition already at or past kickoff, including a weekly final candidate, and any addition to an unchanged or older file timestamp. A nonempty list requires review and a nonzero exit. Other warnings, including stale files and unknown kickoff times, remain independent.
+
+## Excluded board games in the refresh summary
+
+For each nonempty group, `--coverage` prints the number of excluded future board games by board kickoff. **Next 7 days** includes the exact seven-day boundary. **Later** starts strictly after it. Within each group, lookup by event ID places each exclusion in one weekly category.
+
+- **No weekly listing** means the ID is absent from the full weekly index.
+- **Weekly time pending** means the ID exists without a confirmed start.
+- **Weekly kickoff reached** means the scheduled time is at or before the review clock. This cannot establish that play began or ended.
+- **Weekly kickoff beyond 7 days** means the weekly time is later than the window.
+- **Hidden in weekly window** counts the overlapping withheld starts already included in the weekly hidden total.
+
+The groups together equal `conflicts`. Visible board-only cards and board rows with no confirmed kickoff remain separate. Exclusions add no starts to the weekly denominator or board freshness reminders.
