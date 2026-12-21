@@ -920,3 +920,9 @@ Run the evaluation and forward suites. Mutate the weekly score in place after ev
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Remove the last week from the current files and manifest together. Require a clean standalone check and a comparison warning with both later and untimed losses by original week. Replace an NFL ID without changing game counts. Check week zero, the exact seven-day boundary and one microsecond beyond it, UTC offsets, changed sides, revised or withdrawn times, a newly assigned time in an older file and a review interval longer than seven days. Verify that an omitted earlier category stops output. Keep paths, teams, IDs and source records out of diagnostics.
 
 On private inputs, compare the earlier and current weekly file identities before reusing unchanged bytes. Independently count later and untimed games from the earlier files and check the IDs and ordered teams against current listings. Compare normalized leagues, coverage lines and private HTML at a fixed clock.
+
+## Score availability and frozen sample completeness
+
+Run the evaluation, preflight, forward and refresh tests. In both leagues, check weekly timestamps at kickoff, one microsecond later, at the review instant and one microsecond beyond it. Include explicit offsets, missing and naive times, a candidate without archive evidence and an earlier replay following a score conflict. A rejected replay must preserve prior evidence.
+
+For a normal 2026 refresh at the observation cutoff, omit each league in turn and then both. With coverage on and off, require a fixed error before rendering or writing. Check historical inputs without a frozen directory, an empty directory, a complete pair, a pre-cutoff clock and a different season. On private inputs compare the complete review at a fixed clock with its parent and separately confirm that a partial pair produces no coverage lines.

@@ -1,6 +1,7 @@
 """Offline refresh failure cases. No provider files or network access."""
 
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import timedelta
 from io import StringIO
 from pathlib import Path
 import os
@@ -9,6 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import call, patch
 
+import forward
 import refresh
 import season
 
@@ -198,8 +200,63 @@ class PrivateOutput(unittest.TestCase):
         )
         self.assertFalse(self.output.exists())
 
+    def test_current_refresh_never_saves_a_partial_or_missing_cohort(self):
+        for missing in ({"nfl"}, {"cfb"}, {"nfl", "cfb"}):
+            def integrate(folder, league, now):
+                panel = None if league in missing else {"size": forward.EXPECTED[league]}
+                return dict(season=2026, forward=panel)
+
+            log = StringIO()
+            with self.subTest(missing=missing), patch("refresh.collect"), patch(
+                "season.datetime"
+            ) as clock, patch("season.integrate", side_effect=integrate), patch(
+                "season.season_page", return_value=self.html
+            ) as page, patch("season.coverage_lines", return_value=["partial"]), redirect_stdout(log):
+                clock.now.return_value = forward.CUTOFF
+                for coverage in (False, True):
+                    with self.assertRaisesRegex(refresh.SourceFormatError, "^Incomplete frozen cohort$"):
+                        refresh.run_refresh(self.output, False, coverage=coverage)
+                page.assert_not_called()
+                self.assertFalse(self.output.exists())
+                self.assertEqual(log.getvalue(), "")
+
+    def test_current_refresh_does_not_require_a_cohort_outside_its_scope(self):
+        fixture = dict(season=2026, forward=None)
+        with patch("season.datetime") as clock, patch(
+            "season.integrate", return_value=fixture
+        ), patch("season.season_page", return_value=self.html):
+            clock.now.return_value = forward.CUTOFF - timedelta(microseconds=1)
+            self.assertEqual(season.render_review(self.folder, require_forward=True), self.html)
+            clock.now.return_value = forward.CUTOFF + timedelta(days=365)
+            fixture["season"] = 2027
+            self.assertEqual(season.render_review(self.folder, require_forward=True), self.html)
+
+    def test_local_cohort_is_optional_only_as_a_complete_pair(self):
+        panels = {"nfl": None, "cfb": None}
+
+        def integrate(folder, league, now):
+            return dict(season=2026, forward=panels[league])
+
+        with patch("season.datetime") as clock, patch(
+            "season.integrate", side_effect=integrate
+        ), patch("season.season_page", return_value=self.html):
+            clock.now.return_value = forward.CUTOFF
+            self.assertEqual(season.render_review(self.folder), self.html)
+            with patch("refresh.collect"):
+                refresh.run_refresh(self.output, True)
+            self.assertEqual(self.output.read_text(), self.html)
+            (self.folder / "forward").mkdir()
+            with self.assertRaisesRegex(refresh.SourceFormatError, "^Incomplete frozen cohort$"):
+                season.render_review(self.folder)
+            panels["cfb"] = {"size": 37}
+            with self.assertRaisesRegex(refresh.SourceFormatError, "^Incomplete frozen cohort$"):
+                season.render_review(self.folder)
+            panels["nfl"] = {"size": 30}
+            self.assertEqual(season.render_review(self.folder), self.html)
+
     def test_coverage_prints_only_after_successful_save(self):
-        def render(folder, *, coverage):
+        def render(folder, *, coverage, require_forward):
+            self.assertTrue(require_forward)
             coverage.extend(["NFL summary", "CFB summary"])
             return self.html
 
@@ -215,7 +272,8 @@ class PrivateOutput(unittest.TestCase):
 
     def test_summary_is_opt_in_and_uses_the_original_build_clock(self):
         summary = []
-        with patch("season.integrate", return_value={"synthetic": True}) as integrate, patch(
+        fixture = dict(season=2026, forward=None)
+        with patch("season.integrate", return_value=fixture) as integrate, patch(
             "season.season_page", return_value=self.html
         ) as page, patch("season.coverage_lines", side_effect=[["first"], ["second"]]) as lines:
             self.assertEqual(season.render_review(self.folder), self.html)
@@ -225,11 +283,13 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(page.call_args.args[1], clock.isoformat())
         self.assertEqual(summary, ["first", "second"])
         self.assertEqual(lines.call_args_list, [
-            call("nfl", {"synthetic": True}, clock), call("cfb", {"synthetic": True}, clock),
+            call("nfl", fixture, clock), call("cfb", fixture, clock),
         ])
 
     def test_clean_up_inputs_before_final_write(self):
-        def render(folder):
+        def render(folder, *, coverage, require_forward):
+            self.assertFalse(require_forward)
+            self.assertIsNone(coverage)
             self.assertFalse(self.output.exists())
             return self.html
 

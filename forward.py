@@ -127,8 +127,12 @@ def review(league, original, events, verified, now, checks=None, archive=None):
     )
 
 
+def cohort_applies(season, now):
+    return season == 2026 and now >= CUTOFF
+
+
 def load_review(path, league, events, verified, now, season, checks=None, archive=None):
-    if season != 2026 or not path.is_file() or now < CUTOFF:
+    if not cohort_applies(season, now) or not path.is_file():
         return None
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != DIGEST[league]:

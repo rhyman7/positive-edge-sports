@@ -12,7 +12,7 @@ from statistics import mean
 from sys import float_info
 
 from preflight import (
-    SourceFormatError, resolved_codes, source_json, utc, valid_college_id, valid_weekly_pair,
+    SourceFormatError, resolved_codes, source_json, utc, valid_college_id, validate_weekly_final,
 )
 
 
@@ -424,6 +424,14 @@ def evaluate(
 
 
 def _evaluate(league, root, docs, season, events, now, checks, archive, archive_weeks):
+    # Direct replays can use an earlier clock than the schedule adapter.
+    # Check every candidate, including those absent from the archive.
+    finals = 0
+    for event in events.values():
+        if event["score"] is not None:
+            validate_weekly_final(event["score"], event.get("time"), event.get("generated"), now)
+            finals += 1
+
     log = root / "data/forecast_log"
     with (log / "known_bad.csv").open(newline="") as f:
         bad = flagged_minutes(f, league)
@@ -517,10 +525,6 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 checks[event_id] = reason
                 reasons[reason] += 1
                 continue
-            # Only a validated score pair is safe to read and compare. Keep
-            # unusable results in the denominator without blocking other IDs.
-            if not valid_weekly_pair(event["score"]):
-                raise SourceFormatError("Invalid weekly score pair")
             away, home = event["score"]
             if entry.label == "Score recorded":
                 result = w["results"][gid]
@@ -607,7 +611,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
         evaluations=summarize(probabilities),
         start=min(days, default=None),
         end=max(days, default=None),
-        finals=sum(e["score"] is not None for e in events.values()),
+        finals=finals,
         archived=len(seen),
         omitted=dict(reasons),
         probabilityExclusions=dict(probability_exclusions),

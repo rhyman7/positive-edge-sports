@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone, timedelta
 from basketball import basketball
-from forward import load_review
+from forward import cohort_applies, load_review
 from pathlib import Path
 
 from build import ROOT, season_page
@@ -858,9 +858,17 @@ def coverage_lines(league, data, now):
     return lines
 
 
-def render_review(folder, *, coverage=None):
+def render_review(folder, *, coverage=None, require_forward=False):
     now = datetime.now(timezone.utc)
     snapshot = {l: integrate(folder, l, now) for l in ("nfl", "cfb")}
+    # load_review checks each digest and size. Reject a partial pair before
+    # producing either the page or its optional coverage summary.
+    panels = [data["forward"] is not None for data in snapshot.values()]
+    expected = any(cohort_applies(d["season"], now) for d in snapshot.values()) and (
+        require_forward or (folder / "forward").exists()
+    )
+    if (expected or any(panels)) and not all(panels):
+        raise SourceFormatError("Incomplete frozen cohort")
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"
         if path.exists():

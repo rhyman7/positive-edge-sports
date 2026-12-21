@@ -137,7 +137,9 @@ def run_refresh(output, pinned, *, coverage=False):
         inputs = Path(folder)
         collect(inputs, pinned)
         lines = []
-        html = render_review(inputs, coverage=lines) if coverage else render_review(inputs)
+        html = render_review(
+            inputs, coverage=lines if coverage else None, require_forward=not pinned
+        )
     write_review(output, html)
     if lines:
         print(*lines, sep="\n")

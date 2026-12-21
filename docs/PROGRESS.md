@@ -1864,3 +1864,13 @@ At 12:50 a.m. Eastern the NFL and college weekly inputs matched the preceding re
 The build and 245 tests passed, including public-file safety. Normalized football data, coverage lines and private HTML matched the parent at a fixed clock. Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. Models, exclusions and adverse results were unchanged. Chromium was unavailable for browser checks.
 
 Next, check college week 20 for resolved opponents and compare NFL week 15 against the archive. Eleven overdue games need weekly scores. One later start needs both sources and reaches six hours at 2:20 a.m. Eastern on December 21.
+
+## Guard retrospective replay times and frozen panel completeness · December 21, 2026
+
+A direct replay could count a synthetic final timestamped at kickoff or after the review. The evaluator now checks the weekly clock and score pair for every candidate. A separate local replay with only one frozen file previously produced a partial panel. The normal 2026 refresh now requires both panels and a local build with an incomplete pair stops before rendering.
+
+At 1:52 a.m. Eastern, independent checks confirmed the timing of all 1,122 weekly score candidates, the verified season IDs, the 32 upcoming board matches and both frozen digests. The original 67 games retained 26 grades, 29 pending and 12 unverified. All 32 approved board input files were unchanged across the two latest reviewed revisions. No models, exclusions or adverse results changed.
+
+The build and 251 tests passed, including public-file checks. At the same clock, normalized league data, HTML and coverage lines matched the parent. The partial private replay failed with no coverage lines. Chromium was unavailable for browser checks.
+
+Next, recheck the later NFL start at the 2:20 a.m. Eastern six-hour threshold on December 21. It still needs both sources. Eleven overdue starts need weekly confirmation against the archive. Continue watching college week 20 for resolved opponents.

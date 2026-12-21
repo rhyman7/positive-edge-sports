@@ -74,3 +74,9 @@ A disagreement or missing score on a later successful review removes the earlier
 The weekly score must contain two integers from 0 through 150. Before grading or excluding a tie, the season review checks the verified ID, the agreement decision, the original archive matchup and the exact pair confirmed by evaluation. The pair stays in memory and adds no fields to the exported review. A correction needs a fresh evaluation even if the winner is unchanged. Missing scores, schedule changes, pending games and ineligible timestamps keep their existing dispositions.
 
 Direct calls to the review helper without the optional evidence maps rely on caller-supplied verified IDs. Only the season path with both maps checks the full chain.
+
+## Replay input requirements
+
+For every nonmissing weekly score, provide the kickoff in `time` and the weekly update in `generated` as timezone-aware datetimes. The update must be strictly after kickoff and at or before the evaluation clock. This applies even to candidates missing from the archive. A valid weekly timestamp alone cannot verify a result.
+
+From the observation cutoff, the normal 2026 refresh requires both original panels, 30 NFL games and 37 college games. For local season builds supplying a `forward` directory, include both frozen files. A partial pair stops the build before the page or coverage summary is produced. Historical inputs with no frozen directory can still be reviewed without a prospective result. The requirement does not extend the cohort to other seasons.

@@ -104,7 +104,22 @@ def valid_weekly_pair(scores):
     )
 
 
-def weekly_score(game, college, kickoff, generated):
+def validate_weekly_final(scores, kickoff, generated, now):
+    """Require the weekly score to have been available at the review instant."""
+    instants = (kickoff, generated, now)
+    if not all(isinstance(t, datetime) and t.utcoffset() is not None for t in instants):
+        raise SourceFormatError("Invalid weekly final timestamp")
+    try:
+        start, updated, clock = (t.astimezone(timezone.utc) for t in instants)
+    except (ValueError, OverflowError):
+        raise SourceFormatError("Invalid weekly final timestamp") from None
+    if not start < updated <= clock:
+        raise SourceFormatError("Invalid weekly final timestamp")
+    if not valid_weekly_pair(scores):
+        raise SourceFormatError("Invalid weekly score pair")
+
+
+def weekly_score(game, college, kickoff, generated, now):
     """Return a weekly final candidate only. Archive verification is separate."""
     if college:
         completed = game.get("completed")
@@ -126,10 +141,7 @@ def weekly_score(game, college, kickoff, generated):
         scores = [game["awayScore"], game["homeScore"]]
         if scores == [None, None]:
             return None
-    if kickoff is None or generated <= kickoff:
-        raise ValueError("Final requires a known kickoff and later weekly file")
-    if not valid_weekly_pair(scores):
-        raise ValueError("Invalid weekly score pair")
+    validate_weekly_final(scores, kickoff, generated, now)
     return scores
 
 
@@ -610,7 +622,7 @@ def _inspect_entry(league, season, entry, week, now):
         ):
             raise ValueError("Invalid pairing")
         kickoff = weekly_kickoff(game, college)
-        score = weekly_score(game, college, kickoff, generated)
+        score = weekly_score(game, college, kickoff, generated, now)
         event = dict(time=kickoff, score=score, generated=generated, codes=codes)
         # Count affected games once even if both sides lack a code. Keep
         # schedule and final candidate totals independent of identity checks.

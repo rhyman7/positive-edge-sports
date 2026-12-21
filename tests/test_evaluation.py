@@ -3,6 +3,7 @@ import json
 import math
 import tempfile
 import unittest
+from datetime import timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -146,7 +147,7 @@ class Archive(unittest.TestCase):
             backfilled=False,
         )
         self.outcome = {
-            "123": dict(time=utc(self.ko), codes=["V", "H"], score=[17, 21])
+            "123": dict(time=utc(self.ko), generated=self.now, codes=["V", "H"], score=[17, 21])
         }
         self.bad = "league,at,reason\n"
         self.rows = [self.row]
@@ -411,6 +412,54 @@ class Archive(unittest.TestCase):
         with self.assertRaises(SourceFormatError):
             frozen()
 
+    def test_retrospective_scores_require_a_valid_weekly_clock(self):
+        tick = timedelta(microseconds=1)
+        start = utc(self.ko)
+        event = self.outcome["123"]
+        for league, gid in (("nfl", FIRST_ID), ("cfb", "123")):
+            self.outcome = {gid: event}
+            for updated in [None, "private value", start.replace(tzinfo=None),
+                            start - tick, start, self.now + tick]:
+                event["generated"] = updated
+                with self.subTest(league=league, updated=updated), self.assertRaisesRegex(
+                    SourceFormatError, "^Invalid weekly final timestamp$"
+                ):
+                    self.run_eval(league=league)
+                self.assertFalse(self.verified or self.archive or self.checks or self.weeks.files)
+            for updated in (start + tick, self.now):
+                event["generated"] = updated.astimezone(timezone(timedelta(hours=-5)))
+                result = self.run_eval(league=league)
+                self.assertEqual(self.verified, {gid})
+                self.assertEqual((result["n"], result["nPoint"]), (1, 1))
+
+    def test_replay_at_an_earlier_clock_cannot_use_a_later_final(self):
+        self.run_eval((18, 17))
+        self.assertEqual(self.checks, {"123": "Score conflict"})
+        self.outcome["123"]["score"] = [17, 18]
+        clock = self.now
+        self.now -= timedelta(microseconds=1)
+        with self.assertRaisesRegex(SourceFormatError, "^Invalid weekly final timestamp$"):
+            self.replay()
+        self.assertFalse(self.verified)
+        self.assertEqual(self.checks, {"123": "Score conflict"})
+        self.assertIsNone(self.archive["123"].confirmed)
+        self.now = clock
+        self.assertEqual(self.replay()["pointCoverage"]["verified"], 1)
+
+    def test_all_weekly_candidates_need_clocks_even_without_archive_entries(self):
+        event = self.outcome["123"].copy()
+        self.outcome["124"] = event
+        for field in ("time", "generated"):
+            with self.subTest(field=field):
+                old = event.pop(field)
+                with self.assertRaisesRegex(SourceFormatError, "^Invalid weekly final timestamp$"):
+                    self.run_eval()
+                self.assertFalse(self.verified or self.archive or self.checks)
+                event[field] = old
+        event.update(score=None, time=None)
+        result = self.run_eval()
+        self.assertEqual((result["finals"], result["nPoint"]), (1, 1))
+
     def test_weekly_values_cannot_coerce_to_archive_integers(self):
         for pair in ([True, 21], [1, 21.0], [1], [1, 21, 0], [None, 21], "12"):
             self.outcome["123"]["score"] = pair
@@ -587,7 +636,7 @@ class Archive(unittest.TestCase):
         # Write raw JSON numbers so the fixture itself cannot round them.
         path = self.docs / "archive/2026_w02.json"
         for league, first, second in (("cfb", "123", "124"), ("nfl", FIRST_ID, SECOND_ID)):
-            base = dict(time=utc(self.ko), codes=["V", "H"], score=[17, 21])
+            base = dict(time=utc(self.ko), generated=self.now, codes=["V", "H"], score=[17, 21])
             self.outcome = {first: base, second: dict(base)}
             game = dict(self.game, id=SECOND_ID, game_id=124, week=2)
             for token, score, valid in (
@@ -701,7 +750,7 @@ class Archive(unittest.TestCase):
                 self.assertEqual(result["omitted"], {"Unresolved team codes": 1})
 
     def test_unresolved_codes_preserve_other_results_and_origin_checks(self):
-        self.outcome["124"] = dict(time=utc(self.ko), codes=["V", None], score=[17, 21])
+        self.outcome["124"] = dict(time=utc(self.ko), generated=self.now, codes=["V", None], score=[17, 21])
         game = dict(self.game, id=SECOND_ID, game_id=124, home=None)
         path = self.docs / "archive/2026_w02.json"
         for rebuilt, label in [(False, "Unresolved team codes"), (True, "Reconstructed archive")]:

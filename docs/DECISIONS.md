@@ -829,3 +829,9 @@ An event ID survived an in-place change to a synthetic weekly score after evalua
 ## Follow the full earlier football schedule · December 21, 2026
 
 A synthetic season lost its final week and still passed comparison. The remaining files matched their manifest and left no internal week gap. Follow earlier IDs beyond seven days and those without a kickoff, including when another ID replaces them. Report losses by the original week. Check timestamp direction when ordered teams agree, even for a newly assigned kickoff. Reconcile all earlier categories against the earlier manifest before printing. Keep the seven-day window, result checks and grades independent.
+
+## Check score availability and the complete frozen sample before reporting · December 21, 2026
+
+The season adapter already checks weekly timestamps. A direct retrospective replay with an earlier review clock could nevertheless count an outcome from a later file. Apply the same final check in both places, before considering archive coverage. Reject the replay on inconsistent timing so it cannot silently remove games from the denominator.
+
+A local build with only the NFL frozen file could render a 30-game review. Keep both existing per-league digest and size checks and require the pair together before rendering. A normal refresh requires both panels for the applicable season. Preserve the earlier pinned replay with neither panel. No changes to forecast selection, outcomes or exclusion rules.
