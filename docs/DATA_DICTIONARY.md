@@ -557,6 +557,14 @@ With `--recheck`, each row in `rechecks` contains a numeric `week` and that week
 
 Both minute fields round down to whole minutes and use null when inapplicable. Zero includes times under one minute. An overdue score or a stale file covering a seven-day start takes priority. Sort other weeks by their earliest applicable deadline before rounding. Break ties in each group by ascending week number. These are reminders at check time. They never refresh files, confirm game completion or issue grades.
 
+## Weekly team mapping changes
+
+In `--recheck --compare`, `team_mapping_changes.games` counts shared IDs with identical, resolved team codes in the same order but different supplied team mappings. Compare NFL team names and college team keys exactly, including case and spacing. Missing or restored college keys alone do not establish a replacement. College display names are outside this check.
+
+The `sides` counts partition affected games into `away`, `home` and `both`. The sorted `review_weeks` includes both weekly files when a game moves. A nonempty list requires review and a nonzero exit. The report contains no mapping values.
+
+Across schedule, missing score and final comparisons, unresolved codes and changed ordered codes take precedence. A mapping conflict then yields `changed_mapping` before comparing kickoff times or scores. These games cannot count as shared starts, unchanged finals or matching new scores. Each report keeps its own denominator.
+
 ## Previous overdue games
 
 With `--recheck --compare`, `previous_overdue.overdue` counts games in the earlier manifest without a weekly score at least six hours after kickoff at the supplied check time. The `changes` object partitions this count. The `weeks` list repeats these counts by previous week, omitting empty weeks and zero categories. Games newly overdue appear only in the current totals and queue.
@@ -577,7 +585,7 @@ With `--recheck --compare`, `schedule_7d` compares listed weekly games strictly 
 - `shared` requires the same ID, exact kickoff and distinct resolved team codes in the same order in both windows. Compare weekly file age at each check. Exactly 24 hours is recent. The groups are `still_recent`, `became_stale`, `still_stale` and `became_recent`.
 - `file_times` partitions each shared group into `older`, `unchanged` and `newer` by the current file timestamp relative to the earlier one.
 - `previous_only` distinguishes `kickoff_reached` from `missing_listing`. `current_only` distinguishes `entered_window` for an unchanged later game from `new_listing` for an ID absent from the earlier season.
-- Both sides can include `changed_matchup` or `unresolved_codes`. Count each affected side in its own window. A revised start in both windows contributes once to each side and never to `shared`.
+- Both sides can include `changed_mapping`, `changed_matchup` or `unresolved_codes`. Count each affected side in its own window. A revised start in both windows contributes once to each side and never to `shared`.
 - `stale_current_only` is the subset of `current_only` older than 24 hours by reason. Add its counts to shared starts that became stale or stayed stale to reconcile `stale_upcoming_7d`.
 - `boundary_file_times` compares weekly timestamps for exact matchups in just one window. Each group counts games by `older`, `unchanged` and `newer`. The `entered_window` group reconciles to the same category in `current_only`. The other three groups partition `previous_only.kickoff_reached`. Games without weekly finals count under `first_six_hours` from kickoff or `overdue` from six hours. Games with weekly final candidates count under `new_weekly_score` and also appear in `final_changes`. A weekly score still requires independent verification.
 - `older_file_weeks` lists distinct week numbers from both snapshots for exact matchups with regressing timestamps in either or both windows. An event moved between files can flag two weeks. Missing listings, new IDs, changed matchups and unresolved codes cannot establish a timestamp comparison.
@@ -603,7 +611,7 @@ With `--recheck --compare`, `final_changes` reconciles every weekly final candid
 - `shared` requires both scores and the same event ID, ordered distinct team codes and exact kickoff. A week number can change. Identical scores count as `unchanged`. Other categories are `same_winner`, `winner_reversed`, `became_tie`, `tie_removed` and `tie_score_changed`.
 - `previous_only` includes `withdrawn` for an exact matchup without a current weekly final, even before six hours, and `missing_listing` for an absent ID.
 - `current_only` includes `new_listing` for a previously absent ID. For an exact matchup gaining a score, distinguish `new_weekly_score` from `score_without_newer_file` by whether the timestamp advanced.
-- Each side can include `changed_matchup` or `unresolved_codes`. Count only sides with a weekly final candidate. Never compare their scores.
+- Each side can include `changed_mapping`, `changed_matchup` or `unresolved_codes`. Count only sides with a weekly final candidate. Never compare their scores.
 - `older_shared_file` counts shared games with a regressing timestamp, including unchanged scores. This overlaps the shared counts.
 - `review_weeks` lists distinct affected week numbers from both files in ascending order. Changes, withdrawals, unmatched finals, older shared files or added scores without a newer file trigger review and a nonzero exit. Other preflight warnings still apply.
 
@@ -613,7 +621,7 @@ These counts can overlap `previous_overdue`. Never add them together or infer an
 
 With `--recheck --compare`, `previous_early.first_six_hours` counts games awaiting a weekly score at the earlier check from kickoff up to but excluding six hours later. Games starting since that check stay outside this group. The `changes` counts partition the original group. The `weeks` list repeats those counts by original week, even if a game moved to another file.
 
-- `missing_listing`, `unresolved_codes` and `changed_matchup` take precedence over score checks. Require the original ID, distinct ordered team codes and exact kickoff.
+- `missing_listing`, `unresolved_codes`, `changed_mapping` and `changed_matchup` take precedence over score checks. Require the original ID, distinct ordered team codes and exact kickoff.
 - `still_waiting` and `became_overdue` distinguish unchanged matchups without weekly finals before and from six hours respectively. For each category, `file_times` counts games with newer, unchanged or older file timestamps.
 - `new_weekly_score` requires a newer file. `score_without_newer_file` flags a score appearing without a timestamp advance. These counts overlap the current weekly final comparison and cannot verify a grade.
 

@@ -883,3 +883,7 @@ A tie and a graded game can trade labels without changing any totals. Check each
 ## Check pending frozen forecasts beyond the schedule window · December 21, 2026
 
 Seven-day board coverage cannot establish whether all remaining original forecasts have matching weekly listings. Check each pending and changed row against the weekly index and inventory. Group pending games by file age and highlight the first kickoff needing a recheck even when the next kickoff is covered. Use the original kickoff for planning and leave every forecast disposition and exclusion intact.
+
+## Detect changes behind stable team codes · December 21, 2026
+
+When comparing two local weekly sources, check whether each supplied NFL team name or college team key still maps to the same ordered code. Even a spelling change deserves review before linking a new result to the earlier listing. Keep these values local to preflight. Report only aggregate counts and weeks. This comparison does not change the archive verifier, frozen forecasts or single-snapshot grading rules.

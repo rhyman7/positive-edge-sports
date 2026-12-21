@@ -984,3 +984,7 @@ Use synthetic games with a verified win and a scoreless tie. Swap their labels, 
 ## Pending frozen schedule coverage
 
 Run the forward tests. Combine simultaneous kickoffs and a start one microsecond later, missing listings, exact 24-hour boundaries at build and kickoff, and games beyond seven days. Check that the first affected group still appears after a covered start. Reverse the audit order. Move a missing listing one microsecond past kickoff and verify it becomes unverified without earning a grade. Distinguish an unknown kickoff, reversed teams and both changes. Reject inconsistent file times, results and gaps on pending rows. Compare the private page and normalized data with the parent at a fixed time.
+
+## Team mappings across weekly files
+
+Run the recheck suite. Hold IDs, ordered codes and kickoffs constant. Replace a supplied college key on either side, swap both keys, move the week and change an NFL team name. Check current and previous schedule counts, both score delay groups, later listings and weekly finals. Count a two-sided change once and list both weeks. Restoring a missing key or editing a college display name alone should add no mapping conflict. Check that the CLI exits nonzero for a conflict and emits no source names, IDs, paths or key values.

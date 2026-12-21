@@ -146,6 +146,7 @@ class Rechecks(unittest.TestCase):
             later={}, untimed={}, missing_by_week=[], older_file_weeks=[], review_weeks=[],
         ))
         self.assertEqual(report.pop("new_listings"), dict(total=0, counts={}, weeks=[], review_weeks=[]))
+        self.assertEqual(report.pop("team_mapping_changes"), dict(games=0, sides={}, review_weeks=[]))
         self.assertEqual(report, self.report())
 
     def test_previous_season_partitions_every_listing_before_reporting(self):
@@ -422,7 +423,7 @@ class Rechecks(unittest.TestCase):
                     self.assertEqual(schedule["boundary_file_times"], {group: {direction: 1}})
                     self.assertEqual(schedule["older_file_weeks"], [0] if code else [])
 
-    def test_nfl_schedule_compare_cli_warns_on_lost_listing_and_older_file(self):
+    def nfl_comparison(self):
         self.now = datetime.now(timezone.utc)
         hour = timedelta(hours=1)
         self.manifest["weeks"].append(dict(week=1, games=1))
@@ -446,8 +447,17 @@ class Rechecks(unittest.TestCase):
             self.assertEqual(result.returncode, expected)
             for token in ("Fixture", "2026_01", "AA", str(previous), then.isoformat()):
                 self.assertNotIn(token, result.stdout + result.stderr)
-            return json.loads(result.stdout)["schedule_7d"]
+            return json.loads(result.stdout), result.stderr
 
+        return week, game, compare
+
+    def test_nfl_schedule_compare_cli_warns_on_lost_listing_and_older_file(self):
+        week, game, run = self.nfl_comparison()
+
+        def compare(expected):
+            return run(expected)[0]["schedule_7d"]
+
+        hour = timedelta(hours=1)
         self.assertEqual(compare(0)["shared"], {"still_recent": 1})
         week["generatedAt"] = (self.now - 3 * hour).isoformat()
         self.assertEqual(compare(1)["file_times"], {"still_recent": {"older": 1}})
@@ -457,6 +467,63 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(replaced["current_only"], {"new_listing": 1})
         self.assertEqual(replaced["boundary_file_times"], {})
         self.assertEqual(replaced["older_file_weeks"], [])
+
+    def test_changed_college_keys_cannot_resolve_gaps_or_confirm_unchanged_finals(self):
+        hour = timedelta(hours=1)
+        self.add(0, 2 * hour, [h * hour for h in (-10, -8, -4, 1, 200, 2, 3, 4)])
+        path = self.folder / "weeks/0.json"
+        week = json.loads(path.read_text())
+        games = week["weekGames"]
+
+        def finish(game):
+            game["completed"] = True
+            game["away"]["score"], game["home"]["score"] = 0, 3
+
+        finish(games[0])
+        games[5]["away"]["key"] = None
+        path.write_text(json.dumps(week))
+        previous = self.save_previous()
+        for game in games[1:3]:
+            finish(game)
+        games[0]["away"]["key"] = "Private replacement"
+        games[1]["home"]["key"] = "Private replacement"
+        games[2]["away"]["key"], games[2]["home"]["key"] = "B", "A"
+        games[3]["away"]["key"] = "a"
+        games[4]["home"]["key"] = "B "
+        games[5]["away"]["key"] = "A"  # Restored, no conflicting value.
+        games[6]["home"]["name"] = "Different display label"
+        games[7]["away"].update(abbr="C", key="C")  # Already a code change.
+        week.update(week=1, generatedAt=self.now.isoformat())
+        for game in games:
+            game["week"] = 1
+        self.manifest["weeks"][0]["week"] = 1
+        path.rename(self.folder / "weeks/1.json").write_text(json.dumps(week))
+        report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+        self.assertEqual(report["team_mapping_changes"], dict(
+            games=5, sides=dict(away=2, home=2, both=1), review_weeks=[0, 1]))
+        for group in ("previous_overdue", "previous_early"):
+            self.assertEqual(report[group]["changes"], {"changed_mapping": 1})
+        finals = report["final_changes"]
+        self.assertEqual(finals["shared"], {})
+        self.assertEqual(finals["previous_only"], {"changed_mapping": 1})
+        self.assertEqual(finals["current_only"], {"changed_mapping": 3})
+        self.assertEqual(finals["review_weeks"], [0, 1])
+        schedule = report["schedule_7d"]
+        self.assertEqual(schedule["shared"], {"still_recent": 2})
+        for side in ("previous_only", "current_only"):
+            self.assertEqual(schedule[side], {"changed_mapping": 1, "changed_matchup": 1})
+        self.assertEqual(report["previous_outside_7d"]["later"], {"changed_mapping": 1})
+        self.assertEqual(report["previous_outside_7d"]["review_weeks"], [0, 1])
+        self.assertNotIn("Private replacement", json.dumps(report))
+
+    def test_cli_flags_changed_nfl_name_despite_stable_id_codes_and_kickoff(self):
+        _, game, compare = self.nfl_comparison()
+        game["home"] = "Fixture Replacement"
+        report, error = compare(1)
+        self.assertIn("team mapping", error)
+        self.assertEqual(report["team_mapping_changes"], dict(
+            games=1, sides={"home": 1}, review_weeks=[1]))
+        self.assertEqual(report["schedule_7d"]["shared"], {})
 
     def test_score_changes_and_withdrawal_offset_by_new_final(self):
         hour = timedelta(hours=1)
@@ -682,6 +749,7 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(report.pop("final_changes")["previous"], 0)
         self.assertEqual(report.pop("previous_outside_7d")["untimed"], {"still_untimed": 1})
         self.assertEqual(report.pop("new_listings")["counts"], {"weekly_finals": 1})
+        self.assertEqual(report.pop("team_mapping_changes"), dict(games=0, sides={}, review_weeks=[]))
         self.assertEqual(report, self.report())
         self.assertEqual(prior["overdue"], 7)
         self.assertEqual(prior["changes"], dict(

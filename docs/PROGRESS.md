@@ -1982,3 +1982,13 @@ At 11:48 a.m. Eastern all 31 upcoming seven-day football starts matched the boar
 Both frozen digests and all 67 matchups checked out. There were 37 grades, 28 pending, one excluded tie and one unverified college start under six hours old. The build and 294 tests passed, including public-file checks. The private page, normalized data and existing summary lines matched the parent. Chromium remains unavailable for browser checks. No model, exclusion or adverse result changed.
 
 Next, check both sources for the college final, due for a six-hour recheck at 5 p.m. Eastern on December 21. Recheck college week 20 before its file reaches 24 hours around 9:36 a.m. Eastern on December 22.
+
+## Team identity across weekly refreshes · December 21, 2026
+
+The two-snapshot preflight now flags changed NFL team names and college team keys even when game IDs and ordered team codes stay the same. It reports the affected sides and weeks. A conflicting listing cannot close an earlier score gap or count as an unchanged final.
+
+The build and 296 tests passed, including synthetic identity changes and public-file checks. Independent comparison of two weekly snapshots per league found unchanged mappings for 272 NFL and 949 college listings. The replay retained 12 newly reported NFL scores, 211 unchanged NFL finals and 911 unchanged college finals. The private page, normalized data and earlier comparison fields matched the parent. Chromium remains unavailable for browser tests.
+
+At 12:46 p.m. Eastern all 31 seven-day starts matched. Both frozen digests and all 67 original matchups checked out with 37 graded, 28 pending, one excluded tie and one unverified college start. Models, exclusions and adverse results were unchanged.
+
+Next, recheck college week 20 and the archive for the unverified start. Its six-hour check falls at 5 p.m. Eastern on December 21. A weekly candidate still needs archive agreement.

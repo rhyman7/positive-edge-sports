@@ -53,6 +53,8 @@ To follow up on started games without weekly finals, use two local season folder
 
     python preflight.py CFB current/season.json --recheck --compare previous/season.json 2026-09-01T12:00Z
 
+Check `team_mapping_changes.review_weeks` first. A game ID and team codes can stay the same while an NFL team name or college team key changes. Compare the original and current weekly files for those weeks. A spelling correction can trigger this warning. Confirm which teams the files refer to before treating the score as an update to the earlier game.
+
 Start with `previous_early` for games that were less than six hours past kickoff at the earlier check. Look for missing or changed listings even when the number of games awaiting scores stays the same. `still_waiting` and `became_overdue` separate exact matchups by the six-hour mark. Check `file_times` to see whether their weekly files advanced.
 
 Read `previous_overdue` by original week alongside the current `rechecks`. A game can disappear from the queue because its listing changed or went missing. Only `new_weekly_score` indicates a matching weekly score in a newer file. Check archive agreement separately before grading. Keep both folders outside the repository.

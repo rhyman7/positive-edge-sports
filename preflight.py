@@ -376,6 +376,30 @@ def _week_recheck(week, report, events, now):
     return (not immediate, delay, number), row
 
 
+def _comparison_events(league, week, events):
+    """Keep source mappings local to the two-snapshot check."""
+    college = league == "CFB"
+    games = week["weekGames"] if college else week["schedule"]["games"]
+    for game in games:
+        gid = game["id"]
+        mapping = tuple(game[side]["key"] if college else game[side] for side in ("away", "home"))
+        yield gid, dict(events[gid], week=week["week"], mapping=mapping)
+
+
+def _changed_side(previous, current):
+    # Missing college keys have no identity to compare. An added key alone
+    # is not evidence that an earlier mapping changed.
+    away, home = (
+        bool(old and new and old != new)
+        for old, new in zip(previous["mapping"], current["mapping"])
+    )
+    if away and home:
+        return "both"
+    if away:
+        return "away"
+    return "home" if home else None
+
+
 def _team_issue(previous, current):
     if current is None:
         return "missing_listing"
@@ -383,6 +407,8 @@ def _team_issue(previous, current):
         return "unresolved_codes"
     if previous["codes"] != current["codes"]:
         return "changed_matchup"
+    if _changed_side(previous, current):
+        return "changed_mapping"
     return None
 
 
@@ -535,7 +561,7 @@ def _compare_outside_window(previous, then, current, now):
 
         counts = untimed if start is None else later
         counts[change] += 1
-        if change in ("missing_listing", "changed_matchup", "unresolved_codes", "time_removed"):
+        if change in ("missing_listing", "changed_matchup", "changed_mapping", "unresolved_codes", "time_removed"):
             review.add(old["week"])
             if new is not None:
                 review.add(new["week"])
@@ -638,6 +664,18 @@ def _new_listings(previous, previous_times, current, now):
     return dict(total=totals.total(), counts=dict(totals), weeks=rows, review_weeks=review)
 
 
+def _mapping_changes(previous, current):
+    """Count each affected ID once even if both weekly scores are present."""
+    sides = Counter()
+    weeks = set()
+    for gid, old in previous.items():
+        new = current.get(gid)
+        if _team_issue(old, new) == "changed_mapping":
+            sides[_changed_side(old, new)] += 1
+            weeks.update((old["week"], new["week"]))
+    return dict(games=sides.total(), sides=dict(sides), review_weeks=sorted(weeks))
+
+
 def _compare_seasons(league, season, current, now, previous):
     path, then = previous
     manifest = source_json(path.read_bytes())
@@ -649,16 +687,18 @@ def _compare_seasons(league, season, current, now, previous):
     for week, report, events in checked_weeks(league, manifest, path.parent, then):
         # Empty playoff rounds also have a timestamp to compare.
         previous_times[week["week"]] = utc(week["generatedAt"])
-        earlier.update((gid, dict(event, week=week["week"])) for gid, event in events.items())
+        prior_week = dict(_comparison_events(league, week, events))
+        earlier.update(prior_week)
         if not report["overdue"]:
             continue
         counts = Counter(
             _overdue_change(event, current.get(gid))
-            for gid, event in events.items() if overdue(event, then)
+            for gid, event in prior_week.items() if overdue(event, then)
         )
         rows.append(dict(week=week["week"], overdue=report["overdue"], changes=dict(counts)))
         totals.update(counts)
     report = dict(
+        team_mapping_changes=_mapping_changes(earlier, current),
         new_listings=_new_listings(earlier, previous_times, current, now),
         previous_overdue=dict(overdue=totals.total(), changes=dict(totals),
                               weeks=sorted(rows, key=lambda row: row["week"])),
@@ -696,7 +736,7 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
     current = {}
     for week, report, events in checked_weeks(league, manifest, folder, now):
         if previous is not None:
-            current.update((gid, dict(event, week=week["week"])) for gid, event in events.items())
+            current.update(_comparison_events(league, week, events))
         if recheck:
             item = _week_recheck(week, report, events, now)
             if item is not None:
@@ -867,6 +907,8 @@ if __name__ == "__main__":
             )
         print(json.dumps(report) if recheck else report)
         if previous is not None:
+            if report["team_mapping_changes"]["review_weeks"]:
+                sys.exit("Review required. Check weekly team mappings and season warnings.")
             if report["final_changes"]["review_weeks"]:
                 sys.exit("Review required. Check weekly final changes and season warnings.")
             if report["new_listings"]["review_weeks"]:
