@@ -4,14 +4,16 @@ import csv
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from statistics import mean
 from sys import float_info
 
-from preflight import SourceFormatError, resolved_codes, source_json, utc, valid_college_id
+from preflight import (
+    SourceFormatError, resolved_codes, source_json, utc, valid_college_id, valid_weekly_pair,
+)
 
 
 FORECAST_TIME = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?: UTC)?", re.ASCII)
@@ -94,6 +96,8 @@ class ArchiveEntry:
     kickoff: datetime | None = None
     away: str | None = None
     home: str | None = None
+    # Only populated after agreement. Never retain an unverified archive score.
+    confirmed: tuple[int, int] | None = field(default=None, repr=False)
 
 
 def _archive_decimal(token):
@@ -515,6 +519,8 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 continue
             # Only a validated score pair is safe to read and compare. Keep
             # unusable results in the denominator without blocking other IDs.
+            if not valid_weekly_pair(event["score"]):
+                raise SourceFormatError("Invalid weekly score pair")
             away, home = event["score"]
             if entry.label == "Score recorded":
                 result = w["results"][gid]
@@ -531,6 +537,8 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 continue
             if event_id in used:
                 raise ValueError("Repeated final")
+            if archive is not None:
+                archive[event_id] = replace(entry, confirmed=(away, home))
             used.add(event_id)
             checks[event_id] = "Scores agree"
             latest = by_id.get(gid)

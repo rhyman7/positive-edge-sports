@@ -96,6 +96,14 @@ def pending_opponents(game):
     return pending
 
 
+def valid_weekly_pair(scores):
+    return (
+        isinstance(scores, (list, tuple))
+        and len(scores) == 2
+        and all(type(v) is int and 0 <= v <= 150 for v in scores)
+    )
+
+
 def weekly_score(game, college, kickoff, generated):
     """Return a weekly final candidate only. Archive verification is separate."""
     if college:
@@ -120,7 +128,7 @@ def weekly_score(game, college, kickoff, generated):
             return None
     if kickoff is None or generated <= kickoff:
         raise ValueError("Final requires a known kickoff and later weekly file")
-    if not all(type(v) is int and 0 <= v <= 150 for v in scores):
+    if not valid_weekly_pair(scores):
         raise ValueError("Invalid weekly score pair")
     return scores
 

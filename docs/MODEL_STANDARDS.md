@@ -68,3 +68,9 @@ The board key does not establish a weekly matchup. Continue to check ordered tea
 Each successful `evaluate` call replaces the supplied verification set, per-event checks, archive entries and week diagnostics with evidence from that call. Use a separate dictionary for checks and archive entries. If source validation, replay or metric calculation fails, the caller retains the prior state. Treat it only as evidence for the earlier inputs. Never grade the new weekly file after a failed call.
 
 A disagreement or missing score on a later successful review removes the earlier verification. Reinstatement requires matching evidence again. Historical reviews keep their original counts. This behavior does not change the scoring protocol, exclusions or frozen membership.
+
+## Verification between evaluation and prospective review
+
+The weekly score must contain two integers from 0 through 150. Before grading or excluding a tie, the season review checks the verified ID, the agreement decision, the original archive matchup and the exact pair confirmed by evaluation. The pair stays in memory and adds no fields to the exported review. A correction needs a fresh evaluation even if the winner is unchanged. Missing scores, schedule changes, pending games and ineligible timestamps keep their existing dispositions.
+
+Direct calls to the review helper without the optional evidence maps rely on caller-supplied verified IDs. Only the season path with both maps checks the full chain.

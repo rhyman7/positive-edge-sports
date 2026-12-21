@@ -910,3 +910,7 @@ On private inputs, count missing weekly scores directly from the weekly files an
 ## Schedule freshness at save time
 
 Run `python -m unittest discover -s tests -p test_coverage.py`. Check a kickoff exactly at the board limit, two limits one microsecond apart, stale files, a board-only window, hidden starts and week zero. Duplicate starts, differing update times within a week, future updates and disagreement with the weekly kickoff must stop the summary. For a fixed private replay, compare each file's timestamp plus one day with its own upcoming kickoffs. Confirm that removing the new freshness lines reproduces the previous summary and that the HTML is identical.
+
+## Verification between evaluation and prospective review
+
+Run the evaluation and forward suites. Mutate the weekly score in place after evaluation to reverse a winner, change a margin or create a tie. Require the same fixed error for each. Repeat from a verified tie. Rerun evaluation on a disagreement and check that the confirmation clears and the event stays unverified. Restore agreement and compare the entire original panel. Check that a recorded archive label alone, conflicting decisions, unresolved sides, booleans and malformed weekly pairs cannot create a grade. Replay unchanged private sources at the same clock and compare the complete normalized data, HTML and coverage lines.

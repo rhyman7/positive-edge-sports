@@ -10,7 +10,9 @@ from evaluation import (
     stamp,
     summarize,
 )
-from preflight import overdue, source_json, utc
+from preflight import (
+    SourceFormatError, overdue, resolved_codes, source_json, utc, valid_weekly_pair,
+)
 
 REVISION = "3b362739ef50d66232cc650d01b57ead6c01eb13"
 CUTOFF = utc("2026-12-13T14:07:16Z")
@@ -29,7 +31,6 @@ def review(league, original, events, verified, now, checks=None, archive=None):
     counts = Counter()
     rows = []
     audit = []
-    checks = checks or {}
     for g in original["slate"]["games"]:
         start = utc(g["kickoff"])
         if start <= CUTOFF:
@@ -42,6 +43,8 @@ def review(league, original, events, verified, now, checks=None, archive=None):
         if not all(finite(x) and 0 <= x <= 1 for x in ps):
             raise ValueError("Invalid frozen probabilities")
         event = events.get(gid)
+        evidence = archive_status(archive, gid, start, [g["away"], g["home"]])
+        check = checks.get(gid) if checks is not None else None
         outcome = None
         if event and (
             event["time"] != start or event["codes"] != [g["away"], g["home"]]
@@ -65,9 +68,23 @@ def review(league, original, events, verified, now, checks=None, archive=None):
                 reason = missing_score_reason(event)
             elif event["generated"] <= start:
                 reason = "Score timestamp at or before kickoff"
+            elif check == "Scores agree":
+                raise SourceFormatError("Inconsistent forward verification")
             else:
-                reason = checks.get(gid, "Archive entry missing")
+                reason = check or "Archive entry missing"
         else:
+            # An ID alone cannot override a conflicting check or authorize
+            # a correction made after the evaluator compared both scores.
+            if (
+                not valid_weekly_pair(event["score"])
+                or not resolved_codes(*event["codes"])
+                or (checks is not None and check != "Scores agree")
+                or (
+                    archive is not None
+                    and (evidence != "Score recorded" or archive[gid].confirmed != tuple(event["score"]))
+                )
+            ):
+                raise SourceFormatError("Inconsistent forward verification")
             away, home = event["score"]
             if home == away:
                 outcome = "Tie"
@@ -84,7 +101,7 @@ def review(league, original, events, verified, now, checks=None, archive=None):
                 time=start.isoformat(),
                 away=g["away"],
                 home=g["home"],
-                archive=archive_status(archive, gid, start, [g["away"], g["home"]]),
+                archive=evidence,
                 weeklyAt=event["generated"].isoformat() if event else None,
                 overdue=bool(
                     event

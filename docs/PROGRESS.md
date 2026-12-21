@@ -1846,3 +1846,11 @@ Both frozen digests, all 67 matchups and verified season IDs checked out. The pa
 The standalone build and 234 tests passed, including public-file safety. At a fixed clock, the normalized football data, private HTML and all previous summary lines matched the parent. Browser checks could not launch because Chromium was unavailable.
 
 Next, compare a newer NFL week 15 file with the archive and recheck the remaining start at 2:20 a.m. Eastern on December 21. The first upcoming weekly file reaches 24 hours shortly after 9:36 a.m. Eastern that day if unchanged.
+
+## Bind prospective grades to the verified weekly score · December 20, 2026
+
+Reproduced a stale verification with synthetic data. A weekly score edited after evaluation could reverse the prospective winner while retaining the old verified ID. The season review now checks the exact confirmed pair and agreement evidence for wins and ties. Corrected scores require a fresh evaluation. The confirmation stays in memory.
+
+The build and 239 tests passed, including public-file checks. The fixed-clock replay matched the preceding commit for normalized football data, HTML and coverage output. Independent verification again matched the season IDs and all 67 frozen matchups. No grades, models, exclusions or adverse results changed. Chromium remains unavailable.
+
+Next, recheck the NFL week 15 source and archive for the 12 unverified starts. Eleven need weekly confirmation and one still needs both scores. The next six-hour check is 2:20 a.m. Eastern on December 21 if that start remains unscored.

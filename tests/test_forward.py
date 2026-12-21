@@ -90,6 +90,48 @@ class ForwardTests(unittest.TestCase):
             self.assertIsNone(result["audit"][0]["outcome"])
             self.assertEqual(result["graded"], 0)
 
+    def test_conflicting_evidence_cannot_verify_a_winner_or_tie(self):
+        for pair in ([14, 21], [7, 7]):
+            self.event["score"] = pair
+            for verified, checks, archive in [
+                ({"A"}, {}, None),
+                ({"A"}, {"A": "Score conflict"}, None),
+                (set(), {"A": "Scores agree"}, None),
+                ({"A"}, {"A": "Scores agree"}, {}),
+                ({"A"}, None, {"A": archive_entry(self.game, {})}),
+            ]:
+                with self.subTest(pair=pair, checks=checks, archive=archive), self.assertRaisesRegex(
+                    SourceFormatError, "^Inconsistent forward verification$"
+                ):
+                    review("nfl", self.data, {"A": self.event}, verified, self.now, checks, archive)
+
+    def test_unconfirmed_archive_label_and_invalid_finals_cannot_grade(self):
+        entry = archive_entry(self.game, {"A": dict(away_score=14, home_score=21)})
+        self.assertEqual(entry.label, "Score recorded")
+        with self.assertRaises(SourceFormatError):
+            review("nfl", self.data, {"A": self.event}, {"A"}, self.now,
+                   {"A": "Scores agree"}, {"A": entry})
+        for pair in ([True, 1], [0, 150.0], [-1, 2], [0, 151], [0], "00"):
+            self.event["score"] = pair
+            with self.subTest(pair=pair), self.assertRaises(SourceFormatError):
+                self.score()
+        self.event["score"] = [0, 150]
+        self.assertEqual(self.score()["graded"], 1)
+        self.event["codes"][0] = self.game["away"] = "TBD"
+        with self.assertRaises(SourceFormatError):
+            self.score()
+
+    def test_ineligible_matchups_stay_outside_the_evidence_check(self):
+        for changes, status in [
+            (dict(codes=["H", "V"]), "Schedule changed"),
+            (dict(score=None), "Unverified"),
+            (dict(generated=self.event["time"]), "Unverified"),
+        ]:
+            result = review("nfl", self.data, {"A": dict(self.event, **changes)},
+                            {"A"}, self.now, {}, {})
+            self.assertEqual(result["counts"], {status: 1})
+            self.assertIsNone(result["audit"][0]["outcome"])
+
     def test_paired_final(self):
         v = self.score()
         self.assertEqual(v["size"], 1)

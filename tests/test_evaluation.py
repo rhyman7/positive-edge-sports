@@ -372,14 +372,54 @@ class Archive(unittest.TestCase):
         self.assertEqual(self.weeks.files, {1})
         self.assertEqual(self.weeks.status(2), "absent")
 
-    def test_replay_withdraws_conflicting_grade_and_can_restore_it(self):
+    def prospective_panel(self):
         self.ko = "2026-12-20T18:00Z"
         self.game.update(kickoff=self.ko, frozen_at="2026-12-20 17:55 UTC", week=1)
         self.row.update(kickoff=self.ko, at="2026-12-20 17:00")
         self.now = utc("2026-12-21T00:00Z")
         self.outcome["123"].update(time=utc(self.ko), generated=self.now, week=1)
-        panel = dict(meta=dict(season=2026, generated="2026-12-13 12:00 UTC"),
-                     slate=dict(games=[self.game]))
+        return dict(meta=dict(season=2026, generated="2026-12-13 12:00 UTC"),
+                    slate=dict(games=[self.game]))
+
+    def test_verified_weekly_pair_cannot_change_between_evaluation_and_review(self):
+        panel = self.prospective_panel()
+        event = self.outcome["123"]
+
+        def frozen():
+            return review("cfb", panel, self.outcome, self.verified, self.now,
+                          self.checks, self.archive)
+
+        self.run_eval()
+        original = frozen()
+        for pair in ([21, 17], [17, 22], [21, 21], [17.0, 21]):
+            event["score"][:] = pair
+            with self.subTest(pair=pair), self.assertRaisesRegex(
+                SourceFormatError, "^Inconsistent forward verification$"
+            ):
+                frozen()
+        event["score"][:] = [21, 17]
+        self.replay()
+        self.assertEqual(frozen()["counts"], {"Unverified": 1})
+        self.assertIsNone(self.archive["123"].confirmed)
+        event["score"][:] = [17, 21]
+        self.replay()
+        self.assertEqual(frozen(), original)
+        event["score"][:] = [21, 21]
+        self.run_eval((21, 21))
+        self.assertEqual(frozen()["counts"], {"Tie": 1})
+        event["score"][:] = [17, 21]
+        with self.assertRaises(SourceFormatError):
+            frozen()
+
+    def test_weekly_values_cannot_coerce_to_archive_integers(self):
+        for pair in ([True, 21], [1, 21.0], [1], [1, 21, 0], [None, 21], "12"):
+            self.outcome["123"]["score"] = pair
+            with self.subTest(pair=pair), self.assertRaises(SourceFormatError):
+                self.run_eval((21, 1))
+            self.assertFalse(self.verified or self.checks or self.archive)
+
+    def test_replay_withdraws_conflicting_grade_and_can_restore_it(self):
+        panel = self.prospective_panel()
         self.run_eval()
         path = self.docs / "archive/2026_w01.json"
         week = json.loads(path.read_bytes())
