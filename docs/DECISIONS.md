@@ -879,3 +879,7 @@ The seven-day schedule drops a game at kickoff. A weekly file can then disappear
 ## Check each frozen grade and tie against its weekly result · December 21, 2026
 
 A tie and a graded game can trade labels without changing any totals. Check each disposition against the verified weekly index before showing cohort counts. Keep ties in the original cohort and exclude them from binary scoring. Leave the evaluator, forecast inputs and scoring rules unchanged.
+
+## Check pending frozen forecasts beyond the schedule window · December 21, 2026
+
+Seven-day board coverage cannot establish whether all remaining original forecasts have matching weekly listings. Check each pending and changed row against the weekly index and inventory. Group pending games by file age and highlight the first kickoff needing a recheck even when the next kickoff is covered. Use the original kickoff for planning and leave every forecast disposition and exclusion intact.

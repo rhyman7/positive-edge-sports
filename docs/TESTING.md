@@ -980,3 +980,7 @@ Run the coverage suite with a synthetic week that has no future games. Check one
 ## Frozen result reconciliation
 
 Use synthetic games with a verified win and a scoreless tie. Swap their labels, reasons and outcomes together while preserving both aggregate counts. The coverage check must reject the swap. Also test a reversed winner, an unresolved weekly score, a score containing a boolean, inconsistent archive evidence, an open result gap and a weekly timestamp that differs from the inventory. Valid grades and ties must retain their existing dispositions.
+
+## Pending frozen schedule coverage
+
+Run the forward tests. Combine simultaneous kickoffs and a start one microsecond later, missing listings, exact 24-hour boundaries at build and kickoff, and games beyond seven days. Check that the first affected group still appears after a covered start. Reverse the audit order. Move a missing listing one microsecond past kickoff and verify it becomes unverified without earning a grade. Distinguish an unknown kickoff, reversed teams and both changes. Reject inconsistent file times, results and gaps on pending rows. Compare the private page and normalized data with the parent at a fixed time.

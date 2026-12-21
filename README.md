@@ -25,6 +25,8 @@ Under **Awaiting weekly finals**, check the oldest starts first. Each week shows
 
 Use **Result freshness** to see which weekly files to recheck first, even after a week's last kickoff. The time shown is when the file reaches 24 hours old. **Stale since** appears once that time has passed. These counts group the same games awaiting weekly finals by file. A score becomes overdue six hours after kickoff regardless of file age.
 
+Use **Pending games by weekly file age** to check the entire original forecast cohort, including dates beyond the seven-day board. **Next frozen kickoff** shows how many games at that time need a weekly recheck. If those games are covered but a later group needs attention, the summary shows the first affected kickoff too. These are scheduled starts in UTC. Refresh before the affected start and check **Performance** for individual games. **Schedule changed** separates changes to kickoff, teams or both.
+
 Under **Frozen follow-up**, check which source the original unverified games still need. If scores disagree, compare both records before relying on either one. The four counts add up to the unverified total within the frozen cohort. They overlap the season checks.
 
 Open **Data health** to investigate individual games. **Season weekly finals** covers reported scores, while **Frozen cohort** tracks the original prospective sample separately. The summary uses the saved review's inputs and build time. It makes no extra data requests.

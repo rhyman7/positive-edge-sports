@@ -721,3 +721,11 @@ The filter counts all Matchups cards in the selected league before search, date 
 - **Age unknown** appears only if a kickoff or required timestamp cannot be read. Those cards remain outside the age comparisons.
 
 These counts include visible schedule-only and board-only cards across all dates. They do not change the weekly coverage denominator or indicate that a kickoff was verified.
+
+## Pending and changed frozen forecasts in coverage
+
+The pending breakdown counts games across the entire frozen panel for one league at build time. A missing listing has no weekly ID match. For an exact matchup the weekly file is stale after 24 hours, expiring if still recent but over 24 hours old at kickoff, or within limit otherwise. The first three categories require a weekly recheck. Each game counts once even when several share a file.
+
+The next kickoff group includes every pending game at the earliest original instant. If that group needs no recheck, the first later affected group appears when available. Kickoff itself remains pending. A subsequent review after kickoff checks the result evidence.
+
+A changed weekly matchup has the same ID but a different kickoff, different ordered team codes or both. A missing weekly time counts as a kickoff change. A replacement result cannot grade the original matchup. Changes to the week number alone do not count.

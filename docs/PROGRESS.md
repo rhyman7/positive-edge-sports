@@ -1972,3 +1972,13 @@ The private summary now checks every frozen grade and tie against the verified w
 The build and 289 tests passed, including the public-file checks and a synthetic swap of a tie and a grade. The private page, normalized data and coverage matched the parent on the same inputs. Chromium remains unavailable.
 
 Next, reconcile the remaining week 15 start once both sources report a final. Recheck college week 20 and NFL week 16 freshness before their next starts.
+
+## Pending forecasts across the full schedule · December 21, 2026
+
+The private coverage summary checks missing listings and weekly file age for every pending original forecast. It shows the next kickoff and the first later kickoff needing a recheck when applicable. It also checks changed matchups by kickoff and ordered teams.
+
+At 11:48 a.m. Eastern all 31 upcoming seven-day football starts matched the board. Independent checks of the weekly files confirmed all 28 pending matchups. No pending file was stale. Without a refresh, 26 college starts would exceed the file age limit, beginning December 22 at 1:30 p.m. Eastern.
+
+Both frozen digests and all 67 matchups checked out. There were 37 grades, 28 pending, one excluded tie and one unverified college start under six hours old. The build and 294 tests passed, including public-file checks. The private page, normalized data and existing summary lines matched the parent. Chromium remains unavailable for browser checks. No model, exclusion or adverse result changed.
+
+Next, check both sources for the college final, due for a six-hour recheck at 5 p.m. Eastern on December 21. Recheck college week 20 before its file reaches 24 hours around 9:36 a.m. Eastern on December 22.

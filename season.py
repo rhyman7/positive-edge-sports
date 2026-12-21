@@ -846,6 +846,70 @@ def _frozen_follow_up(data, now, unresolved, weekly, gaps):
     ]
 
 
+def _frozen_schedule_lines(rows, now, weekly, gaps, inventory):
+    """Check the original pending slate across all dates, including absent listings."""
+    pending = defaultdict(Counter)
+    changed = Counter()
+    for row in rows:
+        if row["status"] not in ("Pending", "Schedule changed"):
+            continue
+        gid = row["id"]
+        start = utc(row["time"])
+        check(row["outcome"] is None and row["overdue"] is False)
+        if gid not in weekly:
+            check(row["status"] == "Pending" and start >= now and gid not in gaps)
+            check(row["weeklyAt"] is None and row["reason"] == "No weekly listing yet")
+            pending[start]["missing"] += 1
+            continue
+
+        _, week, away, home, kickoff, score = weekly[gid]
+        updated = utc(row["weeklyAt"])
+        check(week in inventory and updated == inventory[week]["updated"] <= now)
+        teams_differ = (away, home) != (row["away"], row["home"])
+        time_differs = kickoff is None or utc(kickoff) != start
+        if row["status"] == "Schedule changed":
+            check(row["reason"] == "Team order or kickoff differs" and (teams_differ or time_differs))
+            # A replacement listing may have its own score or gap.
+            changed[teams_differ, time_differs] += 1
+            continue
+
+        check(not teams_differ and not time_differs and start >= now)
+        check(row["reason"] == "Awaiting kickoff" and score is None and gid not in gaps)
+        if now - updated > FILE_LIMIT:
+            pending[start]["stale"] += 1
+        elif start - updated > FILE_LIMIT:
+            pending[start]["expiring"] += 1
+        else:
+            pending[start]["current"] += 1
+
+    lines = []
+    if pending:
+        totals = Counter()
+        rechecks = {}
+        for start, group in pending.items():
+            totals.update(group)
+            if group.total() > group["current"]:
+                rechecks[start] = group.total() - group["current"]
+        first = min(pending)
+        group = pending[first]
+        lines.extend([
+            f'    Pending games by weekly file age | {totals["missing"]} missing, {totals["stale"]} stale, '
+            f'{totals["expiring"]} expiring before kickoff, {totals["current"]} within limit at kickoff',
+            f'    Next frozen kickoff | {first.isoformat()} | {group.total()} pending, '
+            f'{rechecks.get(first, 0)} requiring a weekly recheck',
+        ])
+        if rechecks and first not in rechecks:
+            due = min(rechecks)
+            lines.append(f"    First frozen kickoff needing a weekly recheck | {due.isoformat()} | "
+                         f"{rechecks[due]} affected")
+    if changed:
+        lines.append(
+            f'    Schedule changed | {changed[False, True]} kickoff only, '
+            f'{changed[True, False]} teams only, {changed[True, True]} both'
+        )
+    return lines
+
+
 def cohort_coverage_lines(data, now):
     """Count existing prospective dispositions without calculating any grades."""
     panel = data["forward"]
@@ -868,6 +932,7 @@ def cohort_coverage_lines(data, now):
     for row in panel["audit"]:
         if row["status"] in {"Graded", "Tie"}:
             _check_frozen_result(row, now, weekly, gaps, inventory)
+    lines.extend(_frozen_schedule_lines(panel["audit"], now, weekly, gaps, inventory))
     if counts["Unverified"]:
         unresolved = [row for row in panel["audit"] if row["status"] == "Unverified"]
         lines.extend(_frozen_follow_up(data, now, unresolved, weekly, gaps))

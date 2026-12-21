@@ -74,6 +74,9 @@ class ForwardTests(unittest.TestCase):
         panel = data["forward"]
         self.assertEqual(cohort_coverage_lines(data, self.now), [
             "  Frozen cohort | 8 total, 1 graded, 1 pending, 4 unverified, 1 changed, 1 tied",
+            "    Pending games by weekly file age | 0 missing, 0 stale, 0 expiring before kickoff, 1 within limit at kickoff",
+            "    Next frozen kickoff | 2026-12-15T00:00:00+00:00 | 1 pending, 0 requiring a weekly recheck",
+            "    Schedule changed | 0 kickoff only, 1 teams only, 0 both",
             "    Unverified | 1 missing listing, 1 under 6 hours, 1 overdue, 1 awaiting archive agreement",
             "    Frozen follow-up | need weekly only 1, archive only 1, both sources 2, scores disagree 0",
         ])
@@ -83,6 +86,104 @@ class ForwardTests(unittest.TestCase):
         panel["graded"] += 1
         with self.assertRaises(ValueError):
             cohort_coverage_lines(data, self.now)
+
+    def test_pending_weekly_files_cover_all_dates_and_simultaneous_kickoffs(self):
+        tick = timedelta(microseconds=1)
+        day = timedelta(days=1)
+        next_start = self.now + timedelta(hours=2)
+        events = {}
+        self.data["slate"]["games"] = []
+        for key, start, generated in [
+            ("private-missing", next_start, None),
+            ("private-current", next_start, next_start - day),
+            ("private-expiring", next_start, next_start - day - tick),
+            ("private-stale", next_start + tick, self.now - day - tick),
+            ("private-limit", self.now + day * 9, self.now - day),
+        ]:
+            self.data["slate"]["games"].append(dict(self.game, id=key, kickoff=start.isoformat()))
+            if generated:
+                events[key] = dict(self.event, time=start, score=None, generated=generated)
+        data = self.coverage(events, set(), {}, {})
+        expected = [
+            "  Frozen cohort | 5 total, 0 graded, 5 pending, 0 unverified, 0 changed, 0 tied",
+            "    Pending games by weekly file age | 1 missing, 1 stale, 2 expiring before kickoff, 1 within limit at kickoff",
+            "    Next frozen kickoff | 2026-12-15T02:00:00+00:00 | 3 pending, 2 requiring a weekly recheck",
+        ]
+        self.assertEqual(cohort_coverage_lines(data, self.now), expected)
+        data["forward"]["audit"].reverse()
+        self.assertEqual(cohort_coverage_lines(data, self.now), expected)
+
+    def test_current_next_kickoff_does_not_hide_later_rechecks(self):
+        events = {}
+        self.data["slate"]["games"] = []
+        for key, days in (("A", 1), ("B", 9), ("C", 9), ("D", 10)):
+            start = self.now + timedelta(days=days)
+            self.data["slate"]["games"].append(dict(self.game, id=key, kickoff=start.isoformat()))
+            events[key] = dict(self.event, time=start, score=None)
+        data = self.coverage(events, set(), {}, {})
+        self.assertEqual(cohort_coverage_lines(data, self.now)[-1],
+                         "    First frozen kickoff needing a weekly recheck | 2026-12-24T00:00:00+00:00 | 2 affected")
+
+    def test_missing_listing_moves_from_pending_to_unverified_after_kickoff(self):
+        self.game["kickoff"] = self.now.isoformat()
+        data = self.coverage({}, set(), {}, {})
+        self.assertIn("1 pending, 1 requiring a weekly recheck", cohort_coverage_lines(data, self.now)[-1])
+        self.now += timedelta(microseconds=1)
+        data = self.coverage({}, set(), {}, {})
+        lines = cohort_coverage_lines(data, self.now)
+        self.assertIn("1 missing listing", lines[1])
+        self.assertFalse(any("frozen kickoff" in line for line in lines))
+
+    def test_changed_frozen_schedule_partitions_and_no_replacement_grades(self):
+        self.data["slate"]["games"] = [dict(self.game, id=k) for k in ("one", "two", "both")]
+        events = {
+            "one": dict(self.event, time=None, score=None),
+            "two": dict(self.event, codes=["H", "V"]),
+            "both": dict(self.event, codes=["TBD", "H"], time=self.now, score=None),
+        }
+        data = self.coverage(events, {"two"}, {}, {})
+        self.assertEqual(cohort_coverage_lines(data, self.now), [
+            "  Frozen cohort | 3 total, 0 graded, 0 pending, 0 unverified, 3 changed, 0 tied",
+            "    Schedule changed | 1 kickoff only, 1 teams only, 1 both",
+        ])
+        for weekly in data["weeklyV1"]:
+            if weekly[0] == "two":
+                weekly[2:4] = ["V", "H"]
+        with self.assertRaises(ValueError):
+            cohort_coverage_lines(data, self.now)
+
+    def test_pending_checks_reject_inconsistent_schedule_evidence(self):
+        self.game["kickoff"] = self.now.isoformat()
+        event = dict(self.event, time=self.now, score=None)
+        for change in ("removed", "teams", "kickoff", "weekly clock", "score", "gap",
+                       "future clock", "outcome", "elapsed", "missing reason"):
+            data = self.coverage({"A": event}, set(), {}, {})
+            row = data["forward"]["audit"][0]
+            weekly = data["weeklyV1"][0]
+            now = self.now
+            if change == "removed":
+                data["weeklyV1"].clear()
+            elif change == "teams":
+                weekly[2:4] = ["H", "V"]
+            elif change == "kickoff":
+                weekly[4] = None
+            elif change == "weekly clock":
+                row["weeklyAt"] = self.start
+            elif change == "score":
+                weekly[5] = "unverified"
+            elif change == "gap":
+                data["audit"]["gaps"].append({"id": "A"})
+            elif change == "future clock":
+                row["weeklyAt"] = (now + timedelta(seconds=1)).isoformat()
+                data["audit"]["inventory"]["weeks"][0]["updated"] = row["weeklyAt"]
+            elif change == "outcome":
+                row["outcome"] = "Home win"
+            elif change == "elapsed":
+                now += timedelta(microseconds=1)
+            else:
+                row["reason"] = "No weekly listing yet"
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                cohort_coverage_lines(data, now)
 
     def test_frozen_coverage_rejects_swapped_tie_and_grade_with_balanced_counts(self):
         self.data["slate"]["games"] = [dict(self.game, id=key) for key in ("A", "B")]
