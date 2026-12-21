@@ -584,6 +584,17 @@ With `--recheck --compare`, `schedule_7d` compares listed weekly games strictly 
 
 A lost listing, changed matchup, unresolved comparison or older timestamp for an exact matchup in either window requires review even if all current files are recent. Ordinary window movement and new IDs alone do not trigger failure. Current season warnings and previous overdue checks still apply.
 
+## Later and untimed listings in the earlier season
+
+With `--recheck --compare`, `previous_outside_7d.later` counts starts strictly more than seven days after the earlier check. The `untimed` group counts listings without a confirmed kickoff at that check. Each group counts one outcome per earlier ID.
+
+- `missing_listing` means the ID is absent across all currently indexed weeks. The `missing_by_week` list counts these losses by original week, including a week removed from the manifest. A replacement ID cannot offset a loss.
+- `unresolved_codes` takes precedence over changes to teams or times. `changed_matchup` covers changed team order or codes and changes between two known kickoff instants.
+- With matching sides, distinguish `time_assigned`, `time_removed` and `still_untimed`. Exact timed matches are `still_later`, `entered_window` or `kickoff_reached` at the current clock. Reaching kickoff says nothing about completion.
+- `older_file_weeks` flags regressing file timestamps for the same ID and resolved ordered teams, including when the kickoff changed or was previously unknown. `review_weeks` includes these weeks and those affected by missing IDs, unresolved codes, changed matchups or removed times. Both lists include earlier and current week numbers where available. A nonempty `review_weeks` requires review and a nonzero exit. Other preflight checks still apply.
+
+The two groups plus `schedule_7d.previous`, `previous_early.first_six_hours`, `previous_overdue.overdue` and `final_changes.previous` must account for the complete earlier manifest. Current-window counts and new weekly scores can overlap those groups. No listing or score is verified by this comparison.
+
 ## Weekly final changes
 
 With `--recheck --compare`, `final_changes` reconciles every weekly final candidate in the two listed seasons. A running score on an incomplete college game is never a final. All counts measure games, with empty categories omitted.

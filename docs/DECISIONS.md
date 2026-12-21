@@ -825,3 +825,7 @@ The board and weekly files can age out at different times. A recent board at bui
 ## Bind prospective verification to the checked score pair · December 20, 2026
 
 An event ID survived an in-place change to a synthetic weekly score after evaluation. The prospective review could then report a different winner using the earlier verification. Keep an immutable copy of the two weekly integers only after both sources agree. Check it before classifying a win or tie. Conflicting internal evidence stops the review so the caller can rerun evaluation. A real disagreement between files still produces the existing unverified disposition. The normal season path always supplies the evaluator's checks and archive entries.
+
+## Follow the full earlier football schedule · December 21, 2026
+
+A synthetic season lost its final week and still passed comparison. The remaining files matched their manifest and left no internal week gap. Follow earlier IDs beyond seven days and those without a kickoff, including when another ID replaces them. Report losses by the original week. Check timestamp direction when ordered teams agree, even for a newly assigned kickoff. Reconcile all earlier categories against the earlier manifest before printing. Keep the seven-day window, result checks and grades independent.

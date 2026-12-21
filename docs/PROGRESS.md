@@ -1854,3 +1854,13 @@ Reproduced a stale verification with synthetic data. A weekly score edited after
 The build and 239 tests passed, including public-file checks. The fixed-clock replay matched the preceding commit for normalized football data, HTML and coverage output. Independent verification again matched the season IDs and all 67 frozen matchups. No grades, models, exclusions or adverse results changed. Chromium remains unavailable.
 
 Next, recheck the NFL week 15 source and archive for the 12 unverified starts. Eleven need weekly confirmation and one still needs both scores. The next six-hour check is 2:20 a.m. Eastern on December 21 if that start remains unscored.
+
+## Catch missing later and untimed football games · December 21, 2026
+
+Season preflight now follows earlier listings beyond seven days and those without kickoff times. The comparison flags a lost final week even if the remaining files pass standalone checks. It reports missing IDs by original week and reconciles all earlier groups against the full manifest.
+
+At 12:50 a.m. Eastern the NFL and college weekly inputs matched the preceding review. Independent checks accounted for all 55 later starts. All 33 NFL and 19 college matchups agreed. Three college listings in week 20 still had unresolved team codes. No listings disappeared. All 32 starts in the next seven days matched the board.
+
+The build and 245 tests passed, including public-file safety. Normalized football data, coverage lines and private HTML matched the parent at a fixed clock. Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. Models, exclusions and adverse results were unchanged. Chromium was unavailable for browser checks.
+
+Next, check college week 20 for resolved opponents and compare NFL week 15 against the archive. Eleven overdue games need weekly scores. One later start needs both sources and reaches six hours at 2:20 a.m. Eastern on December 21.

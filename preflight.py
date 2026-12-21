@@ -256,12 +256,21 @@ def _week_recheck(week, report, events, now):
     return (not immediate, delay, number), row
 
 
-def _match_issue(previous, current):
+def _team_issue(previous, current):
     if current is None:
         return "missing_listing"
     if not all(resolved_codes(*event["codes"]) for event in (previous, current)):
         return "unresolved_codes"
-    if previous["codes"] != current["codes"] or previous["time"] != current["time"]:
+    if previous["codes"] != current["codes"]:
+        return "changed_matchup"
+    return None
+
+
+def _match_issue(previous, current):
+    issue = _team_issue(previous, current)
+    if issue:
+        return issue
+    if previous["time"] != current["time"]:
         return "changed_matchup"
     return None
 
@@ -376,6 +385,47 @@ def _compare_schedule(previous, then, current, now):
     )
 
 
+def _compare_outside_window(previous, then, current, now):
+    """Follow later and untimed listings even if a whole end week disappears."""
+    later, untimed, missing = Counter(), Counter(), Counter()
+    older, review = set(), set()
+    end = then + timedelta(days=7)
+    for gid, old in previous.items():
+        start = old["time"]
+        if start is not None and start <= end:
+            continue
+        new = current.get(gid)
+        change = _team_issue(old, new)
+        if new is None:
+            missing[old["week"]] += 1
+        elif change is None:
+            if new["generated"] < old["generated"]:
+                older.update((old["week"], new["week"]))
+            if start is None:
+                change = "still_untimed" if new["time"] is None else "time_assigned"
+            elif new["time"] is None:
+                change = "time_removed"
+            elif start != new["time"]:
+                change = "changed_matchup"
+            elif start <= now:
+                change = "kickoff_reached"
+            else:
+                change = "entered_window" if in_window(new, now) else "still_later"
+
+        counts = untimed if start is None else later
+        counts[change] += 1
+        if change in ("missing_listing", "changed_matchup", "unresolved_codes", "time_removed"):
+            review.add(old["week"])
+            if new is not None:
+                review.add(new["week"])
+
+    return dict(
+        later=dict(later), untimed=dict(untimed),
+        missing_by_week=[dict(week=w, games=n) for w, n in sorted(missing.items())],
+        older_file_weeks=sorted(older), review_weeks=sorted(review | older),
+    )
+
+
 def _score_change(before, after):
     """Compare weekly candidates only after confirming the same matchup."""
     if before == after:
@@ -446,13 +496,25 @@ def _compare_seasons(league, season, current, now, previous):
         )
         rows.append(dict(week=week["week"], overdue=report["overdue"], changes=dict(counts)))
         totals.update(counts)
-    return dict(
+    report = dict(
         previous_overdue=dict(overdue=totals.total(), changes=dict(totals),
                               weeks=sorted(rows, key=lambda row: row["week"])),
         previous_early=_compare_early(earlier, then, current, now),
         schedule_7d=_compare_schedule(earlier, then, current, now),
+        previous_outside_7d=_compare_outside_window(earlier, then, current, now),
         final_changes=_compare_finals(earlier, current),
     )
+    # Count each game at the earlier clock only. A later game can now
+    # also appear in the current window or among new weekly finals.
+    outside = report["previous_outside_7d"]
+    accounted = (
+        totals.total() + report["previous_early"]["first_six_hours"]
+        + report["final_changes"]["previous"] + report["schedule_7d"]["previous"]
+        + sum(outside["later"].values()) + sum(outside["untimed"].values())
+    )
+    if accounted != sum(entry["games"] for entry in manifest["weeks"]):
+        raise SourceFormatError("Incomplete previous season comparison")
+    return report
 
 
 def inspect_season(league, manifest, folder, now, *, recheck=False, previous=None):
@@ -638,6 +700,8 @@ if __name__ == "__main__":
                 or schedule["older_file_weeks"]
             ):
                 sys.exit("Review required. Check schedule changes, file times and season warnings.")
+            if report["previous_outside_7d"]["review_weeks"]:
+                sys.exit("Review required. Check later or untimed listings and season warnings.")
         changes = report.get("previous_overdue", {}).get("changes", {})
         if changes.keys() - {"new_weekly_score"}:
             sys.exit("Review required. Check previous overdue games and current season warnings.")
