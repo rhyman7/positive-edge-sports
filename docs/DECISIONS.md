@@ -867,3 +867,7 @@ The season-wide count of missing scores can include games outside the frozen sam
 ## Show upcoming refresh deadlines on the selected matchup · December 21, 2026
 
 A football schedule can be recent at review time and over 24 hours old by kickoff. Show the applicable board and weekly deadlines together on the selected game. Keep the list compact and retain existing warnings about single sources, old files and elapsed kickoffs. Use the existing clock and update the status text only when it changes so an open note remains editable. No network request or change in forecast eligibility follows from this reminder.
+
+## Filter Matchups by schedule age at kickoff · December 21, 2026
+
+The selected game already shows approaching deadlines. Let readers find affected games across the board without opening each detail. Use the same source limits for both views. Keep membership fixed to scheduled kickoff so a clock tick never changes the selected game during note editing. Show separate counts for the board and weekly file, with one combined count for games needing either update. Preserve the existing single-source warnings and age labels.

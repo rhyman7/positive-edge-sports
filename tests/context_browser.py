@@ -283,6 +283,19 @@ def coverage_navigation(browser, url, width):
     assert source.locator("option").all_text_contents() == [
         "All sources (4)", "Board and weekly (2)", "Schedule only (1)", "Board only (1)"
     ]
+    kickoff_age = page.get_by_role("combobox", name="Schedule age at kickoff")
+    assert kickoff_age.locator("option").all_text_contents() == [
+        "All ages at kickoff (4)", "Any over 24h (4)", "Board over 24h (3)",
+        "Weekly file over 24h (3)", "All within 24h (0)",
+    ]
+    kickoff_age.select_option("weekly")
+    source.select_option("board")
+    page.locator("#clearKickoffAge").press("Enter")
+    expect(kickoff_age).to_be_focused()
+    assert source.input_value() == "board"
+    assert page.locator(".list button").count() == 1
+    source.select_option("")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     source.focus()
     source.press("ArrowDown")
     expect(source).to_be_focused()

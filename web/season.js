@@ -130,10 +130,12 @@ function configure() {
     )
     .join("");
   const source = $("scheduleSource");
-  source.hidden = !football || page !== "Board";
+  const age = $("kickoffAge");
+  age.hidden = source.hidden = !football || page !== "Board";
   if (!source.hidden) {
     const counts = { matched: 0, weekly: 0, board: 0 };
     const cards = matchupList();
+    age.innerHTML = kickoffAgeOptions(cards);
     for (const game of cards) counts[cardSource(game)]++;
     source.innerHTML = options([
       ["", `All sources (${cards.length})`],
@@ -143,6 +145,7 @@ function configure() {
     ]);
   }
   source.value = source.dataset.applied = "";
+  age.value = age.dataset.applied = "";
   $("date").innerHTML = options([
     ["", "All dates"],
     ...[...new Set(matchupList().map((g) => day(g.time)))].map((s) => [
@@ -297,19 +300,46 @@ function scheduleLabel(g, now = reviewClock()) {
   }
   return warnings.join(" · ");
 }
+// Filter by age at the scheduled kickoff. Device time only affects warnings.
+function scheduleLimits(g) {
+  const limits = [];
+  if (!g.scheduleOnly)
+    limits.push({ key: "board", source: "Board", limit: preciseInstant(d.generated, 24) });
+  if (g.scheduleOnly || g.matched)
+    limits.push({ key: "weekly", source: "Weekly file", limit: preciseInstant(g.weeklyAt, 24) });
+  return limits;
+}
+
+function kickoffAges(g) {
+  const start = preciseInstant(g.time);
+  const limits = scheduleLimits(g);
+  if (!start || limits.some(({ limit }) => !limit)) return ["unknown"];
+  const old = limits.filter(({ limit }) => limit < start);
+  return old.length ? ["old", ...old.map(({ key }) => key)] : ["recent"];
+}
+
+function kickoffAgeOptions(cards) {
+  const counts = { old: 0, board: 0, weekly: 0, recent: 0, unknown: 0 };
+  for (const game of cards)
+    for (const group of kickoffAges(game)) counts[group]++;
+  return options([
+    ["", `All ages at kickoff (${cards.length})`],
+    ["old", `Any over 24h (${counts.old})`],
+    ["board", `Board over 24h (${counts.board})`],
+    ["weekly", `Weekly file over 24h (${counts.weekly})`],
+    ["recent", `All within 24h (${counts.recent})`],
+    ...(counts.unknown ? [["unknown", `Age unknown (${counts.unknown})`]] : []),
+  ]);
+}
+
 // Keep the list compact. Only the selected game shows future deadlines.
 function matchupTiming(g, now) {
   const current = scheduleLabel(g, now);
   const start = preciseInstant(g.time);
   if (!football || !start || start <= now) return current;
-  const deadlines = [];
-  function include(source, updated) {
-    const limit = preciseInstant(updated, 24);
-    if (limit && now <= limit && limit < start)
-      deadlines.push({ source, limit });
-  }
-  if (!g.scheduleOnly) include("Board", d.generated);
-  if (g.scheduleOnly || g.matched) include("Weekly file", g.weeklyAt);
+  const deadlines = scheduleLimits(g).filter(
+    ({ limit }) => limit && now <= limit && limit < start,
+  );
   if (!deadlines.length) return current;
   deadlines.sort((a, b) => a.limit.localeCompare(b.limit));
   const reminders = deadlines.map(
@@ -3242,14 +3272,25 @@ function board() {
           ].some((t) => String(t).toLowerCase().includes(q))),
   );
   const source = $("scheduleSource").value;
-  const shown = source ? matches.filter((g) => cardSource(g) === source) : matches;
-  if (!shown.length && matches.length)
-    return '<article><h2>Games hidden by schedule source</h2><button id="clearSource">Show all sources for this search and date</button></article>';
+  const age = $("kickoffAge").value;
+  const bySource = (g) => !source || cardSource(g) === source;
+  const byAge = (g) => !age || kickoffAges(g).includes(age);
+  const shown = matches.filter((g) => bySource(g) && byAge(g));
+  if (!shown.length && matches.length) {
+    if (matches.some(bySource))
+      return '<article><h2>Games hidden by age at kickoff</h2><button id="clearKickoffAge">Show all ages for this search, date and source</button></article>';
+    if (matches.some(byAge))
+      return '<article><h2>Games hidden by schedule source</h2><button id="clearSource">Show all sources for this search and date</button></article>';
+    return '<article><h2>Games hidden by schedule source and age at kickoff</h2><button id="clearCardFilters">Show all sources and ages for this search and date</button></article>';
+  }
   if (!shown.length && exactId) {
     const card = cards.find((g) => g.id.toLowerCase() === exactId);
     if (date && card) {
-      if (source && cardSource(card) !== source)
-        return '<article><h2>Game hidden by date and schedule source</h2><button id="clearEventFilters">Show this game across all dates and sources</button></article>';
+      const blocked = ["date"];
+      if (!bySource(card)) blocked.push("schedule source");
+      if (!byAge(card)) blocked.push("age at kickoff");
+      if (blocked.length > 1)
+        return `<article><h2>Game hidden by ${blocked.join(" and ")}</h2><button id="clearEventFilters" data-source="${!bySource(card)}" data-age="${!byAge(card)}">Clear blocking filters for this game</button></article>`;
       return '<article><h2>Game hidden by date</h2><button id="clearEventDate">Show this game on all dates</button></article>';
     }
     const { message, target } = locateBoardEvent(exactId);
@@ -4643,12 +4684,19 @@ document.addEventListener("click", (e) => {
   if (b.id === "locateEvent") return openBoardEvent();
   if (b.id === "openExcluded") return showExcluded($("search").value.trim());
   if (b.id === "clearExcluded") return showExcluded("");
-  if (["clearSource", "clearEventDate", "clearEventFilters"].includes(b.id)) {
-    if (b.id !== "clearSource") $("date").value = "";
+  if ([
+    "clearSource", "clearKickoffAge", "clearCardFilters", "clearEventDate", "clearEventFilters",
+  ].includes(b.id)) {
     const source = $("scheduleSource");
-    if (b.id !== "clearEventDate") source.value = source.dataset.applied = "";
+    const age = $("kickoffAge");
+    const event = b.id === "clearEventDate" || b.id === "clearEventFilters";
+    if (event) $("date").value = "";
+    if (b.id === "clearSource" || b.id === "clearCardFilters" || x.source === "true")
+      source.value = source.dataset.applied = "";
+    if (b.id === "clearKickoffAge" || b.id === "clearCardFilters" || x.age === "true")
+      age.value = age.dataset.applied = "";
     render();
-    (b.id === "clearSource" ? source : $("search")).focus();
+    (event ? $("search") : b.id === "clearKickoffAge" ? age : source).focus();
     return;
   }
   if (b.id === "weeklyCoverage") {
@@ -4732,13 +4780,13 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "scheduleSource") {
-    const source = e.target;
+  if (["scheduleSource", "kickoffAge"].includes(e.target.id)) {
+    const filter = e.target;
     if (!canMove()) {
-      source.value = source.dataset.applied;
+      filter.value = filter.dataset.applied;
       return;
     }
-    source.dataset.applied = source.value;
+    filter.dataset.applied = filter.value;
     return render();
   }
   if (e.target.id === "earlyScoreWindow") return filterScoreChecks("earlyScore");

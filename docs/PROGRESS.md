@@ -1942,3 +1942,13 @@ At 8:49 a.m. Eastern all 32 upcoming seven-day starts matched the board. Without
 The build and 281 tests passed, including public-file checks. Node exercised the combined script and synthetic timing transitions. Independent deadline calculations agreed for every displayed football game. Normalized data and coverage matched the parent. Chromium was unavailable, so viewport, keyboard and screen-reader checks remain open.
 
 Next, recheck college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. Compare a fresh week 15 file against the 12 archive records before grading.
+
+## Find football games needing newer schedules · December 21, 2026
+
+Matchups now filters by schedule age at kickoff across all dates. Source-specific groups may overlap. The combined filter counts each card once. Age works with search, date and source filters and stays fixed while a note is open.
+
+At 9:50 a.m. Eastern the new college week 20 file preserved all 47 IDs, kickoff times, ordered codes and score states. All 32 upcoming seven-day starts matched the board. Independent calculations agreed with the filter on all 52 football cards. Without further updates, 50 would have at least one source over 24 hours old at kickoff.
+
+The build and 284 tests passed, including public-file checks and Node tests of filter combinations, focus recovery and draft protection. Chromium was unavailable for browser checks. Coverage and normalized data matched the parent. Both frozen digests and all 67 matchups checked out with 26 grades, 29 pending and 12 unverified. Models, exclusions and adverse results were unchanged.
+
+Next, check NFL weeks 15 and 16 before the files reach 24 hours at about 10:52 a.m. Eastern on December 21. The 12 overdue starts still need weekly confirmation against the archive.

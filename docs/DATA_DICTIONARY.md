@@ -710,3 +710,13 @@ These counts describe evidence needed. The separate unverified line describes ti
 For the selected football matchup, each source reaches its limit 24 elapsed hours after its update. A matched card uses both the board and weekly clocks. A board-only card uses the board clock and a schedule-only card uses the weekly clock. Show a reminder when the review clock is at or before the limit and kickoff is strictly after it. The review clock is the later of build time and device time. At kickoff the elapsed-start label takes precedence.
 
 Deadlines sort by exact instant, with Eastern and UTC labels. Crossing a limit replaces that source's reminder with its existing age warning. Missing or malformed timestamps supply no deadline. The reminder cannot establish a schedule change or confirm a result.
+
+## Football schedule age filter
+
+The filter counts all Matchups cards in the selected league before search, date and source filters. It compares the scheduled kickoff with each applicable update plus 24 elapsed hours. Exactly 24 hours is within the limit. The filter uses the stored timestamps even when a game has since reached kickoff.
+
+- **Any over 24h** includes each card once when at least one applicable source exceeds the limit. The board and weekly subgroups can overlap.
+- **All within 24h** requires every applicable source to be within the limit. A single-source card uses just that source.
+- **Age unknown** appears only if a kickoff or required timestamp cannot be read. Those cards remain outside the age comparisons.
+
+These counts include visible schedule-only and board-only cards across all dates. They do not change the weekly coverage denominator or indicate that a kickoff was verified.

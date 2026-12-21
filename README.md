@@ -137,6 +137,8 @@ Open **Nearby weekly starts** in Matchups or inside a later game's **Compare his
 
 ## Plan a schedule recheck before kickoff
 
+In football **Matchups**, use **All ages at kickoff** to find games that need a newer schedule. **Any over 24h** counts each game once. **Board over 24h** and **Weekly file over 24h** can overlap. **All within 24h** checks only the sources available for that card. These filters use the scheduled start, so the list stays put as time passes. Combine the filter with a date, search or schedule source.
+
 In **Matchups**, select a football game. **Recheck before kickoff** shows which schedule sources will pass 24 hours before that game starts. The earliest deadline comes first, with Eastern time and exact UTC. Run a new private refresh to check for an update. The saved page only updates the clock.
 
 In **Data health → Weekly schedule files**, look for **Weekly files to recheck before kickoff**. It lists recent files that would be over 24 hours old at their next timed start if unchanged. Each week shows when its file reaches 24 hours and when its next game starts, in Eastern time and exact UTC. Rebuild the private review to check for a newer update.

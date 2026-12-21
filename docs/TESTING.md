@@ -966,3 +966,9 @@ Compare normalized league data and private HTML with the parent at one clock. On
 Run `python -m unittest discover -s tests -p test_matchup_freshness.py` with Node available. The tests exercise the combined private script with synthetic cards. Check both clocks, each single source, the fall clock change, a microsecond past the deadline, missing time evidence and the transition through kickoff. Check that only the selected detail has a timing status and unchanged ticks leave it alone.
 
 For browser acceptance, review an upcoming football game at all three viewport widths. Check wrapping, Eastern and UTC times, and independent warnings as each deadline passes. Leave a note in progress, switch tabs and return. Confirm focus and draft text survive and a screen reader announces changed timing without repeating unchanged deadlines.
+
+## Schedule age at kickoff filter
+
+Run `python -m unittest discover -s tests -p test_matchup_freshness.py` with Node. Check the exact 24-hour boundary, one microsecond beyond it, single-source games, overlapping source counts, missing timestamps and a clock change. Combine age, date, exact event and source filters. Verify recovery clears only blocking filters, restores focus and keeps an invalid draft estimate in place.
+
+Run the coverage navigation case in `tests/context_browser.py` at all three widths. Check the age counts, keyboard recovery for an empty intersection, retained schedule source and viewport fit. On private inputs independently compare every displayed game's kickoff with its applicable file times and compare normalized data and coverage against the parent.
