@@ -49,6 +49,70 @@ class Rechecks(unittest.TestCase):
         path.write_text(json.dumps(self.manifest))
         return path, self.now - timedelta(hours=1)
 
+    def test_new_ids_partition_all_current_states_without_counting_returning_ids(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 2 * hour, [hour])
+        previous = self.save_previous()
+        self.add(2, 25 * hour, [168 * hour, 168 * hour + tick, None])
+        self.add(1, timedelta(0), [-8 * hour, -6 * hour, -6 * hour + tick, timedelta(0), tick])
+        path = self.folder / "weeks/1.json"
+        week = json.loads(path.read_text())
+        final = week["weekGames"][0]
+        final.update(completed=True)
+        final["away"]["score"], final["home"]["score"] = 0, 7
+        path.write_text(json.dumps(week))
+        report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+        early = dict(weekly_finals=1, overdue=1, first_six_hours=2, upcoming_7d=1)
+        late = dict(upcoming_7d=1, later=1, untimed=1)
+        self.assertEqual(report["new_listings"], dict(
+            total=8, counts={**early, **late, "upcoming_7d": 2},
+            review_weeks=[1], weeks=[
+                dict(week=1, counts=early, file_time="new_week", stale=False),
+                dict(week=2, counts=late, file_time="new_week", stale=True),
+            ],
+        ))
+        self.assertEqual(report["schedule_7d"]["current_only"], {"new_listing": 2})
+        self.assertEqual(report["final_changes"]["current_only"], {"new_listing": 1})
+
+    def test_new_listing_summary_must_reconcile_before_output(self):
+        hour = timedelta(hours=1)
+        self.add(0, 2 * hour, [hour])
+        previous = self.save_previous()
+        self.add(1, hour, [hour])
+        for total, counts in [(0, {"upcoming_7d": 1}), (1, {}), (1, {"upcoming_7d": 1, "weekly_finals": 1})]:
+            with patch("preflight._new_listings", return_value=dict(total=total, counts=counts)):
+                with self.assertRaisesRegex(ValueError, "Incomplete new listing comparison"):
+                    inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+
+    def test_compare_flags_first_observation_after_kickoff_and_unchanged_file_time(self):
+        self.now = datetime.now(timezone.utc)
+        hour = timedelta(hours=1)
+        self.add(1, 2 * hour, [hour])
+        previous, then = self.save_previous()
+        current = self.folder / "season.json"
+        for delay, age, direction, code in [
+            (-hour, hour, "newer", 1), (170 * hour, 3 * hour, "older", 1),
+            (hour, 2 * hour, "unchanged", 1), (hour, hour, "newer", 0),
+        ]:
+            self.manifest["weeks"].clear()
+            self.add(1, age, [hour, delay])
+            current.write_text(json.dumps(self.manifest))
+            result = subprocess.run(
+                [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                 "CFB", current, "--recheck", "--compare", previous, then.isoformat()],
+                capture_output=True, text=True,
+            )
+            with self.subTest(direction=direction, delay=delay):
+                self.assertEqual(result.returncode, code)
+                if code:
+                    self.assertIn("new listings", result.stderr)
+                for token in ("Fixture", "10101", str(previous), then.isoformat()):
+                    self.assertNotIn(token, result.stdout + result.stderr)
+                additions = json.loads(result.stdout)["new_listings"]
+                self.assertEqual(additions["weeks"][0]["file_time"], direction)
+                self.assertEqual(additions["review_weeks"], [1] if code else [])
+
     def test_schedule_age_and_file_direction_are_independent(self):
         hour = timedelta(hours=1)
         tick = timedelta(microseconds=1)
@@ -81,6 +145,7 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(report.pop("previous_outside_7d"), dict(
             later={}, untimed={}, missing_by_week=[], older_file_weeks=[], review_weeks=[],
         ))
+        self.assertEqual(report.pop("new_listings"), dict(total=0, counts={}, weeks=[], review_weeks=[]))
         self.assertEqual(report, self.report())
 
     def test_previous_season_partitions_every_listing_before_reporting(self):
@@ -616,6 +681,7 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(report.pop("schedule_7d")["current"], 0)
         self.assertEqual(report.pop("final_changes")["previous"], 0)
         self.assertEqual(report.pop("previous_outside_7d")["untimed"], {"still_untimed": 1})
+        self.assertEqual(report.pop("new_listings")["counts"], {"weekly_finals": 1})
         self.assertEqual(report, self.report())
         self.assertEqual(prior["overdue"], 7)
         self.assertEqual(prior["changes"], dict(

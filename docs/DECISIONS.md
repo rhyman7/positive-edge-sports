@@ -845,3 +845,7 @@ The [NFL schedule builder](https://github.com/rhyman7/nfl/blob/425a6a18e27440037
 A correct game count can hide a double booking or a reversal of the team names attached to an event ID. The [NFL builder](https://github.com/rhyman7/nfl/blob/425a6a18e27440037a6abe4d92cf834542d41a47/scripts/build_from_nflverse.py) lists idle clubs during the regular season. Use that information to compare weekly rosters and check each resolved code against its named side within a snapshot. Reject contradictions before grading. Keep each comparison snapshot independent so a corrected name in a later release does not contaminate the earlier check.
 
 This detects changes in membership. A club missing throughout a season or a consistently incorrect mapping still requires independent source reconciliation. Keep the existing treatment of uncertain codes and playoff rounds.
+
+## Review games first seen after kickoff · December 21, 2026
+
+An unscored start absent from the earlier snapshot could miss both seven-day windows and pass comparison until six hours elapsed. Check all new IDs across the two seasons immediately. Compare timestamps by week even when the earlier file contained no games. An addition alone cannot establish when the source first published a game, whether it replaced another ID or whether any forecast was available before kickoff. Keep the comparison separate from grading.

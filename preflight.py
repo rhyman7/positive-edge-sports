@@ -379,9 +379,9 @@ def _overdue_change(previous, current):
 
 
 def _file_direction(old, new):
-    if new["generated"] == old["generated"]:
+    if new == old:
         return "unchanged"
-    return "newer" if new["generated"] > old["generated"] else "older"
+    return "newer" if new > old else "older"
 
 
 def _compare_early(previous, then, current, now):
@@ -397,7 +397,8 @@ def _compare_early(previous, then, current, now):
                 change = _added_score(old, new)
             else:
                 change = "became_overdue" if overdue(new, now) else "still_waiting"
-                file_times.setdefault(change, Counter())[_file_direction(old, new)] += 1
+                direction = _file_direction(old["generated"], new["generated"])
+                file_times.setdefault(change, Counter())[direction] += 1
         totals[change] += 1
         by_week.setdefault(old["week"], Counter())[change] += 1
     return dict(
@@ -434,7 +435,7 @@ def _compare_schedule(previous, then, current, now):
 
         # An exact matchup can cross either boundary while both weekly
         # files are still recent. Compare timestamps even on those starts.
-        direction = _file_direction(old, new)
+        direction = _file_direction(old["generated"], new["generated"])
         if direction == "older":
             older_file_weeks.update((old["week"], new["week"]))
         if not before:
@@ -561,6 +562,45 @@ def _compare_finals(previous, current):
     )
 
 
+def _new_listings(previous, previous_times, current, now):
+    """Account for IDs absent from the entire earlier snapshot, including late starts."""
+    totals = Counter()
+    by_week = defaultdict(Counter)
+    times = {}
+    for gid, event in current.items():
+        if gid in previous:
+            continue
+        week = event["week"]
+        times[week] = event["generated"]
+        if event["time"] is None:
+            state = "untimed"
+        elif event["score"] is not None:
+            state = "weekly_finals"
+        elif overdue(event, now):
+            state = "overdue"
+        elif _awaiting_score(event, now):
+            state = "first_six_hours"
+        else:
+            state = "upcoming_7d" if in_window(event, now) else "later"
+        by_week[week][state] += 1
+
+    rows, review = [], []
+    for week, counts in sorted(by_week.items()):
+        totals.update(counts)
+        updated = times[week]
+        if week not in previous_times:
+            direction = "new_week"
+        else:
+            direction = _file_direction(previous_times[week], updated)
+        if direction in ("older", "unchanged") or counts.keys() & {
+            "weekly_finals", "overdue", "first_six_hours"
+        }:
+            review.append(week)
+        rows.append(dict(week=week, counts=dict(counts), file_time=direction,
+                         stale=now - updated > FILE_LIMIT))
+    return dict(total=totals.total(), counts=dict(totals), weeks=rows, review_weeks=review)
+
+
 def _compare_seasons(league, season, current, now, previous):
     path, then = previous
     manifest = source_json(path.read_bytes())
@@ -568,8 +608,10 @@ def _compare_seasons(league, season, current, now, previous):
         raise SourceFormatError("Expected an earlier check of the same season")
     rows = []
     totals = Counter()
-    earlier = {}
+    earlier, previous_times = {}, {}
     for week, report, events in checked_weeks(league, manifest, path.parent, then):
+        # Empty playoff rounds also have a timestamp to compare.
+        previous_times[week["week"]] = utc(week["generatedAt"])
         earlier.update((gid, dict(event, week=week["week"])) for gid, event in events.items())
         if not report["overdue"]:
             continue
@@ -580,6 +622,7 @@ def _compare_seasons(league, season, current, now, previous):
         rows.append(dict(week=week["week"], overdue=report["overdue"], changes=dict(counts)))
         totals.update(counts)
     report = dict(
+        new_listings=_new_listings(earlier, previous_times, current, now),
         previous_overdue=dict(overdue=totals.total(), changes=dict(totals),
                               weeks=sorted(rows, key=lambda row: row["week"])),
         previous_early=_compare_early(earlier, then, current, now),
@@ -597,6 +640,15 @@ def _compare_seasons(league, season, current, now, previous):
     )
     if accounted != sum(entry["games"] for entry in manifest["weeks"]):
         raise SourceFormatError("Incomplete previous season comparison")
+    added = report["new_listings"]
+    upcoming = report["schedule_7d"]["current_only"].get("new_listing", 0)
+    finals = report["final_changes"]["current_only"].get("new_listing", 0)
+    if (
+        added["total"] != len(current.keys() - earlier.keys())
+        or added["counts"].get("upcoming_7d", 0) != upcoming
+        or added["counts"].get("weekly_finals", 0) != finals
+    ):
+        raise SourceFormatError("Incomplete new listing comparison")
     return report
 
 
@@ -779,6 +831,8 @@ if __name__ == "__main__":
         if previous is not None:
             if report["final_changes"]["review_weeks"]:
                 sys.exit("Review required. Check weekly final changes and season warnings.")
+            if report["new_listings"]["review_weeks"]:
+                sys.exit("Review required. Check new listings at or after kickoff or without a newer weekly file.")
             early = report["previous_early"]
             if (
                 early["changes"].keys() - {"still_waiting", "new_weekly_score"}

@@ -1894,3 +1894,11 @@ At 3:53 a.m. Eastern, all 32 upcoming seven-day starts matched the board and the
 The build and 264 tests passed, including public-file safety. At the same clock, current and pinned NFL preflight reports, coverage, normalized league data and private HTML matched the parent. Chromium was unavailable for browser checks.
 
 Next, compare a fresh NFL week 15 file against the archive. Eleven overdue games need weekly corroboration and one needs both sources. Recheck college week 20 before the file reaches 24 hours at about 9:37 a.m. Eastern on December 21.
+
+## Flag games first observed at or after kickoff · December 21, 2026
+
+Football preflight comparisons now count all newly observed IDs by week and status. A game first seen after kickoff triggers review immediately, including during the first six hours. Additions without a newer weekly timestamp also require review, including the first game in an empty NFL playoff round.
+
+The build and 267 tests passed, including public-file checks. At 4:49 a.m. Eastern, a private replay of the unchanged football inputs matched the parent for coverage, normalized league data and HTML. Both frozen digests and all original IDs checked out. The 67 games retained 26 grades, 29 pending and 12 overdue unverified NFL starts. All 32 upcoming seven-day starts matched the board. No models, exclusions or adverse results changed. Chromium was unavailable for browser tests.
+
+Next, compare NFL week 15 with the archive when the sources update. Eleven starts need weekly confirmation and one needs both sources. College week 20 reaches 24 hours at about 9:37 a.m. Eastern on December 21, followed by NFL weeks 15 and 16 at about 10:52 a.m.

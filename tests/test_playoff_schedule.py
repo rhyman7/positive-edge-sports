@@ -105,11 +105,17 @@ class PlayoffSchedule(unittest.TestCase):
         report = self.report(previous=(path, utc("2027-01-05T11:00Z")))
         self.assertEqual(report["pending_playoff_rounds"], 3)
         self.assertEqual(report["schedule_7d"]["current_only"], {"new_listing": 1})
+        self.assertEqual(report["new_listings"]["weeks"][0]["file_time"], "unchanged")
+        self.assertEqual(report["new_listings"]["review_weeks"], [19])
+        self.write(19, listed=True, generated="2027-01-05T11:30Z")
+        refreshed = self.report(previous=(path, utc("2027-01-05T11:00Z")))
+        self.assertEqual(refreshed["new_listings"]["weeks"][0]["file_time"], "newer")
+        self.assertEqual(refreshed["new_listings"]["review_weeks"], [])
         self.assertEqual(self.snapshot()["audit"]["inventory"]["pendingRounds"], [20, 21, 22])
         shutil.copyfile(self.weeks / "19.json", old / "weeks/19.json")
         path.write_text(json.dumps(self.manifest))
         self.write(19, listed=False)
-        report = self.report(previous=(path, utc("2027-01-05T11:00Z")))
+        report = self.report(previous=(path, utc("2027-01-05T11:45Z")))
         self.assertEqual(report["schedule_7d"]["previous_only"], {"missing_listing": 1})
 
     def test_zero_count_requires_an_explicit_nfl_round_and_real_season(self):

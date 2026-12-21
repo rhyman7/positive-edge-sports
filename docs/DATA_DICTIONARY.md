@@ -667,3 +667,11 @@ Preflight includes these files in `weeks` and checks them for `stale_weeks`. Whe
 Each team name can appear only once per week across away and home positions, including games with pending times, and the optional `schedule.byes` list of nonblank strings. Case and whitespace differences count as duplicates within a week. The source names remain unchanged. For weeks 1 through 18 with explicit bye lists, the combined set of exact names must match across weeks. Omitted lists skip this roster comparison. Playoff rounds can have fewer clubs.
 
 Within each snapshot, resolved event ID codes in away and home order must map one-to-one to exact team names across all weeks. Unresolved pairs still enter the existing unresolved counts and supply no mapping. A single-file review can check only that week's assignments.
+
+## First observations across two weekly snapshots
+
+With `--recheck --compare`, `new_listings.total` counts current IDs absent from every earlier indexed week. A moved ID stays out of this group. A replacement ID enters it even when another listing disappears.
+
+- `counts` and the sorted `weeks` rows split additions into `untimed`, `upcoming_7d`, `later`, `first_six_hours`, `overdue` and `weekly_finals`. Empty categories are omitted. A final candidate takes precedence over the elapsed time. The seven-day and final counts reconcile to the corresponding `current_only.new_listing` values in `schedule_7d` and `final_changes`.
+- Each row includes `stale` for a current file older than 24 hours and `file_time` for its timestamp relative to the same week in the previous manifest. Values are `older`, `unchanged`, `newer` or `new_week` when the week was absent. An empty playoff round supplies a comparison timestamp.
+- `review_weeks` flags any addition already at or past kickoff, including a weekly final candidate, and any addition to an unchanged or older file timestamp. A nonempty list requires review and a nonzero exit. Other warnings, including stale files and unknown kickoff times, remain independent.

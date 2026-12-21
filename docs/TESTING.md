@@ -938,3 +938,7 @@ In a disposable local copy add synthetic empty rounds to the NFL schedule. Confi
 Run `python -m unittest discover -s tests -p test_nfl_assignments.py`. Verify double bookings, conflicting or malformed byes, roster changes, swapped names and conflicting codes fail before any counts or private records print. Check both week orders, an invalid prior snapshot, omitted bye lists, rotating byes, unresolved codes and smaller playoff rounds.
 
 Independently compare the union of playing and idle clubs in each complete regular-season week. Check both directions of the team code mapping. Replay current and pinned schedules against the parent at one review time and compare preflight counts, normalized league data and private HTML.
+
+## First observations in schedule comparisons
+
+Run the `test_rechecks.py` and `test_playoff_schedule.py` suites. Exercise additions at kickoff, six hours and seven days and one microsecond to either side of the relevant cutoffs. Confirm stale and untimed additions, replacement IDs, a week move and first listings after empty playoff files. Check that late additions and unchanged or older file times require review while a fresh future addition passes. Verify sanitized CLI output and reject totals inconsistent with the ID difference, seven-day window or weekly finals.
