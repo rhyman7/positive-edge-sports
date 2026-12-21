@@ -672,25 +672,49 @@ def _final_gap_label(row):
     return label
 
 
+def _weekly_follow_up(waiting, now):
+    """Group missing finals by urgency, weekly file timing and source needed."""
+    updates = {}
+    groups = defaultdict(Counter)
+    # First occurrence orders groups by oldest kickoff, then week number.
+    for start, week, updated, is_late, recorded in sorted(waiting):
+        check(updated <= now and updates.setdefault(week, updated) == updated)
+        phase = "overdue" if is_late else "under 6 hours"
+        timing = "before" if updated < start else "after" if updated > start else "at"
+        groups[week, phase, timing]["weekly" if recorded else "both"] += 1
+    return [
+        f'    Week {week} | {phase} | file {timing} kickoff | '
+        f'need weekly only {counts["weekly"]}, both sources {counts["both"]}'
+        for (week, phase, timing), counts in groups.items()
+    ]
+
+
 def result_coverage_lines(data, now):
     """Separate starts awaiting weekly scores from finals awaiting corroboration."""
     audit = data["audit"]
     deadlines = Counter()
     expected = {}
+    waiting = []
     verified = late = archive_only = 0
+    check(len({row[0] for row in data["weeklyV1"]}) == len(data["weeklyV1"]))
     for gid, week, _, _, kickoff, score in data["weeklyV1"]:
+        check(type(week) is int and 0 <= week <= 99)
         if score == "unverified":
             expected[gid] = (week, True)
         elif score is not None:
             verified += 1
         elif kickoff is not None and (start := utc(kickoff)) <= now:
-            if now - start >= SCORE_DELAY:
+            is_late = now - start >= SCORE_DELAY
+            if is_late:
                 late += 1
                 expected[gid] = (week, False)
             else:
                 deadlines[start + SCORE_DELAY] += 1
-            if data["notebookChecks"][gid]["archive"] == "Score recorded":
-                archive_only += 1
+            evidence = data["notebookChecks"][gid]
+            check(evidence["time"] == kickoff and evidence["overdue"] is is_late)
+            recorded = evidence["archive"] == "Score recorded"
+            archive_only += recorded
+            waiting.append((start, week, utc(evidence["updated"]), is_late, recorded))
 
     check(verified == audit["verified"] and late == audit["overdue"])
     reasons = defaultdict(Counter)
@@ -698,11 +722,15 @@ def result_coverage_lines(data, now):
         check(expected.pop(row["id"], None) == (row["week"], row["final"]))
         if row["final"]:
             reasons[_final_gap_label(row)][row["week"]] += 1
+        else:
+            evidence = data["notebookChecks"][row["id"]]
+            check(all(row[key] == evidence[key] for key in ("time", "updated", "archive")))
     check(not expected)
     lines = [
         f'  Awaiting weekly finals | {deadlines.total()} under 6 hours, {late} overdue | '
         f'archive score only {archive_only}'
     ]
+    lines.extend(_weekly_follow_up(waiting, now))
     if deadlines:
         due = min(deadlines)
         lines.append(f'  Next six-hour check | {due.isoformat()} | {deadlines[due]} due')

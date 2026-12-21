@@ -19,7 +19,9 @@ On macOS or Linux run `python3 refresh.py`. The builder reads five public reposi
 
 For a quick football coverage check on Windows, run `py -3 refresh.py --coverage`. On macOS or Linux, use `python3 refresh.py --coverage`. After saving the private review, the terminal shows how many weekly starts match the board over the next seven days. Look at each week for schedule-only cards, hidden games and files that need refreshing. Board-only cards are listed separately.
 
-The last line for each league counts games awaiting weekly finals, including how many have only an archive score. These games remain ungraded. Open **Data health** to investigate. The summary uses the same build time and inputs as the saved review. It makes no extra data requests.
+Under **Awaiting weekly finals**, check the oldest starts first. Each week shows whether its file was generated before, at or after kickoff. **Need weekly only** means a matching archive score is available. **Both sources** means the archive also lacks a usable score for that matchup. A recent file can still predate kickoff. Check for a newer weekly file and confirm agreement before grading.
+
+Open **Data health** to investigate individual games. **Season weekly finals** covers reported scores, while **Frozen cohort** tracks the original prospective sample separately. The summary uses the saved review's inputs and build time. It makes no extra data requests.
 
 If refresh reports a duplicate JSON field, an invalid forecast CSV or an invalid timestamp, keep the previous review and check its date. Retry with corrected source files. Do not round kickoff times or fill missing scores by hand. A malformed archive kickoff leaves that game unverified. See the [timestamp formats](docs/DATA_DICTIONARY.md#source-timestamp-formats).
 

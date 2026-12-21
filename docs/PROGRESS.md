@@ -1826,3 +1826,13 @@ At 9:54 p.m. Eastern all 16 NFL and 16 college starts in the next seven days mat
 The standalone build and 227 tests passed, including public-file checks. Normalized football reviews, coverage summary and private HTML matched the parent at the same clock. Chromium was unavailable. The missing time zone diagnostic was tested with a simulated failure. Windows was not tested.
 
 Next, seek matching NFL week 15 scores from a newer weekly file and recheck the next six-hour deadline at 10:05 p.m. Eastern. Monitor file age for all 32 upcoming starts.
+
+## Show missing score sources and weekly file timing together · December 20, 2026
+
+Added weekly follow-up counts to `--coverage`. For each delay group, the summary separates games needing only a weekly score from those needing both sources and shows whether the weekly update preceded kickoff. The check rejects duplicate event IDs and inconsistent result evidence. The default output and grading rules are unchanged.
+
+At 10:49 p.m. Eastern all 11 overdue NFL games had matching original archive scores. One later start still needed both sources. The week 15 file predated all 12 starts. The latest NFL revision changed only the injury file among the reviewed inputs. Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. All 32 upcoming starts matched the board and had recent weekly files. All would exceed 24 hours by kickoff without updates.
+
+The standalone build and 231 tests passed, including public-file checks. The private command reproduced the independent counts. Normalized football reviews and HTML matched the parent byte for byte at a fixed clock. Chromium was unavailable for browser checks.
+
+Next, compare a newer week 15 file with the 11 archive scores. Recheck the later game for both sources. Its six-hour threshold is 2:20 a.m. Eastern on December 21 if still unscored.

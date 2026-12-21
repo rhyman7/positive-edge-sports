@@ -813,3 +813,7 @@ A synthetic repeat evaluation reported zero verified finals after a score confli
 ## Cross-check NFL kickoff dates and times · December 20, 2026
 
 The NFL source builds its UTC start from an Eastern date and clock. A conflicting timestamp could previously put a game in the wrong coverage window or make a weekly score appear eligible early. Check the supplied Eastern fields before using the timestamp for schedules, score checks or archive matching. Convert from the explicit instant to avoid guessing which offset applies during the repeated autumn hour. Preserve pending markers and fail with a fixed diagnostic if the time zone is unavailable. See the [source adapter](https://github.com/rhyman7/nfl/blob/3376c9d4076e58dc5911fede98569284950ab847/scripts/build_from_nflverse.py).
+
+## Identify missing score sources by week · December 20, 2026
+
+A source repository can advance while the weekly schedule stays unchanged. The league total for archive-only scores did not identify which starts had corroboration available or whether their weekly files predated kickoff. Show both facts together for overdue and earlier starts in the optional local summary. Cross-check the timing and archive labels against the result gaps before printing. Keep the existing grading rules and offline review unchanged.

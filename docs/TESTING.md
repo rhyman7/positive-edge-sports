@@ -900,3 +900,9 @@ Change a later file during replay, reject a later freeze timestamp and simulate 
 Run `python -m unittest discover -s tests -p test_preflight.py` and the coverage suite. Check Eastern dates across UTC midnight, daylight and standard time, the nonexistent spring hour and both instances of the repeated autumn hour. Retain sub-minute precision. Check each optional field alone, malformed and conflicting fields with and without scores, missing time zone data, unsupported dates, pending markers and college isolation. For a rejected week and season check, require a nonzero exit with no records or partial counts.
 
 For private current and pinned snapshots, reconstruct the NFL instants independently from Eastern dates and times and compare against the weekly timestamps. Verify unchanged coverage output, normalized leagues and HTML against the parent at the same build time.
+
+## Weekly score follow-up in the refresh summary · December 20, 2026
+
+Run the coverage and refresh suites. Include simultaneous starts, week zero, one file spanning multiple kickoff times, a one-microsecond difference in each direction, and the exact six-hour transition. Reverse input order. Verify that only matching original scores count as needing the weekly file alone. Check that a weekly candidate awaiting corroboration leaves the missing-score groups. Reject duplicate IDs, invalid weeks, inconsistent file times and conflicting overdue evidence before saving.
+
+On private inputs, count missing weekly scores directly from the weekly files and check archive identity, origin, time, teams and score completeness independently. Confirm the summary adds only aggregate counts and that normalized data and HTML match the parent at a fixed clock.

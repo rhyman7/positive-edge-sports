@@ -48,6 +48,17 @@ def game(key, hours, matched=True):
     )
 
 
+def score_evidence(rows, labels, now=NOW):
+    events = {gid: dict(row, resolved=True) for gid, row in rows.items()}
+    archive = {gid: ArchiveEntry(label, rows[gid]["time"], "A", "B")
+               for gid, label in labels.items()}
+    checks = notebook_checks(events, {"A": {"Visitors"}, "B": {"Hosts"}},
+                             {"Visitors", "Hosts"}, {}, set(), {}, archive, now)
+    return dict(notebookChecks=checks, weeklyV1=weekly_index(events, set()),
+                audit=dict(verified=0, overdue=sum(r["overdue"] for r in checks.values()),
+                           gaps=result_gaps(events, set(), {}, now, archive)))
+
+
 class RefreshCoverage(unittest.TestCase):
     def test_weekly_visibility_age_and_missing_scores(self):
         tick = timedelta(microseconds=1)
@@ -66,16 +77,13 @@ class RefreshCoverage(unittest.TestCase):
         games = [game("MATCH", 1), game("BOARD", 2, matched=False)]
         audit = schedule_audit(rows, games, {"MATCH", "BOARD", "CONFLICT"}, NOW,
                                {"HIDDEN": "private reason", "CONFLICT": "other"})
-        audit.update(verified=0, gaps=result_gaps(rows, set(), {}, NOW, {}))
-        data = dict(
-            audit=audit, forward=None, generated=(NOW - timedelta(days=1)).isoformat(),
-            weeklyV1=weekly_index(rows, set()), weeklyListings=[{"id": "FALLBACK"}],
-            undatedBoard=2, notebookChecks={
-                "STARTED": {"archive": "No score"},
-                "EARLY": {"archive": "Score recorded"},
-                "OVERDUE": {"archive": "Ambiguous event identity"},
-            },
-        )
+        data = score_evidence(rows, {
+            "STARTED": "No score", "EARLY": "Score recorded",
+            "OVERDUE": "Ambiguous event identity",
+        })
+        data["audit"].update(audit)
+        data.update(forward=None, generated=(NOW - timedelta(days=1)).isoformat(),
+                    weeklyListings=[{"id": "FALLBACK"}], undatedBoard=2)
         self.assertEqual(coverage_lines("cfb", data, NOW), [
             "CFB next 7 days | 1 of 4 weekly starts matched | 1 board only | board age within 24 hours",
             "  Week 0 | 1 matched, 0 schedule only, 0 hidden | stale at build 0, expiring before kickoff 0",
@@ -83,6 +91,9 @@ class RefreshCoverage(unittest.TestCase):
             "  Week 2 | 0 matched, 1 schedule only, 0 hidden | stale at build 0, expiring before kickoff 1",
             "  Untimed across season | weekly 1, board 2",
             "  Awaiting weekly finals | 2 under 6 hours, 1 overdue | archive score only 1",
+            "    Week 0 | overdue | file after kickoff | need weekly only 0, both sources 1",
+            "    Week 0 | under 6 hours | file after kickoff | need weekly only 1, both sources 0",
+            "    Week 0 | under 6 hours | file at kickoff | need weekly only 0, both sources 1",
             "  Next six-hour check | 2026-12-13T12:00:00.000001+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 1 unverified",
             "    Missing entry, week mapping uncertain | 1 total | Week 0 (1)",
@@ -155,32 +166,100 @@ class ResultCoverage(unittest.TestCase):
 
     def test_match_gaps_by_id_and_week_even_if_totals_balance(self):
         rows = {"final": dict(event(-8, [0, 7]), week=2), "late": dict(event(-6), week=1)}
-        audit = dict(verified=0, overdue=1, gaps=result_gaps(rows, set(), {}, NOW, {}))
-        data = dict(weeklyV1=weekly_index(rows, set()), audit=audit,
-                    notebookChecks={"late": {"archive": "No entry"}})
-        self.assertEqual(len(result_coverage_lines(data, NOW)), 3)
+        data = score_evidence(rows, {})
+        audit = data["audit"]
+        self.assertEqual(len(result_coverage_lines(data, NOW)), 4)
         for field, value in (("id", "late"), ("week", 3), ("final", False)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 late, final = audit["gaps"]
                 bad = dict(audit, gaps=[late, dict(final, **{field: value})])
                 result_coverage_lines(dict(data, audit=bad), NOW)
 
+    def test_weekly_score_follow_up_orders_oldest_first_and_preserves_missingness(self):
+        start = event(-9)["time"]
+        tick = timedelta(microseconds=1)
+        rows = {
+            "private-later": dict(event(-2), week=1),
+            "private-early": dict(event(-9), week=7, generated=start - tick),
+            "private-second": dict(event(-8), week=7, generated=start - tick),
+            "private-missing": dict(event(-9), week=7, generated=start - tick),
+            "private-other": dict(event(-9), week=0, generated=start + tick),
+        }
+        data = score_evidence(rows, {
+            "private-early": "Score recorded", "private-second": "Score recorded",
+            "private-missing": "Reconstructed archive", "private-later": "Incomplete score",
+        })
+        expected = [
+            "  Awaiting weekly finals | 1 under 6 hours, 4 overdue | archive score only 2",
+            "    Week 0 | overdue | file after kickoff | need weekly only 0, both sources 1",
+            "    Week 7 | overdue | file before kickoff | need weekly only 2, both sources 1",
+            "    Week 1 | under 6 hours | file after kickoff | need weekly only 0, both sources 1",
+            "  Next six-hour check | 2026-12-13T16:00:00+00:00 | 1 due",
+            "  Season weekly finals | 0 verified, 0 unverified",
+        ]
+        self.assertEqual(result_coverage_lines(data, NOW), expected)
+        data["weeklyV1"].reverse()
+        data["audit"]["gaps"].reverse()
+        self.assertEqual(result_coverage_lines(data, NOW), expected)
+
+    def test_weekly_score_follow_up_rejects_inconsistent_evidence(self):
+        rows = {"one": dict(event(-8), week=2), "two": dict(event(-1), week=2)}
+        for gid, field, value in (
+            ("one", "archive", "Score recorded"), ("one", "overdue", False),
+            ("two", "updated", event(-1)["time"].isoformat()),
+            ("two", "time", event(-2)["time"].isoformat()),
+            ("two", "updated", event(1)["time"].isoformat()),
+        ):
+            data = score_evidence(rows, {})
+            data["notebookChecks"][gid][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                result_coverage_lines(data, NOW)
+
+    def test_duplicate_start_or_invalid_week_cannot_enter_the_summary(self):
+        rows = {"one": dict(event(-1), week=0)}
+        data = score_evidence(rows, {})
+        data["weeklyV1"].append(data["weeklyV1"][0])
+        with self.assertRaises(ValueError):
+            result_coverage_lines(data, NOW)
+        for week in (True, -1, 100, "private week"):
+            with self.subTest(week=week), self.assertRaises(ValueError):
+                rows["one"]["week"] = week
+                result_coverage_lines(score_evidence(rows, {}), NOW)
+
+    def test_weekly_follow_up_ends_when_a_final_needs_archive_agreement(self):
+        row = dict(event(-8), week=1)
+        rows = {"private": row}
+        before = result_coverage_lines(score_evidence(rows, {}), NOW)
+        self.assertIn("need weekly only 0, both sources 1", before[1])
+        row["score"] = [0, 7]
+        after = result_coverage_lines(score_evidence(rows, {}), NOW)
+        self.assertEqual(after, [
+            "  Awaiting weekly finals | 0 under 6 hours, 0 overdue | archive score only 0",
+            "  Season weekly finals | 0 verified, 1 unverified",
+            "    Missing entry, week mapping uncertain | 1 total | Week 1 (1)",
+        ])
+
     def test_six_hour_check_counts_simultaneous_starts_only(self):
         rows = {k: dict(event(h), week=0) for k, h in enumerate([-6, -5, -5, 0, 1, None])}
-        audit = dict(verified=0, overdue=1, gaps=result_gaps(rows, set(), {}, NOW, {}))
-        data = dict(weeklyV1=weekly_index(rows, set()), audit=audit,
-                    notebookChecks={k: {"archive": "Score recorded"} for k in rows})
+        labels = {k: "Score recorded" for k in rows}
+        data = score_evidence(rows, labels)
         self.assertEqual(result_coverage_lines(data, NOW), [
             "  Awaiting weekly finals | 3 under 6 hours, 1 overdue | archive score only 4",
+            "    Week 0 | overdue | file after kickoff | need weekly only 1, both sources 0",
+            "    Week 0 | under 6 hours | file after kickoff | need weekly only 2, both sources 0",
+            "    Week 0 | under 6 hours | file at kickoff | need weekly only 1, both sources 0",
             "  Next six-hour check | 2026-12-13T13:00:00+00:00 | 2 due",
             "  Season weekly finals | 0 verified, 0 unverified",
         ])
 
         # At the exact threshold the tied group moves out of the reminder.
         later = NOW + timedelta(hours=1)
-        audit.update(overdue=3, gaps=result_gaps(rows, set(), {}, later, {}))
+        data = score_evidence(rows, labels, later)
         self.assertEqual(result_coverage_lines(data, later), [
             "  Awaiting weekly finals | 2 under 6 hours, 3 overdue | archive score only 5",
+            "    Week 0 | overdue | file after kickoff | need weekly only 3, both sources 0",
+            "    Week 0 | under 6 hours | file at kickoff | need weekly only 1, both sources 0",
+            "    Week 0 | under 6 hours | file before kickoff | need weekly only 1, both sources 0",
             "  Next six-hour check | 2026-12-13T18:00:00+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 0 unverified",
         ])

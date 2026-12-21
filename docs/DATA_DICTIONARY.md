@@ -632,3 +632,13 @@ After each league's schedule counts, `--coverage` prints three separate views at
 - **Frozen cohort** counts the original league panel by disposition, retaining ties and changed matchups outside the graded sample. Unverified games are split by missing weekly listing, missing weekly score before or from six hours, and weekly final awaiting archive agreement. A pending game at exact kickoff can already appear in the weekly reminder. An unavailable cohort has no counts.
 
 These views overlap. Do not add their totals together. The six-hour reminder does not establish completion or change any result.
+
+### Missing weekly scores by source needed
+
+In `--coverage`, the week lines below **Awaiting weekly finals** partition started games without weekly score candidates. Each line groups one schedule week, delay category and weekly update timing. Groups appear in order of earliest kickoff, with lower week numbers first for ties. A single weekly update may precede some kickoffs and follow others.
+
+- **Need weekly only** counts original, unique archive scores with the same ID, kickoff and ordered teams. Their sum equals the league's archive-only count.
+- **Both sources** counts the remaining games, including missing, incomplete, reconstructed, ambiguous and mismatched archive evidence. The two columns together equal the number awaiting weekly finals.
+- A weekly score moves the game out of these lines even if corroboration is still missing. Check **Season weekly finals** for those unresolved candidates.
+
+These lines use the existing weekly and archive checks. They never imply that a game has ended.
