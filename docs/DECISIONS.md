@@ -805,3 +805,7 @@ The refresh summary could show zero missing weekly scores even when hundreds of 
 ## Keep weekly freshness checks through kickoff · December 20, 2026
 
 Preflight accepted a weekly file that moved backward from two to three hours old when a game reached kickoff or entered the seven-day window. Both files were still recent. Compare timestamps for exact matchups whenever either window includes the game. Flag both week numbers on a regression so a week reassignment does not hide the earlier file. Keep ordinary window movement advisory and preserve separate warnings for changed identities. This comparison cannot award or withdraw a grade.
+
+## Keep football evaluation evidence together · December 20, 2026
+
+A synthetic repeat evaluation reported zero verified finals after a score conflict while the caller's reused set still held the old verification. A failed replay could also leave the first week visible to a caller. Build the evidence in local containers and replace the caller's outputs only after the full report succeeds. Use the same verified IDs that determine the report's coverage count. The normal season builder already uses fresh containers and stops on errors.

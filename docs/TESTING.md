@@ -888,3 +888,9 @@ Include a verified tie, changed matchup, missing listing, both delay groups, a w
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Compare recent weekly files at both edges with older, identical and newer timestamps. A regression alone must return nonzero and identify affected weeks without printing records. Exercise week zero, a file reassignment and a one-microsecond regression. Keep missing IDs, reversed teams, unresolved codes and changed kickoffs outside the timestamp groups.
 
 Reconcile the earlier window's elapsed count to newly reported weekly finals and games still without scores on either side of six hours. Include running college scores and a completed tie. Check both seven-day endpoints and exact kickoff. Compare a private fixed-input replay with independent set differences at the same two clocks. Confirm identical review HTML against the parent.
+
+## Retrying football evaluations · December 20, 2026
+
+Run `python -m unittest discover -s tests -p test_evaluation.py`. Reuse all four evidence outputs. Withdraw a matching score through a conflict and an incomplete archive result, then restore it. Verify that prospective membership stays fixed, the unverified game has no outcome or scored results, and counts agree after each call. Remove a duplicate week and check that old archive IDs, duplicate evidence and week disputes disappear.
+
+Change a later file during replay, reject a later freeze timestamp and simulate a failure computing the final summary. Check that fresh outputs remain empty and a previously completed review remains unchanged after failure. Retry with valid inputs. Check that the two dictionary destinations cannot alias. Compare private normalized leagues, coverage summary and HTML with the parent at a fixed clock.

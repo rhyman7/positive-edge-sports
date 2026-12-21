@@ -9,6 +9,7 @@ from unittest.mock import patch
 from evaluation import (
     ArchiveWeeks, archive_entry, archive_status, evaluate, sensitivity, summarize,
 )
+from forward import review
 from preflight import SourceFormatError, utc
 from build import season_page
 from season import duplicate_schedules, ratings
@@ -117,6 +118,7 @@ class Archive(unittest.TestCase):
         self.log.mkdir(parents=True)
         self.docs = self.root / "docs"
         (self.docs / "archive").mkdir(parents=True)
+        self.now = utc("2026-11-13T00:00Z")
         self.ko = "2026-11-12T18:00Z"
         self.row = dict(
             season=2026,
@@ -172,7 +174,7 @@ class Archive(unittest.TestCase):
             self.docs,
             2026,
             self.outcome,
-            utc("2026-11-13T00:00Z"),
+            self.now,
             self.verified,
             self.checks,
             self.archive,
@@ -313,6 +315,109 @@ class Archive(unittest.TestCase):
                 with self.assertRaisesRegex(SourceFormatError, "^Archive changed during evaluation$"):
                     self.run_eval()
             self.assertFalse(self.verified or self.checks or self.archive or self.weeks.files)
+
+    def replay(self):
+        """Re-evaluate the current files into the same caller-owned outputs."""
+        return evaluate(
+            "cfb", self.root, self.docs, 2026, self.outcome, self.now,
+            self.verified, self.checks, self.archive, archive_weeks=self.weeks,
+        )
+
+    def test_shared_check_and_archive_destination_is_rejected(self):
+        self.run_eval()
+        before = self.checks.copy()
+        with self.assertRaisesRegex(ValueError, "separate outputs"):
+            evaluate("cfb", self.root, self.docs, 2026, self.outcome, self.now,
+                     checks=self.checks, archive=self.checks)
+        self.assertEqual(self.checks, before)
+
+    def test_summary_failure_cannot_publish_verification(self):
+        with patch("evaluation.summarize", side_effect=ValueError("synthetic failure")):
+            with self.assertRaisesRegex(ValueError, "synthetic failure"):
+                self.run_eval()
+        self.assertFalse(self.verified or self.checks or self.archive or self.weeks.files)
+        self.assertEqual(self.replay()["pointCoverage"]["verified"], 1)
+        self.assertEqual(self.verified, {"123"})
+
+    def test_changed_second_archive_does_not_leave_first_week_verified(self):
+        self.run_eval()
+        first = (self.docs / "archive/2026_w01.json").read_bytes()
+        other = dict(self.game, id=SECOND_ID, game_id=124)
+        second = json.dumps(dict(season=2026, week=2, games={SECOND_ID: other})).encode()
+        (self.docs / "archive/2026_w02.json").write_bytes(second)
+        with patch.object(Path, "read_bytes", side_effect=[first, second, first, second + b" "]):
+            with self.assertRaisesRegex(SourceFormatError, "^Archive changed during evaluation$"):
+                self.run_eval()
+        self.assertFalse(self.verified or self.checks or self.archive or self.weeks.files)
+
+    def test_failed_replay_preserves_only_the_prior_completed_review(self):
+        self.game["week"] = self.outcome["123"]["week"] = 1
+        self.run_eval(scores=(18, 17))
+        self.assertEqual(self.checks, {"123": "Score conflict"})
+        prior = self.archive.copy()
+        path = self.docs / "archive/2026_w01.json"
+        week = json.loads(path.read_bytes())
+        week["results"][FIRST_ID]["home_score"] = 21
+        path.write_text(json.dumps(week))
+        other = dict(self.game, id=SECOND_ID, game_id=124, week=2, frozen_at="malformed")
+        self.outcome["124"] = dict(self.outcome["123"], week=2)
+        second = dict(season=2026, week=2, games={SECOND_ID: other},
+                      results={SECOND_ID: dict(home_score=21, away_score=17)})
+        (self.docs / "archive/2026_w02.json").write_text(json.dumps(second))
+        with self.assertRaisesRegex(SourceFormatError, "^Invalid forecast timestamp$"):
+            self.replay()
+        self.assertFalse(self.verified)
+        self.assertEqual(self.checks, {"123": "Score conflict"})
+        self.assertEqual(self.archive, prior)
+        self.assertEqual(self.weeks.files, {1})
+        self.assertEqual(self.weeks.status(2), "absent")
+
+    def test_replay_withdraws_conflicting_grade_and_can_restore_it(self):
+        self.ko = "2026-12-20T18:00Z"
+        self.game.update(kickoff=self.ko, frozen_at="2026-12-20 17:55 UTC", week=1)
+        self.row.update(kickoff=self.ko, at="2026-12-20 17:00")
+        self.now = utc("2026-12-21T00:00Z")
+        self.outcome["123"].update(time=utc(self.ko), generated=self.now, week=1)
+        panel = dict(meta=dict(season=2026, generated="2026-12-13 12:00 UTC"),
+                     slate=dict(games=[self.game]))
+        self.run_eval()
+        path = self.docs / "archive/2026_w01.json"
+        week = json.loads(path.read_bytes())
+        for score, graded, reason in (
+            (21, 1, "Scores agree"), (18, 0, "Score conflict"),
+            (None, 0, "Archive score missing"), (21, 1, "Scores agree"),
+        ):
+            with self.subTest(score=score):
+                week["results"][FIRST_ID]["home_score"] = score
+                path.write_text(json.dumps(week))
+                result = self.replay()
+                self.assertEqual(result["pointCoverage"]["verified"], graded)
+                self.assertEqual(self.verified, {"123"} if graded else set())
+                frozen = review("cfb", panel, self.outcome, self.verified, self.now,
+                                self.checks, self.archive)
+                self.assertEqual((frozen["size"], frozen["graded"]), (1, graded))
+                self.assertEqual(frozen["audit"][0]["reason"], reason)
+                if not graded:
+                    self.assertIsNone(frozen["audit"][0]["outcome"])
+                    self.assertEqual(frozen["results"], [])
+
+    def test_removed_archive_week_clears_ambiguity_and_missing_ids(self):
+        self.game["week"] = self.outcome["123"]["week"] = 1
+        path = self.docs / "archive/2026_w02.json"
+        games = {SECOND_ID: dict(self.game, id=SECOND_ID, week=2),
+                 THIRD_ID: dict(self.game, id=THIRD_ID, game_id=125, week=2)}
+        path.write_text(json.dumps(dict(season=2026, week=2, games=games)))
+        self.run_eval()
+        self.assertTrue(self.weeks.duplicates and self.weeks.differences())
+        self.assertFalse(self.verified)
+        path.unlink()
+        self.replay()
+        self.assertEqual(self.verified, {"123"})
+        self.assertEqual(self.checks, {"123": "Scores agree"})
+        self.assertEqual(set(self.archive), {"123"})
+        self.assertEqual(self.weeks.files, {1})
+        self.assertFalse(self.weeks.duplicates or self.weeks.differences())
+        self.assertEqual(self.weeks.status(2), "absent")
 
     def test_later_archive_identity_error_prevents_partial_verification(self):
         path = self.docs / "archive/2026_w02.json"

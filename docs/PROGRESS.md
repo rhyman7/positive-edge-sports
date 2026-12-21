@@ -1804,3 +1804,15 @@ Both frozen digests and all 67 matchups checked out. The panel retained 26 grade
 The standalone build and 215 tests passed, including public-file safety. At the same clock the private football HTML and save summary matched the parent byte for byte. Chromium was unavailable for browser checks.
 
 Next, compare the next NFL week 15 update with the eight archive scores. Keep unresolved results ungraded. Recheck the three later starts, beginning at 10:05 p.m. Eastern if scores are still missing, and monitor the 31 listings due for a refresh.
+
+## Prevent stale football verification on retry · December 20, 2026
+
+Fixed two failures in the reusable evaluator. A score conflict could leave an earlier verification in a reused set. An error later in the review could expose partial evidence. A successful call now replaces all four evidence outputs after calculation. A failed call leaves them unchanged. Synthetic tests cover withdrawal, restoration, missing archive weeks and interrupted replays. The normal season builder already used fresh outputs. No model, exclusion or grade changed.
+
+At 8:50 p.m. Eastern all 16 NFL and 16 college starts in the next seven days matched the board. All 32 starts had weekly files within 24 hours at review time. Without an update, all 32 would have files older than 24 hours by kickoff.
+
+Independent checks matched all verified season IDs, both frozen digests and all 67 prospective matchups. The panel retained 26 grades, 29 pending and 12 unverified. Eleven NFL starts had only archive scores, including all eight overdue games. One newer start had neither score. All 12 weekly listings still predated kickoff.
+
+The standalone build and 221 tests passed, including public-file safety. Normalized football reviews, coverage output and private HTML matched the parent at a fixed clock. Chromium was unavailable for browser checks.
+
+Next, check a newer NFL week 15 file against the 11 archive scores and seek both sources for the latest start. Recheck the next six-hour threshold at 10:05 p.m. Eastern if still unscored.

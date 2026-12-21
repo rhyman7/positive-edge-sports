@@ -62,3 +62,9 @@ After excluding reconstructed, flagged and late rows, require the exact season t
 Archive seasons must be matching JSON integers. Each board key must match its embedded ID and be unique across files. Check all keys before verification and require each archive file to match its first-pass digest on replay. A mismatch stops the review. This check detects changes during evaluation and cannot establish the authenticity of the upstream data.
 
 The board key does not establish a weekly matchup. Continue to check ordered team fields and exact kickoff, retain ambiguous college event IDs as exclusions and keep week differences visible. The original prospective selection and scoring rules are unchanged.
+
+### Evidence from repeated evaluations
+
+Each successful `evaluate` call replaces the supplied verification set, per-event checks, archive entries and week diagnostics with evidence from that call. Use a separate dictionary for checks and archive entries. If source validation, replay or metric calculation fails, the caller retains the prior state. Treat it only as evidence for the earlier inputs. Never grade the new weekly file after a failed call.
+
+A disagreement or missing score on a later successful review removes the earlier verification. Reinstatement requires matching evidence again. Historical reviews keep their original counts. This behavior does not change the scoring protocol, exclusions or frozen membership.

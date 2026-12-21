@@ -187,6 +187,17 @@ class ArchiveWeeks:
         self.links = {}
         self.duplicates = {}
 
+    def replace_from(self, completed):
+        """Adopt the complete index, including empty diagnostics from a retry."""
+        self.files = completed.files
+        self.aligned = completed.aligned
+        self.rebuilt = completed.rebuilt
+        self.originals = completed.originals
+        self.disputed = completed.disputed
+        self.invalid = completed.invalid
+        self.links = completed.links
+        self.duplicates = completed.duplicates
+
     def register(self, file, season, header):
         match = re.fullmatch(rf"{season}_w([0-9]{{2}})\.json", file.name)
         if not match or type(header) is not int or int(match[1]) != header:
@@ -389,8 +400,26 @@ def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
     *, archive_weeks=None,
 ):
-    if checks is None:
-        checks = {}
+    """Replace optional evidence outputs only after the whole review succeeds."""
+    if checks is not None and checks is archive:
+        raise ValueError("Use separate outputs for checks and archive entries")
+    current_checks = {}
+    current_archive = {} if archive is not None else None
+    current_weeks = ArchiveWeeks() if archive_weeks is not None else None
+    report, used = _evaluate(
+        league, root, docs, season, events, now, current_checks, current_archive, current_weeks
+    )
+    # A corrected or withdrawn score must lose its earlier verification.
+    for target, current in ((verified, used), (checks, current_checks), (archive, current_archive)):
+        if target is not None:
+            target.clear()
+            target.update(current)
+    if archive_weeks is not None:
+        archive_weeks.replace_from(current_weeks)
+    return report
+
+
+def _evaluate(league, root, docs, season, events, now, checks, archive, archive_weeks):
     log = root / "data/forecast_log"
     with (log / "known_bad.csv").open(newline="") as f:
         bad = flagged_minutes(f, league)
@@ -504,8 +533,6 @@ def evaluate(
                 raise ValueError("Repeated final")
             used.add(event_id)
             checks[event_id] = "Scores agree"
-            if verified is not None:
-                verified.add(event_id)
             latest = by_id.get(gid)
             values = point_values(latest, event, POINT_FIELDS, one_hour_exclusions)
             if values is not None:
@@ -565,7 +592,7 @@ def evaluate(
         [mean(abs(e) for e in col), _rmse(col)]
         for col in zip(*errors)
     ]
-    return dict(
+    report = dict(
         revisions=[len(movement), *[mean(c) for c in zip(*movement)]],
         sensitivity=sensitivity(probabilities, days),
         n=len(probabilities),
@@ -586,3 +613,4 @@ def evaluate(
         nPoint=len(errors),
         point=metrics,
     )
+    return report, used
