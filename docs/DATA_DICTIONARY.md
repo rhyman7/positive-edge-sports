@@ -653,6 +653,7 @@ In `--coverage`, the week lines below **Awaiting weekly finals** partition start
 - **Need weekly only** counts original, unique archive scores with the same ID, kickoff and ordered teams. Their sum equals the league's archive-only count.
 - **Both sources** counts the remaining games, including missing, incomplete, reconstructed, ambiguous and mismatched archive evidence. The two columns together equal the number awaiting weekly finals.
 - A weekly score moves the game out of these lines even if corroboration is still missing. Check **Season weekly finals** for those unresolved candidates.
+- **Result freshness** regroups those same starts by weekly file, ordered by the file's 24-hour limit in UTC and then week number. The file is stale only after the limit. Each row splits missing scores at six hours after kickoff. The schedule and result summaries check update times against the same weekly inventory.
 
 These lines use the existing weekly and archive checks. They never imply that a game has ended.
 

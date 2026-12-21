@@ -972,3 +972,7 @@ For browser acceptance, review an upcoming football game at all three viewport w
 Run `python -m unittest discover -s tests -p test_matchup_freshness.py` with Node. Check the exact 24-hour boundary, one microsecond beyond it, single-source games, overlapping source counts, missing timestamps and a clock change. Combine age, date, exact event and source filters. Verify recovery clears only blocking filters, restores focus and keeps an invalid draft estimate in place.
 
 Run the coverage navigation case in `tests/context_browser.py` at all three widths. Check the age counts, keyboard recovery for an empty intersection, retained schedule source and viewport fit. On private inputs independently compare every displayed game's kickoff with its applicable file times and compare normalized data and coverage against the parent.
+
+## Weekly file age after kickoff
+
+Run the coverage suite with a synthetic week that has no future games. Check one microsecond before, at and after the 24-hour file limit. Only the last case should show **stale since**. Sum the two delay groups across files and compare them with **Awaiting weekly finals**. Exclude untimed games and weekly score candidates even when unverified. Reject duplicate or missing inventory entries, conflicting file times and mismatched overdue counts. Check that a file exactly 24 hours old at an upcoming kickoff stays within the schedule limit.

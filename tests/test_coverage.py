@@ -55,16 +55,22 @@ def score_evidence(rows, labels, now=NOW):
                for gid, label in labels.items()}
     checks = notebook_checks(events, {"A": {"Visitors"}, "B": {"Hosts"}},
                              {"Visitors", "Hosts"}, {}, set(), {}, archive, now)
+    weeks = {}
+    for gid, row in events.items():
+        week = row["week"]
+        entry = weeks.setdefault(week, dict(week=week, updated=row["generated"].isoformat(), overdue=0))
+        entry["overdue"] += checks[gid]["overdue"]
     return dict(notebookChecks=checks, weeklyV1=weekly_index(events, set()),
                 audit=dict(verified=0, overdue=sum(r["overdue"] for r in checks.values()),
-                           gaps=result_gaps(events, set(), {}, now, archive)))
+                           gaps=result_gaps(events, set(), {}, now, archive),
+                           inventory=dict(weeks=list(weeks.values()))))
 
 
 class RefreshCoverage(unittest.TestCase):
     def test_weekly_visibility_age_and_missing_scores(self):
         tick = timedelta(microseconds=1)
         rows = {
-            "MATCH": dict(event(1), week=0, generated=NOW - timedelta(hours=23)),
+            "MATCH": dict(event(1), week=0),
             "FALLBACK": dict(event(168), week=2, generated=NOW - timedelta(days=1)),
             "HIDDEN": dict(event(1), week=1, generated=NOW - timedelta(days=1) - tick),
             "CONFLICT": dict(event(2), week=1, generated=NOW - timedelta(days=1) - tick),
@@ -100,6 +106,7 @@ class RefreshCoverage(unittest.TestCase):
             "    Week 0 | overdue | file after kickoff | need weekly only 0, both sources 1",
             "    Week 0 | under 6 hours | file after kickoff | need weekly only 1, both sources 0",
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 0, both sources 1",
+            "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 1 overdue, 2 under 6 hours",
             "  Next six-hour check | 2026-12-13T12:00:00.000001+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 1 unverified",
             "    Missing entry, week mapping uncertain | 1 total | Week 0 (1)",
@@ -141,6 +148,15 @@ class RefreshCoverage(unittest.TestCase):
         ])
         data["generated"] = (NOW - timedelta(days=1, microseconds=1)).isoformat()
         self.assertEqual(freshness()[0], "  Schedule freshness | Board | already stale | 3 starts affected")
+
+    def test_weekly_file_at_24_hours_at_kickoff_stays_current(self):
+        data = self.schedule_data()
+        # Week 1 has one kickoff in seven hours.
+        updated = event(-17)["time"].isoformat()
+        data["audit"]["starts"][-1]["weeklyAt"] = updated
+        next(w for w in data["audit"]["inventory"]["weeks"] if w["week"] == 1)["updated"] = updated
+        self.assertFalse(any("Schedule freshness | Week 1" in line
+                             for line in coverage_lines("nfl", data, NOW)))
 
     def test_schedule_freshness_rejects_inconsistent_evidence(self):
         for field, value in [
@@ -234,7 +250,7 @@ class ResultCoverage(unittest.TestCase):
         rows = {"final": dict(event(-8, [0, 7]), week=2), "late": dict(event(-6), week=1)}
         data = score_evidence(rows, {})
         audit = data["audit"]
-        self.assertEqual(len(result_coverage_lines(data, NOW)), 4)
+        self.assertEqual(len(result_coverage_lines(data, NOW)), 5)
         for field, value in (("id", "late"), ("week", 3), ("final", False)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 late, final = audit["gaps"]
@@ -260,6 +276,9 @@ class ResultCoverage(unittest.TestCase):
             "    Week 0 | overdue | file after kickoff | need weekly only 0, both sources 1",
             "    Week 7 | overdue | file before kickoff | need weekly only 2, both sources 1",
             "    Week 1 | under 6 hours | file after kickoff | need weekly only 0, both sources 1",
+            "  Result freshness | Week 7 | 24-hour limit 2026-12-14T02:59:59.999999+00:00 | 3 overdue, 0 under 6 hours",
+            "  Result freshness | Week 0 | 24-hour limit 2026-12-14T03:00:00.000001+00:00 | 1 overdue, 0 under 6 hours",
+            "  Result freshness | Week 1 | 24-hour limit 2026-12-14T12:00:00+00:00 | 0 overdue, 1 under 6 hours",
             "  Next six-hour check | 2026-12-13T16:00:00+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 0 unverified",
         ]
@@ -267,6 +286,44 @@ class ResultCoverage(unittest.TestCase):
         data["weeklyV1"].reverse()
         data["audit"]["gaps"].reverse()
         self.assertEqual(result_coverage_lines(data, NOW), expected)
+
+    def test_result_file_limit_without_future_starts_is_inclusive(self):
+        tick = timedelta(microseconds=1)
+        generated = NOW - timedelta(days=1)
+        rows = {
+            "private-late": dict(event(-7), week=0, generated=generated),
+            "private-recent": dict(event(-1), week=0, generated=generated),
+            "private-untimed": dict(event(None), week=0, generated=generated),
+            "private-final": dict(event(-30, [3, 0]), week=3, generated=generated),
+        }
+        for delta, stale in [(-tick, False), (timedelta(), False), (tick, True)]:
+            now = NOW + delta
+            data = score_evidence(rows, {"private-late": "Score recorded"}, now)
+            lines = result_coverage_lines(data, now)
+            timing = "stale since" if stale else "24-hour limit"
+            self.assertEqual([line for line in lines if "Result freshness" in line], [
+                f"  Result freshness | Week 0 | {timing} 2026-12-13T12:00:00+00:00 | "
+                "1 overdue, 1 under 6 hours"
+            ])
+            self.assertNotIn("private", "\n".join(lines))
+
+    def test_coverage_requires_one_inventory_clock_per_week(self):
+        rows = {"late": dict(event(-7), week=2), "next": dict(event(2), week=2)}
+        data = score_evidence(rows, {})
+        data["audit"].update(schedule_audit(rows, [game("next", 2)], {"next"}, NOW, {}))
+        data.update(forward=None, generated=NOW.isoformat(), weeklyListings=[], undatedBoard=0)
+        weeks = data["audit"]["inventory"]["weeks"]
+        entry = weeks[0]
+        self.assertIn("Result freshness", "\n".join(coverage_lines("nfl", data, NOW)))
+        for invalid in ([], [entry, entry], [dict(entry, overdue=0)],
+                        [dict(entry, updated=event(-1)["time"].isoformat())]):
+            weeks[:] = invalid
+            with self.assertRaises(ValueError):
+                result_coverage_lines(data, NOW)
+        weeks[:] = [entry]
+        data["audit"]["starts"][0]["weeklyAt"] = event(-1)["time"].isoformat()
+        with self.assertRaises(ValueError):
+            coverage_lines("nfl", data, NOW)
 
     def test_weekly_score_follow_up_rejects_inconsistent_evidence(self):
         rows = {"one": dict(event(-8), week=2), "two": dict(event(-1), week=2)}
@@ -314,6 +371,7 @@ class ResultCoverage(unittest.TestCase):
             "    Week 0 | overdue | file after kickoff | need weekly only 1, both sources 0",
             "    Week 0 | under 6 hours | file after kickoff | need weekly only 2, both sources 0",
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 1, both sources 0",
+            "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 1 overdue, 3 under 6 hours",
             "  Next six-hour check | 2026-12-13T13:00:00+00:00 | 2 due",
             "  Season weekly finals | 0 verified, 0 unverified",
         ])
@@ -326,6 +384,7 @@ class ResultCoverage(unittest.TestCase):
             "    Week 0 | overdue | file after kickoff | need weekly only 3, both sources 0",
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 1, both sources 0",
             "    Week 0 | under 6 hours | file before kickoff | need weekly only 1, both sources 0",
+            "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 3 overdue, 2 under 6 hours",
             "  Next six-hour check | 2026-12-13T18:00:00+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 0 unverified",
         ])
@@ -1299,6 +1358,7 @@ class MatchupReasons(unittest.TestCase):
             dict(self.game, id="EDGE", kickoff=(end + timedelta(microseconds=1)).isoformat()),
         )
         audit["weeklyCount"] = len(self.events)
+        audit["inventory"] = dict(weeks=[dict(week=1, updated=NOW.isoformat())])
         return dict(games=games, weeklyListings=listings, audit=audit, conflicts=conflicts,
                     weeklyV1=weekly_index(self.events, set()), generated=NOW.isoformat(),
                     undatedBoard=undated)
@@ -1324,6 +1384,7 @@ class MatchupReasons(unittest.TestCase):
             self.game, dict(self.game, id="PRIVATE")
         )
         audit["weeklyCount"] = len(self.events)
+        audit["inventory"] = dict(weeks=[dict(week=1, updated=NOW.isoformat())])
         audit["excludedBoard"][0]["reason"] = "private text"
         data = dict(audit=audit, games=games, weeklyV1=weekly_index(self.events, set()),
                     generated=NOW.isoformat(), conflicts=conflicts, weeklyListings=listings,

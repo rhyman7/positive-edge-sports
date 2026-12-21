@@ -1952,3 +1952,13 @@ At 9:50 a.m. Eastern the new college week 20 file preserved all 47 IDs, kickoff 
 The build and 284 tests passed, including public-file checks and Node tests of filter combinations, focus recovery and draft protection. Chromium was unavailable for browser checks. Coverage and normalized data matched the parent. Both frozen digests and all 67 matchups checked out with 26 grades, 29 pending and 12 unverified. Models, exclusions and adverse results were unchanged.
 
 Next, check NFL weeks 15 and 16 before the files reach 24 hours at about 10:52 a.m. Eastern on December 21. The 12 overdue starts still need weekly confirmation against the archive.
+
+## Weekly file age for missing football scores · December 21, 2026
+
+The private coverage summary now shows the 24-hour limit for every week awaiting scores, even after its last kickoff. It checks schedule and result timestamps against the same weekly inventory and separates overdue games from starts under six hours old.
+
+At 10:52 a.m. Eastern, all 32 seven-day starts matched the board. NFL weeks 15 and 16 had passed 24 hours, affecting all 16 upcoming NFL starts. The 12 overdue week 15 games still lacked weekly scores. All 211 previously reported NFL weekly finals were unchanged.
+
+The build and 287 tests passed, including public-file checks. At the same review time the private page and normalized data matched the parent. Both frozen digests and all 67 original matchups checked out with 26 graded, 29 pending and 12 unverified. Models, exclusions and adverse results were unchanged. Browser checks remain open because the Chromium executable is missing.
+
+Next, recheck NFL weeks 15 and 16 when newer files arrive. Reconcile week 15 scores against the original archive and flag any changes to previously reported finals before accepting new grades.

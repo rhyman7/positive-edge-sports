@@ -682,21 +682,43 @@ def _final_gap_label(row):
     return label
 
 
-def _weekly_follow_up(waiting, now):
+def _coverage_weeks(audit):
+    """Use the same file clock for upcoming starts and missing results."""
+    rows = audit.get("inventory", {}).get("weeks", [])
+    weeks = {}
+    for row in rows:
+        week = row["week"]
+        check(type(week) is int and 0 <= week <= 99 and week not in weeks)
+        weeks[week] = dict(row, updated=utc(row["updated"]))
+    return weeks
+
+
+def _weekly_follow_up(waiting, now, inventory):
     """Group missing finals by urgency, weekly file timing and source needed."""
-    updates = {}
+    phases = defaultdict(Counter)
     groups = defaultdict(Counter)
     # First occurrence orders groups by oldest kickoff, then week number.
     for start, week, updated, is_late, recorded in sorted(waiting):
-        check(updated <= now and updates.setdefault(week, updated) == updated)
+        check(week in inventory and updated == inventory[week]["updated"] <= now)
         phase = "overdue" if is_late else "under 6 hours"
+        phases[week][phase] += 1
         timing = "before" if updated < start else "after" if updated > start else "at"
         groups[week, phase, timing]["weekly" if recorded else "both"] += 1
-    return [
+    lines = [
         f'    Week {week} | {phase} | file {timing} kickoff | '
         f'need weekly only {counts["weekly"]}, both sources {counts["both"]}'
         for (week, phase, timing), counts in groups.items()
     ]
+    limits = sorted((inventory[w]["updated"] + FILE_LIMIT, w) for w in phases)
+    for limit, week in limits:
+        counts = phases[week]
+        check(counts["overdue"] == inventory[week]["overdue"])
+        timing = "stale since" if limit < now else "24-hour limit"
+        lines.append(
+            f'  Result freshness | Week {week} | {timing} {limit.isoformat()} | '
+            f'{counts["overdue"]} overdue, {counts["under 6 hours"]} under 6 hours'
+        )
+    return lines
 
 
 def result_coverage_lines(data, now):
@@ -740,7 +762,7 @@ def result_coverage_lines(data, now):
         f'  Awaiting weekly finals | {deadlines.total()} under 6 hours, {late} overdue | '
         f'archive score only {archive_only}'
     ]
-    lines.extend(_weekly_follow_up(waiting, now))
+    lines.extend(_weekly_follow_up(waiting, now, _coverage_weeks(audit)))
     if deadlines:
         due = min(deadlines)
         lines.append(f'  Next six-hour check | {due.isoformat()} | {deadlines[due]} due')
@@ -886,7 +908,7 @@ def schedule_coverage_lines(league, data, now):
         if kickoff is not None and now < (start := utc(kickoff)) <= end:
             check(score is None and type(week) is int and 0 <= week <= 99)
             upcoming[gid] = (week, start)
-    updates = {}
+    inventory = _coverage_weeks(audit)
     deadlines = Counter()
     board_only = 0
     seen = set()
@@ -904,7 +926,7 @@ def schedule_coverage_lines(league, data, now):
         week, kickoff = upcoming.pop(row["id"])
         check(start == kickoff)
         updated = utc(row["weeklyAt"])
-        check(updated <= now and updates.setdefault(week, updated) == updated)
+        check(week in inventory and updated == inventory[week]["updated"] <= now)
         counts = weeks[week]
         if row["hidden"]:
             counts["hidden"] += 1

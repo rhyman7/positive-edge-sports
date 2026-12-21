@@ -871,3 +871,7 @@ A football schedule can be recent at review time and over 24 hours old by kickof
 ## Filter Matchups by schedule age at kickoff · December 21, 2026
 
 The selected game already shows approaching deadlines. Let readers find affected games across the board without opening each detail. Use the same source limits for both views. Keep membership fixed to scheduled kickoff so a clock tick never changes the selected game during note editing. Show separate counts for the board and weekly file, with one combined count for games needing either update. Preserve the existing single-source warnings and age labels.
+
+## Keep weekly file age visible after kickoff · December 21, 2026
+
+The seven-day schedule drops a game at kickoff. A weekly file can then disappear from schedule reminders while scores are still missing. Keep a separate file deadline for each week with started games awaiting weekly scores. Check both views against the inventory so they cannot report conflicting file times. File age directs the next refresh. Grading still requires agreement between sources.
