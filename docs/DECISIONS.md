@@ -797,3 +797,7 @@ A recent board can omit a whole week of timed starts. Give the local refresh com
 ## Validate football board IDs before reconciling starts · December 20, 2026
 
 A placeholder college ID could create a board-only card despite being invalid in the weekly manifest and archive. Use the same digit and type checks before a board row can contribute a card or suppress a weekly listing. Reject malformed timestamps instead of counting them as unknown. When elapsed and undated copies coexist, show the elapsed kickoff reason regardless of input order. A single upcoming copy still decides the matchup.
+
+## Separate weekly score delays from archive verification · December 20, 2026
+
+The refresh summary could show zero missing weekly scores even when hundreds of finals lacked corroboration. Keep both measures. Show the next six-hour deadline for started games without weekly scores. For weekly finals, use the existing audit to group missing or conflicting evidence by week. Cross-check event IDs, weeks and final flags before saving. Keep the original prospective counts separate because a verified season result can still be a tie or a changed matchup in the frozen panel. No new source, grade, metric or report field is needed.

@@ -8,6 +8,7 @@ from pathlib import Path
 from evaluation import archive_entry
 from forward import DIGEST, EXPECTED, review, load_review
 from preflight import SourceFormatError, utc
+from season import cohort_coverage_lines, weekly_index
 
 
 class ForwardTests(unittest.TestCase):
@@ -31,6 +32,40 @@ class ForwardTests(unittest.TestCase):
 
     def score(self):
         return review("nfl", self.data, {"A": self.event}, {"A"}, self.now)
+
+    def test_coverage_keeps_the_frozen_denominator_separate(self):
+        self.assertEqual(cohort_coverage_lines(None, []), ["  Frozen cohort unavailable"])
+        events = {}
+        verified = {"grade", "tie", "changed"}
+        games = []
+        for gid in ("grade", "tie", "changed", "no listing", "late", "early", "conflict", "pending"):
+            start = self.now - timedelta(hours=1) if gid == "early" else utc(self.start)
+            if gid == "pending":
+                start = self.now
+            games.append(dict(self.game, id=gid, kickoff=start.isoformat()))
+            if gid == "no listing":
+                continue
+            row = dict(self.event, time=start, week=0)
+            if gid == "tie":
+                row["score"] = [7, 7]
+            if gid == "changed":
+                row["codes"] = ["H", "V"]
+            if gid in ("late", "early", "pending"):
+                row["score"] = None
+            events[gid] = row
+        self.data["slate"]["games"] = games
+        panel = review("nfl", self.data, events, verified, self.now)
+        index = weekly_index(events, verified)
+        self.assertEqual(cohort_coverage_lines(panel, index), [
+            "  Frozen cohort | 8 total, 1 graded, 1 pending, 4 unverified, 1 changed, 1 tied",
+            "    Unverified | 1 missing listing, 1 under 6 hours, 1 overdue, 1 awaiting archive agreement",
+        ])
+        duplicate = dict(panel, audit=[dict(row, id="same") for row in panel["audit"]])
+        with self.assertRaises(ValueError):
+            cohort_coverage_lines(duplicate, index)
+        panel["graded"] += 1
+        with self.assertRaises(ValueError):
+            cohort_coverage_lines(panel, index)
 
     def test_outcome_is_limited_to_confirmed_original_matchups(self):
         for score, expected in [

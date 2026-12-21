@@ -1780,3 +1780,15 @@ Verified the frozen digests, all 67 matchups and the 26 grades against weekly an
 The standalone build and 208 tests passed, including public-file checks. At a fixed clock both normalized football reviews and the private HTML matched the parent byte for byte. Chromium was unavailable for browser checks.
 
 Next, recheck week 16 board coverage and seek matching weekly and archive finals. If still missing, eight scores reach the six-hour threshold at 7 p.m. Eastern, one at 10:05 p.m. and two at 10:25 p.m.
+
+## Reconcile season and frozen football result counts on refresh · December 20, 2026
+
+The optional `--coverage` summary now distinguishes games awaiting weekly scores from weekly finals without archive agreement. It gives the next six-hour check in UTC, counts simultaneous starts and groups unverified weekly finals by evidence and week. A separate frozen panel count preserves every disposition, including ties and schedule changes. No changes to grades, models, exclusions or HTML.
+
+At 6:54 p.m. Eastern the season audit identified 603 unverified weekly finals across both leagues. Independent checks found 208 missing archive entries, 388 reconstructed records, five kickoff or team discrepancies and two ambiguous identities. These season totals are separate from the 67-game prospective panel.
+
+The standalone build and 212 tests passed, including public-file checks. The private HTML matched the parent byte for byte at a fixed clock. A replay from one microsecond before the six-hour threshold to the exact deadline moved eight starts into the overdue count without changing grades. Browser checks could not run because Chromium was unavailable.
+
+At 7 p.m. Eastern the three source heads were unchanged. Both frozen digests and all 67 matchups checked out. The panel retained 26 grades, 30 pending and 11 unverified. Eight NFL games were overdue and three remained within six hours. All 11 still had pre-kickoff weekly files and no archive score. Fourteen NFL week 16 starts remained visible as schedule-only cards. The other two NFL and 16 college starts matched the board.
+
+Next, seek updated week 15 files and matching original archive finals. The next six-hour check is at 10:05 p.m. Eastern if the score remains missing. Recheck the week 16 board and the 31 weekly listings that would exceed 24 hours by kickoff without updates.

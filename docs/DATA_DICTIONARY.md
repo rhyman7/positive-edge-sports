@@ -618,3 +618,13 @@ The optional `--coverage` summary in `refresh.py` and `season.py` uses the priva
 A college board or archive `game_id` is a nonnegative integer or a string of one to 40 ASCII digits. The same digit limit applies to integers. Manifest IDs remain strings. Integer 1 and string `"1"` refer to the same event, while `"01"` is distinct. NFL board IDs remain strings of one to 40 uppercase ASCII letters, digits or underscores.
 
 Only an omitted or null board kickoff counts as undated. A missing ID is allowed only for an elapsed or undated row, which then cannot block a weekly listing. Invalid supplied IDs or timestamps stop the build. For a shared ID, one upcoming row takes precedence. Without one, an elapsed kickoff takes precedence over an undated copy when explaining a hidden start. All undated rows still count. Multiple upcoming copies fail validation.
+
+## Result checks in the optional football coverage summary
+
+After each league's schedule counts, `--coverage` prints three separate views at the private review's build time.
+
+- **Awaiting weekly finals** includes timed games from kickoff with no weekly score candidate. At exactly six hours they become overdue. The next check shows the earliest remaining six-hour deadline in UTC and the number of games due at that instant. It is omitted if no started game is still inside six hours.
+- **Season weekly finals** counts scores verified against an original archive record and candidates still unverified. Each unverified final appears once under an evidence category with counts by weekly schedule week. Missing entry means the ID was absent from all supplied archives. The week file label describes the same numbered week only. An uncertain mapping cannot establish that a file is missing. An invalid score is distinct from two complete scores that disagree.
+- **Frozen cohort** counts the original league panel by disposition, retaining ties and changed matchups outside the graded sample. Unverified games are split by missing weekly listing, missing weekly score before or from six hours, and weekly final awaiting archive agreement. A pending game at exact kickoff can already appear in the weekly reminder. An unavailable cohort has no counts.
+
+These views overlap. Do not add their totals together. The six-hour reminder does not establish completion or change any result.

@@ -150,7 +150,10 @@ if __name__ == "__main__":
         "--pinned", action="store_true", help="Use the reviewed commits"
     )
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--coverage", action="store_true", help="Print football coverage after saving")
+    parser.add_argument(
+        "--coverage", action="store_true",
+        help="Print schedule coverage, result gaps and frozen cohort counts after saving",
+    )
     args = parser.parse_args()
     name = datetime.now(timezone.utc).strftime("Positive-Edge-%Y%m%d-%H%M%S.html")
     try:

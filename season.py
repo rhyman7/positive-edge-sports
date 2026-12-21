@@ -651,26 +651,112 @@ def integrate(base, league, now):
     )
 
 
+def _final_gap_label(row):
+    """Summarize only known evidence categories. Do not echo source text."""
+    label = row["archive"]
+    if label == "No entry":
+        week = row.get("archiveWeek", "uncertain")
+        if week == "uncertain":
+            return "Missing entry, week mapping uncertain"
+        check(week in ("absent", "present", "reconstructed"))
+        return f"Missing entry, week file {week}"
+    if label in ("Results unavailable", "No score", "Incomplete score"):
+        return "Missing or incomplete archive score"
+    if label == "Score recorded":
+        check(row["reason"] == "Score conflict")
+        return "Score conflict"
+    check(label in (
+        "Invalid score", "Ambiguous event identity", "Reconstructed archive",
+        "Different kickoff or teams", "Unresolved team codes",
+    ))
+    return label
+
+
+def result_coverage_lines(data, now):
+    """Separate starts awaiting weekly scores from finals awaiting corroboration."""
+    audit = data["audit"]
+    deadlines = Counter()
+    expected = {}
+    verified = late = archive_only = 0
+    for gid, week, _, _, kickoff, score in data["weeklyV1"]:
+        if score == "unverified":
+            expected[gid] = (week, True)
+        elif score is not None:
+            verified += 1
+        elif kickoff is not None and (start := utc(kickoff)) <= now:
+            if now - start >= SCORE_DELAY:
+                late += 1
+                expected[gid] = (week, False)
+            else:
+                deadlines[start + SCORE_DELAY] += 1
+            if data["notebookChecks"][gid]["archive"] == "Score recorded":
+                archive_only += 1
+
+    check(verified == audit["verified"] and late == audit["overdue"])
+    reasons = defaultdict(Counter)
+    for row in audit["gaps"]:
+        check(expected.pop(row["id"], None) == (row["week"], row["final"]))
+        if row["final"]:
+            reasons[_final_gap_label(row)][row["week"]] += 1
+    check(not expected)
+    lines = [
+        f'  Awaiting weekly finals | {deadlines.total()} under 6 hours, {late} overdue | '
+        f'archive score only {archive_only}'
+    ]
+    if deadlines:
+        due = min(deadlines)
+        lines.append(f'  Next six-hour check | {due.isoformat()} | {deadlines[due]} due')
+    unverified = len(audit["gaps"]) - late
+    lines.append(f'  Season weekly finals | {verified} verified, {unverified} unverified')
+    for reason, counts in sorted(reasons.items()):
+        weeks = ", ".join(f"Week {w} ({n})" for w, n in sorted(counts.items()))
+        lines.append(f"    {reason} | {counts.total()} total | {weeks}")
+    return lines
+
+
+def cohort_coverage_lines(panel, weekly):
+    """Count existing prospective dispositions without calculating any grades."""
+    if panel is None:
+        return ["  Frozen cohort unavailable"]
+    check(len({row["id"] for row in panel["audit"]}) == panel["size"])
+    counts = Counter(row["status"] for row in panel["audit"])
+    graded = counts.pop("Graded", 0)
+    check(graded == panel["graded"] and counts == panel["counts"])
+    check(graded + counts.total() == panel["size"])
+    check(counts.keys() <= {"Pending", "Tie", "Schedule changed", "Unverified"})
+    lines = [
+        f'  Frozen cohort | {panel["size"]} total, {graded} graded, {counts["Pending"]} pending, '
+        f'{counts["Unverified"]} unverified, {counts["Schedule changed"]} changed, {counts["Tie"]} tied'
+    ]
+    if counts["Unverified"]:
+        scores = {gid: score for gid, *_, score in weekly}
+        missing = early = overdue_count = unconfirmed = 0
+        for row in panel["audit"]:
+            if row["status"] != "Unverified":
+                continue
+            gid = row["id"]
+            if gid not in scores:
+                missing += 1
+            elif scores[gid] == "unverified":
+                unconfirmed += 1
+            else:
+                check(scores[gid] is None)
+                if row["overdue"]:
+                    overdue_count += 1
+                else:
+                    early += 1
+        lines.append(
+            f'    Unverified | {missing} missing listing, {early} under 6 hours, '
+            f'{overdue_count} overdue, {unconfirmed} awaiting archive agreement'
+        )
+    return lines
+
+
 def coverage_lines(league, data, now):
     """Aggregate the same football review used for the page. Never print records."""
     audit = data["audit"]
     weeks = defaultdict(Counter)
-    by_id = {}
-    early = late = archive_only = 0
-    for gid, week, _, _, kickoff, score in data["weeklyV1"]:
-        by_id[gid] = week
-        if score is not None or kickoff is None:
-            continue
-        start = utc(kickoff)
-        if start > now:
-            continue
-        if now - start >= SCORE_DELAY:
-            late += 1
-        else:
-            early += 1
-        if data["notebookChecks"][gid]["archive"] == "Score recorded":
-            archive_only += 1
-    check(late == audit["overdue"])
+    by_id = {gid: week for gid, week, *_ in data["weeklyV1"]}
     for row in audit["starts"]:
         if row["status"] == "Board only":
             continue
@@ -704,10 +790,8 @@ def coverage_lines(league, data, now):
         )
     if audit["undated"] or data["undatedBoard"]:
         lines.append(f'  Untimed across season | weekly {audit["undated"]}, board {data["undatedBoard"]}')
-    lines.append(
-        f'  Awaiting weekly finals | {early} under 6 hours, {late} overdue | '
-        f'archive score only {archive_only}'
-    )
+    lines.extend(result_coverage_lines(data, now))
+    lines.extend(cohort_coverage_lines(data["forward"], data["weeklyV1"]))
     return lines
 
 
@@ -772,7 +856,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--coverage", action="store_true", help="Print football coverage after saving")
+    parser.add_argument(
+        "--coverage", action="store_true",
+        help="Print schedule coverage, result gaps and frozen cohort counts after saving",
+    )
     args = parser.parse_args()
     output = review_path(args.output)
     coverage = [] if args.coverage else None

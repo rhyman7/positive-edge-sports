@@ -876,3 +876,9 @@ Run `python season.py /path/to/inputs /path/to/new-review.html --coverage` outsi
 Run the coverage, preflight and evaluation suites. Try placeholder IDs, non-ASCII digits, oversized IDs, booleans, decimals and invalid kickoff values. Verify that an invalid supplied ID stops even an elapsed or untimed row. Check integer and string duplicates, leading zeroes, null and omitted times, and both orders of elapsed and undated copies with and without an upcoming row. Check the hidden reason, undated count and weekly fallback.
 
 Replay valid private football inputs against the parent at the same clock. Compare normalized leagues and rendered HTML, then independently reconcile the seven-day weekly starts and frozen cohort against board and archive evidence. Keep inputs and HTML outside the repository.
+
+## Football result coverage at save time · December 20, 2026
+
+Run the coverage, forward and refresh suites. Check simultaneous six-hour deadlines, a one-microsecond offset, the exact threshold and the next group after it. Separate overdue games from weekly finals missing corroboration. Exercise all four archive week states, reconstruction, duplicates, invalid scores, missing scores, score disagreement, team codes and schedule conflicts. Reverse gap order and change an ID, week or final flag without changing the total. Confirm that inconsistent evidence fails and no event identifiers, source text, scores or forecast values are printed.
+
+Include a verified tie, changed matchup, missing listing, both delay groups, a weekly final without archive agreement and a pending kickoff in a synthetic frozen panel. Check duplicate membership, count discrepancies and a replay without the frozen files. Independently compare the summary against private weekly and archive files. Verify the HTML against the parent at the same clock, and keep temporary reviews outside the checkout.
