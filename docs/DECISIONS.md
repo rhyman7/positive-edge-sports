@@ -875,3 +875,7 @@ The selected game already shows approaching deadlines. Let readers find affected
 ## Keep weekly file age visible after kickoff · December 21, 2026
 
 The seven-day schedule drops a game at kickoff. A weekly file can then disappear from schedule reminders while scores are still missing. Keep a separate file deadline for each week with started games awaiting weekly scores. Check both views against the inventory so they cannot report conflicting file times. File age directs the next refresh. Grading still requires agreement between sources.
+
+## Check each frozen grade and tie against its weekly result · December 21, 2026
+
+A tie and a graded game can trade labels without changing any totals. Check each disposition against the verified weekly index before showing cohort counts. Keep ties in the original cohort and exclude them from binary scoring. Leave the evaluator, forecast inputs and scoring rules unchanged.

@@ -21,7 +21,8 @@ from evaluation import (
 )
 from preflight import (
     FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCORE_DELAY, SourceFormatError, checked_weeks, in_window,
-    overdue, pending_nfl_round, resolved_codes, source_json, utc, valid_college_id, week_files,
+    overdue, pending_nfl_round, resolved_codes, source_json, utc, valid_college_id,
+    valid_weekly_pair, week_files,
 )
 
 SIDES = ("away", "home")
@@ -774,11 +775,27 @@ def result_coverage_lines(data, now):
     return lines
 
 
-def _frozen_follow_up(data, now, unresolved):
+def _check_frozen_result(row, now, weekly, gaps, inventory):
+    """Validate an existing grade or tie against its verified weekly result."""
+    gid = row["id"]
+    check(gid in weekly and gid not in gaps)
+    _, week, away, home, kickoff, score = weekly[gid]
+    check((away, home, kickoff) == (row["away"], row["home"], row["time"]))
+    check(valid_weekly_pair(score) and resolved_codes(away, home))
+    check(row["archive"] == "Score recorded" and row["overdue"] is False)
+    updated = utc(row["weeklyAt"])
+    check(week in inventory and updated == inventory[week]["updated"])
+    check(utc(kickoff) < updated <= now)
+    if score[0] == score[1]:
+        check(row["status"] == row["outcome"] == "Tie")
+        check(row["reason"] == "Excluded from binary scoring")
+    else:
+        check(row["status"] == "Graded" and row["reason"] == "Scores agree")
+        check(row["outcome"] == ("Home win" if score[1] > score[0] else "Away win"))
+
+
+def _frozen_follow_up(data, now, unresolved, weekly, gaps):
     """Reconcile the original matchups with the private review's result evidence."""
-    weekly = {row[0]: row for row in data["weeklyV1"]}
-    gaps = {row["id"]: row for row in data["audit"]["gaps"]}
-    check(len(weekly) == len(data["weeklyV1"]) and len(gaps) == len(data["audit"]["gaps"]))
     states, needs = Counter(), Counter()
     for row in unresolved:
         gid = row["id"]
@@ -844,9 +861,16 @@ def cohort_coverage_lines(data, now):
         f'  Frozen cohort | {panel["size"]} total, {graded} graded, {counts["Pending"]} pending, '
         f'{counts["Unverified"]} unverified, {counts["Schedule changed"]} changed, {counts["Tie"]} tied'
     ]
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    gaps = {row["id"]: row for row in data["audit"]["gaps"]}
+    check(len(weekly) == len(data["weeklyV1"]) and len(gaps) == len(data["audit"]["gaps"]))
+    inventory = _coverage_weeks(data["audit"])
+    for row in panel["audit"]:
+        if row["status"] in {"Graded", "Tie"}:
+            _check_frozen_result(row, now, weekly, gaps, inventory)
     if counts["Unverified"]:
         unresolved = [row for row in panel["audit"] if row["status"] == "Unverified"]
-        lines.extend(_frozen_follow_up(data, now, unresolved))
+        lines.extend(_frozen_follow_up(data, now, unresolved, weekly, gaps))
     return lines
 
 

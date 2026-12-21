@@ -976,3 +976,7 @@ Run the coverage navigation case in `tests/context_browser.py` at all three widt
 ## Weekly file age after kickoff
 
 Run the coverage suite with a synthetic week that has no future games. Check one microsecond before, at and after the 24-hour file limit. Only the last case should show **stale since**. Sum the two delay groups across files and compare them with **Awaiting weekly finals**. Exclude untimed games and weekly score candidates even when unverified. Reject duplicate or missing inventory entries, conflicting file times and mismatched overdue counts. Check that a file exactly 24 hours old at an upcoming kickoff stays within the schedule limit.
+
+## Frozen result reconciliation
+
+Use synthetic games with a verified win and a scoreless tie. Swap their labels, reasons and outcomes together while preserving both aggregate counts. The coverage check must reject the swap. Also test a reversed winner, an unresolved weekly score, a score containing a boolean, inconsistent archive evidence, an open result gap and a weekly timestamp that differs from the inventory. Valid grades and ties must retain their existing dispositions.

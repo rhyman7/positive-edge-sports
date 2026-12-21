@@ -1962,3 +1962,13 @@ At 10:52 a.m. Eastern, all 32 seven-day starts matched the board. NFL weeks 15 a
 The build and 287 tests passed, including public-file checks. At the same review time the private page and normalized data matched the parent. Both frozen digests and all 67 original matchups checked out with 26 graded, 29 pending and 12 unverified. Models, exclusions and adverse results were unchanged. Browser checks remain open because the Chromium executable is missing.
 
 Next, recheck NFL weeks 15 and 16 when newer files arrive. Reconcile week 15 scores against the original archive and flag any changes to previously reported finals before accepting new grades.
+
+## Reconciled the 12 overdue NFL games · December 21, 2026
+
+At 10:54 a.m. Eastern, refreshed NFL weeks 15 through 18 were available. All 211 prior weekly finals were unchanged. Each of the 12 newly reported week 15 scores matched its original archive entry, kickoff and ordered teams. Eleven became binary grades and one was a tie. All 32 upcoming seven-day starts still matched, with no stale weekly files in that window.
+
+The private summary now checks every frozen grade and tie against the verified weekly index and file time, including when no overdue games remain. Both frozen digests and all 67 original matchups were verified. The cohort has 37 graded games, 29 pending, one tie excluded from binary scoring and zero unverified. No models, previous exclusions or adverse results changed.
+
+The build and 289 tests passed, including the public-file checks and a synthetic swap of a tie and a grade. The private page, normalized data and coverage matched the parent on the same inputs. Chromium remains unavailable.
+
+Next, reconcile the remaining week 15 start once both sources report a final. Recheck college week 20 and NFL week 16 freshness before their next starts.

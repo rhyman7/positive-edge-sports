@@ -34,13 +34,16 @@ class ForwardTests(unittest.TestCase):
         return review("nfl", self.data, {"A": self.event}, {"A"}, self.now)
 
     def coverage(self, events, verified, checks, archive):
+        weeks = {}
         for event in events.values():
-            event.update(resolved=True, week=0)
+            week = weeks.setdefault(event["generated"], len(weeks))
+            event.update(resolved=True, week=week)
+        inventory = dict(weeks=[dict(week=w, updated=t.isoformat()) for t, w in weeks.items()])
         return dict(
             forward=review("nfl", self.data, events, verified, self.now, checks, archive),
             weeklyV1=weekly_index(events, verified),
             notebookChecks=notebook_checks(events, {}, {}, {}, verified, checks, archive, self.now),
-            audit=dict(gaps=result_gaps(events, verified, checks, self.now, archive)),
+            audit=dict(inventory=inventory, gaps=result_gaps(events, verified, checks, self.now, archive)),
         )
 
     def test_coverage_keeps_the_frozen_denominator_separate(self):
@@ -80,6 +83,38 @@ class ForwardTests(unittest.TestCase):
         panel["graded"] += 1
         with self.assertRaises(ValueError):
             cohort_coverage_lines(data, self.now)
+
+    def test_frozen_coverage_rejects_swapped_tie_and_grade_with_balanced_counts(self):
+        self.data["slate"]["games"] = [dict(self.game, id=key) for key in ("A", "B")]
+        events = {"A": self.event, "B": dict(self.event, score=[0, 0])}
+        archive = {key: ArchiveEntry("Score recorded", utc(self.start), "V", "H",
+                                     tuple(event["score"])) for key, event in events.items()}
+        data = self.coverage(events, set(events), dict.fromkeys(events, "Scores agree"), archive)
+        self.assertIn("1 tied", cohort_coverage_lines(data, self.now)[0])
+        first, second = data["forward"]["audit"]
+        for field in ("status", "reason", "outcome"):
+            first[field], second[field] = second[field], first[field]
+        with self.assertRaises(ValueError):
+            cohort_coverage_lines(data, self.now)
+
+    def test_frozen_coverage_rechecks_settled_evidence(self):
+        for field, value in (("time", self.now.isoformat()), ("away", "H"),
+                             ("archive", "No score"), ("overdue", True),
+                             ("weeklyAt", self.start),
+                             ("weeklyAt", (self.now - timedelta(seconds=1)).isoformat()),
+                             ("weeklyAt", (self.now + timedelta(seconds=1)).isoformat()),
+                             ("outcome", "Away win"), ("reason", "Score conflict"),
+                             ("score", "unverified"), ("score", [True, 1]), ("gap", True)):
+            archive = {"A": ArchiveEntry("Score recorded", utc(self.start), "V", "H", (14, 21))}
+            data = self.coverage({"A": self.event}, {"A"}, {"A": "Scores agree"}, archive)
+            if field == "score":
+                data["weeklyV1"][0][-1] = value
+            elif field == "gap":
+                data["audit"]["gaps"].append({"id": "A"})
+            else:
+                data["forward"]["audit"][0][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                cohort_coverage_lines(data, self.now)
 
     def test_frozen_follow_up_separates_invalid_scores_from_disagreement(self):
         start = utc(self.start)
