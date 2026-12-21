@@ -801,3 +801,7 @@ A placeholder college ID could create a board-only card despite being invalid in
 ## Separate weekly score delays from archive verification · December 20, 2026
 
 The refresh summary could show zero missing weekly scores even when hundreds of finals lacked corroboration. Keep both measures. Show the next six-hour deadline for started games without weekly scores. For weekly finals, use the existing audit to group missing or conflicting evidence by week. Cross-check event IDs, weeks and final flags before saving. Keep the original prospective counts separate because a verified season result can still be a tie or a changed matchup in the frozen panel. No new source, grade, metric or report field is needed.
+
+## Keep weekly freshness checks through kickoff · December 20, 2026
+
+Preflight accepted a weekly file that moved backward from two to three hours old when a game reached kickoff or entered the seven-day window. Both files were still recent. Compare timestamps for exact matchups whenever either window includes the game. Flag both week numbers on a regression so a week reassignment does not hide the earlier file. Keep ordinary window movement advisory and preserve separate warnings for changed identities. This comparison cannot award or withdraw a grade.

@@ -1,5 +1,5 @@
 """Check a local weekly feed against its manifest. Never emit provider records."""
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import re
 import sys
@@ -296,6 +296,8 @@ def _compare_early(previous, then, current, now):
 def _compare_schedule(previous, then, current, now):
     """Reconcile each seven-day window, comparing age only for exact starts."""
     shared, file_times = Counter(), {}
+    boundary_file_times = defaultdict(Counter)
+    older_file_weeks = set()
     previous_only, current_only, stale_current_only = Counter(), Counter(), Counter()
     for gid in sorted(previous.keys() | current.keys()):
         old, new = previous.get(gid), current.get(gid)
@@ -304,15 +306,31 @@ def _compare_schedule(previous, then, current, now):
         if not before and not after:
             continue
         issue = "new_listing" if old is None else _match_issue(old, new)
-        if issue or not (before and after):
-            # Count a revised matchup on each side where its ID is in range.
-            if before:
-                previous_only[issue or "kickoff_reached"] += 1
-            if after:
-                reason = issue or "entered_window"
-                current_only[reason] += 1
-                if now - new["generated"] > FILE_LIMIT:
-                    stale_current_only[reason] += 1
+        # Count a revised matchup on each side where its ID is in range.
+        if before and (issue or not after):
+            previous_only[issue or "kickoff_reached"] += 1
+        if after and (issue or not before):
+            reason = issue or "entered_window"
+            current_only[reason] += 1
+            if now - new["generated"] > FILE_LIMIT:
+                stale_current_only[reason] += 1
+        if issue:
+            continue
+
+        # An exact matchup can cross either boundary while both weekly
+        # files are still recent. Compare timestamps even on those starts.
+        direction = _file_direction(old, new)
+        if direction == "older":
+            older_file_weeks.update((old["week"], new["week"]))
+        if not before:
+            boundary_file_times["entered_window"][direction] += 1
+            continue
+        if not after:
+            if new["score"] is not None:
+                state = "new_weekly_score"
+            else:
+                state = "overdue" if overdue(new, now) else "first_six_hours"
+            boundary_file_times[state][direction] += 1
             continue
 
         was_stale = then - old["generated"] > FILE_LIMIT
@@ -322,7 +340,7 @@ def _compare_schedule(previous, then, current, now):
         else:
             age = "became_stale" if is_stale else "still_recent"
         shared[age] += 1
-        file_times.setdefault(age, Counter())[_file_direction(old, new)] += 1
+        file_times.setdefault(age, Counter())[direction] += 1
 
     return dict(
         previous=shared.total() + previous_only.total(),
@@ -330,6 +348,8 @@ def _compare_schedule(previous, then, current, now):
         shared=dict(shared), file_times={age: dict(counts) for age, counts in file_times.items()},
         previous_only=dict(previous_only), current_only=dict(current_only),
         stale_current_only=dict(stale_current_only),
+        boundary_file_times={state: dict(counts) for state, counts in boundary_file_times.items()},
+        older_file_weeks=sorted(older_file_weeks),
     )
 
 
@@ -592,7 +612,7 @@ if __name__ == "__main__":
             if (
                 schedule["previous_only"].keys() - {"kickoff_reached"}
                 or schedule["current_only"].keys() - {"new_listing", "entered_window"}
-                or any("older" in counts for counts in schedule["file_times"].values())
+                or schedule["older_file_weeks"]
             ):
                 sys.exit("Review required. Check schedule changes, file times and season warnings.")
         changes = report.get("previous_overdue", {}).get("changes", {})

@@ -65,6 +65,7 @@ class Rechecks(unittest.TestCase):
                                 recheck=True, previous=previous)
         self.assertEqual(report.pop("schedule_7d"), dict(
             previous=6, current=6, previous_only={}, current_only={}, stale_current_only={},
+            boundary_file_times={}, older_file_weeks=[4],
             shared=dict(became_stale=2, still_stale=1, became_recent=1, still_recent=2),
             file_times=dict(
                 became_stale=dict(unchanged=1, newer=1), still_stale=dict(unchanged=1),
@@ -111,6 +112,98 @@ class Rechecks(unittest.TestCase):
         ))
         self.assertEqual(schedule["stale_current_only"], schedule["current_only"])
         self.assertEqual(report["stale_upcoming_7d"], 9)
+        self.assertEqual(schedule["boundary_file_times"], dict(
+            first_six_hours={"unchanged": 1}, entered_window={"unchanged": 2},
+        ))
+        self.assertEqual(schedule["older_file_weeks"], [])
+
+    def test_boundary_files_track_kickoff_and_window_entry_across_weeks(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        # An eight-hour interval includes two starts on either side of six hours.
+        self.add(0, 9 * hour, [-8 * hour, -6 * hour, -6 * hour + tick,
+                               timedelta(0), 160 * hour, 160 * hour + tick,
+                               168 * hour, 168 * hour + tick])
+        self.add(1, 9 * hour, [-7 * hour, -hour, 167 * hour])
+        previous, _ = self.save_previous()
+        source = self.folder / "weeks/0.json"
+        week = json.loads(source.read_text())
+        week.update(week=2, generatedAt=(self.now - 9 * hour - tick).isoformat())
+        self.manifest["weeks"][0]["week"] = 2
+        for game in week["weekGames"]:
+            game["week"] = 2
+        source.rename(self.folder / "weeks/2.json").write_text(json.dumps(week))
+        source = self.folder / "weeks/1.json"
+        week = json.loads(source.read_text())
+        week["generatedAt"] = self.now.isoformat()
+        final, running, _ = week["weekGames"]
+        final.update(completed=True, status="STATUS_FINAL")
+        running.update(status="STATUS_IN_PROGRESS")
+        for game in (final, running):
+            game["away"]["score"], game["home"]["score"] = 7, 7
+        source.write_text(json.dumps(week))
+
+        report = inspect_season("CFB", self.manifest, self.folder, self.now,
+                                previous=(previous, self.now - 8 * hour))
+        schedule = report["schedule_7d"]
+        self.assertEqual(schedule["older_file_weeks"], [0, 2])
+        self.assertEqual(schedule["previous_only"], {"kickoff_reached": 5})
+        self.assertEqual(schedule["current_only"], {"entered_window": 3})
+        self.assertEqual(schedule["boundary_file_times"], dict(
+            overdue={"older": 1}, first_six_hours={"older": 2, "newer": 1},
+            new_weekly_score={"newer": 1}, entered_window={"older": 2, "newer": 1},
+        ))
+        self.assertEqual(schedule["file_times"], {"still_recent": {"older": 1}})
+        self.assertEqual(report["previous_early"]["first_six_hours"], 1)
+        self.assertEqual(report["final_changes"]["current_only"], {"new_weekly_score": 1})
+
+    def test_revised_games_do_not_inherit_boundary_file_times(self):
+        hour = timedelta(hours=1)
+        self.add(1, 2 * hour, [-hour / 2, 167.5 * hour, 167.5 * hour])
+        previous = self.save_previous()
+        source = self.folder / "weeks/1.json"
+        week = json.loads(source.read_text())
+        week["generatedAt"] = (self.now - 3 * hour).isoformat()
+        moved, reversed_sides, unresolved = week["weekGames"]
+        moved["start"] = (self.now - hour / 2 + timedelta(microseconds=1)).isoformat()
+        reversed_sides["home"], reversed_sides["away"] = reversed_sides["away"], reversed_sides["home"]
+        unresolved["away"].pop("abbr")
+        source.write_text(json.dumps(week))
+        result = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+        schedule = result["schedule_7d"]
+        self.assertEqual(schedule["previous_only"], {"changed_matchup": 1})
+        self.assertEqual(schedule["current_only"], {"changed_matchup": 1, "unresolved_codes": 1})
+        self.assertEqual(schedule["boundary_file_times"], {})
+        self.assertEqual(schedule["older_file_weeks"], [])
+
+    def test_cli_catches_recent_file_regression_at_either_window_edge(self):
+        hour = timedelta(hours=1)
+        for shift, group in [(-0.5, "first_six_hours"), (167.5, "entered_window")]:
+            with self.subTest(group=group), tempfile.TemporaryDirectory() as root:
+                self.now = datetime.now(timezone.utc)
+                self.folder = Path(root)
+                (self.folder / "weeks").mkdir()
+                self.manifest["weeks"] = []
+                self.add(0, 2 * hour, [shift * hour])
+                previous, then = self.save_previous()
+                current = self.folder / "season.json"
+                current.write_text(json.dumps(self.manifest))
+                source = self.folder / "weeks/0.json"
+                week = json.loads(source.read_text())
+                for age, direction, code in [(3, "older", 1), (2, "unchanged", 0), (1, "newer", 0)]:
+                    week["generatedAt"] = (self.now - age * hour).isoformat()
+                    source.write_text(json.dumps(week))
+                    result = subprocess.run(
+                        [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                         "CFB", current, "--recheck", "--compare", previous, then.isoformat()],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, code)
+                    for token in ("Fixture", "10000", str(previous), week["generatedAt"]):
+                        self.assertNotIn(token, result.stdout + result.stderr)
+                    schedule = json.loads(result.stdout)["schedule_7d"]
+                    self.assertEqual(schedule["boundary_file_times"], {group: {direction: 1}})
+                    self.assertEqual(schedule["older_file_weeks"], [0] if code else [])
 
     def test_nfl_schedule_compare_cli_warns_on_lost_listing_and_older_file(self):
         self.now = datetime.now(timezone.utc)
@@ -145,6 +238,8 @@ class Rechecks(unittest.TestCase):
         replaced = compare(1)
         self.assertEqual(replaced["previous_only"], {"missing_listing": 1})
         self.assertEqual(replaced["current_only"], {"new_listing": 1})
+        self.assertEqual(replaced["boundary_file_times"], {})
+        self.assertEqual(replaced["older_file_weeks"], [])
 
     def test_score_changes_and_withdrawal_offset_by_new_final(self):
         hour = timedelta(hours=1)

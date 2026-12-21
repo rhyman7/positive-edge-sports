@@ -577,8 +577,10 @@ With `--recheck --compare`, `schedule_7d` compares listed weekly games strictly 
 - `previous_only` distinguishes `kickoff_reached` from `missing_listing`. `current_only` distinguishes `entered_window` for an unchanged later game from `new_listing` for an ID absent from the earlier season.
 - Both sides can include `changed_matchup` or `unresolved_codes`. Count each affected side in its own window. A revised start in both windows contributes once to each side and never to `shared`.
 - `stale_current_only` is the subset of `current_only` older than 24 hours by reason. Add its counts to shared starts that became stale or stayed stale to reconcile `stale_upcoming_7d`.
+- `boundary_file_times` compares weekly timestamps for exact matchups in just one window. Each group counts games by `older`, `unchanged` and `newer`. The `entered_window` group reconciles to the same category in `current_only`. The other three groups partition `previous_only.kickoff_reached`. Games without weekly finals count under `first_six_hours` from kickoff or `overdue` from six hours. Games with weekly final candidates count under `new_weekly_score` and also appear in `final_changes`. A weekly score still requires independent verification.
+- `older_file_weeks` lists distinct week numbers from both snapshots for exact matchups with regressing timestamps in either or both windows. An event moved between files can flag two weeks. Missing listings, new IDs, changed matchups and unresolved codes cannot establish a timestamp comparison.
 
-A lost listing, changed matchup, unresolved comparison or older timestamp for a shared game requires review even if all current files are recent. Ordinary window movement and new IDs alone do not trigger failure. Current season warnings and previous overdue checks still apply.
+A lost listing, changed matchup, unresolved comparison or older timestamp for an exact matchup in either window requires review even if all current files are recent. Ordinary window movement and new IDs alone do not trigger failure. Current season warnings and previous overdue checks still apply.
 
 ## Weekly final changes
 
