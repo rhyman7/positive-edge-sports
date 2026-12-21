@@ -906,3 +906,7 @@ For private current and pinned snapshots, reconstruct the NFL instants independe
 Run the coverage and refresh suites. Include simultaneous starts, week zero, one file spanning multiple kickoff times, a one-microsecond difference in each direction, and the exact six-hour transition. Reverse input order. Verify that only matching original scores count as needing the weekly file alone. Check that a weekly candidate awaiting corroboration leaves the missing-score groups. Reject duplicate IDs, invalid weeks, inconsistent file times and conflicting overdue evidence before saving.
 
 On private inputs, count missing weekly scores directly from the weekly files and check archive identity, origin, time, teams and score completeness independently. Confirm the summary adds only aggregate counts and that normalized data and HTML match the parent at a fixed clock.
+
+## Schedule freshness at save time
+
+Run `python -m unittest discover -s tests -p test_coverage.py`. Check a kickoff exactly at the board limit, two limits one microsecond apart, stale files, a board-only window, hidden starts and week zero. Duplicate starts, differing update times within a week, future updates and disagreement with the weekly kickoff must stop the summary. For a fixed private replay, compare each file's timestamp plus one day with its own upcoming kickoffs. Confirm that removing the new freshness lines reproduces the previous summary and that the HTML is identical.

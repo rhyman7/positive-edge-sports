@@ -89,6 +89,9 @@ class RefreshCoverage(unittest.TestCase):
             "  Week 0 | 1 matched, 0 schedule only, 0 hidden | stale at build 0, expiring before kickoff 0",
             "  Week 1 | 0 matched, 0 schedule only, 2 hidden | stale at build 2, expiring before kickoff 0",
             "  Week 2 | 0 matched, 1 schedule only, 0 hidden | stale at build 0, expiring before kickoff 1",
+            "  Schedule freshness | Week 1 | already stale | 2 starts affected",
+            "  Schedule freshness | Board | 24-hour limit 2026-12-13T12:00:00+00:00 | 2 starts affected",
+            "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
             "  Untimed across season | weekly 1, board 2",
             "  Awaiting weekly finals | 2 under 6 hours, 1 overdue | archive score only 1",
             "    Week 0 | overdue | file after kickoff | need weekly only 0, both sources 1",
@@ -100,6 +103,66 @@ class RefreshCoverage(unittest.TestCase):
             "  Frozen cohort unavailable",
         ])
         data["weeklyListings"] = []
+        with self.assertRaises(ValueError):
+            coverage_lines("cfb", data, NOW)
+
+    def schedule_data(self):
+        rows = {
+            "first": dict(event(3), week=2),
+            "second": dict(event(4), week=2),
+            "third": dict(event(7), week=1, generated=NOW - timedelta(hours=18)),
+        }
+        games = [game(key, hours) for key, hours in zip(rows, (3, 4, 7))]
+        data = score_evidence(rows, {})
+        data["audit"].update(schedule_audit(rows, games, set(rows), NOW, {}))
+        data.update(forward=None, generated=(NOW - timedelta(hours=21)).isoformat(),
+                    weeklyListings=[], undatedBoard=0)
+        return data
+
+    def test_only_files_that_age_out_before_kickoff_are_due(self):
+        data = self.schedule_data()
+
+        def freshness():
+            return [line for line in coverage_lines("nfl", data, NOW)
+                    if "Schedule freshness" in line]
+
+        # The first kickoff is exactly at the board limit. Week 2 stays recent.
+        self.assertEqual(freshness(), [
+            "  Schedule freshness | Board | 24-hour limit 2026-12-13T15:00:00+00:00 | 2 starts affected",
+            "  Schedule freshness | Week 1 | 24-hour limit 2026-12-13T18:00:00+00:00 | 1 start affected",
+        ])
+        data["generated"] = (NOW - timedelta(hours=18) + timedelta(microseconds=1)).isoformat()
+        self.assertEqual(freshness(), [
+            "  Schedule freshness | Week 1 | 24-hour limit 2026-12-13T18:00:00+00:00 | 1 start affected",
+            "  Schedule freshness | Board | 24-hour limit 2026-12-13T18:00:00.000001+00:00 | 1 start affected",
+        ])
+        data["generated"] = (NOW - timedelta(days=1, microseconds=1)).isoformat()
+        self.assertEqual(freshness()[0], "  Schedule freshness | Board | already stale | 3 starts affected")
+
+    def test_schedule_freshness_rejects_inconsistent_evidence(self):
+        for field, value in [
+            ("id", "second"), ("time", event(4)["time"].isoformat()),
+            ("weeklyAt", (NOW - timedelta(seconds=1)).isoformat()),
+            ("weeklyAt", (NOW + timedelta(seconds=1)).isoformat()),
+        ]:
+            data = self.schedule_data()
+            data["audit"]["starts"][0][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                coverage_lines("nfl", data, NOW)
+        data = self.schedule_data()
+        data["generated"] = (NOW + timedelta(seconds=1)).isoformat()
+        with self.assertRaises(ValueError):
+            coverage_lines("nfl", data, NOW)
+
+    def test_board_only_uses_no_weekly_clock_and_cannot_repeat(self):
+        games = [game("one", 25, matched=False), game("two", 24, matched=False)]
+        audit = schedule_audit({}, games, set(), NOW, {})
+        audit.update(verified=0, gaps=[])
+        data = dict(audit=audit, forward=None, weeklyV1=[], generated=NOW.isoformat(),
+                    weeklyListings=[], undatedBoard=0)
+        self.assertEqual(coverage_lines("cfb", data, NOW)[1],
+                         "  Schedule freshness | Board | 24-hour limit 2026-12-14T12:00:00+00:00 | 1 start affected")
+        audit["starts"][0]["id"] = audit["starts"][1]["id"]
         with self.assertRaises(ValueError):
             coverage_lines("cfb", data, NOW)
 

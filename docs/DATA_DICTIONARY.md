@@ -615,6 +615,8 @@ The optional `--coverage` summary in `refresh.py` and `season.py` uses the priva
 - For each league, matched starts divided by timed weekly starts describes the next seven days. An empty window has no coverage ratio. Board-only cards are outside the denominator.
 - Each weekly start is matched, visible as schedule only or hidden. Hidden includes withheld board conflicts and weekly starts that cannot safely appear as cards. Untimed counts are separate and cover the full inputs.
 - File age counts measure games, including hidden starts. Stale means over 24 hours at build. Expiring means within 24 hours at build and over 24 hours by kickoff. Board age is independent.
+- **Schedule freshness** lists the board and weekly files that would be over 24 hours old at one or more kickoffs in the window without another update. Each line counts the starts affected for that source. The board includes shown matches and board-only cards. Weekly files include every timed weekly start in the window. Do not add the counts across sources.
+- The UTC limit is the file timestamp plus 24 hours. Exactly at the limit a file is still recent. A later build shows “already stale”. Lines sort by limit, then board first and weeks in numeric order. No line means no affected starts in this window, which may be empty.
 - Across the season, started games without weekly finals are split at six hours. Archive score only is a subset of these games with an original, unambiguous matching archive score. Neither a weekly final candidate awaiting corroboration nor an unconfirmed start enters these counts. The summary does not grade forecasts.
 
 ## Football board event identity

@@ -780,32 +780,54 @@ def cohort_coverage_lines(panel, weekly):
     return lines
 
 
-def coverage_lines(league, data, now):
-    """Aggregate the same football review used for the page. Never print records."""
+def schedule_coverage_lines(league, data, now):
+    """Report upcoming starts and the files that will age out before kickoff."""
     audit = data["audit"]
     weeks = defaultdict(Counter)
-    by_id = {gid: week for gid, week, *_ in data["weeklyV1"]}
+    board = utc(data["generated"])
+    check(board <= now)
+    upcoming = {}
+    end = now + timedelta(days=7)
+    for gid, week, _, _, kickoff, score in data["weeklyV1"]:
+        if kickoff is not None and now < (start := utc(kickoff)) <= end:
+            check(score is None and type(week) is int and 0 <= week <= 99)
+            upcoming[gid] = (week, start)
+    updates = {}
+    deadlines = Counter()
+    board_only = 0
+    seen = set()
     for row in audit["starts"]:
+        check(row["id"] not in seen)
+        seen.add(row["id"])
+        start = utc(row["time"])
+        check(now < start <= end)
+        if row["status"] in ("Shown", "Board only") and start - board > FILE_LIMIT:
+            deadlines[board + FILE_LIMIT, None] += 1
         if row["status"] == "Board only":
+            board_only += 1
             continue
-        counts = weeks[by_id[row["id"]]]
+        check(row["id"] in upcoming)
+        week, kickoff = upcoming.pop(row["id"])
+        check(start == kickoff)
+        updated = utc(row["weeklyAt"])
+        check(updated <= now and updates.setdefault(week, updated) == updated)
+        counts = weeks[week]
         if row["hidden"]:
             counts["hidden"] += 1
         elif row["status"] == "Shown":
             counts["matched"] += 1
         else:
             counts["schedule"] += 1
-        updated = utc(row["weeklyAt"])
-        if now - updated > FILE_LIMIT:
-            counts["stale"] += 1
-        elif utc(row["time"]) - updated > FILE_LIMIT:
-            counts["expiring"] += 1
+        if start - updated > FILE_LIMIT:
+            deadlines[updated + FILE_LIMIT, week] += 1
+            counts["stale" if now - updated > FILE_LIMIT else "expiring"] += 1
 
+    check(not upcoming and board_only == audit["onlyBoard"])
     check(sum(row["matched"] for row in weeks.values()) == audit["matched"])
     check(sum(row["schedule"] for row in weeks.values()) == len(data["weeklyListings"]))
     check(sum(row["hidden"] for row in weeks.values()) == audit["hidden"])
     check(audit["matched"] + len(data["weeklyListings"]) + audit["hidden"] == audit["expected"])
-    board_age = "over 24 hours" if now - utc(data["generated"]) > FILE_LIMIT else "within 24 hours"
+    board_age = "over 24 hours" if now - board > FILE_LIMIT else "within 24 hours"
     window = (f'{audit["matched"]} of {audit["expected"]} weekly starts matched'
               if audit["expected"] else "no timed weekly starts")
     lines = [f'{league.upper()} next 7 days | {window} | {audit["onlyBoard"]} board only | '
@@ -816,8 +838,21 @@ def coverage_lines(league, data, now):
             f'{counts["hidden"]} hidden | stale at build {counts["stale"]}, '
             f'expiring before kickoff {counts["expiring"]}'
         )
+    # The same start can need both sources. Keep the two counts independent.
+    for limit, week in sorted(deadlines, key=lambda k: (k[0], -1 if k[1] is None else k[1])):
+        source = "Board" if week is None else f"Week {week}"
+        timing = "already stale" if limit < now else f"24-hour limit {limit.isoformat()}"
+        count = deadlines[limit, week]
+        noun = "start" if count == 1 else "starts"
+        lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
     if audit["undated"] or data["undatedBoard"]:
         lines.append(f'  Untimed across season | weekly {audit["undated"]}, board {data["undatedBoard"]}')
+    return lines
+
+
+def coverage_lines(league, data, now):
+    """Aggregate the same football review used for the page. Never print records."""
+    lines = schedule_coverage_lines(league, data, now)
     lines.extend(result_coverage_lines(data, now))
     lines.extend(cohort_coverage_lines(data["forward"], data["weeklyV1"]))
     return lines

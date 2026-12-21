@@ -1836,3 +1836,13 @@ At 10:49 p.m. Eastern all 11 overdue NFL games had matching original archive sco
 The standalone build and 231 tests passed, including public-file checks. The private command reproduced the independent counts. Normalized football reviews and HTML matched the parent byte for byte at a fixed clock. Chromium was unavailable for browser checks.
 
 Next, compare a newer week 15 file with the 11 archive scores. Recheck the later game for both sources. Its six-hour threshold is 2:20 a.m. Eastern on December 21 if still unscored.
+
+## Show upcoming board and weekly refresh deadlines · December 20, 2026
+
+The optional `--coverage` summary now orders schedule sources by their 24-hour limits and counts affected starts separately. At 11:53 p.m. Eastern all 16 NFL and 16 college starts in the next seven days matched. Without updates, weekly files would exceed 24 hours by all 32 kickoffs and the boards by 30. Independent counts matched all five source lines.
+
+Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. All 11 overdue NFL starts still had only archive scores. One later start needed both sources. No models, grades or exclusions changed.
+
+The standalone build and 234 tests passed, including public-file safety. At a fixed clock, the normalized football data, private HTML and all previous summary lines matched the parent. Browser checks could not launch because Chromium was unavailable.
+
+Next, compare a newer NFL week 15 file with the archive and recheck the remaining start at 2:20 a.m. Eastern on December 21. The first upcoming weekly file reaches 24 hours shortly after 9:36 a.m. Eastern that day if unchanged.

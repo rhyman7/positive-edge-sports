@@ -817,3 +817,7 @@ The NFL source builds its UTC start from an Eastern date and clock. A conflictin
 ## Identify missing score sources by week · December 20, 2026
 
 A source repository can advance while the weekly schedule stays unchanged. The league total for archive-only scores did not identify which starts had corroboration available or whether their weekly files predated kickoff. Show both facts together for overdue and earlier starts in the optional local summary. Cross-check the timing and archive labels against the result gaps before printing. Keep the existing grading rules and offline review unchanged.
+
+## Show the 24-hour limit for each football schedule source · December 20, 2026
+
+The board and weekly files can age out at different times. A recent board at build time can still be too old for some kickoffs. Show each source that would exceed 24 hours by a seven-day start, ordered by its own limit. Include weekly starts even when hidden. Count only visible board cards for board freshness. Keep these counts separate because a matched game can need both updates. No change to card eligibility, forecast scoring or refresh frequency.
