@@ -233,10 +233,64 @@ def in_window(event, now):
     )
 
 
+class _NFLAssignments:
+    """Check NFL identity and participation within one source snapshot."""
+
+    def __init__(self):
+        self.by_code = {}
+        self.by_name = {}
+        self.roster = None
+
+    def check_week(self, schedule, events):
+        clubs = {}
+
+        def assign(name, error):
+            # Fold case and spacing only to detect collisions. Retain the
+            # source spelling for all roster and identity comparisons.
+            key = " ".join(name.split()).casefold() if isinstance(name, str) else ""
+            if not key or key in clubs:
+                raise SourceFormatError(error)
+            clubs[key] = name
+
+        for game in schedule["games"]:
+            codes = events[game["id"]]["codes"]
+            sides = (game["away"], game["home"])
+            for name in sides:
+                assign(name, "Duplicate NFL weekly assignment")
+            # Keep ambiguous codes in the existing unresolved counts. Never
+            # use a placeholder or a repeated code to establish a mapping.
+            if not resolved_codes(*codes):
+                continue
+            for code, name in zip(codes, sides):
+                if (
+                    self.by_code.setdefault(code, name) != name
+                    or self.by_name.setdefault(name, code) != code
+                ):
+                    raise SourceFormatError("Inconsistent NFL team identity")
+
+        # Older weekly inputs may omit byes. Only compare complete rosters
+        # when the producer supplies an explicit regular-season bye list.
+        if "byes" not in schedule:
+            return
+        byes = schedule["byes"]
+        if not isinstance(byes, list):
+            raise SourceFormatError("Invalid NFL bye assignment")
+        for name in byes:
+            assign(name, "Invalid NFL bye assignment")
+        if 1 <= schedule["week"] <= 18:
+            if self.roster is None:
+                self.roster = clubs
+            elif self.roster != clubs:
+                raise SourceFormatError("Inconsistent NFL weekly roster")
+
+
 def checked_weeks(league, manifest, folder, now):
+    assignments = _NFLAssignments() if league == "NFL" else None
     for number, entry in manifest_weeks(league, manifest).items():
         week = source_json((folder / "weeks" / f"{number}.json").read_bytes())
-        report, events = _inspect_entry(league, manifest["season"], entry, week, now)
+        report, events = _inspect_entry(
+            league, manifest["season"], entry, week, now, assignments=assignments
+        )
         yield week, report, events
 
 
@@ -578,7 +632,7 @@ def inspect_week(league, manifest, week, now):
     return _inspect_entry(league, manifest["season"], entry, week, now)
 
 
-def _inspect_entry(league, season, entry, week, now):
+def _inspect_entry(league, season, entry, week, now, *, assignments=None):
     """Keep event details local to the builder. Only the report is printable."""
     number = entry["week"]
     if type(week["season"]) is not int or week["season"] != season:
@@ -681,8 +735,13 @@ def _inspect_entry(league, season, entry, week, now):
                 counts["score_checks_next_hour"] += 1
     if len(events) != entry["games"]:
         raise ValueError("Incomplete schedule")
-    if college and set(entry["ids"]) != events.keys():
-        raise ValueError("Inconsistent college manifest IDs")
+    if college:
+        if set(entry["ids"]) != events.keys():
+            raise ValueError("Inconsistent college manifest IDs")
+    else:
+        if assignments is None:
+            assignments = _NFLAssignments()
+        assignments.check_week(schedule, events)
     report = dict(
         unresolved_pairings=unresolved,
         events=len(events),

@@ -1884,3 +1884,13 @@ The build and 256 tests passed, including public-file safety and a Node check of
 At 2:57 a.m. Eastern all 32 upcoming starts matched the board. Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. All 12 NFL starts are now overdue. Eleven have only archive scores and one still needs both sources. Models, exclusions and adverse results were unchanged.
 
 Next, compare fresh NFL week 15 results with the archive and watch for the first actual playoff files. Recheck the college week 20 schedule before its weekly file reaches 24 hours at about 9:37 a.m. Eastern on December 21.
+
+## Reject conflicting NFL team assignments · December 21, 2026
+
+Preflight and the season builder now reject double bookings, bye conflicts, inconsistent regular-season rosters and conflicting code-to-name assignments. The current and pinned NFL schedules each had 272 games and the same 32 clubs accounted for in all 18 regular-season weeks.
+
+At 3:53 a.m. Eastern, all 32 upcoming seven-day starts matched the board and their weekly files were within 24 hours. Independent checks confirmed the verified season IDs, both frozen digests and all 67 original matchups. The cohort retained 26 grades, 29 pending and 12 overdue NFL games without verified results. Models, exclusions and adverse results were unchanged.
+
+The build and 264 tests passed, including public-file safety. At the same clock, current and pinned NFL preflight reports, coverage, normalized league data and private HTML matched the parent. Chromium was unavailable for browser checks.
+
+Next, compare a fresh NFL week 15 file against the archive. Eleven overdue games need weekly corroboration and one needs both sources. Recheck college week 20 before the file reaches 24 hours at about 9:37 a.m. Eastern on December 21.

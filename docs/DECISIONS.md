@@ -839,3 +839,9 @@ A local build with only the NFL frozen file could render a 30-game review. Keep 
 ## Allow explicit NFL playoff rounds awaiting listings · December 21, 2026
 
 The [NFL schedule builder](https://github.com/rhyman7/nfl/blob/425a6a18e27440037a6abe4d92cf834542d41a47/scripts/build_from_nflverse.py) starts writing empty playoff weeks when its current week reaches 18. The previous positive game count rule would reject the entire season. Accept only the producer's explicit empty round format. Require the corresponding file, validate its clock and keep it separate from weeks with games. This preserves the weekly comparison's one-to-one relationship between indexed game weeks and events. Continue to flag a previously listed game that disappears.
+
+## Check NFL team assignments before reconciling scores · December 21, 2026
+
+A correct game count can hide a double booking or a reversal of the team names attached to an event ID. The [NFL builder](https://github.com/rhyman7/nfl/blob/425a6a18e27440037a6abe4d92cf834542d41a47/scripts/build_from_nflverse.py) lists idle clubs during the regular season. Use that information to compare weekly rosters and check each resolved code against its named side within a snapshot. Reject contradictions before grading. Keep each comparison snapshot independent so a corrected name in a later release does not contaminate the earlier check.
+
+This detects changes in membership. A club missing throughout a season or a consistently incorrect mapping still requires independent source reconciliation. Keep the existing treatment of uncertain codes and playoff rounds.

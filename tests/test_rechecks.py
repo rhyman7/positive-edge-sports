@@ -650,9 +650,9 @@ class Rechecks(unittest.TestCase):
         hour = timedelta(hours=1)
         self.manifest["weeks"].append(dict(week=1, games=2))
         games = [
-            dict(id="2026_01_" + suffix, away="Fixture A", home="Fixture B",
+            dict(id=f"2026_01_{away}_{home}", away=f"Fixture {away}", home=f"Fixture {home}",
                  awayScore=None, homeScore=None, start=(self.now - delay).isoformat())
-            for suffix, delay in (("AA_BB", 7 * hour), ("CC_DD", 6 * hour))
+            for away, home, delay in (("AA", "BB", 7 * hour), ("CC", "DD", 6 * hour))
         ]
         week = dict(season=2026, week=1, schedule=dict(week=1, games=games),
                     generatedAt=(self.now - 8 * hour).isoformat())

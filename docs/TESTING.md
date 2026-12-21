@@ -932,3 +932,9 @@ For a normal 2026 refresh at the observation cutoff, omit each league in turn an
 Run `python -m unittest discover -s tests -p test_playoff_schedule.py`. Check four explicit empty rounds, a first matchup and its subsequent withdrawal. Reject missing files, mismatched headers, future updates, nonempty byes, invalid date bounds, zero-game college or regular-season weeks and an entirely empty season. Check the Node rendering test for the pending message and weekly comparison with and without the optional field.
 
 In a disposable local copy add synthetic empty rounds to the NFL schedule. Confirm that only the pending week list changes in normalized football data and that the coverage summary and Data health show the same weeks. Compare preflight and inventory for unchanged current and pinned NFL schedules against the parent at a fixed clock.
+
+## NFL weekly team assignments
+
+Run `python -m unittest discover -s tests -p test_nfl_assignments.py`. Verify double bookings, conflicting or malformed byes, roster changes, swapped names and conflicting codes fail before any counts or private records print. Check both week orders, an invalid prior snapshot, omitted bye lists, rotating byes, unresolved codes and smaller playoff rounds.
+
+Independently compare the union of playing and idle clubs in each complete regular-season week. Check both directions of the team code mapping. Replay current and pinned schedules against the parent at one review time and compare preflight counts, normalized league data and private HTML.
