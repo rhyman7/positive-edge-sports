@@ -1992,3 +1992,13 @@ The build and 296 tests passed, including synthetic identity changes and public-
 At 12:46 p.m. Eastern all 31 seven-day starts matched. Both frozen digests and all 67 original matchups checked out with 37 graded, 28 pending, one excluded tie and one unverified college start. Models, exclusions and adverse results were unchanged.
 
 Next, recheck college week 20 and the archive for the unverified start. Its six-hour check falls at 5 p.m. Eastern on December 21. A weekly candidate still needs archive agreement.
+
+## Preserve flagged forecast builds across refreshes · December 25, 2026
+
+A current 2026 refresh checks the original exclusion file before rendering. Removing or reassigning a flagged league and UTC minute now stops the refresh. Additional exclusions still apply. The check covers the December 13 baseline and leaves pinned replays and scoring rules unchanged.
+
+At 6:54 p.m. Eastern, all 33 seven-day football starts matched. Independent checks against the original roster, weekly listings and archive confirmed 47 grades, 18 pending games, one excluded tie and one changed college kickoff across the 67 games. Both frozen digests matched. The revised kickoff remains outside grading. No model or adverse result changed.
+
+The build and 300 tests passed, including public-file safety checks. Replaying the same GitHub football inputs through refresh at a fixed time produced identical HTML and coverage to the parent. The original and current exclusion files matched. Browser testing remains open because Chromium is missing.
+
+Next, recheck the two NFL week 16 starts missing both scores at the 6:54 p.m. review. The first reaches six hours at 7 p.m. Eastern on December 25. Verify weekly and archive agreement before accepting either result.

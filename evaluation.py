@@ -338,16 +338,19 @@ def forecast_rows(stream, required):
         raise SourceFormatError("Invalid forecast CSV syntax") from None
 
 
-def flagged_minutes(stream, league):
-    """Check the shared exclusion file before selecting one league's builds."""
+def flagged_builds(stream):
+    """Validate the shared file and retain each distinct league and UTC minute."""
     bad = set()
     for row in forecast_rows(stream, {"league", "at"}):
         if row["league"] not in ("nfl", "cfb"):
             raise SourceFormatError("Invalid exclusion league")
-        minute = stamp(row["at"])
-        if row["league"] == league:
-            bad.add(minute)
+        bad.add((row["league"], stamp(row["at"])))
     return bad
+
+
+def flagged_minutes(stream, league):
+    """Apply only the selected league's flags after validating both leagues."""
+    return {minute for sport, minute in flagged_builds(stream) if sport == league}
 
 
 def _check_forecast_id(gid, league, season):
@@ -433,7 +436,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
             finals += 1
 
     log = root / "data/forecast_log"
-    with (log / "known_bad.csv").open(newline="") as f:
+    with (log / "known_bad.csv").open(encoding="utf-8", newline="") as f:
         bad = flagged_minutes(f, league)
     samples = set()
     early = {}

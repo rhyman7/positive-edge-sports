@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from datetime import datetime, timezone
+from io import StringIO
 from pathlib import Path
 import re
 import subprocess
@@ -12,7 +13,8 @@ import sys
 import tempfile
 import time
 
-from forward import REVISION
+from evaluation import flagged_builds
+from forward import CUTOFF, REVISION
 from preflight import SourceFormatError, source_json
 from season import OutputPathError, render_review, review_path, write_review
 
@@ -70,6 +72,22 @@ def git(directory, *args):
         time.sleep(delay)
 
 
+def check_original_exclusions(cache, board):
+    """Reject a refresh that would silently reinstate a known-bad build."""
+    path = "data/forecast_log/known_bad.csv"
+    raw = git(cache, "show", REVISION + ":" + path)
+    try:
+        original = flagged_builds(StringIO(raw.decode("utf-8"), newline=""))
+        with (board / path).open(encoding="utf-8", newline="") as stream:
+            current = flagged_builds(stream)
+    except FileNotFoundError:
+        raise SourceFormatError("Missing forecast exclusion file") from None
+    except UnicodeDecodeError:
+        raise SourceFormatError("Invalid forecast exclusion encoding") from None
+    if not original.issubset(current):
+        raise SourceFormatError("Missing original forecast exclusion")
+
+
 def collect(tmp, pinned):
     refs = {}
     for repo, revision in SOURCES.items():
@@ -117,6 +135,8 @@ def collect(tmp, pinned):
                     "origin",
                     REVISION,
                 )
+            if manifest["season"] == CUTOFF.year:
+                check_original_exclusions(cache, tmp / repo)
             frozen = tmp / "forward"
             frozen.mkdir()
             for league, path in (

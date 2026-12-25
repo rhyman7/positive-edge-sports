@@ -988,3 +988,7 @@ Run the forward tests. Combine simultaneous kickoffs and a start one microsecond
 ## Team mappings across weekly files
 
 Run the recheck suite. Hold IDs, ordered codes and kickoffs constant. Replace a supplied college key on either side, swap both keys, move the week and change an NFL team name. Check current and previous schedule counts, both score delay groups, later listings and weekly finals. Count a two-sided change once and list both weeks. Restoring a missing key or editing a college display name alone should add no mapping conflict. Check that the CLI exits nonzero for a conflict and emits no source names, IDs, paths or key values.
+
+## Original forecast exclusions
+
+Run the refresh and evaluation suites. Use synthetic flags for both leagues at the same minute. Remove a flag, duplicate the other league, shift a minute, omit the file and break its encoding. Reject each before rendering or saving. Check that added flags, reordered rows, changed descriptions and equivalent UTC formats pass. A pinned replay must avoid the later baseline. Replay identical approved football inputs at a fixed time and compare the full private page and coverage with the parent.

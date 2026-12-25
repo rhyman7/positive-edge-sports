@@ -887,3 +887,7 @@ Seven-day board coverage cannot establish whether all remaining original forecas
 ## Detect changes behind stable team codes · December 21, 2026
 
 When comparing two local weekly sources, check whether each supplied NFL team name or college team key still maps to the same ordered code. Even a spelling change deserves review before linking a new result to the earlier listing. Keep these values local to preflight. Report only aggregate counts and weeks. This comparison does not change the archive verifier, frozen forecasts or single-snapshot grading rules.
+
+## Retain original forecast exclusions on refresh · December 25, 2026
+
+A syntactically valid exclusion file can lose an entry and silently return a flagged build to retrospective scoring. Compare league and UTC minute pairs against the file at the existing frozen revision before rendering. A row count alone could hide a deletion behind a duplicate or a new flag. Reject missing pairs and keep the earlier review available. Keep source rows and reasons out of diagnostics.

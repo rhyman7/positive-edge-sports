@@ -33,6 +33,8 @@ Open **Data health** to investigate individual games. **Season weekly finals** c
 
 If refresh reports a duplicate JSON field, an invalid forecast CSV or an invalid timestamp, keep the previous review and check its date. Retry with corrected source files. Do not round kickoff times or fill missing scores by hand. A malformed archive kickoff leaves that game unverified. See the [timestamp formats](docs/DATA_DICTIONARY.md#source-timestamp-formats).
 
+If a current 2026 refresh reports **Missing original forecast exclusion**, keep the last valid review. Compare the flagged league and UTC minute pairs in the current exclusion file with those at the December 13 forecast cutoff. Retry after the source retains every original pair. Additional flags are allowed. A pinned replay uses only its own source files.
+
 If a football refresh reports an invalid exclusion league, forecast source, archive event ID or archive backfill flag, keep the earlier review and check the source revision. An unknown label can hide an excluded forecast or change which game qualifies. Retry after the source has been corrected. See [forecast source checks](docs/MODEL_STANDARDS.md#forecast-source-checks).
 
 This is a dated snapshot. It does not update in the background. The browser may isolate saved entries by filename. Saving a new snapshot does not migrate notes.

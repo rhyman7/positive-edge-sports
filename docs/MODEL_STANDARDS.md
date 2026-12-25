@@ -45,6 +45,8 @@ For each verified final, check ties first. A missing freeze, a freeze at or afte
 
 Validate the shared known-bad file before choosing a league. Each exclusion needs a valid UTC minute and an exact `nfl` or `cfb` label. Apply the exclusion only to its league. The forecast log distinguishes `live` and `backfill`. Only live rows can qualify. Reconstructed rows still count toward the log exclusions. Unknown values stop refresh because skipping a later row could change the forecast selected at a cutoff.
 
+For a current 2026 refresh, read the shared exclusion file at the same fixed board revision as the first prospective panel. Every distinct league and UTC minute in that file must still be excluded in the current file. Order, descriptions, duplicate rows and the optional UTC suffix do not affect membership. Extra flags remain effective. This protects the original retrospective exclusions without changing prospective grades. It cannot detect removal of a flag first added after the baseline revision. A pinned replay keeps its own exclusions.
+
 Check the archive origin flags across all weeks before accepting a final. College entries require a boolean `backfilled` field. NFL originals may omit it. In either league, an explicit true marks a reconstructed entry and false marks an original. A malformed flag stops the review. Duplicate event identities retain the existing ambiguity exclusion even when one occurrence is reconstructed. Original status alone cannot verify a result.
 
 College archive event IDs must be JSON integers or strings of one to 40 ASCII digits. Validate the type before matching to weekly IDs. Decimal and exponent notation can render as an integer string and cannot establish identity.

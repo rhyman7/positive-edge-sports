@@ -200,6 +200,88 @@ class PrivateOutput(unittest.TestCase):
         )
         self.assertFalse(self.output.exists())
 
+    def run_with_exclusions(self, original, current, *, pinned=False):
+        revision = "a" * 40
+        path = "data/forecast_log/known_bad.csv"
+        header = b"league,at,reason\n"
+        calls = []
+
+        def source(cache, op, *args):
+            if op == "rev-parse":
+                return revision.encode()
+            if op == "ls-tree":
+                if cache.name == "nfl":
+                    return b"data/season.json"
+                return b"docs/data.json" if current is None else path.encode()
+            if op == "show":
+                spec, = args
+                calls.append(spec)
+                if spec == revision + ":data/season.json":
+                    return b'{"season":2026}'
+                if spec == revision + ":docs/data.json":
+                    return b"{}"
+                if spec == revision + ":" + path:
+                    return header + current
+                if spec == forward.REVISION + ":" + path:
+                    return header + original
+                if spec in (forward.REVISION + ":docs/data.json", forward.REVISION + ":docs/cfb/data.json"):
+                    return b"{}"
+                self.fail("Unexpected source read")
+            return b""
+
+        def render(folder, **kwargs):
+            self.assertEqual((folder / "fb-value-board" / path).read_bytes(), header + current)
+            return self.html
+
+        sources = {"nfl": revision, "fb-value-board": revision}
+        with patch.dict(refresh.SOURCES, sources, clear=True), patch(
+            "refresh.git", side_effect=source
+        ), patch("refresh.render_review", side_effect=render) as build:
+            try:
+                refresh.run_refresh(self.output, pinned, coverage=True)
+            except refresh.SourceFormatError:
+                build.assert_not_called()
+                raise
+        self.assertEqual(self.output.read_text(), self.html)
+        self.assertEqual(calls.count(forward.REVISION + ":" + path), int(not pinned))
+
+    def test_current_refresh_preserves_all_original_exclusions_before_rendering(self):
+        nfl = b"nfl,2026-10-10 12:30,private reason\n"
+        cfb = b"cfb,2026-10-10 12:30,private reason\n"
+        other = b"nfl,2026-10-10 12:31,private reason\n"
+        for current in (b"", nfl + nfl, cfb + other, cfb + cfb, nfl + other):
+            log = StringIO()
+            with self.subTest(current=current), redirect_stdout(log), redirect_stderr(log):
+                with self.assertRaisesRegex(refresh.SourceFormatError, "^Missing original forecast exclusion$"):
+                    self.run_with_exclusions(nfl + cfb, current)
+                self.assertFalse(self.output.exists())
+                self.assertNotIn("private", log.getvalue())
+                self.assertNotIn("12:30", log.getvalue())
+
+    def test_current_refresh_rejects_absent_or_unreadable_exclusion_evidence(self):
+        good = b"nfl,2026-10-10 12:30,flagged\n"
+        for original, current, message in [
+            (good, None, "Missing forecast exclusion file"),
+            (good, good + b"\xff", "Invalid forecast exclusion encoding"),
+            (b"cfb,private,reason\n", good, "Invalid forecast timestamp"),
+            (good, good + b"other,2026-10-10 12:30,reason\n", "Invalid exclusion league"),
+        ]:
+            with self.subTest(message=message), redirect_stdout(StringIO()):
+                with self.assertRaisesRegex(refresh.SourceFormatError, "^" + message + "$"):
+                    self.run_with_exclusions(original, current)
+                self.assertFalse(self.output.exists())
+
+    def test_current_refresh_allows_added_flags_and_equivalent_utc_minutes(self):
+        original = b"nfl,2026-10-10 12:30,first\ncfb,2026-10-11 13:45 UTC,second\n"
+        current = (b"cfb,2026-10-11 13:45,updated\nnfl,2026-10-10 12:30 UTC,kept\n"
+                   b"cfb,2026-10-12 01:10,extra\n")
+        with redirect_stdout(StringIO()):
+            self.run_with_exclusions(original, current)
+
+    def test_pinned_replay_does_not_read_later_exclusions(self):
+        with redirect_stdout(StringIO()):
+            self.run_with_exclusions(b"nfl,2026-10-10 12:30,flagged\n", b"", pinned=True)
+
     def test_current_refresh_never_saves_a_partial_or_missing_cohort(self):
         for missing in ({"nfl"}, {"cfb"}, {"nfl", "cfb"}):
             def integrate(folder, league, now):
