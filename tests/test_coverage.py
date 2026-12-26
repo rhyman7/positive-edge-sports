@@ -107,6 +107,8 @@ class RefreshCoverage(unittest.TestCase):
             "  Schedule freshness | Week 1 | already stale | 2 starts affected",
             "  Schedule freshness | Board | 24-hour limit 2026-12-13T12:00:00+00:00 | 2 starts affected",
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
+            "  7-day window entries in next 24 hours | Week 3 | first 2026-12-13T13:00:00+00:00 | "
+            "0 of 1 matched now, 0 excluded | stale at entry if unchanged | weekly 0, matched board 0",
             "  Untimed across season | weekly 1, board 2",
             "  Awaiting weekly finals | 2 under 6 hours, 1 overdue | archive score only 1",
             "    Week 0 | overdue | file 6+ hours after kickoff | need weekly only 0, both sources 1",
@@ -189,6 +191,33 @@ class RefreshCoverage(unittest.TestCase):
             data["weeklyListings"] = [dict(card, **patch)]
             with self.subTest(patch=patch), self.assertRaises(ValueError):
                 schedule_coverage_lines("nfl", data, NOW)
+
+    def test_entry_preview_checks_matched_board_and_weekly_clocks_separately(self):
+        data = self.schedule_data()
+        tick = timedelta(microseconds=1)
+        first = NOW + timedelta(days=7, hours=3)
+        starts = [first, first + tick, NOW + timedelta(days=8), NOW + timedelta(days=8) + tick]
+        for index, start in enumerate(starts):
+            gid = f"synthetic-{index}"
+            data["weeklyV1"].append([gid, 1, "A", "B", start.isoformat(), None])
+            if index != 2:
+                card = dict(game(gid, 171), time=start.isoformat(),
+                            weeklyAt=(NOW - timedelta(hours=18)).isoformat())
+                data["games"].append(card)
+        data["games"].append(game("college-only", 172, matched=False))
+        lines = schedule_coverage_lines("cfb", data, NOW)
+        self.assertIn("3 of 3 weekly starts matched", lines[0])
+        self.assertEqual([line for line in lines if "window entries" in line], [
+            "  7-day window entries in next 24 hours | Week 1 | first 2026-12-13T15:00:00+00:00 | "
+            "2 of 3 matched now, 0 excluded | stale at entry if unchanged | weekly 1, matched board 1"
+        ])
+        self.assertNotIn("synthetic", str(lines))
+        for week, score in ((True, None), (9, None), (1, [7, 3])):
+            broken = deepcopy(data)
+            row = broken["weeklyV1"][-2]
+            row[1], row[-1] = week, score
+            with self.subTest(week=week, score=score), self.assertRaises(ValueError):
+                schedule_coverage_lines("cfb", broken, NOW)
 
     def test_schedule_only_endpoint_and_later_board_membership(self):
         data = self.schedule_data()
@@ -1620,6 +1649,9 @@ class MatchupReasons(unittest.TestCase):
             "weekly kickoff reached 1, weekly kickoff beyond 7 days 1",
             "  Excluded board games | later 1 | hidden in weekly window 1",
         ])
+        self.assertIn("  7-day window entries in next 24 hours | Week 1 | first 2026-12-13T13:00:00+00:00 | "
+                      "0 of 1 matched now, 1 excluded | stale at entry if unchanged | weekly 0, matched board 0",
+                      lines)
         for token in ("PENDING", "EDGE", "MISSING", "Visitors", "Hosts"):
             self.assertNotIn(token, "\n".join(lines))
 

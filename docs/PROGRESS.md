@@ -2076,3 +2076,11 @@ Every football refresh now checks verified finals against archive confirmation, 
 At 3:52 a.m. Eastern, all 142 verified NFL and 401 verified college finals matched 543 notebook outcomes and 1,086 team log entries. A temporary one-point change to a notebook outcome blocked rendering. With unchanged inputs the private page matched the parent byte for byte. All 33 seven-day starts matched the board. Original exclusion flags and both frozen digests were preserved. The 67 games retained 47 grades, 18 pending games, one excluded tie and one changed kickoff. No model changed.
 
 The build and 324 tests passed, including public-file checks. The local Chromium launcher lacks its browser executable. At 3:54 a.m. Eastern, three overdue NFL week 16 games still had no weekly scores or corresponding archive results. Recheck when either source advances and require agreement before accepting results.
+
+## Preview the next day of schedule entries · December 26, 2026
+
+Preflight and the private coverage summary now preview weekly games entering the seven-day window in the next 24 hours. Each week shows its first entry and how many starts would rely on older weekly files at entry. Coverage also reports matching and excluded board cards and checks the board clock separately.
+
+At 4:49 a.m. Eastern, 13 NFL and 20 college starts in the current window matched the board. Two more NFL and four more college starts would enter within 24 hours. All six matched at review time. Their weekly files were within 24 hours but would exceed that limit at entry if unchanged. One of those NFL starts would also have an older board. Recheck both sources before entry. Three overdue NFL week 16 starts still await weekly and archive results.
+
+The build and 327 tests passed, including public-file checks. Chromium lacked a runnable executable. The private HTML and existing coverage and preflight metrics matched the parent. The replay preserved the original exclusion flags, both frozen digests and all 67 dispositions, including 47 grades, 18 pending games, one excluded tie and one changed kickoff. No model changed.

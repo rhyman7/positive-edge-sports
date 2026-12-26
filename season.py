@@ -20,9 +20,10 @@ from evaluation import (
     stamp,
 )
 from preflight import (
-    FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCORE_DELAY, SourceFormatError, checked_weeks, in_window,
-    overdue, pending_nfl_round, resolved_codes, score_file_timing, source_json, utc, valid_college_id,
-    valid_weekly_pair, validate_weekly_final, week_files,
+    FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCHEDULE_WINDOW, SCORE_DELAY, SourceFormatError,
+    checked_weeks, in_window, overdue, pending_nfl_round, resolved_codes, score_file_timing,
+    source_json, utc, valid_college_id, valid_weekly_pair, validate_weekly_final, week_files,
+    window_entry_24h,
 )
 
 SIDES = ("away", "home")
@@ -466,7 +467,7 @@ def weekly_listings(events, board_ids, names, teams, now):
 
 def schedule_audit(events, games, board_ids, now, blocked):
     """Compare only the next seven days of known weekly starts with the visible slate."""
-    end = now + timedelta(days=7)
+    end = now + SCHEDULE_WINDOW
     visible = {g["id"] for g in games}
     starts = []
     for gid, event in events.items():
@@ -1105,6 +1106,30 @@ def _visible_starts(league, data, weekly, inventory, now, end):
     return visible
 
 
+def _entry_preview_lines(entries, data, inventory, board, now):
+    """Project file age at entry using only cards already checked against the weekly index."""
+    if not entries:
+        return []
+    matched = {card["id"] for card in data["games"] if card["matched"]}
+    excluded = {row["id"] for row in data["audit"].get("excludedBoard", [])}
+    lines = []
+    first_by_week = sorted((min(entry for entry, _ in starts), week) for week, starts in entries.items())
+    for first, week in first_by_week:
+        starts = entries[week]
+        check(week in inventory and inventory[week]["updated"] <= now)
+        updated = inventory[week]["updated"]
+        shown = [entry for entry, gid in starts if gid in matched]
+        rejected = sum(gid in excluded for _, gid in starts)
+        weekly_stale = sum(entry - updated > FILE_LIMIT for entry, _ in starts)
+        board_stale = sum(entry - board > FILE_LIMIT for entry in shown)
+        lines.append(
+            f"  7-day window entries in next 24 hours | Week {week} | first {first.isoformat()} | "
+            f"{len(shown)} of {len(starts)} matched now, {rejected} excluded | "
+            f"stale at entry if unchanged | weekly {weekly_stale}, matched board {board_stale}"
+        )
+    return lines
+
+
 def schedule_coverage_lines(league, data, now):
     """Report upcoming starts and the files that will age out before kickoff."""
     audit = data["audit"]
@@ -1112,14 +1137,19 @@ def schedule_coverage_lines(league, data, now):
     board = utc(data["generated"])
     check(board <= now)
     upcoming = {}
-    end = now + timedelta(days=7)
+    entries = defaultdict(list)
+    end = now + SCHEDULE_WINDOW
     check(utc(audit["end"]) == end)
     weekly = {row[0]: row for row in data["weeklyV1"]}
     check(len(weekly) == len(data["weeklyV1"]))
     for gid, week, away, home, kickoff, score in weekly.values():
-        if kickoff is not None and now < (start := utc(kickoff)) <= end:
-            check(score is None and type(week) is int and 0 <= week <= 99)
+        if kickoff is None or (start := utc(kickoff)) <= now:
+            continue
+        check(score is None and type(week) is int and 0 <= week <= 99)
+        if start <= end:
             upcoming[gid] = (week, start, away, home)
+        elif (entry := window_entry_24h(start, now)) is not None:
+            entries[week].append((entry, gid))
     inventory = _coverage_weeks(audit)
     visible = _visible_starts(league, data, weekly, inventory, now, end)
     deadlines = Counter()
@@ -1193,6 +1223,7 @@ def schedule_coverage_lines(league, data, now):
         count = deadlines[limit, week]
         noun = "start" if count == 1 else "starts"
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
+    lines.extend(_entry_preview_lines(entries, data, inventory, board, now))
     pending = audit.get("inventory", {}).get("pendingRounds")
     if pending:
         check(league == "nfl" and pending == sorted(set(pending)))

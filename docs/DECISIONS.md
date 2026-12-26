@@ -929,3 +929,9 @@ Use the review clock to decide when a missing weekly score is overdue. Use the w
 Agreement between the weekly and archive scores verifies the result. A team history or notebook outcome also requires two distinct, uniquely mapped teams in the ratings. Preserve verified finals with missing mappings in the evaluation and show their week counts separately. Never infer a missing college key from another listing.
 
 Check each outcome against its original event ID, ordered teams, kickoff and exact score. Team logs omit the event ID, so compare both teams' entries as a multiset. This retains repeated rows while allowing a different display order. The check covers the season independently of the frozen sample.
+
+## Preview starts entering the seven-day window · December 26, 2026
+
+A week can have full coverage now and need another file before the next game enters the window. Preview the next 24 hours of entries separately from current deadlines. Use weekly kickoffs for membership even when an excluded board row has a different kickoff. Count board age only for matched cards. Compare both files against each individual entry instant. A file exactly 24 hours old is still within the limit.
+
+Use the same window calculation in preflight and the private refresh. Order weeks by their first entry before rounding. Preflight keeps relative minutes and counts. The private coverage summary can give the first UTC entry for each week. Neither assumes the schedule will remain unchanged.

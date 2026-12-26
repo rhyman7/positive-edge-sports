@@ -1042,3 +1042,9 @@ Compare older, unchanged and newer files, including a move to a different week. 
 Run `python -m unittest discover -s tests -p test_coverage.py`. Include simultaneous synthetic games, a scoreless tie, a loss, a missing team key, a team outside the ratings and a conflicting score. Verify that only mapped, confirmed finals produce notebook outcomes and two opposing team log entries. Check the summary for the number of unmapped finals by week.
 
 Reorder the logs, then replace one entry with a duplicate. Only the first change should pass. Change a score without changing the winner, substitute a boolean for one point, swap teams or shift kickoff by one microsecond. Check that missing or conflicting archive evidence also blocks a verified result, even without a team mapping. Compare the private page with the parent at a fixed clock and confirm that an inconsistent notebook outcome stops the refresh before rendering.
+
+## Next day of seven-day window entries
+
+Run the recheck and coverage tests. Include kickoffs at seven and eight days and one microsecond after each. The seven-day endpoint belongs only to current coverage. The eight-day endpoint belongs to the preview. Advance the clock to the first entry and verify the transfer. Test simultaneous starts and distinct instants in the same displayed minute, including a weekly file exactly 24 hours old at the first entry.
+
+Check that preflight prints no game IDs, team names, paths or dates and that preview warnings alone leave its exit status unchanged. Compare weekly and board clocks independently using a matched card, an excluded board row with a different kickoff, an absent card and a college board-only game. At a fixed clock, compare the page and existing coverage lines against the parent with the new preview lines removed.

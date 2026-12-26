@@ -983,6 +983,49 @@ class Rechecks(unittest.TestCase):
                 missing_listing=1, missing_score_newer_file=2,
             ))
 
+    def test_preview_separates_current_starts_from_the_next_day_of_entries(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(3, 23 * hour, [168 * hour, 169 * hour, 169 * hour, 169 * hour + tick,
+                               192 * hour, 192 * hour + tick, None])
+        self.add(1, 25 * hour, [169 * hour + tick])
+        self.add(2, 24 * hour, [168 * hour + tick])
+        self.add(0, timedelta(0), [192 * hour])
+        report = self.report()
+        self.assertEqual(report["upcoming_7d"], 1)
+        self.assertEqual([r["week"] for r in report["rechecks"]], [3])
+        self.assertEqual(report["window_entries_24h"], [
+            dict(week=2, games=1, first_entry_minutes=0, first_entry_games=1,
+                 stale_now=0, stale_at_entry=1),
+            dict(week=3, games=4, first_entry_minutes=60, first_entry_games=2,
+                 stale_now=0, stale_at_entry=2),
+            dict(week=1, games=1, first_entry_minutes=60, first_entry_games=1,
+                 stale_now=1, stale_at_entry=1),
+            dict(week=0, games=1, first_entry_minutes=1440, first_entry_games=1,
+                 stale_now=0, stale_at_entry=0),
+        ])
+        self.now += hour
+        report = self.report()
+        self.assertEqual(report["upcoming_7d"], 4)
+        self.assertEqual([r["week"] for r in report["window_entries_24h"]], [1, 3, 0])
+        self.assertEqual(report["window_entries_24h"][1]["games"], 3)
+
+    def test_preview_cli_is_aggregate_and_advisory(self):
+        self.now = datetime.now(timezone.utc)
+        self.add(0, timedelta(hours=23), [timedelta(hours=172)])
+        path = self.folder / "season.json"
+        path.write_text(json.dumps(self.manifest))
+        result = subprocess.run(
+            [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+             "CFB", path, "--recheck"], capture_output=True, text=True, check=True,
+        )
+        report = json.loads(result.stdout)
+        self.assertEqual(report["rechecks"], [])
+        row, = report["window_entries_24h"]
+        self.assertEqual((row["games"], row["stale_now"], row["stale_at_entry"]), (1, 0, 1))
+        for token in ("Fixture", "10000", str(path), self.now.date().isoformat()):
+            self.assertNotIn(token, result.stdout + result.stderr)
+
     def test_week_order_and_totals(self):
         hour = timedelta(hours=1)
         tick = timedelta(microseconds=1)
@@ -993,6 +1036,10 @@ class Rechecks(unittest.TestCase):
         self.add(3, hour, [-5 * hour, -5 * hour + tick, -6 * hour + tick, 25 * hour])
         report = self.report()
         rows = report.pop("rechecks")
+        self.assertEqual(report.pop("window_entries_24h"), [
+            dict(week=0, games=1, first_entry_minutes=0, first_entry_games=1,
+                 stale_now=0, stale_at_entry=0)
+        ])
         self.assertEqual(report, inspect_season("CFB", self.manifest, self.folder, self.now))
         self.assertEqual([r["week"] for r in rows], [2, 1, 3, 0, 4])
         self.assertEqual([r["file_limit_minutes"] for r in rows], [None, 0, 1380, 60, None])

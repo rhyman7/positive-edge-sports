@@ -151,6 +151,7 @@ def weekly_score(game, college, kickoff, generated, now):
 
 SCORE_DELAY = timedelta(hours=6)
 FILE_LIMIT = timedelta(hours=24)
+SCHEDULE_WINDOW = timedelta(days=7)
 
 
 def score_file_timing(kickoff, updated):
@@ -276,7 +277,7 @@ def week_files(folder, indexed):
 def in_window(event, now):
     return (
         event["time"] is not None
-        and now < event["time"] <= now + timedelta(days=7)
+        and now < event["time"] <= now + SCHEDULE_WINDOW
         and event["score"] is None
     )
 
@@ -346,6 +347,33 @@ def _awaiting_score(event, now):
     kickoff = event["time"]
     return (event["score"] is None and kickoff is not None
             and now - SCORE_DELAY < kickoff <= now)
+
+
+def window_entry_24h(kickoff, now):
+    """Return the instant a later start enters the seven-day window in the next day."""
+    if kickoff is None or kickoff <= now + SCHEDULE_WINDOW:
+        return None
+    entry = kickoff - SCHEDULE_WINDOW
+    return entry if entry - now <= timedelta(hours=24) else None
+
+
+def _week_preview(week, events, now):
+    entries = [
+        entry for event in events.values()
+        if (entry := window_entry_24h(event["time"], now)) is not None
+    ]
+    if not entries:
+        return None
+    first = min(entries)
+    updated = utc(week["generatedAt"])
+    row = dict(
+        week=week["week"], games=len(entries),
+        first_entry_minutes=(first - now) // timedelta(minutes=1),
+        first_entry_games=entries.count(first),
+        stale_now=len(entries) if now - updated > FILE_LIMIT else 0,
+        stale_at_entry=sum(entry - updated > FILE_LIMIT for entry in entries),
+    )
+    return (first, week["week"]), row
 
 
 def _week_recheck(week, report, events, now):
@@ -563,7 +591,7 @@ def _compare_outside_window(previous, then, current, now):
     """Follow later and untimed listings even if a whole end week disappears."""
     later, untimed, missing = Counter(), Counter(), Counter()
     older, review = set(), set()
-    end = then + timedelta(days=7)
+    end = then + SCHEDULE_WINDOW
     for gid, old in previous.items():
         start = old["time"]
         if start is not None and start <= end:
@@ -791,7 +819,7 @@ def _compare_seasons(league, season, current, now, previous, current_rounds):
 def inspect_season(league, manifest, folder, now, *, recheck=False, previous=None):
     """Count exposure to stale files without treating weekly scores as verified."""
     totals = Counter(stale_weeks=0)
-    queue = []
+    queue, preview = [], []
     current, current_rounds = {}, {}
     for week, report, events in checked_weeks(league, manifest, folder, now):
         if previous is not None:
@@ -804,6 +832,9 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
             item = _week_recheck(week, report, events, now)
             if item is not None:
                 queue.append(item)
+            upcoming = _week_preview(week, events, now)
+            if upcoming is not None:
+                preview.append(upcoming)
         totals["weeks"] += 1
         if report.pop("older_than_24h"):
             totals["stale_weeks"] += 1
@@ -812,6 +843,7 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
     result = dict(totals, unlisted_files=len(unlisted), internal_gaps=len(gaps))
     if recheck:
         result["rechecks"] = [row for _, row in sorted(queue)]
+        result["window_entries_24h"] = [row for _, row in sorted(preview)]
     if previous is not None:
         result.update(_compare_seasons(
             league, manifest["season"], current, now, previous, current_rounds
