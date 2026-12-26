@@ -961,3 +961,7 @@ Show the weekly deadline alongside overdue games even when the result filters ar
 ## Check both weekly files when an event ID moves · December 26, 2026
 
 Following a game across weeks compares two different files. That comparison cannot tell whether either file advanced when its membership changed. Keep the game-level comparisons and check the departure and arrival against each week's own prior timestamp. A missing origin needs review even when all of its IDs still exist elsewhere. Count moves by ID without inferring team continuity or accepting a score.
+
+## Count matches by the age of both schedule sources · December 26, 2026
+
+Weekly files and the board can agree even when both are stale. Source totals can also overlap, and some cards rely on just one file. Partition only the validated matches in the seven-day window. Count each game once at build and once at its scheduled kickoff using the same timestamps. Keep the existing source totals for planning file refreshes. The Data health filter uses the fixed kickoff calculation so it remains stable as the device clock advances.

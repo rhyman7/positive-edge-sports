@@ -117,6 +117,53 @@ Date.now = () => Date.parse("2026-11-03T12:00Z");
 assert.equal(kickoffAgeOptions(cards), before);
 """)
 
+    def test_matched_sources_split_at_build_and_kickoff_without_device_drift(self):
+        self.run_script(r"""
+const row = {away:"A", home:"B", hidden:false, status:"Shown", reason:"Teams and kickoff agree",
+  time:"2026-11-01T11:00:00.000001Z", weeklyAt:data.built};
+const late = "2026-11-01T11:00:00.000002Z";
+const older = "2026-10-30T12:00:00Z";
+const starts = [row, {...row, weeklyAt:"2026-10-30T12:00:00.000001Z"}, {...row, time:late},
+  {...row, time:late, weeklyAt:older}, {...row, status:"Absent"},
+  {...row, status:"Withheld", hidden:true}, {...row, status:"Board only", weeklyAt:null}]
+  .map((r,i)=>({...r,id:String(i+1)}));
+d.games = [];
+d.audit = {starts, matched:4, hidden:1};
+const html = startTable(d.audit);
+assert.match(html, /3 of 4 matches had both files within 24 hours at build/);
+assert.match(html, /1 of 4 would meet that limit at kickoff/);
+assert.equal(html.match(/At kickoff if unchanged/g).length, 4);
+assert.match(html, /At kickoff if unchanged · Only board over 24h/);
+for (const key of ["recent","weekly","board","both"])
+  assert.match(html, new RegExp('value="matched-'+key+'">[^<]+[(]1[)]'));
+const rows = starts.map(()=>({contains:()=>false,hidden:false}));
+const fields = {startQuery:{value:""},startDate:{value:""},startStatus:{value:"Shown"},
+  startFreshness:{value:""},startCount:{}};
+document.getElementById = id=>fields[id];
+document.querySelectorAll = () => rows;
+const shown = status => {
+  fields.startStatus.value = status;
+  filterStarts(["recent","recent","recent","old","recent","old","unlisted"], built);
+  return rows.flatMap((tr,i)=>tr.hidden ? [] : [i]);
+};
+assert.deepEqual(shown("Shown"), [0,1,2,3]);
+assert.deepEqual(shown("matched-both"), [3]);
+assert.deepEqual(shown("matched-board"), [2]);
+assert.deepEqual(shown("matched-weekly"), [1]);
+assert.deepEqual(shown("matched-recent"), [0]);
+fields.startFreshness.value = "old";
+assert.deepEqual(shown("matched-board"), []);
+fields.startQuery.value = "Event 4";
+assert.deepEqual(shown("matched-both"), [3]);
+Date.now = () => Date.parse("2026-11-03T12:00Z");
+assert.equal(startTable(d.audit),html);
+assert.doesNotMatch(startTable({starts:starts.slice(4), matched:0}), /matched-recent|of 0 matches/);
+assert.doesNotMatch(startTable({...d.audit, matched:3}), /matched-recent|would meet/);
+assert.doesNotMatch(startTable({starts:[{...starts[0],weeklyAt:null}],matched:1}), /matched-recent|would meet/);
+d.generated = older;
+assert.match(startTable(d.audit), /0 of 4 matches had both files/);
+""")
+
     def test_kickoff_age_intersects_search_date_and_source(self):
         self.run_script("""
 const fields = {search:{value:""}, date:{value:""}, scheduleSource:{value:""},

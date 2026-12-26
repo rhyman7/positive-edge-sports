@@ -21,6 +21,8 @@ Every private refresh checks the football schedule, missing results and frozen f
 
 For a quick football coverage check on Windows, run `py -3 refresh.py --coverage`. On macOS or Linux, use `python3 refresh.py --coverage`. After saving the private review, the terminal shows how many weekly starts match the board over the next seven days. Look at each week for schedule-only cards, hidden games and files that need refreshing. Board-only cards are listed separately.
 
+Use **Matched at build** and **Matched at kickoff if unchanged** to see how many matches have two recent files. A game with two stale files counts once under **both**. These lines cover only weekly starts matched to the board in the seven-day window. Matching teams and kickoff do not guarantee fresh data.
+
 Check **7-day window entries in next 24 hours** even when every current start matches. These games kick off more than seven and at most eight days after the build. Each week shows the first time a game will enter the window in UTC, how many already match the board and how many have an excluded board entry. The remaining starts have no matching or excluded timed future board card. The weekly age count covers every entering start. The board age count covers only matches. Both assume the files stay unchanged until each game enters. Refresh before relying on those listings.
 
 If **Excluded board games** appears, open **Data health → Excluded board games** in the private review. The summary groups rejected games by board kickoff, then shows where the same IDs appear on the weekly schedule. Check this even when all weekly starts match. A board game may have no weekly listing. Games marked **hidden in weekly window** already count toward the weekly hidden total.
@@ -146,6 +148,8 @@ In football **Matchups**, choose **Schedule source** to find games listed by bot
 On a schedule-only card, choose **Check coverage for this game** to inspect the exact weekly listing in Data health. The link requires a unique matching coverage row. If the match cannot be confirmed, use **Check coverage** to inspect the full schedule. A weekly listing alone supplies no game forecast or estimate editor.
 
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.
+
+Under **Board status**, choose a group under **Matched games at kickoff** to see which games would need a board update, a weekly update or both before kickoff. Choose **Both within 24h** to see games where neither file would exceed the limit. These groups stay fixed for the snapshot. **Weekly file age** uses your device clock, so you can combine the two filters to find files already stale.
 
 Use **Frozen matchup in schedule** to check which starts belong to the original forecast sample. **Exact matchup** requires the same event ID, team order and kickoff. **Revised matchup** means the ID matches but the teams or kickoff changed. **Unresolved teams** flags a matching ID with uncertain team codes. **Outside sample** means the ID is absent from the frozen roster.
 

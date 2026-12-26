@@ -1130,6 +1130,24 @@ def _entry_preview_lines(entries, data, inventory, board, now):
     return lines
 
 
+def _matched_age_lines(matches, board, now):
+    """Count each matched start once per clock, even when both files are stale."""
+    if not matches:
+        return []
+    lines = []
+    for label, at_kickoff in (("build", False), ("kickoff if unchanged", True)):
+        counts = Counter()
+        for start, updated in matches:
+            clock = start if at_kickoff else now
+            counts[clock - updated > FILE_LIMIT, clock - board > FILE_LIMIT] += 1
+        lines.append(
+            f"  Matched at {label} | both within 24h {counts[False, False]} | "
+            f"over 24h · weekly only {counts[True, False]}, board only {counts[False, True]}, "
+            f"both {counts[True, True]}"
+        )
+    return lines
+
+
 def schedule_coverage_lines(league, data, now):
     """Report upcoming starts and the files that will age out before kickoff."""
     audit = data["audit"]
@@ -1154,6 +1172,7 @@ def schedule_coverage_lines(league, data, now):
     visible = _visible_starts(league, data, weekly, inventory, now, end)
     deadlines = Counter()
     statuses = Counter()
+    matches = []
     visible_reasons = {
         "Shown": "Teams and kickoff agree",
         "Absent": "Schedule only",
@@ -1191,6 +1210,7 @@ def schedule_coverage_lines(league, data, now):
         if row["hidden"]:
             counts["hidden"] += 1
         elif row["status"] == "Shown":
+            matches.append((start, updated))
             counts["matched"] += 1
         else:
             counts["schedule"] += 1
@@ -1215,6 +1235,7 @@ def schedule_coverage_lines(league, data, now):
             f'{counts["hidden"]} hidden | stale at build {counts["stale"]}, '
             f'expiring before kickoff {counts["expiring"]}'
         )
+    lines.extend(_matched_age_lines(matches, board, now))
     lines.extend(_excluded_board_lines(data, now, end))
     # The same start can need both sources. Keep the two counts independent.
     for limit, week in sorted(deadlines, key=lambda k: (k[0], -1 if k[1] is None else k[1])):

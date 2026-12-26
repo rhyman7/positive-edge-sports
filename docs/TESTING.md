@@ -1078,3 +1078,9 @@ In Data health, use the keyboard to select a recent file that will be over 24 ho
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Move an overdue college game into a newer file with a final. Hold the destination timestamp fixed against its own earlier copy, then move it backward by a microsecond. Repeat on the origin. Verify the command flags exactly the affected weeks even if the game comparison reports a new weekly score. Advance both files and check that the warning clears.
 
 Swap equal numbers of IDs between weeks, move listings into a new week and remove an origin. Verify the current states sum to the moved ID count and replacement IDs stay separate. Check that no event IDs, team names, timestamps or paths appear in the comparison output.
+
+## Matched schedule freshness
+
+Run the coverage and matchup freshness suites. Use synthetic games with both files recent, one old in either direction and both old. Test equality at the 24-hour limit and a microsecond beyond. Include schedule-only, hidden and board-only rows and a window without matches. Verify that each breakdown sums to the match count and never counts a game twice.
+
+In the generated script, combine the kickoff groups with an exact event search and current weekly age. Advance the clock and confirm the kickoff groups stay fixed. In a browser, navigate the Board status menu by keyboard, open a game and return to the selected group. Compare the groups against the private coverage summary at the same build time.

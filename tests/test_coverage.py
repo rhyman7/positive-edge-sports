@@ -103,6 +103,8 @@ class RefreshCoverage(unittest.TestCase):
             "  Week 0 | 1 matched, 0 schedule only, 0 hidden | stale at build 0, expiring before kickoff 0",
             "  Week 1 | 0 matched, 0 schedule only, 2 hidden | stale at build 2, expiring before kickoff 0",
             "  Week 2 | 0 matched, 1 schedule only, 0 hidden | stale at build 0, expiring before kickoff 1",
+            "  Matched at build | both within 24h 1 | over 24h · weekly only 0, board only 0, both 0",
+            "  Matched at kickoff if unchanged | both within 24h 0 | over 24h · weekly only 0, board only 1, both 0",
             "  Excluded board games | next 7 days 1 | hidden in weekly window 1",
             "  Schedule freshness | Week 1 | already stale | 2 starts affected",
             "  Schedule freshness | Board | 24-hour limit 2026-12-13T12:00:00+00:00 | 2 starts affected",
@@ -252,6 +254,31 @@ class RefreshCoverage(unittest.TestCase):
             with self.subTest(kickoff=kickoff), self.assertRaises(ValueError):
                 schedule_coverage_lines("cfb", data, NOW)
 
+    def test_matched_file_age_counts_each_game_once_across_sources(self):
+        data = self.schedule_data()
+        tick = timedelta(microseconds=1)
+
+        def breakdown():
+            return [s for s in schedule_coverage_lines("nfl", data, NOW) if "  Matched at " in s]
+
+        self.assertEqual(breakdown(), [
+            "  Matched at build | both within 24h 3 | over 24h · weekly only 0, board only 0, both 0",
+            "  Matched at kickoff if unchanged | both within 24h 1 | over 24h · weekly only 0, board only 1, both 1",
+        ])
+        data["generated"] = (NOW - timedelta(hours=17)).isoformat()
+        self.assertIn("both within 24h 2 | over 24h · weekly only 1, board only 0, both 0", breakdown()[1])
+        updated = (NOW - timedelta(days=1) - tick).isoformat()
+        data["games"][-1]["weeklyAt"] = updated
+        data["audit"]["starts"][-1]["weeklyAt"] = updated
+        next(w for w in data["audit"]["inventory"]["weeks"] if w["week"] == 1)["updated"] = updated
+        data["generated"] = (NOW - timedelta(days=1)).isoformat()
+        self.assertIn("both within 24h 2 | over 24h · weekly only 1, board only 0, both 0", breakdown()[0])
+        data["generated"] = updated
+        self.assertEqual(breakdown(), [
+            "  Matched at build | both within 24h 0 | over 24h · weekly only 0, board only 2, both 1",
+            "  Matched at kickoff if unchanged | both within 24h 0 | over 24h · weekly only 0, board only 2, both 1",
+        ])
+
     def test_only_files_that_age_out_before_kickoff_are_due(self):
         data = self.schedule_data()
 
@@ -315,6 +342,7 @@ class RefreshCoverage(unittest.TestCase):
         data = dict(audit=audit, games=[], forward=None, weeklyV1=[],
                     generated=(NOW - timedelta(days=1, microseconds=1)).isoformat(),
                     weeklyListings=[], undatedBoard=0)
+        self.assertFalse(any("Matched at " in s for s in coverage_lines("nfl", data, NOW)))
         self.assertEqual(coverage_lines("nfl", data, NOW)[0],
                          "NFL next 7 days | no timed weekly starts | 0 board only | board age over 24 hours")
 

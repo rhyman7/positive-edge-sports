@@ -2128,3 +2128,11 @@ Preflight comparisons now check each weekly file against its own previous timest
 At 9:56 a.m. Eastern, the comparison against the 8:55 a.m. snapshots found no moves among 272 NFL and 949 college listings. All 13 NFL and 20 college starts in the seven-day window matched the board. The private page, coverage and existing comparison fields matched the parent. Both frozen digests and original exclusions passed verification. The 67 dispositions remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
 
 The build and 344 tests passed, including public-file checks. Chromium remained unavailable. Three overdue NFL week 16 games still had archive scores without weekly finals. Recheck the weekly file when it advances and require exact agreement before verification.
+
+## Distinguish matching schedules from recent files · December 26, 2026
+
+The private coverage summary now counts each matched seven-day start once by the age of both files at build and at kickoff. Data health shows the projected age group on each matched row and supports filtering by the source needing an update.
+
+At 10:52 a.m. Eastern, all 13 NFL starts matched the board, but their weekly files were over 24 hours old. All 20 college starts matched with both files within 24 hours. Without updates, no NFL matches and five college matches would still have both files within 24 hours at kickoff. Refresh the NFL weekly files before relying on those schedules. Three overdue week 16 games had archive scores and still need matching weekly finals.
+
+The build and 346 tests passed, including public-file checks. Independent card counts agreed with the terminal summary and generated script for all 33 matches. Existing coverage lines and private data matched the parent. Both frozen digests and original exclusions passed. The 67 games remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed. Chromium was unavailable for keyboard and layout checks.

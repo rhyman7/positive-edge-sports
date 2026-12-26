@@ -1333,7 +1333,7 @@ function filterStarts(ages, now) {
   const missing = $("onlyMissing")?.checked;
   let count = 0;
   const starts = d.audit.starts;
-  const { revisions, conflicts } = scheduleGroups.get(starts) || {};
+  const { revisions, conflicts, matchedAges } = scheduleGroups.get(starts) || {};
   // Keep the original indexes so age and kickoff labels stay linked.
   document.querySelectorAll("#scheduleStarts tbody tr").forEach((tr, i) => {
     const row = starts[i];
@@ -1345,7 +1345,7 @@ function filterStarts(ages, now) {
           upcoming ||
           startPassed(row.time, now))) ||
       (missing && !row.hidden) ||
-      (status && status !== row.status) ||
+      (status && status !== row.status && status !== matchedAges?.[i]) ||
       (frozen &&
         tr.querySelector("[data-start-group]")?.dataset.startGroup !==
           frozen) ||
@@ -1584,7 +1584,43 @@ function boardConflict(row, week) {
   }
 }
 
-function startTable({ starts, hidden }) {
+const matchedAgeLabels = {
+  "matched-recent": "Both within 24h",
+  "matched-weekly": "Only weekly file over 24h",
+  "matched-board": "Only board over 24h",
+  "matched-both": "Both over 24h",
+};
+
+// File age at the scheduled start is fixed for this review. Keep it
+// separate from the weekly age filter, which follows the device clock.
+function matchedSourceAges(starts, matched) {
+  const counts = new Map();
+  let recent = 0;
+  const built = preciseInstant(data.built);
+  const groups = starts.map((row) => {
+    if (row.status !== "Shown" || row.hidden) return null;
+    const card = { matched: true, weeklyAt: row.weeklyAt, time: row.time };
+    const [state, ...old] = kickoffAges(card);
+    if (state === "unknown") return null;
+    if (!stale(d.generated, 24, built) && !stale(row.weeklyAt, 24, built))
+      recent++;
+    const key = "matched-" + (old.length === 2 ? "both" : old[0] || state);
+    counts.set(key, (counts.get(key) || 0) + 1);
+    return key;
+  });
+  if (!matched || groups.filter(Boolean).length !== matched)
+    return { summary: "", choices: "" };
+  const choices = Object.entries(matchedAgeLabels)
+    .filter(([key]) => counts.has(key))
+    .map(([key, label]) => [key, label + " (" + counts.get(key) + ")"]);
+  return {
+    groups,
+    summary: `<p>${recent} of ${matched} ${matched === 1 ? "match" : "matches"} had both files within 24 hours at build. Without updates, ${counts.get("matched-recent") || 0} of ${matched} would meet that limit at kickoff. Use Board status to review matches by file age at kickoff.</p>`,
+    choices: `<optgroup label="Matched games at kickoff">${options(choices)}</optgroup>`,
+  };
+}
+
+function startTable({ starts, hidden, matched }) {
   if (!starts.length) return "";
   const dates = [...new Set(starts.map((r) => day(r.time)))];
   const statuses = [...new Set(starts.map((r) => r.status))];
@@ -1615,8 +1651,9 @@ function startTable({ starts, hidden }) {
   );
   const frozen = frozenStarts(starts);
   const conflicts = starts.map((row, i) => boardConflict(row, weeks[i]));
-  scheduleGroups.set(starts, { ...frozen, conflicts });
-  return `<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
+  const ages = matchedSourceAges(starts, matched);
+  scheduleGroups.set(starts, { ...frozen, conflicts, matchedAges: ages.groups });
+  return `${ages.summary}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. Age counts include all starts in this window. A recent file cannot guarantee a correct kickoff.</p>
     ${
       frozen
@@ -1630,7 +1667,7 @@ function startTable({ starts, hidden }) {
     <div class="startFilters">
     <label>Team name, code or event ID<input type="search" id="startQuery"></label>
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
-    <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}</select></label>
+    <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}${ages.choices}</select></label>
     ${frozen ? `<label class="startGroupFilter">Frozen matchup in schedule<select id="startFrozen" aria-describedby="startFrozenHelp">${options(frozen.choices)}</select></label>` : ""}
     ${choices.length ? `<label>Weekly kickoffs<select id="startUpcoming">${options([["", "All starts"], ...choices.map((w) => [w, "Week " + w + " · upcoming"])])}</select></label>` : ""}
     <label>Weekly file age<select id="startFreshness">${options(Object.entries(startAgeLabels))}</select></label>
@@ -1658,6 +1695,7 @@ function startTable({ starts, hidden }) {
               revisionLabel(row.id, frozen.revisions.get(row.id)),
           );
         }
+        const age = matchedAgeLabels[ages.groups?.[i]];
         const card = startCard(row);
         if (card)
           labels.push(
@@ -1665,7 +1703,7 @@ function startTable({ starts, hidden }) {
           );
         return [
           labels.join("<br>"),
-          `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}${conflicts[i]?.html || ""}`,
+          `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}${age ? "<br>At kickoff if unchanged · " + age : ""}${conflicts[i]?.html || ""}`,
           stamp(row.time) +
             `<span class="warning" data-start-index="${i}"></span>`,
           row.weeklyAt ? stamp(row.weeklyAt) : "—",
