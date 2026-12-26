@@ -2092,3 +2092,11 @@ The private football review now links directly to weekly starts entering the sev
 At 5:54 a.m. Eastern, the generated script and preflight agreed on two NFL and four college entries. All six matched the board. If unchanged, all six weekly listings and one matching board listing would exceed 24 hours at entry. The original 33 starts still matched the board. The private data and coverage summary matched the parent. Both frozen digests and original exclusion flags were preserved. The 67 dispositions remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
 
 The build and 331 tests passed, including public-file checks and Node tests of the generated script. Chromium was unavailable for browser checks. Recheck file age before entry and reconcile the three overdue NFL week 16 starts when weekly and archive results arrive. Neither source had those results at 5:55 a.m. Eastern.
+
+## Flag kickoffs first observed late or without a newer weekly file · December 26, 2026
+
+Football schedule comparisons now show where previously untimed games gained a start and how many were already underway, overdue, scored or upcoming. Both weeks need review when the first timed observation is at or after kickoff or when the original or destination file timestamp failed to advance. Synthetic tests reproduced both missed warnings.
+
+The 6:52 a.m. Eastern replay had no untimed games among 272 NFL and 949 college listings. The private page, coverage and existing comparison metrics matched the parent. All 13 NFL and 20 college starts in the seven-day window matched the board. Both frozen digests and original exclusion flags were preserved. The original 67 games remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
+
+The build and 335 tests passed, including public-file checks. Chromium was unavailable for browser checks. At 6:53 a.m. Eastern, three overdue NFL week 16 games still lacked results in both the weekly file and archive. Recheck when either source advances and require matching results before grading.

@@ -1054,3 +1054,9 @@ Check that preflight prints no game IDs, team names, paths or dates and that pre
 Run `python -m unittest discover -s tests -p test_matchup_freshness.py` with Node available. Test the generated private script with synthetic timestamps on either side of seven and eight days. Include simultaneous entries, Eastern daylight-saving changes and a one-microsecond difference at the 24-hour file age limit. Compare board matches with withheld and absent entries. Confirm the shortcut count includes games hidden by other filters.
 
 In a browser, open the preview with Enter from Matchups and Data health. Check timing focus, search, board coverage and file age together. Advance the clock until a focused row leaves the preview and then until the shortcut disappears. Check focus recovery, narrow-screen wrapping and that the original coverage totals stay fixed.
+
+## Assigned kickoff comparisons
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Synthetic NFL and college games cover a placeholder time, exact kickoff, six hours, seven days and adjacent instants. Check the aggregate counts against `untimed.time_assigned` and verify that replaced IDs, changed teams and unresolved codes stay separate.
+
+Move a game into a week with a file newer than the original listing. Hold the destination timestamp fixed or move it backward and expect both weeks to need review. Check that the comparison command returns a warning for a late assignment even on a newer file. A plain recheck should still succeed on the same otherwise valid input.

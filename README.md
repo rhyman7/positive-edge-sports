@@ -81,6 +81,8 @@ Check `new_listings.review_weeks` for games first seen at or after kickoff or ad
 
 Use `previous_outside_7d` to catch losses beyond that window. Check `missing_by_week` for earlier listings that vanished, including games without kickoff times. A replacement ID can leave the season count unchanged. Inspect `review_weeks` for schedule changes, unresolved teams and older weekly files.
 
+When an untimed game gains a kickoff, check `previous_outside_7d.assigned_times`. The counts break down `untimed.time_assigned` by original week, current week and game status at the current review. Compare `file_time` against the game's earlier file and `destination_file_time` against the earlier copy of its current week. A destination marked `new_week` has no prior file for comparison. Review both weeks if either timestamp stayed the same or went backward, or if you first observed the time at or after kickoff. These checks cannot establish when the source first published the time.
+
 Check `final_changes.review_weeks` even when the count of weekly finals stays flat. A new score can offset a withdrawal. For flagged weeks, compare both files and verify any revised result against the original archive before using it. `shared` separates score changes that keep the winner from reversals and changes involving ties. This report compares weekly candidates only.
 
 If a weekly score disappears, use `final_changes.withdrawals` to find the original and current week. Check `file_time` for an older, unchanged or newer weekly timestamp. Start with `overdue` games and use the current week's recheck queue for games in `first_six_hours`. These games already count toward current gaps. A missing listing or a changed matchup needs a separate identity check.

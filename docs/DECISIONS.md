@@ -941,3 +941,9 @@ Use the same window calculation in preflight and the private refresh. Order week
 Use the review clock to show the next 24 hours of entries into the seven-day window. Keep build-time coverage fixed. Calculate entry by subtracting 168 elapsed hours from kickoff in UTC so the Eastern clock change cannot shift membership. Keep the weekly file age filter tied to the present and label projected age separately. Only a validated board match can supply a board age warning.
 
 The shortcut shows all preview games and moves focus to the timing filter. Selecting the same filter directly preserves the other filters. When a row leaves the preview, return focus to the relevant filter if needed. When the shortcut disappears, prefer the control for games now inside the window.
+
+## Check both weekly timestamps when a kickoff becomes known · December 26, 2026
+
+A game can move into a file newer than its original week even though the destination file's timestamp never advanced. Compare against both earlier files where available. Flag both weeks for review if either timestamp failed to advance. Also flag kickoffs first seen at or after the scheduled start, even on newer files. Two observations cannot establish the exact publication time.
+
+Require the same game ID and compatible team identities before counting an assignment. Reconcile the status breakdown to the earlier untimed count that gained a start. Keep weekly results subject to the existing archive checks.

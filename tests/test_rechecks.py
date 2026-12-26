@@ -143,7 +143,7 @@ class Rechecks(unittest.TestCase):
         ))
         self.assertEqual(report.pop("final_changes")["previous"], 0)
         self.assertEqual(report.pop("previous_outside_7d"), dict(
-            later={}, untimed={}, missing_by_week=[], older_file_weeks=[], review_weeks=[],
+            later={}, untimed={}, assigned_times=[], missing_by_week=[], older_file_weeks=[], review_weeks=[],
         ))
         self.assertEqual(report.pop("new_listings"), dict(total=0, counts={}, weeks=[], review_weeks=[]))
         self.assertEqual(report.pop("team_mapping_changes"), dict(games=0, sides={}, review_weeks=[]))
@@ -199,7 +199,7 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(report["schedule_7d"]["shared"], {"still_recent": 1})
         self.assertEqual(report["previous_outside_7d"], dict(
             later={"missing_listing": 1}, untimed={"missing_listing": 1},
-            missing_by_week=[dict(week=1, games=2)], older_file_weeks=[], review_weeks=[1],
+            assigned_times=[], missing_by_week=[dict(week=1, games=2)], older_file_weeks=[], review_weeks=[1],
         ))
 
     def test_later_starts_reconcile_by_identity_across_window_and_week_changes(self):
@@ -229,8 +229,126 @@ class Rechecks(unittest.TestCase):
             later=dict(entered_window=2, still_later=1, changed_matchup=2, time_removed=1,
                        missing_listing=1, unresolved_codes=1),
             untimed=dict(time_assigned=1, still_untimed=1),
+            assigned_times=[dict(previous_week=0, week=2, file_time="unchanged",
+                                 destination_file_time="new_week", counts={"later": 1})],
             missing_by_week=[dict(week=0, games=1)], older_file_weeks=[], review_weeks=[0, 2],
         ))
+
+    def test_cli_flags_late_kickoffs_and_assignments_without_a_newer_file(self):
+        self.now = datetime.now(timezone.utc)
+        hour = timedelta(hours=1)
+        self.add(1, 2 * hour, [None])
+        previous, then = self.save_previous()
+        current = self.folder / "season.json"
+        current.write_text(json.dumps(self.manifest))
+        path = self.folder / "weeks/1.json"
+        week = json.loads(path.read_text())
+        for start, age, direction, state, code in [
+            (200, 1, "newer", "later", 0),
+            (200, 2, "unchanged", "later", 1),
+            (200, 3, "older", "later", 1),
+            (-1, 1, "newer", "first_six_hours", 1),
+        ]:
+            week["generatedAt"] = (self.now - age * hour).astimezone(timezone(-5 * hour)).isoformat()
+            week["weekGames"][0].update(timeTbd=False, start=(self.now + start * hour).isoformat())
+            path.write_text(json.dumps(week))
+            args = [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                    "CFB", current, "--recheck"]
+            plain = subprocess.run(args, capture_output=True, text=True, check=True)
+            result = subprocess.run([*args, "--compare", previous, then.isoformat()],
+                                    capture_output=True, text=True)
+            with self.subTest(direction=direction, start=start):
+                self.assertEqual(result.returncode, code)
+                self.assertNotIn("previous_outside_7d", json.loads(plain.stdout))
+                if code:
+                    self.assertIn("assigned kickoffs", result.stderr)
+                for token in ("Fixture", "10100", str(previous), then.isoformat()):
+                    self.assertNotIn(token, result.stdout + result.stderr)
+                outside = json.loads(result.stdout)["previous_outside_7d"]
+                self.assertEqual(outside["review_weeks"], [1] if code else [])
+                self.assertEqual(outside["assigned_times"], [
+                    dict(previous_week=1, week=1, file_time=direction,
+                         destination_file_time=direction, counts={state: 1})
+                ])
+
+    def test_assigned_times_partition_starts_without_linking_revised_teams(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 2 * hour, [None] * 12)
+        previous = self.save_previous()
+        path = self.folder / "weeks/0.json"
+        week = json.loads(path.read_text())
+        week["generatedAt"] = self.now.isoformat()
+        games = week["weekGames"]
+        starts = [-8 * hour, -6 * hour, -6 * hour + tick, timedelta(0),
+                  tick, 168 * hour, 168 * hour + tick, hour, hour, hour, hour]
+        for game, start in zip(games, starts):
+            game.update(timeTbd=False, start=(self.now + start).isoformat())
+        games[0].update(completed=True)
+        games[0]["away"]["score"], games[0]["home"]["score"] = 0, 7
+        games[7]["away"]["key"] = "changed"
+        games[8]["home"].pop("abbr")
+        games[9]["away"], games[9]["home"] = games[9]["home"], games[9]["away"]
+        games[10]["id"] = "88888"
+        self.manifest["weeks"][0]["ids"] = [g["id"] for g in games]
+        path.write_text(json.dumps(week))
+        report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+        outside = report["previous_outside_7d"]
+        self.assertEqual(outside["untimed"], dict(
+            time_assigned=7, still_untimed=1, missing_listing=1, changed_mapping=1,
+            changed_matchup=1, unresolved_codes=1,
+        ))
+        self.assertEqual(outside["assigned_times"], [
+            dict(previous_week=0, week=0, file_time="newer", destination_file_time="newer",
+                 counts=dict(weekly_finals=1, overdue=1, first_six_hours=2, upcoming_7d=2, later=1))
+        ])
+        self.assertEqual(report["new_listings"]["total"], 1)
+        self.assertEqual(report["final_changes"]["current_only"], {"changed_matchup": 1})
+        with patch("preflight._compare_outside_window", return_value=dict(outside, assigned_times=[])):
+            with self.assertRaisesRegex(ValueError, "Incomplete assigned kickoff"):
+                inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+
+    def test_assignment_moving_weeks_checks_both_file_clocks(self):
+        hour = timedelta(hours=1)
+        self.add(0, 4 * hour, [None, 200 * hour])
+        self.add(1, 2 * hour, [200 * hour])
+        previous = self.save_previous()
+        a, b = [self.folder / f"weeks/{w}.json" for w in (0, 1)]
+        old, new = json.loads(a.read_text()), json.loads(b.read_text())
+        game = old["weekGames"].pop(0)
+        game.update(week=1, timeTbd=False, start=(self.now + 201 * hour).isoformat())
+        new["weekGames"].append(game)
+        for entry, source in zip(self.manifest["weeks"], (old, new)):
+            entry.update(games=len(source["weekGames"]), ids=[g["id"] for g in source["weekGames"]])
+        a.write_text(json.dumps(old))
+        for age, direction in ((1, "newer"), (2, "unchanged"), (3, "older")):
+            new["generatedAt"] = (self.now - age * hour).isoformat()
+            b.write_text(json.dumps(new))
+            report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+            outside = report["previous_outside_7d"]
+            self.assertEqual(outside["assigned_times"], [
+                dict(previous_week=0, week=1, file_time="newer",
+                     destination_file_time=direction, counts={"later": 1})
+            ])
+            self.assertEqual(outside["review_weeks"], [] if age == 1 else [0, 1])
+
+    def test_nfl_pending_wall_time_cannot_hide_a_late_assignment(self):
+        hour = timedelta(hours=1)
+        self.manifest["weeks"].append(dict(week=18, games=1))
+        game = dict(id="2026_18_AA_BB", away="Fixture A", home="Fixture B",
+                    awayScore=None, homeScore=None, gametime="TBD", start=self.now.isoformat())
+        week = dict(season=2026, week=18, schedule=dict(week=18, games=[game]),
+                    generatedAt=(self.now - 2 * hour).isoformat())
+        path = self.folder / "weeks/18.json"
+        path.write_text(json.dumps(week))
+        previous = self.save_previous()
+        game.pop("gametime")
+        week["generatedAt"] = self.now.isoformat()
+        path.write_text(json.dumps(week))
+        report = inspect_season("NFL", self.manifest, self.folder, self.now, previous=previous)
+        outside = report["previous_outside_7d"]
+        self.assertEqual(outside["review_weeks"], [18])
+        self.assertEqual(outside["assigned_times"][0]["counts"], {"first_six_hours": 1})
 
     def test_older_file_cannot_silently_supply_a_previously_missing_time(self):
         hour = timedelta(hours=1)

@@ -587,10 +587,36 @@ def _compare_schedule(previous, then, current, now):
     )
 
 
-def _compare_outside_window(previous, then, current, now):
+def _listing_state(event, now):
+    """Classify the current evidence for a new listing or newly assigned kickoff."""
+    if event["time"] is None:
+        return "untimed"
+    if event["score"] is not None:
+        return "weekly_finals"
+    if overdue(event, now):
+        return "overdue"
+    if _awaiting_score(event, now):
+        return "first_six_hours"
+    return "upcoming_7d" if in_window(event, now) else "later"
+
+
+def _week_file_direction(previous_times, week, updated):
+    if week not in previous_times:
+        return "new_week"
+    return _file_direction(previous_times[week], updated)
+
+
+def _needs_listing_review(direction, counts):
+    return direction in ("older", "unchanged") or bool(
+        counts.keys() & {"weekly_finals", "overdue", "first_six_hours"}
+    )
+
+
+def _compare_outside_window(previous, then, current, now, previous_times):
     """Follow later and untimed listings even if a whole end week disappears."""
     later, untimed, missing = Counter(), Counter(), Counter()
     older, review = set(), set()
+    assigned = defaultdict(Counter)
     end = then + SCHEDULE_WINDOW
     for gid, old in previous.items():
         start = old["time"]
@@ -616,13 +642,28 @@ def _compare_outside_window(previous, then, current, now):
 
         counts = untimed if start is None else later
         counts[change] += 1
-        if change in ("missing_listing", "changed_matchup", "changed_mapping", "unresolved_codes", "time_removed"):
+        if change == "time_assigned":
+            # A moved game can have a newer timestamp than its old listing
+            # without any advance in the destination file.
+            direction = _file_direction(old["generated"], new["generated"])
+            destination = _week_file_direction(previous_times, new["week"], new["generated"])
+            key = old["week"], new["week"], direction, destination
+            assigned[key][_listing_state(new, now)] += 1
+        elif change in ("missing_listing", "changed_matchup", "changed_mapping", "unresolved_codes", "time_removed"):
             review.add(old["week"])
             if new is not None:
                 review.add(new["week"])
 
+    rows = []
+    for (prior, week, direction, destination), counts in sorted(assigned.items()):
+        if destination == "older":
+            older.add(week)
+        if direction != "newer" or _needs_listing_review(destination, counts):
+            review.update((prior, week))
+        rows.append(dict(previous_week=prior, week=week, file_time=direction,
+                         destination_file_time=destination, counts=dict(counts)))
     return dict(
-        later=dict(later), untimed=dict(untimed),
+        later=dict(later), untimed=dict(untimed), assigned_times=rows,
         missing_by_week=[dict(week=w, games=n) for w, n in sorted(missing.items())],
         older_file_weeks=sorted(older), review_weeks=sorted(review | older),
     )
@@ -702,29 +743,14 @@ def _new_listings(previous, previous_times, current, now):
             continue
         week = event["week"]
         times[week] = event["generated"]
-        if event["time"] is None:
-            state = "untimed"
-        elif event["score"] is not None:
-            state = "weekly_finals"
-        elif overdue(event, now):
-            state = "overdue"
-        elif _awaiting_score(event, now):
-            state = "first_six_hours"
-        else:
-            state = "upcoming_7d" if in_window(event, now) else "later"
-        by_week[week][state] += 1
+        by_week[week][_listing_state(event, now)] += 1
 
     rows, review = [], []
     for week, counts in sorted(by_week.items()):
         totals.update(counts)
         updated = times[week]
-        if week not in previous_times:
-            direction = "new_week"
-        else:
-            direction = _file_direction(previous_times[week], updated)
-        if direction in ("older", "unchanged") or counts.keys() & {
-            "weekly_finals", "overdue", "first_six_hours"
-        }:
+        direction = _week_file_direction(previous_times, week, updated)
+        if _needs_listing_review(direction, counts):
             review.append(week)
         rows.append(dict(week=week, counts=dict(counts), file_time=direction,
                          stale=now - updated > FILE_LIMIT))
@@ -789,7 +815,7 @@ def _compare_seasons(league, season, current, now, previous, current_rounds):
                               weeks=sorted(rows, key=lambda row: row["week"])),
         previous_early=_compare_early(earlier, then, current, now),
         schedule_7d=_compare_schedule(earlier, then, current, now),
-        previous_outside_7d=_compare_outside_window(earlier, then, current, now),
+        previous_outside_7d=_compare_outside_window(earlier, then, current, now, previous_times),
         final_changes=_compare_finals(earlier, current, now),
     )
     if league == "NFL":
@@ -797,6 +823,9 @@ def _compare_seasons(league, season, current, now, previous, current_rounds):
     # Count each game at the earlier clock only. A later game can now
     # also appear in the current window or among new weekly finals.
     outside = report["previous_outside_7d"]
+    assigned = sum(sum(row["counts"].values()) for row in outside["assigned_times"])
+    if assigned != outside["untimed"].get("time_assigned", 0):
+        raise SourceFormatError("Incomplete assigned kickoff comparison")
     accounted = (
         totals.total() + report["previous_early"]["first_six_hours"]
         + report["final_changes"]["previous"] + report["schedule_7d"]["previous"]
@@ -1026,7 +1055,7 @@ if __name__ == "__main__":
             ):
                 sys.exit("Review required. Check schedule changes, file times and season warnings.")
             if report["previous_outside_7d"]["review_weeks"]:
-                sys.exit("Review required. Check later or untimed listings and season warnings.")
+                sys.exit("Review required. Check later or untimed listings, assigned kickoffs and season warnings.")
         changes = report.get("previous_overdue", {}).get("changes", {})
         if changes.keys() - {"new_weekly_score"}:
             sys.exit("Review required. Check previous overdue games and current season warnings.")
