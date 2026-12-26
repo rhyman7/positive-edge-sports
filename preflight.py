@@ -828,6 +828,73 @@ def _playoff_round_changes(previous, current):
     return dict(weeks=rows, review_weeks=review)
 
 
+def _overdue_origin(old, new, then):
+    """Only carry forward a prior score state for an unchanged matchup."""
+    if old is None:
+        return "new_listing"
+    issue = _team_issue(old, new)
+    if issue:
+        return issue
+    if old["time"] is None:
+        return "time_assigned"
+    if old["time"] != new["time"]:
+        return "changed_matchup"
+    state = _listing_state(old, then)
+    return {"weekly_finals": "withdrawn", "overdue": "still_overdue"}.get(state, state)
+
+
+def _current_overdue(previous, then, current, now, previous_times, current_times):
+    """Explain the current queue by destination week, independently of earlier totals."""
+    groups = defaultdict(Counter)
+    for gid, new in current.items():
+        if overdue(new, now):
+            groups[new["week"]][_overdue_origin(previous.get(gid), new, then)] += 1
+    weeks, totals = [], Counter()
+    for week, counts in sorted(groups.items()):
+        totals.update(counts)
+        updated = current_times[week]
+        weeks.append(dict(
+            week=week, overdue=counts.total(), counts=dict(counts),
+            file_time=_week_file_direction(previous_times, week, updated),
+            stale=now - updated > FILE_LIMIT,
+        ))
+    return dict(overdue=totals.total(), counts=dict(totals), weeks=weeks)
+
+
+def _check_overdue_origins(report, overdue_by_week):
+    """Reconcile the current weeks with independently counted transitions."""
+    queue = report["current_overdue"]
+    counts = Counter(queue["counts"])
+    # Four earlier comparisons retain the destination week. Compare at
+    # that granularity so offsetting changes across weeks cannot cancel.
+    expected = Counter()
+    for week in report["previous_overdue"]["weeks"]:
+        for row in week["still_overdue"]:
+            expected[row["week"], "still_overdue"] += row["games"]
+    for row in report["final_changes"]["withdrawals"]:
+        expected[row["week"], "withdrawn"] += row["overdue"]
+    for row in report["new_listings"]["weeks"]:
+        expected[row["week"], "new_listing"] += row["counts"].get("overdue", 0)
+    for row in report["previous_outside_7d"]["assigned_times"]:
+        expected[row["week"], "time_assigned"] += row["counts"].get("overdue", 0)
+
+    actual, combined = Counter(), Counter()
+    for row in queue["weeks"]:
+        combined.update(row["counts"])
+        for key in ("still_overdue", "withdrawn", "new_listing", "time_assigned"):
+            actual[row["week"], key] += row["counts"].get(key, 0)
+    boundary = report["schedule_7d"]["boundary_file_times"]
+    if (
+        queue["overdue"] != sum(overdue_by_week.values())
+        or {row["week"]: row["overdue"] for row in queue["weeks"]} != overdue_by_week
+        or any(row["overdue"] != sum(row["counts"].values()) for row in queue["weeks"])
+        or combined != counts or actual != expected
+        or counts["first_six_hours"] != report["previous_early"]["changes"].get("became_overdue", 0)
+        or counts["upcoming_7d"] != sum(boundary.get("overdue", {}).values())
+    ):
+        raise SourceFormatError("Incomplete current overdue comparison")
+
+
 def _compare_seasons(league, season, current, now, previous, current_rounds, current_times):
     path, then = previous
     manifest = source_json(path.read_bytes())
@@ -858,6 +925,7 @@ def _compare_seasons(league, season, current, now, previous, current_rounds, cur
         previous_overdue=dict(overdue=totals.total(), changes=dict(totals),
                               weeks=sorted(rows, key=lambda row: row["week"])),
         previous_early=_compare_early(earlier, then, current, now),
+        current_overdue=_current_overdue(earlier, then, current, now, previous_times, current_times),
         schedule_7d=_compare_schedule(earlier, then, current, now),
         previous_outside_7d=_compare_outside_window(earlier, then, current, now, previous_times),
         final_changes=_compare_finals(earlier, current, now),
@@ -893,9 +961,12 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
     """Count exposure to stale files without treating weekly scores as verified."""
     totals = Counter(stale_weeks=0)
     queue, preview = [], []
+    overdue_by_week = {}
     current, current_rounds, current_times = {}, {}, {}
     for week, report, events in checked_weeks(league, manifest, folder, now):
         if previous is not None:
+            if report["overdue"]:
+                overdue_by_week[week["week"]] = report["overdue"]
             current.update(_comparison_events(league, week, events))
             current_times[week["week"]] = utc(week["generatedAt"])
             if league == "NFL" and week["week"] in NFL_PLAYOFF_WEEKS:
@@ -922,6 +993,7 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
         result.update(_compare_seasons(
             league, manifest["season"], current, now, previous, current_rounds, current_times
         ))
+        _check_overdue_origins(result, overdue_by_week)
     return result
 
 

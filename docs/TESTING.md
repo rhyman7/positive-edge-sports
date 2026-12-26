@@ -1126,3 +1126,9 @@ For a private replay, join the original roster to unscored weekly listings by ID
 Run the coverage, evaluation, forward and refresh suites. Change the same label, kickoff, team order or file clock in multiple derived records while keeping totals fixed. The build must reject disagreement with the underlying event or archive. Add a score field to either view and require rejection. Cover missing mappings, ambiguous IDs, reconstructed archives, a changed archive kickoff, untimed listings and the exact six-hour boundary.
 
 For a private replay, compare normalized snapshots and coverage lines to the parent at the same clock. Count overdue starts and unverified weekly finals independently. Change one matching archive label in both the notebook and result gaps in memory and require a generic failure before rendering. Keep all records outside the repository.
+
+## Origins of overdue games
+
+Run the recheck suite. Replace a previously overdue game with another at exactly six hours and verify the CLI still requests review. Cover an unchanged total, a missing earlier kickoff, a withdrawn final, changed team keys, a moved week, a replacement ID and a long interval spanning the seven-day boundary. Swap origins between two weeks while preserving both totals and require rejection. Check the output for source names, IDs, paths, timestamps and scores.
+
+On private inputs, compare the current weekly counts with overdue gaps in the season review and match repeated listings to the earlier evidence. Remove only the new comparison section and check the rest against the parent at the same clocks.

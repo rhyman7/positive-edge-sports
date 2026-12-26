@@ -81,6 +81,8 @@ Check `week_moves.review_weeks` when an event ID switches weekly files. Compare 
 
 Start with `previous_early` for games that were less than six hours past kickoff at the earlier check. Look for missing or changed listings even when the number of games awaiting scores stays the same. `still_waiting` and `became_overdue` separate exact matchups by the six-hour mark. Check `file_times` to see whether their weekly files advanced.
 
+Check `current_overdue` for the games still missing a weekly final six hours or more after kickoff. Compare `still_overdue` with `first_six_hours` to tell which games were already overdue and which crossed the threshold since the previous review. If one game received a score and another became overdue, the total can stay the same. Check `withdrawn` for a prior weekly final that disappeared. Each row uses the current week and compares its update time with that same week's earlier file.
+
 Read `previous_overdue` by original week alongside the current `rechecks`. A game can disappear from the queue because its listing changed or went missing. Only `new_weekly_score` indicates a matching weekly score in a newer file. Check archive agreement separately before grading. Keep both folders outside the repository.
 
 Within each original week, `still_overdue` groups matching games that lacked a weekly score at both checks. Read `previous` and `current` for file timing relative to kickoff, `file_time` for whether the timestamp advanced, and `week` for the current file to inspect. These games are already included in the missing score counts.

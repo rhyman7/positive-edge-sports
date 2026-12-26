@@ -999,3 +999,7 @@ Several games can reach the six-hour mark between reviews. Use the same validate
 The notebook and result gaps can repeat the same incorrect archive label. Check each against the weekly event and the archive entry for that exact ID, kickoff and ordered pair. Preserve the evaluator’s exclusion separately from the archive status. A malformed archive score and two differing scores share an exclusion but require different follow-up.
 
 An unresolved team blocks notebook grading. Its result gap still needs the original score explanation. Require exactly one gap per overdue listing or unverified weekly final, including the source of any missing key and the archive week or schedule when applicable. Reject unexpected score fields. Keep these checks independent of forecast selection and grading.
+
+## Explain current overdue games by destination week · December 26, 2026
+
+An unchanged count can hide a score arriving for one game as another reaches six hours. Keep the original-week follow-up and independently classify the current overdue listings. Require compatible team identities and the same kickoff before carrying forward an earlier score status. Compare the current week’s clock with its own prior file. Reconcile the breakdown against current weekly totals and existing transitions, including withdrawals and newly assigned kickoffs. Continue to require review for any overdue game.

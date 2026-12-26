@@ -630,6 +630,17 @@ With `--recheck --compare`, `previous_early.first_six_hours` counts games awaiti
 
 Only a new weekly score or a still-waiting game with a nonregressing file time is advisory in this comparison. Other warnings still apply. Games already overdue at the earlier check appear separately in `previous_overdue`.
 
+## Origins of current overdue games
+
+With `--recheck --compare`, `current_overdue.overdue` equals the current season’s overdue count. The `counts` object classifies each current game missing a weekly final at least six hours after scheduled kickoff once. Zero categories are omitted.
+
+- `new_listing` means the ID was absent from all earlier indexed weeks.
+- `unresolved_codes`, `changed_matchup` and `changed_mapping` flag identity or schedule issues. A different kickoff or team order prevents carrying forward a score status.
+- `time_assigned` means the earlier listing had no kickoff and passed the team checks.
+- For unchanged matchups, `still_overdue` and `first_six_hours` describe earlier games awaiting a score. `upcoming_7d` and `later` describe earlier future starts inside and beyond seven days. `withdrawn` indicates a previously reported weekly final.
+
+The `weeks` array repeats these counts by current week in ascending order. Each row includes `overdue`, `stale` (file age strictly over 24 hours) and `file_time` (`newer`, `unchanged`, `older` or `new_week`). The clock comparison follows the destination week even when a game moved. These counts overlap earlier comparisons and never confirm scores.
+
 ## Football coverage at save time
 
 The optional `--coverage` summary in `refresh.py` and `season.py` uses the private review's build clock. It prints after a successful save. No additional source reads or report files are required.

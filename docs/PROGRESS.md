@@ -2210,3 +2210,13 @@ At 6 p.m. Eastern both normalized leagues and their coverage reports matched the
 The original exclusions and frozen digests passed. The 67 games comprised 47 graded, 14 pending, four unverified, one excluded tie and one changed kickoff. One college game reached six hours with an archive score but no weekly final. It remains ungraded. Check for a matching weekly final on the next refresh. The other three still need both sources. The next six-hour check is December 26 at 8 p.m. Eastern.
 
 The build and 365 tests passed, including public-file checks. Chromium remained unavailable. No models, grades or selection rules changed in the replay.
+
+## Trace current overdue games across weekly reviews · December 26, 2026
+
+The private preflight comparison now explains each overdue game by its earlier status and current week. It distinguishes continuing gaps from games that crossed six hours, withdrawn finals, newly listed games and identity or schedule changes. Each affected week shows whether its own file advanced and whether it is over 24 hours old.
+
+The 6:53 p.m. Eastern replay against the 6 p.m. review matched the overdue counts in both leagues. All existing preflight fields matched the parent. The same college game remained overdue with an archive score and no weekly final. The original 67 games remained 47 graded, 14 pending, four unverified, one excluded tie and one changed kickoff. The frozen digests and original exclusions passed. No model or grade changed.
+
+All 19 college starts and 12 of 13 NFL starts in the seven-day window matched the board. One previously matched Week 17 NFL listing remained visible as schedule only, outside the frozen sample. Recheck that listing on the next board refresh and require weekly and archive agreement for the overdue college game. The next frozen six-hour check is December 26 at 8 p.m. Eastern.
+
+The build and 369 tests passed, including public-file checks and synthetic cases with equal totals but different overdue games. Chromium remained unavailable.
