@@ -911,3 +911,7 @@ An indexed playoff file can lose coverage before it lists a single game. Compare
 ## Check football evidence before rendering · December 25, 2026
 
 Default refreshes and refreshes with coverage output now run the same reconciliation at the build clock. This catches inconsistent weekly totals, missing result gaps and conflicting frozen outcomes before the private page is created. For an unverified frozen matchup with a weekly listing, its file time must also match the week inventory. Genuine missing results, ties and schedule changes retain their existing dispositions. Keep the summary local until both leagues and the page succeed.
+
+## Match result gaps to weekly evidence · December 26, 2026
+
+The weekly list establishes which matchups need a result check. Each overdue game or unverified final must have one gap with the same ID, week, ordered teams, exact kickoff and result status. Compare its archive label and file time with the notebook evidence. A reported final needs a weekly file updated after kickoff and no later than the review, even when the archive cannot verify it. Agreement among these records establishes consistent reporting only. It cannot award a grade.

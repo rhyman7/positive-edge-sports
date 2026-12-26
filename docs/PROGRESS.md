@@ -2044,3 +2044,11 @@ Both refresh modes now check schedule coverage, weekly results and frozen outcom
 At 11:48 p.m. Eastern, all 13 NFL and 20 college weekly starts in the next seven days matched the board. Both original digests and the baseline exclusions checked out. An independent replay confirmed 47 grades, 18 pending games, one excluded tie and one changed kickoff across the original 67 games. The private football HTML and coverage matched the parent byte for byte at the same build time. No models or scoring rules changed.
 
 The standalone build and 312 tests passed, including public-file checks. Chromium is unavailable for browser checks. Three NFL week 16 starts still lacked both weekly scores and archive results. Two were overdue. Recheck both sources when they advance and at 2:15 a.m. Eastern on December 26 for the third start. Require matching teams, kickoff and scores before accepting any final.
+
+## Reconcile every weekly result gap · December 26, 2026
+
+The private builder now checks the ordered teams and exact kickoff on every football result gap, including games outside the frozen cohort. Unverified finals must match the notebook evidence, archive label and weekly file clock. An inconsistent record stops the build without assigning or changing a grade.
+
+At 12:56 a.m. Eastern, the replay matched 85 NFL and 521 college gaps to their weekly listings. These included 604 unverified finals and two overdue starts. All 33 timed weekly starts in the seven-day window matched the board. HTML and coverage matched the parent byte for byte. The original cohort retained 47 grades, 18 pending games, one excluded tie and one changed kickoff. No model changed.
+
+The build and 314 tests passed, including public-file checks. Chromium remains unavailable. The three NFL week 16 starts still need matching weekly and archive results. Recheck when the sources advance and at 2:15 a.m. Eastern on December 26 for the remaining six-hour check.

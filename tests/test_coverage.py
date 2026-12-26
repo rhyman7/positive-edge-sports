@@ -215,15 +215,18 @@ class ResultCoverage(unittest.TestCase):
             (13, "No entry", "uncertain"),
         ]
         rows = {"tie": dict(event(-7, [0, 0]), week=0)}
-        gaps = []
+        gaps, checks = [], {}
         for i, (week, archive, status) in enumerate(cases):
             gid = f"private-{i}"
             rows[gid] = dict(event(-8, [17, 24]), week=week)
             reason = "Score conflict" if archive == "Score recorded" else "private reason"
-            gaps.append(dict(id=gid, week=week, final=True, archive=archive,
-                             archiveWeek=status, reason=reason))
-        data = dict(weeklyV1=weekly_index(rows, {"tie"}),
-                    audit=dict(verified=1, overdue=0, gaps=gaps))
+            clocks = dict(time=rows[gid]["time"].isoformat(), updated=NOW.isoformat())
+            gaps.append(dict(id=gid, week=week, final=True, away="A", home="B",
+                             archive=archive, archiveWeek=status, reason=reason, **clocks))
+            checks[gid] = dict(archive=archive, overdue=False, **clocks)
+        weeks = [dict(week=week, updated=NOW.isoformat()) for week in range(14)]
+        data = dict(weeklyV1=weekly_index(rows, {"tie"}), notebookChecks=checks,
+                    audit=dict(verified=1, overdue=0, gaps=gaps, inventory=dict(weeks=weeks)))
         expected = [
             "  Awaiting weekly finals | 0 under 6 hours, 0 overdue | archive score only 0",
             "  Season weekly finals | 1 verified, 15 unverified",
@@ -242,7 +245,7 @@ class ResultCoverage(unittest.TestCase):
         self.assertEqual(result_coverage_lines(data, NOW), expected)
         gaps.reverse()
         self.assertEqual(result_coverage_lines(data, NOW), expected)
-        gaps[0]["archive"] = "private label"
+        checks[gaps[0]["id"]]["archive"] = gaps[0]["archive"] = "private label"
         with self.assertRaises(ValueError):
             result_coverage_lines(data, NOW)
 
@@ -256,6 +259,46 @@ class ResultCoverage(unittest.TestCase):
                 late, final = audit["gaps"]
                 bad = dict(audit, gaps=[late, dict(final, **{field: value})])
                 result_coverage_lines(dict(data, audit=bad), NOW)
+
+    def test_gap_identity_and_clocks_must_match_even_when_totals_balance(self):
+        rows = {"final": dict(event(-8, [7, 3]), week=1), "late": dict(event(-6), week=1)}
+        other = (NOW - timedelta(microseconds=1)).isoformat()
+        for gid in rows:
+            for field, value in (
+                ("away", "B"), ("home", "A"), ("week", True), ("final", int(gid == "final")),
+                ("time", other), ("updated", other), ("archive", "Incomplete score"),
+            ):
+                data = score_evidence(rows, {})
+                gap = next(r for r in data["audit"]["gaps"] if r["id"] == gid)
+                gap[field] = value
+                # Even agreement between two derived records cannot replace
+                # the exact kickoff in the weekly schedule.
+                if field == "time":
+                    shifted = (rows[gid]["time"] + timedelta(microseconds=1)).isoformat()
+                    gap[field] = data["notebookChecks"][gid][field] = shifted
+                with self.subTest(gid=gid, field=field), self.assertRaises(ValueError):
+                    result_coverage_lines(data, NOW)
+
+    def test_unverified_final_needs_consistent_post_kickoff_evidence(self):
+        rows = {"final": dict(event(-8, [7, 3]), week=1)}
+        for change in ("no evidence", "overdue", "no week", "different update", "kickoff", "future"):
+            data = score_evidence(rows, {})
+            gap, = data["audit"]["gaps"]
+            evidence = data["notebookChecks"]["final"]
+            weeks = data["audit"]["inventory"]["weeks"]
+            if change == "no evidence":
+                data["notebookChecks"].clear()
+            elif change == "overdue":
+                evidence["overdue"] = True
+            elif change == "no week":
+                weeks.clear()
+            elif change == "different update":
+                weeks[0]["updated"] = (NOW - timedelta(microseconds=1)).isoformat()
+            else:
+                clock = gap["time"] if change == "kickoff" else (NOW + timedelta(microseconds=1)).isoformat()
+                gap["updated"] = evidence["updated"] = weeks[0]["updated"] = clock
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                result_coverage_lines(data, NOW)
 
     def test_weekly_score_follow_up_orders_oldest_first_and_preserves_missingness(self):
         start = event(-9)["time"]

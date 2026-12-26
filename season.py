@@ -732,22 +732,23 @@ def _weekly_follow_up(waiting, now, inventory):
 def result_coverage_lines(data, now):
     """Separate starts awaiting weekly scores from finals awaiting corroboration."""
     audit = data["audit"]
+    inventory = _coverage_weeks(audit)
     deadlines = Counter()
     expected = {}
     waiting = []
     verified = late = archive_only = 0
     check(len({row[0] for row in data["weeklyV1"]}) == len(data["weeklyV1"]))
-    for gid, week, _, _, kickoff, score in data["weeklyV1"]:
+    for gid, week, away, home, kickoff, score in data["weeklyV1"]:
         check(type(week) is int and 0 <= week <= 99)
         if score == "unverified":
-            expected[gid] = (week, True)
+            expected[gid] = (week, away, home, kickoff, True)
         elif score is not None:
             verified += 1
         elif kickoff is not None and (start := utc(kickoff)) <= now:
             is_late = now - start >= SCORE_DELAY
             if is_late:
                 late += 1
-                expected[gid] = (week, False)
+                expected[gid] = (week, away, home, kickoff, False)
             else:
                 deadlines[start + SCORE_DELAY] += 1
             evidence = data["notebookChecks"][gid]
@@ -759,18 +760,25 @@ def result_coverage_lines(data, now):
     check(verified == audit["verified"] and late == audit["overdue"])
     reasons = defaultdict(Counter)
     for row in audit["gaps"]:
-        check(expected.pop(row["id"], None) == (row["week"], row["final"]))
+        gid, week = row["id"], row["week"]
+        check(type(week) is int and type(row["final"]) is bool)
+        check(expected.pop(gid, None) == (
+            week, row["away"], row["home"], row["time"], row["final"]
+        ))
+        evidence = data["notebookChecks"].get(gid)
+        check(evidence is not None and evidence["overdue"] is (not row["final"]))
+        check(all(row[key] == evidence[key] for key in ("time", "updated", "archive")))
         if row["final"]:
-            reasons[_final_gap_label(row)][row["week"]] += 1
-        else:
-            evidence = data["notebookChecks"][row["id"]]
-            check(all(row[key] == evidence[key] for key in ("time", "updated", "archive")))
+            updated = utc(row["updated"])
+            check(week in inventory and inventory[week]["updated"] == updated)
+            check(utc(row["time"]) < updated <= now)
+            reasons[_final_gap_label(row)][week] += 1
     check(not expected)
     lines = [
         f'  Awaiting weekly finals | {deadlines.total()} under 6 hours, {late} overdue | '
         f'archive score only {archive_only}'
     ]
-    lines.extend(_weekly_follow_up(waiting, now, _coverage_weeks(audit)))
+    lines.extend(_weekly_follow_up(waiting, now, inventory))
     if deadlines:
         due = min(deadlines)
         lines.append(f'  Next six-hour check | {due.isoformat()} | {deadlines[due]} due')

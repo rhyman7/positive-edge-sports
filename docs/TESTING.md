@@ -1020,3 +1020,7 @@ In Data health, compare schedules before and after the first listing, its withdr
 Run the refresh and forward tests with `python -m unittest discover -s tests -p test_refresh.py` and `python -m unittest discover -s tests -p test_forward.py`. In the second league, change the schedule or verified count, reverse a winner, turn a grade into a tie or duplicate an audit row. Both refresh modes should reject the review before rendering, leave the destination absent and emit no partial summary. For unverified frozen games, test a missing week and a file timestamp off by one microsecond before and at the six-hour deadline and with an unverified final.
 
 Replay the same approved football inputs and build clock with and without coverage. Compare the page and requested summary with the parent. Check both original snapshot digests, all original matchups, exclusions and verified outcomes. Keep inputs and private output outside the checkout.
+
+## Weekly result gap identity
+
+Run `python -m unittest discover -s tests -p test_coverage.py`. Hold IDs and totals fixed while changing team order, kickoff by one microsecond, archive status or update time. Check a kickoff changed in both the gap and notebook, a boolean week, a numeric final flag, missing evidence, a missing inventory week and a weekly final dated at kickoff or after the review. Confirm rejection for mismatches and identical output when valid rows are reordered. Replay the same private inputs at a fixed time against the parent and compare the complete HTML and coverage.
