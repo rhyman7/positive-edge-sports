@@ -1060,3 +1060,9 @@ In a browser, open the preview with Enter from Matchups and Data health. Check t
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Synthetic NFL and college games cover a placeholder time, exact kickoff, six hours, seven days and adjacent instants. Check the aggregate counts against `untimed.time_assigned` and verify that replaced IDs, changed teams and unresolved codes stay separate.
 
 Move a game into a week with a file newer than the original listing. Hold the destination timestamp fixed or move it backward and expect both weeks to need review. Check that the comparison command returns a warning for a late assignment even on a newer file. A plain recheck should still succeed on the same otherwise valid input.
+
+## Weekly file age while waiting for results
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Include a week with no remaining starts, a stale file during the first six hours and a week with both early and overdue games. Check that file and score deadlines sort before rounding. Move simultaneous starts one microsecond either side of the point where their six-hour checks coincide with the file's 24-hour limit. Confirm stale files still trigger review without making games overdue early.
+
+On a private replay, group unscored starts by week and compare their six-hour checks to the inventory update plus 24 hours. Verify both stale counts against season totals and check the remaining minutes against Result freshness in the coverage summary.

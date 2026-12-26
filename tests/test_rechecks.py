@@ -1159,16 +1159,49 @@ class Rechecks(unittest.TestCase):
                  stale_now=0, stale_at_entry=0)
         ])
         self.assertEqual(report, inspect_season("CFB", self.manifest, self.folder, self.now))
-        self.assertEqual([r["week"] for r in rows], [2, 1, 3, 0, 4])
-        self.assertEqual([r["file_limit_minutes"] for r in rows], [None, 0, 1380, 60, None])
-        self.assertEqual([r["next_score_check_minutes"] for r in rows], [None, None, 0, None, 240])
-        self.assertEqual([r["next_score_check_games"] for r in rows], [0, 0, 1, 0, 1])
-        self.assertEqual(rows[2]["score_checks_next_hour"], 2)
-        self.assertEqual(rows[3]["expiring_upcoming_7d"], 2)
+        self.assertEqual([r["week"] for r in rows], [2, 4, 1, 3, 0])
+        self.assertEqual([r["file_limit_minutes"] for r in rows], [None, None, 0, 1380, 60])
+        self.assertEqual([r["next_score_check_minutes"] for r in rows], [None, 240, None, 0, None])
+        self.assertEqual([r["next_score_check_games"] for r in rows], [0, 1, 0, 1, 0])
+        self.assertEqual(rows[3]["score_checks_next_hour"], 2)
+        self.assertEqual(rows[4]["expiring_upcoming_7d"], 2)
         for key in ("overdue", "stale_upcoming_7d", "score_checks_next_hour", "expiring_upcoming_7d",
                     "first_six_hours", "early_file_before_kickoff", "early_file_at_kickoff",
                     "early_file_after_kickoff"):
             self.assertEqual(sum(r[key] for r in rows), report[key])
+
+    def test_result_files_keep_priority_after_the_last_kickoff(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 24 * hour, [hour])
+        self.add(1, 24 * hour - tick, [-hour])
+        self.add(2, 24 * hour, [-hour])
+        self.add(3, 24 * hour + tick, [-hour, -hour])
+        self.add(4, 24 * hour + tick, [-6 * hour, -hour])
+        self.add(5, 23 * hour, [-6 * hour])
+        report = self.report()
+        rows = report["rechecks"]
+        self.assertEqual([r["week"] for r in rows], [3, 4, 5, 0, 2, 1])
+        self.assertEqual([r["result_file_limit_minutes"] for r in rows],
+                         [None, None, 60, None, 0, 0])
+        self.assertEqual([r["stale_first_six_hours"] for r in rows], [2, 1, 0, 0, 0, 0])
+        self.assertEqual([r["stale_overdue"] for r in rows], [0, 1, 0, 0, 0, 0])
+        for key in ("stale_first_six_hours", "stale_overdue"):
+            self.assertEqual(sum(r[key] for r in rows), report[key])
+
+    def test_result_file_age_and_six_hour_deadlines_are_independent(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 21 * hour, [-3 * hour, -3 * hour + tick, -3 * hour - tick])
+        self.add(1, 22 * hour, [-hour, -hour, None])
+        self.add(2, 23 * hour - tick, [-5 * hour])
+        self.add(3, 23 * hour + tick, [-hour])
+        rows = self.report()["rechecks"]
+        self.assertEqual([r["week"] for r in rows], [3, 2, 1, 0])
+        self.assertEqual([r["result_file_limit_minutes"] for r in rows], [59, 60, 120, 180])
+        self.assertEqual([r["expiring_first_six_hours"] for r in rows], [1, 0, 2, 1])
+        self.assertEqual([r["next_score_check_minutes"] for r in rows], [300, 60, 300, 179])
+        self.assertTrue(all(r["file_limit_minutes"] is None for r in rows))
 
     def test_early_score_deadline_precedes_file_expiry_with_no_checks_due_this_hour(self):
         hour = timedelta(hours=1)
@@ -1213,6 +1246,8 @@ class Rechecks(unittest.TestCase):
                 self.assertEqual(row["early_file_before_kickoff"], 1)
                 self.assertEqual(row["score_checks_next_hour"], due)
                 self.assertEqual(row["next_score_check_minutes"], minutes)
+                self.assertEqual(row["result_file_limit_minutes"], (23 * hour - elapsed) // timedelta(minutes=1))
+                self.assertEqual(row["expiring_first_six_hours"], 0)
                 self.assertEqual(row["next_score_check_games"], 1)
                 self.assertEqual(row["overdue"], 0)
         row, = queue(6 * hour)
@@ -1228,6 +1263,28 @@ class Rechecks(unittest.TestCase):
         game.update(awayScore=0, homeScore=0)
         path.write_text(json.dumps(week))
         self.assertEqual(queue(4 * hour), [])
+
+    def test_stale_file_does_not_make_an_early_game_overdue(self):
+        self.now = datetime.now(timezone.utc)
+        hour = timedelta(hours=1)
+        self.add(0, 25 * hour, [-hour])
+        self.add(1, 23 * hour, [-hour])
+        path = self.folder / "season.json"
+        path.write_text(json.dumps(self.manifest))
+        result = subprocess.run(
+            [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+             "CFB", path, "--recheck"], capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["overdue"], 0)
+        stale, recent = report["rechecks"]
+        self.assertEqual(stale["stale_first_six_hours"], 1)
+        self.assertEqual(stale["expiring_first_six_hours"], 0)
+        self.assertIsNone(stale["result_file_limit_minutes"])
+        self.assertEqual(recent["expiring_first_six_hours"], 1)
+        for token in ("Fixture", "10000", str(path), self.now.date().isoformat()):
+            self.assertNotIn(token, result.stdout + result.stderr)
 
     def test_early_only_week_cli_is_advisory(self):
         self.now = datetime.now(timezone.utc)

@@ -947,3 +947,7 @@ The shortcut shows all preview games and moves focus to the timing filter. Selec
 A game can move into a file newer than its original week even though the destination file's timestamp never advanced. Compare against both earlier files where available. Flag both weeks for review if either timestamp failed to advance. Also flag kickoffs first seen at or after the scheduled start, even on newer files. Two observations cannot establish the exact publication time.
 
 Require the same game ID and compatible team identities before counting an assignment. Reconcile the status breakdown to the earlier untimed count that gained a start. Keep weekly results subject to the existing archive checks.
+
+## Keep weekly file deadlines visible after kickoff · December 26, 2026
+
+A file can pass the 24-hour limit while a game is still in its first six hours. Include the file deadline when ordering rechecks even if no upcoming starts remain. Prioritize stale files immediately and preserve the game's separate six-hour deadline. Use a separate result field so consumers of the upcoming kickoff countdown keep its original meaning. A stale file cannot establish that a game ended.

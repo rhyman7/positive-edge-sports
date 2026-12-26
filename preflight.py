@@ -377,9 +377,10 @@ def _week_preview(week, events, now):
 
 
 def _week_recheck(week, report, events, now):
-    """Use existing buckets. Only the first upcoming deadline orders a week."""
+    """Prioritize overdue scores and stale files, then the earliest deadline."""
     counts = {key: report[key] for key in (
         "overdue", "stale_upcoming_7d", "score_checks_next_hour", "expiring_upcoming_7d",
+        "stale_first_six_hours", "stale_overdue",
         "first_six_hours", "early_file_before_kickoff", "early_file_at_kickoff",
         "early_file_after_kickoff", "overdue_file_before_kickoff", "overdue_file_at_kickoff",
         "overdue_file_first_six_hours", "overdue_file_six_hours_or_later",
@@ -388,9 +389,15 @@ def _week_recheck(week, report, events, now):
         return None
 
     number = week["week"]
-    file_delay = score_delay = None
-    if counts["expiring_upcoming_7d"]:
-        file_delay = FILE_LIMIT - (now - utc(week["generatedAt"]))
+    remaining = FILE_LIMIT - (now - utc(week["generatedAt"]))
+    file_delay = remaining if counts["expiring_upcoming_7d"] else None
+    # A weekly file can age out after its last scheduled kickoff but
+    # before the first score check. Keep both deadlines visible.
+    result_delay = score_delay = None
+    waiting = counts["first_six_hours"] or counts["overdue"]
+    if waiting and not report["older_than_24h"]:
+        result_delay = remaining
+    counts["expiring_first_six_hours"] = 0
     next_games = 0
     if counts["first_six_hours"]:
         # A score check can precede the file age limit by several hours.
@@ -401,17 +408,23 @@ def _week_recheck(week, report, events, now):
         first = min(starts)
         score_delay = SCORE_DELAY - (now - first)
         next_games = starts[first]
+        if result_delay is not None:
+            counts["expiring_first_six_hours"] = sum(
+                games for start, games in starts.items()
+                if SCORE_DELAY - (now - start) > result_delay
+            )
 
     def minutes(delay):
         return None if delay is None else delay // timedelta(minutes=1)
 
     # Keep full precision for sorting. An expired file or overdue score
     # comes before a file exactly at the inclusive age limit.
-    immediate = counts["overdue"] or counts["stale_upcoming_7d"]
+    immediate = counts["overdue"] or counts["stale_upcoming_7d"] or counts["stale_first_six_hours"]
     delay = timedelta(0) if immediate else min(
-        value for value in (file_delay, score_delay) if value is not None
+        value for value in (file_delay, result_delay, score_delay) if value is not None
     )
     row = dict(week=number, **counts, file_limit_minutes=minutes(file_delay),
+               result_file_limit_minutes=minutes(result_delay),
                next_score_check_minutes=minutes(score_delay), next_score_check_games=next_games)
     return (not immediate, delay, number), row
 

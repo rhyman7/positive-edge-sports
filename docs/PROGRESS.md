@@ -2100,3 +2100,13 @@ Football schedule comparisons now show where previously untimed games gained a s
 The 6:52 a.m. Eastern replay had no untimed games among 272 NFL and 949 college listings. The private page, coverage and existing comparison metrics matched the parent. All 13 NFL and 20 college starts in the seven-day window matched the board. Both frozen digests and original exclusion flags were preserved. The original 67 games remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
 
 The build and 335 tests passed, including public-file checks. Chromium was unavailable for browser checks. At 6:53 a.m. Eastern, three overdue NFL week 16 games still lacked results in both the weekly file and archive. Recheck when either source advances and require matching results before grading.
+
+## Prioritize aging weekly files after kickoff · December 26, 2026
+
+The football preflight recheck queue now prioritizes stale weekly files even when the last game has started and no score is overdue yet. Each week shows how long its file can remain current while awaiting finals and how many games would reach six hours on a stale file. The queue uses the earlier of the file and score deadlines. Synthetic tests reproduced both ordering errors.
+
+At 7:49 a.m. Eastern, all three overdue NFL week 16 games had scores in unique original archive entries matching the scheduled teams and kickoff. The weekly file still predated those starts. It reaches 24 hours at 10:51 a.m. Eastern if unchanged. Recheck the weekly file when it advances and require exact score agreement before verification. No archive-only game received a grade.
+
+The replay covered 272 NFL and 949 college listings. All 13 NFL and 20 college starts in the next seven days matched the board. The private page and coverage matched the parent with the same inputs. Original exclusion flags and both frozen digests passed. The 67 dispositions remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
+
+The build and 338 tests passed, including public-file checks. Chromium was unavailable for browser tests.

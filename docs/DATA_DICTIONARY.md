@@ -551,11 +551,14 @@ The overdue table groups only the first two rows by weekly file number. Earliest
 With `--recheck`, each row in `rechecks` contains a numeric `week` and that week's `overdue`, `stale_upcoming_7d`, `first_six_hours`, `score_checks_next_hour` and `expiring_upcoming_7d` counts. Omit weeks with all five zero. Each column sums to its corresponding season count. Historical file age alone never adds a row.
 
 - `file_limit_minutes` measures time until the 24-hour mark for a recent file that would be too old at one or more seven-day kickoffs.
+- `result_file_limit_minutes` measures time until the same file reaches 24 hours old when any started game lacks a weekly final. It is null for files already over 24 hours old or weeks without outstanding results. A week can show both file limits for the same update.
+- `stale_first_six_hours` and `stale_overdue` split missing finals on already stale files by the six-hour boundary. Each sums to the corresponding season count.
+- `expiring_first_six_hours` counts starts still in their first six hours on a recent file that would exceed 24 hours at their individual six-hour checks. A file exactly 24 hours old at a check is still recent.
 - `next_score_check_minutes` measures time until the earliest six-hour check for any started game without a weekly final. It starts at 360 at kickoff. At six hours the game moves to `overdue` if still unscored.
 - `next_score_check_games` counts games sharing that exact earliest deadline before rounding. It is zero when no check is pending. The separate `score_checks_next_hour` includes every check due within an hour, even at different times.
 - `early_file_before_kickoff`, `early_file_at_kickoff` and `early_file_after_kickoff` partition `first_six_hours` by the weekly file timestamp relative to each kickoff.
 
-Both minute fields round down to whole minutes and use null when inapplicable. Zero includes times under one minute. An overdue score or a stale file covering a seven-day start takes priority. Sort other weeks by their earliest applicable deadline before rounding. Break ties in each group by ascending week number. These are reminders at check time. They never refresh files, confirm game completion or issue grades.
+All three minute fields round down to whole minutes and use null when inapplicable. Zero includes times under one minute. An overdue score or a stale file covering a seven-day start or a missing final takes priority. Sort other weeks by their earliest applicable deadline before rounding. Break ties in each group by ascending week number. These are reminders at check time. They never refresh files, confirm game completion or issue grades.
 
 ## Weekly team mapping changes
 
