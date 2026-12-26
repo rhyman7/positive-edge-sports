@@ -184,11 +184,11 @@ assert.equal(age.dataset.applied, "");
 assert.equal(age.value, "");
 """)
 
-    def test_next_score_check_groups_exact_deadlines_and_advances(self):
+    def run_score_script(self, checks):
         self.run_script("""
 const fields = {nextScoreCheck:{}, scoreReminder:{}, clearScoreQuery:{}, clearEarlyScoreQuery:{}};
 document.getElementById = id => fields[id];
-document.createElement = () => ({dataset:{}, append() {}});
+document.createElement = () => ({dataset:{}, parts:[], append(...parts) {this.parts.push(...parts);}});
 function Option(textContent, value) { Object.assign(this, {textContent, value}); }
 for (const prefix of ["score", "earlyScore"]) {
   const list = {rows:[], get childElementCount() { return this.rows.length; },
@@ -197,13 +197,102 @@ for (const prefix of ["score", "earlyScore"]) {
   fields[prefix+"Checks"] = {dataset:{}, contains:()=>false,
     querySelector:q=>q==="ol" ? list : summary, querySelectorAll:()=>list.rows};
   for (const suffix of ["Timing", "Archive", "TimeHelp", "TimeMissing", "Query", "CheckCount"])
-    fields[prefix+suffix] = {value:"", options:[], closest:()=>({}), replaceChildren() {}};
+    fields[prefix+suffix] = {value:"", options:[], closest:()=>({}), add() {}, replaceChildren() {}};
 }
 const picker = fields.earlyScoreWindow = {value:"next",
   options:checkWindows.map(([key])=>({value:key}))};
+const ageLabel = {};
+const agePicker = fields.earlyScoreAge = {id:"earlyScoreAge", value:"", closest:()=>ageLabel,
+  options:["", "old", "expiring", "recent"].map(value=>({value}))};
 const rows = () => fields.earlyScoreChecks.querySelectorAll("li");
 const visible = () => rows().filter(item=>!item.hidden).map(item=>reminderRows.get(item).reminder.id);
 const tick = time => updateScoreChecks(preciseInstant("2026-10-31T"+time+"Z"));
+""" + checks)
+
+    def test_early_file_age_changes_without_replacing_games(self):
+        self.run_score_script("""
+league = "cfb";
+data.built = "2026-10-31T12:00:00.000001+00:00";
+const week = (week, games, time) => ({week, games, verified:0, missing:games, unverified:0,
+  updated:"2026-10-30T"+time+"+00:00"});
+const weeks = [week(0, 2, "13:00:00.000001"), week(1, 1, "12:00:00.000001"),
+               week(2, 1, "12:00:00")];
+d.audit = {weeklyCount:4, verified:0, inventory:{weeks}};
+d.evaluation = {finals:0};
+d.weeklyV1 = [0,0,1,2].map((w,i)=>[String(i+1),w,"A","B",
+  "2026-10-31T07:00:00.00000"+(i+1)+"+00:00",null]);
+d.notebookChecks = Object.fromEntries(d.weeklyV1.map(([id,w,,,time])=>
+  [id,{time,updated:weeks[w].updated,overdue:false,archive:id==="3"?"Score recorded":"No score"}]));
+const before = JSON.stringify(d);
+assert.match(scoreFilters("earlyScore"), /id="earlyScoreAge"/);
+assert.doesNotMatch(scoreFilters("score"), /id="earlyScoreAge"/);
+picker.value = "";
+tick("12:00:00.000001");
+assert.equal(ageLabel.hidden, false);
+assert.deepEqual(agePicker.options.map(o=>o.textContent), [
+  "All file ages (4)", "Over 24 hours now (1)", "Recent now, over 24 hours at check (2)",
+  "Within 24 hours at check (1)"]);
+assert.match(rows()[1].parts.join(""), /24-hour limit.*13:00:00.000001 UTC/);
+agePicker.value = "expiring";
+handlers.change({target:agePicker});
+assert.deepEqual(visible(), ["2","3"]);
+fields.earlyScoreArchive.value = "Score recorded";
+filterScoreChecks("earlyScore");
+assert.deepEqual(visible(), ["3"]);
+const item = rows()[2];
+tick("12:00:00.000002");
+assert.equal(item, rows()[2]);
+assert.deepEqual(visible(), []);
+assert.equal(agePicker.options[1].textContent, "Over 24 hours now (2)");
+agePicker.value = "old";
+handlers.change({target:agePicker});
+assert.deepEqual(visible(), ["3"]);
+tick("13:00:00.000004");
+assert.equal(agePicker.value, "");
+assert.equal(JSON.stringify(d), before);
+""")
+
+    def test_overdue_week_shows_file_limit_and_live_age_only_for_missing_scores(self):
+        self.run_script("""
+const updated = "2026-10-30T12:00:00.000001+00:00";
+const gap = {week:0, time:"2026-10-31T03:00:00+00:00", updated, archive:"Score recorded"};
+const audit = {overdue:1, gaps:[gap, {...gap, week:1, final:true}]};
+const html = overdueWeeks(audit, built);
+assert.match(html, /Within 24 hours.*24-hour limit.*12:00:00.000001 UTC/s);
+assert.equal(html.match(/data-gap-age/g).length, 1);
+assert.match(overdueWeeks(audit, preciseInstant("2026-10-31T12:00:00.000002Z")), /Over 24 hours/);
+assert.equal(overdueWeeks({...audit, overdue:2}), "");
+""")
+
+    def test_device_clock_updates_overdue_files_while_gap_filters_are_open(self):
+        self.run_script("""
+data.built = "2026-10-31T12:00:00.000001+00:00";
+d.games = [];
+d.audit = {starts:[]};
+const age = {dataset:{gapAge:"2026-10-30T12:00:00.000001+00:00"},
+  classList:{toggle(name, value) { this[name] = value; }}};
+const labels = selector => selector === "[data-gap-age]" ? [age] : [];
+const fields = {scheduleAge:{}, scoreReminder:{}, resultGaps:{open:false},
+                overdueWeeks:{querySelectorAll:labels}};
+document.getElementById = id => fields[id];
+document.querySelectorAll = labels;
+updateCoverage = updateRefreshPlan = updateStartAges = () => {};
+let ticks = 0;
+filterGaps = ({clockTick}) => { if (clockTick) ticks++; };
+Date.now = () => Date.parse(data.built);
+updateTimes();
+assert.equal(age.textContent, "Within 24 hours");
+assert.equal(age.classList.warning, false);
+fields.resultGaps.open = true;
+Date.now = () => Date.parse(data.built) + 1;
+updateTimes();
+assert.equal(ticks, 1);
+assert.equal(age.textContent, "Over 24 hours");
+assert.equal(age.classList.warning, true);
+""")
+
+    def test_next_score_check_groups_exact_deadlines_and_advances(self):
+        self.run_score_script("""
 const entry = (id, time, result=null) => [id, 1, "Alpha", "Beta", "2026-10-31T"+time, result];
 d.audit = {};
 d.weeklyV1 = [
@@ -216,6 +305,7 @@ assert.match(scoreFilters("earlyScore"), /aria-describedby="nextScoreCheck".*val
 assert.doesNotMatch(scoreFilters("score"), /earlyScoreWindow/);
 tick("12:00:00.000001");
 assert.deepEqual(visible(), ["first", "tie"]);
+assert.equal(ageLabel.hidden, true);
 assert.match(fields.nextScoreCheck.textContent, /13:00:00.000001 UTC · 2 games/);
 assert.deepEqual(picker.options.map(o=>o.textContent), [
   "All check times (3)", "Within one hour (2)", "More than one hour (1)", "Next check (2)"]);

@@ -1066,3 +1066,9 @@ Move a game into a week with a file newer than the original listing. Hold the de
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Include a week with no remaining starts, a stale file during the first six hours and a week with both early and overdue games. Check that file and score deadlines sort before rounding. Move simultaneous starts one microsecond either side of the point where their six-hour checks coincide with the file's 24-hour limit. Confirm stale files still trigger review without making games overdue early.
 
 On a private replay, group unscored starts by week and compare their six-hour checks to the inventory update plus 24 hours. Verify both stale counts against season totals and check the remaining minutes against Result freshness in the coverage summary.
+
+## File age while waiting for football results
+
+Run `python -m unittest discover -s tests -p test_matchup_freshness.py`. Test the generated script with games sharing a weekly update but reaching the six-hour check a microsecond apart. Check both sides of the file age limit, a missing inventory, an archive filter and a clock tick while result gaps are open. Compare projected age counts with the preflight recheck rows using identical inputs and clocks.
+
+In Data health, use the keyboard to select a recent file that will be over 24 hours old at the check. Move the clock past the file limit while keeping the list open. Check that the selected filter keeps focus, the count changes and the game appears under **Over 24 hours now**. Open the overdue weeks and result gaps together. Verify that a file aging out changes its label without moving focus from a review button or changing the build-time totals.

@@ -439,9 +439,24 @@ const checkWindows = [
   ["next", "Next check"],
 ];
 
+const scoreFileAges = [
+  ["", "All file ages"],
+  ["old", "Over 24 hours now"],
+  ["expiring", "Recent now, over 24 hours at check"],
+  ["recent", "Within 24 hours at check"],
+];
+
+function scoreFileAge(limit, now, check) {
+  if (!limit) return "";
+  if (now > limit) return "old";
+  return check > limit ? "expiring" : "recent";
+}
+
 function filterScoreChecks(prefix = "score") {
   const early = prefix === "earlyScore";
   const windowFilter = early && $("earlyScoreWindow");
+  const ageFilter = early && $("earlyScoreAge");
+  const ages = { old: 0, expiring: 0, recent: 0 };
   const timing = $(prefix + "Timing").value;
   const archive = $(prefix + "Archive").value;
   const filter = $(prefix + "Frozen");
@@ -459,6 +474,9 @@ function filterScoreChecks(prefix = "score") {
   for (const item of items) {
     const { reminder, revision } = reminderRows.get(item);
     const bucket = early && (reminder.check <= panel.dataset.nextHour ? "soon" : "later");
+    const age = early &&
+      scoreFileAge(item.dataset.fileLimit, panel.dataset.now, reminder.check);
+    if (age) ages[age]++;
     const atNext = early && reminder.check === panel.dataset.nextCheck;
     if (bucket === "soon") soon++;
     if (atNext) next++;
@@ -466,6 +484,7 @@ function filterScoreChecks(prefix = "score") {
     if (found) matched++;
     item.hidden =
       !found ||
+      Boolean(ageFilter?.value && ageFilter.value !== age) ||
       (windowFilter?.value === "next"
         ? !atNext
         : Boolean(windowFilter?.value && windowFilter.value !== bucket)) ||
@@ -477,6 +496,8 @@ function filterScoreChecks(prefix = "score") {
   if (early) {
     const count = items.length;
     const totals = { "": count, soon, later: count - soon, next };
+    for (const [index, [key, label]] of scoreFileAges.entries())
+      setTiming(ageFilter.options[index], `${label} (${key ? ages[key] : count})`);
     for (const [index, [key, label]] of checkWindows.entries())
       setTiming(windowFilter.options[index], `${label} (${totals[key]})`);
     setTiming(
@@ -629,7 +650,7 @@ function openScoreReview(button, reminder, original) {
   $("auditRows").querySelector(".scroll").focus();
 }
 
-function scoreCheckItem(reminder, files) {
+function scoreCheckItem(reminder, files, early) {
   const { id, week, away, home, start, check } = reminder;
   const item = document.createElement("li");
   item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
@@ -662,6 +683,12 @@ function scoreCheckItem(reminder, files) {
     age,
     ` · Scheduled kickoff ${bookUTC(start)} · Archive · ${archive}`,
   );
+  if (early) {
+    const limit = preciseInstant(file.updatedText, 24);
+    item.dataset.fileLimit = limit;
+    item.append(" · " + resultFileLimit(limit));
+    if (check > limit) item.append(" · Over 24 hours at check if unchanged");
+  }
   if (archive === "Score recorded")
     item.append(" · Check for a matching weekly final in a newer review.");
   return item;
@@ -703,13 +730,14 @@ function updateScoreChecks(now) {
   const earlyPanel = $("earlyScoreChecks");
   const waiting = earlyPanel.querySelector("ol");
   // Keep the filter on the same clock as list membership between ticks.
+  earlyPanel.dataset.now = now;
   earlyPanel.dataset.nextHour = preciseInstant(now, 1);
   earlyPanel.dataset.nextCheck = next || "";
   // In a fixed snapshot a check can leave the early list at the same
   // instant another enters. The due count catches that replacement.
   const dueChanged = list.childElementCount !== count;
   if (!dueChanged && waiting.childElementCount === early.length) {
-    // A game can enter the last hour without either list changing.
+    // A file can age out or a game can enter the last hour without a list change.
     if (early.length) filterScoreChecks("earlyScore");
     return;
   }
@@ -725,7 +753,10 @@ function updateScoreChecks(now) {
   if (!early.length && earlyPanel.contains(document.activeElement))
     (count ? panel.querySelector("summary") : $("nextScoreCheck")).focus();
   earlyPanel.hidden = !early.length;
-  if (!early.length) $("earlyScoreWindow").value = "";
+  if (!early.length) {
+    $("earlyScoreWindow").value = "";
+    $("earlyScoreAge").value = "";
+  }
   const validated = roster ? performanceRoster(roster) : new Map();
   // Refresh reminders first so an exact early search can identify a game
   // that crossed six hours on this clock tick.
@@ -752,7 +783,7 @@ function renderScoreList(prefix, rows, files, roster, validated) {
   list.replaceChildren(
     ...rows.map((reminder) => {
       const { id, check } = reminder;
-      const item = scoreCheckItem(reminder, files);
+      const item = scoreCheckItem(reminder, files, early);
       const archive = item.dataset.archive;
       if (archive) archives.set(archive, (archives.get(archive) || 0) + 1);
       const timing = item.dataset.timingGroup;
@@ -794,6 +825,11 @@ function renderScoreList(prefix, rows, files, roster, validated) {
       return item;
     }),
   );
+  if (early) {
+    const age = $("earlyScoreAge");
+    age.closest("label").hidden = !files;
+    if (!files) age.value = "";
+  }
   const archiveFilter = $(prefix + "Archive");
   const selected = archiveFilter.value;
   archiveFilter.closest("label").hidden = !files;
@@ -1184,8 +1220,11 @@ function updateTimes() {
   if ($("bookRefresh")) updateBookRefresh(now);
   if ($("pendingRecheck") || $("auditScoreChecks")) updateAuditChecks(now);
   if (!d.audit) return;
-  if ($("resultGaps")?.open) filterGaps({ clockTick: true, now });
-  else updateGapLabels(document, gapFileAgeAt(now));
+  if ($("resultGaps")?.open) {
+    filterGaps({ clockTick: true, now });
+    const weeks = $("overdueWeeks");
+    if (weeks) updateGapLabels(weeks, gapFileAgeAt(now));
+  } else updateGapLabels(document, gapFileAgeAt(now));
   updateScoreChecks(now);
   updateRefreshPlan(now);
   const { starts } = d.audit;
@@ -1917,7 +1956,11 @@ function gapEvidenceFilter(gaps) {
   <p id="gapEvidenceHelp">Counts cover all gaps at build time. Choose <strong>Scores disagree</strong> to find games with conflicting scores for the same matchup. Invalid or incomplete archive scores still need confirmation.</p>`;
 }
 
-function overdueWeeks(audit) {
+function resultFileLimit(limit) {
+  return `24-hour limit · ${stamp(limit)} · ${bookUTC(limit)}`;
+}
+
+function overdueWeeks(audit, now = reviewClock()) {
   if (!audit.overdue) return "";
   const weeks = new Map();
   let total = 0;
@@ -1950,12 +1993,13 @@ function overdueWeeks(audit) {
     .map((group) => [
       group.week,
       stamp(group.earliest),
-      stamp(group.updated),
+      gapUpdate(group.updated, stale(group.updated, 24, now) ? "old" : "recent") +
+        "<br>" + resultFileLimit(preciseInstant(group.updated, 24)),
       review(group, "weekly"),
       review(group, "both"),
     ]);
   return `<details id="overdueWeeks"><summary>Overdue scores by week · ${games(total)}</summary>
-    <p>Oldest outstanding kickoffs first. Each game still needs a weekly final. Under <strong>Both sources needed</strong>, the archive also lacks a usable score for that matchup. Choose a count to review those games.</p>
+    <p>Oldest outstanding kickoffs first. File age follows your device clock. Each game still needs a weekly final. Under <strong>Both sources needed</strong>, the archive also lacks a usable score for that matchup. Choose a count to review those games.</p>
     ${table(["Week", "Earliest kickoff", "Weekly update", evidenceLabels.weekly, evidenceLabels.both], rows, "Overdue scores by week at build time")}
   </details>`;
 }
@@ -2443,13 +2487,14 @@ function scoreFilters(prefix) {
       : ""
   }
   <div class="row">
-    ${early ? `<label>Time until score check<select id="earlyScoreWindow" aria-describedby="nextScoreCheck">${options(checkWindows)}</select></label>` : ""}
+    ${early ? `<label>Time until score check<select id="earlyScoreWindow" aria-describedby="nextScoreCheck">${options(checkWindows)}</select></label>
+    <label>Weekly file age in first six hours<select id="earlyScoreAge" aria-describedby="earlyScoreTimeHelp">${options(scoreFileAges)}</select></label>` : ""}
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
     <label>Search ${early ? "first six hours" : "score reminders"}<input type="search" id="${prefix}Query" aria-describedby="${prefix}QueryHelp"></label>
     <button type="button" id="${early ? "clearEarlyScoreQuery" : "clearScoreQuery"}" hidden>Clear ${early ? "first six hours" : "reminder"} search</button>
   </div>
-  <p id="${prefix}TimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.</p>
+  <p id="${prefix}TimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.${early ? " File age at the six-hour check assumes no update. Refresh before the 24-hour limit if it comes first." : ""}</p>
   <p id="${prefix}TimeMissing" hidden>Weekly file time unavailable. This review has no validated weekly inventory.</p>
   <p id="${prefix}QueryHelp">Enter a team code or part of an event ID. For an exact match, type Event followed by a space and the full ID.</p>
   <p role="status" id="${prefix}CheckCount"></p>`;
@@ -4886,7 +4931,8 @@ document.addEventListener("change", (e) => {
     filter.dataset.applied = filter.value;
     return render();
   }
-  if (e.target.id === "earlyScoreWindow") return filterScoreChecks("earlyScore");
+  if (["earlyScoreWindow", "earlyScoreAge"].includes(e.target.id))
+    return filterScoreChecks("earlyScore");
   for (const prefix of ["score", "earlyScore"]) {
     if (
       ["Frozen", "Timing", "Archive"].some(

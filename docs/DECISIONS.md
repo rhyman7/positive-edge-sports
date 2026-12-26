@@ -951,3 +951,9 @@ Require the same game ID and compatible team identities before counting an assig
 ## Keep weekly file deadlines visible after kickoff · December 26, 2026
 
 A file can pass the 24-hour limit while a game is still in its first six hours. Include the file deadline when ordering rechecks even if no upcoming starts remain. Prioritize stale files immediately and preserve the game's separate six-hour deadline. Use a separate result field so consumers of the upcoming kickoff countdown keep its original meaning. A stale file cannot establish that a game ended.
+
+## Separate current file age from age at the score check · December 26, 2026
+
+A recent weekly file can become stale before the next score check. Compare the same validated update with the device clock and each game's six-hour deadline. Use elapsed UTC hours and keep equality at 24 hours in the recent group. Recalculate counts even if the list of games stays fixed. Hide the age filter when the weekly inventory fails validation.
+
+Show the weekly deadline alongside overdue games even when the result filters are open. Only file age changes with the clock. The snapshot still determines which games were overdue and which sources were missing.

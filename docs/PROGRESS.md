@@ -2110,3 +2110,13 @@ At 7:49 a.m. Eastern, all three overdue NFL week 16 games had scores in unique o
 The replay covered 272 NFL and 949 college listings. All 13 NFL and 20 college starts in the next seven days matched the board. The private page and coverage matched the parent with the same inputs. Original exclusion flags and both frozen digests passed. The 67 dispositions remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
 
 The build and 338 tests passed, including public-file checks. Chromium was unavailable for browser tests.
+
+## Show weekly file deadlines for outstanding scores · December 26, 2026
+
+In the private Data health view, the first six hours filter now separates files already over 24 hours old from recent files that would exceed 24 hours by the score check. Overdue weeks show their file age and 24-hour deadline in Eastern time and UTC. Age labels continue updating while result filters are open.
+
+At 8:55 a.m. Eastern, all 13 NFL and 20 college starts in the next seven days matched the board. With the same files held fixed, the generated script and preflight agreed on counts at 17 NFL and 41 college review times covering the build, scheduled starts and six-hour deadlines. The original flags and both frozen digests passed verification. The 67 games remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
+
+Three overdue NFL week 16 games had matching archive entries with scores but still lacked weekly finals. The weekly file reaches 24 hours at 10:51 a.m. Eastern if unchanged. Recheck when it advances and require exact agreement before verifying a result.
+
+The build and 341 tests passed, including synthetic Node checks and public-file checks. Chromium was unavailable, so browser layout and keyboard checks remain open.
