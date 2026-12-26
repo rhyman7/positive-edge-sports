@@ -1084,3 +1084,9 @@ Swap equal numbers of IDs between weeks, move listings into a new week and remov
 Run the coverage and matchup freshness suites. Use synthetic games with both files recent, one old in either direction and both old. Test equality at the 24-hour limit and a microsecond beyond. Include schedule-only, hidden and board-only rows and a window without matches. Verify that each breakdown sums to the match count and never counts a game twice.
 
 In the generated script, combine the kickoff groups with an exact event search and current weekly age. Advance the clock and confirm the kickoff groups stay fixed. In a browser, navigate the Board status menu by keyboard, open a game and return to the selected group. Compare the groups against the private coverage summary at the same build time.
+
+## Verified common opponents
+
+Run `python -m unittest discover -s tests -p test_common_opponents.py` with Node available. Synthetic histories cover repeated identical games, ties, losses, reversed teams, exact names, escaped markup, the Eastern date boundary and empty samples. Compare the generated matchup and later listing against the same build date.
+
+On a narrow screen, open **Verified common opponents** by keyboard. Tab into the named table region and scroll horizontally. In Research lab, change the minimum score and check that the section stays open and labels each excluded game. Compare Last 5 with Season. Only team logs should change. Verify the empty state for two teams with no shared verified opponent.

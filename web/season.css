@@ -323,6 +323,7 @@ progress {
 #auditRows .scroll,
 .teamGaps .scroll,
 .leftOut .scroll,
+.commonOpponents .scroll,
 #gapRows .scroll {
   max-height: 55vh;
   overflow: auto;
@@ -479,6 +480,11 @@ progress {
 #listingHistory label {
   width: fit-content;
   margin-top: 16px;
+}
+.commonOpponents th,
+.commonOpponents td {
+  color: var(--text);
+  vertical-align: top;
 }
 #historyLogs {
   display: grid;

@@ -2142,3 +2142,13 @@ The build and 346 tests passed, including public-file checks. Independent card c
 A newer NFL revision became available during verification. At 10:55 a.m. Eastern, the three outstanding week 16 games had weekly finals that agreed with unique original archive entries on identity, ordered teams, kickoff and exact scores. All three mapped to team histories and notebook outcomes. No NFL games remained overdue. The frozen NFL sample stayed at 29 grades and one excluded tie.
 
 All 13 NFL starts in the seven-day window now had two files within 24 hours. The coverage summary and generated script agreed that two would meet the limit at kickoff without updates. The other 11 need both sources refreshed before kickoff. Continue checking freshness and reconcile the next finals as the two sources advance.
+
+## Compare verified games against common opponents · December 26, 2026
+
+Football matchup details, Research lab and later weekly comparisons now group both teams’ results against shared opponents. The Eastern cutoff applies before grouping. The score minimum changes each mean independently and leaves excluded scores visible. Repeat games, losses and ties remain identifiable.
+
+At 11:55 a.m. Eastern, all 13 NFL and 20 college weekly starts in the next seven days matched the board. No scores were overdue. Reconstructing the comparison independently from verified outcomes matched the generated script for all 33 games without changing the league data. Eleven NFL and one college matchup had a shared verified opponent. Empty comparisons can reflect incomplete histories.
+
+The build and 350 tests passed, including public-file checks. Both frozen digests and the original exclusion check passed. The 67 games remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
+
+Next, verify keyboard use and narrow-screen scrolling when Chromium is available. Recheck weekly and board freshness before kickoff and reconcile newly posted finals as both sources advance.

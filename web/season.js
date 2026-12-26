@@ -266,6 +266,7 @@ function details(g) {
           "<p>Five players with the most minutes per team. Share uses minutes in the supplied player logs. Minutes average each player’s season and last five appearances, excluding zero-minute games. This cannot confirm availability.</p></details>"
     }
     ${adjacentStarts(g.id, g.away, g.home)}
+    ${football ? commonOpponentHistory(g.away, g.home, day(data.built)) : ""}
     <details><summary>Recent results</summary>${pairing.map((t) => logs(t, 5)).join("")}</details>
     <details id="entry" ${saved ? "open" : ""}><summary>Research notes and paper forecast</summary>
     ${changed ? `<p id="originalEstimate" class="warning">The saved estimate belongs to a different or unconfirmed schedule. ${original.start ? esc(original.away) + " vs " + esc(original.home) + " · " + (bookUTC(original.start) ?? "Unverified time") + ". Current start · " + (bookUTC(g.time) ?? "Unverified time") + ". " : ""}Leave the field blank to keep the original estimate when editing notes. Enter a probability to replace it for this matchup.</p>` : ""}
@@ -2868,6 +2869,7 @@ function compareListing(button) {
     <p>Verified history as of ${stamp(data.built)}. Coverage can be incomplete. Past results do not predict this matchup.</p>
     ${adjacentStarts(id, first, second)}
     ${meetingHistory(first, second, cutoff)}
+    ${commonOpponentHistory(first, second, cutoff)}
     <label>Games per team<select id="historySample">${options([
       ["5", "Last 5"],
       ["10", "Last 10"],
@@ -3509,6 +3511,59 @@ function meetingHistory(first, second, cutoff, min = 0) {
         : "<p>No verified meetings match these filters.</p>"
     }</div>`;
 }
+// Match exact opponents before filtering scores. Keep both logs separate so
+// two games on each side stay four observations, even with repeated scores.
+function commonOpponentRows(first, second, cutoff) {
+  function byOpponent(team) {
+    const groups = new Map();
+    for (const row of historyThrough(team, cutoff)) {
+      const opponent = row[1];
+      if (opponent === first || opponent === second) continue;
+      if (!groups.has(opponent)) groups.set(opponent, []);
+      groups.get(opponent).push(row);
+    }
+    return groups;
+  }
+  const a = byOpponent(first),
+    b = byOpponent(second);
+  return [...a.keys()]
+    .filter((opponent) => b.has(opponent))
+    .sort()
+    .map((opponent) => [opponent, a.get(opponent), b.get(opponent)]);
+}
+
+function commonOpponentHistory(first, second, cutoff, min = 0) {
+  const rows = commonOpponentRows(first, second, cutoff);
+  function results(games) {
+    const qualifying = qualifyingHistory(games, min);
+    const total = qualifying.reduce((sum, r) => sum + r[2] - r[3], 0);
+    const mean = qualifying.length
+      ? "Mean margin " + val(total / qualifying.length, 1)
+      : "No qualifying games";
+    const scores = games.map((row) => {
+      const [time, , scored, allowed] = row;
+      const result = scored > allowed ? "W" : scored < allowed ? "L" : "T";
+      const excluded = combinedPoints(row) < min ? " · Below minimum" : "";
+      return `${dateText(time)} · ${result} ${scored}–${allowed}${excluded}`;
+    });
+    return `<b>${qualifying.length} of ${games.length} · ${mean}</b><br>${scores.join("<br>")}`;
+  }
+  return `<details class="commonOpponents">
+    <summary>Verified common opponents · ${rows.length}</summary>
+    ${
+      rows.length
+        ? `<p>All verified games against shared opponents through ${dateText(cutoff)} ET. Each column shows its team’s score first. Mean margin is points scored minus points allowed per game.${min ? ` Only games with at least ${min} combined points count toward each mean. Filtering by final score can distort comparisons.` : ""}</p>
+          <p>Coverage may be incomplete. Samples can differ in size, date and venue. These results do not predict this matchup.</p>
+          ${table(
+            ["Opponent", first, second],
+            rows.map(([opponent, a, b]) => [name(opponent), results(a), results(b)]),
+            "Verified common opponents for " + first + " and " + second,
+          )}`
+        : `<p>No verified common opponents through ${dateText(cutoff)} ET. Coverage may be incomplete.</p>`
+    }
+  </details>`;
+}
+
 function historyLosses(games) {
   return games.filter((r) => r[2] < r[3]).length;
 }
@@ -3629,12 +3684,16 @@ function updateLab() {
   const teams = [...new Set([first, second])].filter(Boolean);
   // Keep the stored Season option compatible without imposing a row cap.
   const size = limit === "999" ? Infinity : Number(limit);
-  const meetings =
+  const log = $("log");
+  const expanded = log.querySelector(".commonOpponents[open]");
+  const comparisons =
     football && teams.length === 2
-      ? meetingHistory(first, second, cut, Number(minimum))
+      ? meetingHistory(first, second, cut, Number(minimum)) +
+        commonOpponentHistory(first, second, cut, Number(minimum))
       : "";
-  $("log").innerHTML =
-    meetings + teams.map((t) => logs(t, size, cut, Number(minimum))).join("");
+  log.innerHTML =
+    comparisons + teams.map((t) => logs(t, size, cut, Number(minimum))).join("");
+  if (expanded && comparisons) log.querySelector(".commonOpponents").open = true;
 }
 function changedListing(row) {
   if (row.status !== "Schedule changed" || !row.id || !row.weeklyAt) return;

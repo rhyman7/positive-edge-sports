@@ -965,3 +965,7 @@ Following a game across weeks compares two different files. That comparison cann
 ## Count matches by the age of both schedule sources · December 26, 2026
 
 Weekly files and the board can agree even when both are stale. Source totals can also overlap, and some cards rely on just one file. Partition only the validated matches in the seven-day window. Count each game once at build and once at its scheduled kickoff using the same timestamps. Keep the existing source totals for planning file refreshes. The Data health filter uses the fixed kickoff calculation so it remains stable as the device clock advances.
+
+## Compare football histories by shared opponent · December 26, 2026
+
+Use the two verified logs through the same Eastern date. Group games by exact opponent before the score filter so an excluded loss cannot erase a shared opponent. Keep each team’s games separate to avoid multiplying repeat meetings. Show both sample sizes, individual scores and mean margins. Leave the mean undefined when no games qualify. Differences in timing, venue and coverage limit interpretation, so the comparison supplies no forecast or rating adjustment.
