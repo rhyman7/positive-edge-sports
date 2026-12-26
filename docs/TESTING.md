@@ -1014,3 +1014,9 @@ Run `python -m unittest discover -s tests -p test_rechecks.py`. Compare syntheti
 Run `python -m unittest discover -s tests -p test_playoff_schedule.py` with Node available. Remove the trailing pending week from both manifest and folder, regress another update by one microsecond and compare the result with an unchanged set of games. Check that the CLI requires review, lists only affected weeks and discloses no source rows.
 
 In Data health, compare schedules before and after the first listing, its withdrawal and removal of an empty round. Confirm that the coverage table shows each transition even with zero changed games. An existing pending file gaining games should not count as a new week. Check an earlier review without pending timestamps and confirm that no update direction is inferred. Verify that reminders and changed-event filters contain only real listings.
+
+## Football checks on every refresh
+
+Run the refresh and forward tests with `python -m unittest discover -s tests -p test_refresh.py` and `python -m unittest discover -s tests -p test_forward.py`. In the second league, change the schedule or verified count, reverse a winner, turn a grade into a tie or duplicate an audit row. Both refresh modes should reject the review before rendering, leave the destination absent and emit no partial summary. For unverified frozen games, test a missing week and a file timestamp off by one microsecond before and at the six-hour deadline and with an unverified final.
+
+Replay the same approved football inputs and build clock with and without coverage. Compare the page and requested summary with the parent. Check both original snapshot digests, all original matchups, exclusions and verified outcomes. Keep inputs and private output outside the checkout.

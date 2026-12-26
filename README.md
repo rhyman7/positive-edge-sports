@@ -17,6 +17,8 @@ On macOS or Linux run `python3 refresh.py`. The builder reads five public reposi
 - Football performance with paired model and market scores, calibration, changes at two horizons and coverage checks
 - Local notebook, personal probabilities and a pause control
 
+Every private refresh checks the football schedule, missing results and frozen forecasts before creating the page. If you see **Inconsistent football review**, keep the previous review. Check the weekly file timestamps, matchups and result evidence for both leagues. The `--coverage` option controls whether the summary is printed after a successful save.
+
 For a quick football coverage check on Windows, run `py -3 refresh.py --coverage`. On macOS or Linux, use `python3 refresh.py --coverage`. After saving the private review, the terminal shows how many weekly starts match the board over the next seven days. Look at each week for schedule-only cards, hidden games and files that need refreshing. Board-only cards are listed separately.
 
 If **Excluded board games** appears, open **Data health → Excluded board games** in the private review. The summary groups rejected games by board kickoff, then shows where the same IDs appear on the weekly schedule. Check this even when all weekly starts match. A board game may have no weekly listing. Games marked **hidden in weekly window** already count toward the weekly hidden total.

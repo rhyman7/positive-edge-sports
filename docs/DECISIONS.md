@@ -907,3 +907,7 @@ A weekly file can lose a score while another game gains one. Group withdrawals b
 ## Compare empty NFL playoff files · December 25, 2026
 
 An indexed playoff file can lose coverage before it lists a single game. Compare explicit pending rounds by week and UTC file time. Keep empty files out of matchup and score counts. A missing pending file, an older update, a return to pending or first listings without a newer update require review. An absent week alone establishes no expected playoff schedule. Older reviews can supply round numbers without times, so compare only the evidence they contain.
+
+## Check football evidence before rendering · December 25, 2026
+
+Default refreshes and refreshes with coverage output now run the same reconciliation at the build clock. This catches inconsistent weekly totals, missing result gaps and conflicting frozen outcomes before the private page is created. For an unverified frozen matchup with a weekly listing, its file time must also match the week inventory. Genuine missing results, ties and schedule changes retain their existing dispositions. Keep the summary local until both leagues and the page succeed.

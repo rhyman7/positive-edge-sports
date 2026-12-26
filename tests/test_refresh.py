@@ -302,8 +302,63 @@ class PrivateOutput(unittest.TestCase):
                 self.assertFalse(self.output.exists())
                 self.assertEqual(log.getvalue(), "")
 
+    def football_snapshot(self, now, *, frozen=True):
+        start = (now - timedelta(hours=8)).isoformat()
+        updated = now.isoformat()
+        game = dict(id="synthetic", away="A", home="B", time=start, weeklyAt=updated,
+                    archive="Score recorded", overdue=False, outcome="Away win",
+                    status="Graded", reason="Scores agree")
+        panel = dict(size=1, graded=1, counts={}, audit=[game]) if frozen else None
+        audit = dict(starts=[], withheld=0, onlyBoard=0, matched=0, hidden=0, expected=0, undated=0,
+                     verified=1, overdue=0, gaps=[],
+                     inventory=dict(weeks=[dict(week=1, updated=updated)]))
+        return dict(season=2026, generated=updated, forward=panel, audit=audit,
+                    weeklyListings=[], undatedBoard=0,
+                    weeklyV1=[["synthetic", 1, "A", "B", start, [7, 3]]])
+
+    def test_inconsistent_second_league_stops_both_refresh_modes_before_render(self):
+        now = forward.CUTOFF + timedelta(days=1)
+        for change in ("schedule", "results", "winner", "tie", "duplicate"):
+            first, second = self.football_snapshot(now), self.football_snapshot(now)
+            if change == "schedule":
+                second["audit"]["expected"] = 1
+            elif change == "results":
+                second["audit"]["verified"] = 0
+            elif change == "winner":
+                second["weeklyV1"][0][-1] = [3, 7]
+            elif change == "tie":
+                second["weeklyV1"][0][-1] = [7, 7]
+            else:
+                second["forward"]["audit"].append(second["forward"]["audit"][0])
+            for verbose in (False, True):
+                log = StringIO()
+                target = self.folder / f"{change}-{verbose}.html"
+                with self.subTest(change=change, verbose=verbose), patch("refresh.collect"), patch(
+                    "season.datetime"
+                ) as clock, patch("season.integrate", side_effect=[first, second]), patch(
+                    "season.season_page", return_value=self.html
+                ) as page, redirect_stdout(log):
+                    clock.now.return_value = now
+                    with self.assertRaisesRegex(refresh.SourceFormatError, "^Inconsistent football review$"):
+                        refresh.run_refresh(target, False, coverage=verbose)
+                    page.assert_not_called()
+                    self.assertFalse(target.exists())
+                    self.assertEqual(log.getvalue(), "")
+
+    def test_failed_review_does_not_append_a_partial_summary(self):
+        now = forward.CUTOFF + timedelta(days=1)
+        first, second = self.football_snapshot(now), self.football_snapshot(now)
+        second["forward"]["audit"][0]["outcome"] = "Home win"
+        lines = ["previous"]
+        with patch("season.datetime") as clock, patch(
+            "season.integrate", side_effect=[first, second]
+        ), self.assertRaises(ValueError):
+            clock.now.return_value = now
+            season.render_review(self.folder, coverage=lines)
+        self.assertEqual(lines, ["previous"])
+
     def test_current_refresh_does_not_require_a_cohort_outside_its_scope(self):
-        fixture = dict(season=2026, forward=None)
+        fixture = self.football_snapshot(forward.CUTOFF - timedelta(days=1), frozen=False)
         with patch("season.datetime") as clock, patch(
             "season.integrate", return_value=fixture
         ), patch("season.season_page", return_value=self.html):
@@ -314,10 +369,10 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(season.render_review(self.folder, require_forward=True), self.html)
 
     def test_local_cohort_is_optional_only_as_a_complete_pair(self):
-        panels = {"nfl": None, "cfb": None}
+        panels = set()
 
         def integrate(folder, league, now):
-            return dict(season=2026, forward=panels[league])
+            return self.football_snapshot(now, frozen=league in panels)
 
         with patch("season.datetime") as clock, patch(
             "season.integrate", side_effect=integrate
@@ -330,10 +385,10 @@ class PrivateOutput(unittest.TestCase):
             (self.folder / "forward").mkdir()
             with self.assertRaisesRegex(refresh.SourceFormatError, "^Incomplete frozen cohort$"):
                 season.render_review(self.folder)
-            panels["cfb"] = {"size": 37}
+            panels.add("cfb")
             with self.assertRaisesRegex(refresh.SourceFormatError, "^Incomplete frozen cohort$"):
                 season.render_review(self.folder)
-            panels["nfl"] = {"size": 30}
+            panels.add("nfl")
             self.assertEqual(season.render_review(self.folder), self.html)
 
     def test_coverage_prints_only_after_successful_save(self):
@@ -357,9 +412,10 @@ class PrivateOutput(unittest.TestCase):
         fixture = dict(season=2026, forward=None)
         with patch("season.integrate", return_value=fixture) as integrate, patch(
             "season.season_page", return_value=self.html
-        ) as page, patch("season.coverage_lines", side_effect=[["first"], ["second"]]) as lines:
+        ) as page, patch("season.coverage_lines", side_effect=[["first"], ["second"]] * 2) as lines:
             self.assertEqual(season.render_review(self.folder), self.html)
-            lines.assert_not_called()
+            self.assertEqual(lines.call_count, 2)
+            lines.reset_mock()
             self.assertEqual(season.render_review(self.folder, coverage=summary), self.html)
         clock = integrate.call_args.args[-1]
         self.assertEqual(page.call_args.args[1], clock.isoformat())

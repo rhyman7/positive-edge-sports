@@ -801,7 +801,7 @@ def _check_frozen_result(row, now, weekly, gaps, inventory):
         check(row["outcome"] == ("Home win" if score[1] > score[0] else "Away win"))
 
 
-def _frozen_follow_up(data, now, unresolved, weekly, gaps):
+def _frozen_follow_up(data, now, unresolved, weekly, gaps, inventory):
     """Reconcile the original matchups with the private review's result evidence."""
     states, needs = Counter(), Counter()
     for row in unresolved:
@@ -822,8 +822,9 @@ def _frozen_follow_up(data, now, unresolved, weekly, gaps):
         final = score == "unverified"
         late = not final and now - start >= SCORE_DELAY
         updated = utc(row["weeklyAt"])
+        check(week in inventory and updated == inventory[week]["updated"] <= now)
         evidence = data["notebookChecks"].get(gid)
-        check(updated <= now and row["overdue"] is late and evidence is not None)
+        check(row["overdue"] is late and evidence is not None)
         check(evidence["overdue"] is late and evidence["updated"] == row["weeklyAt"])
         check(evidence["time"] == kickoff and evidence["archive"] == row["archive"])
         gap = gaps.get(gid)
@@ -942,7 +943,7 @@ def cohort_coverage_lines(data, now):
     lines.extend(_frozen_schedule_lines(panel["audit"], now, weekly, gaps, inventory))
     if counts["Unverified"]:
         unresolved = [row for row in panel["audit"] if row["status"] == "Unverified"]
-        lines.extend(_frozen_follow_up(data, now, unresolved, weekly, gaps))
+        lines.extend(_frozen_follow_up(data, now, unresolved, weekly, gaps, inventory))
     return lines
 
 
@@ -1087,6 +1088,14 @@ def render_review(folder, *, coverage=None, require_forward=False):
     )
     if (expected or any(panels)) and not all(panels):
         raise SourceFormatError("Incomplete frozen cohort")
+    # Reconcile both leagues before rendering. Only the output of these
+    # checks is optional. Do not expose a partial summary if a later step fails.
+    lines = []
+    try:
+        for league, data in snapshot.items():
+            lines.extend(coverage_lines(league, data, now))
+    except (KeyError, TypeError, ValueError, IndexError, OverflowError):
+        raise SourceFormatError("Inconsistent football review") from None
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"
         if path.exists():
@@ -1100,8 +1109,7 @@ def render_review(folder, *, coverage=None, require_forward=False):
             d["sources"] = {k: refs[k][:10] for k in sources}
     html = season_page(snapshot, now.isoformat())
     if coverage is not None:
-        for league in ("nfl", "cfb"):
-            coverage.extend(coverage_lines(league, snapshot[league], now))
+        coverage.extend(lines)
     return html
 
 

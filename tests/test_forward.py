@@ -255,6 +255,20 @@ class ForwardTests(unittest.TestCase):
         self.assertEqual(len(lines), 1)
         self.assertIn("1 graded", lines[0])
 
+    def test_unverified_frozen_games_must_match_the_week_inventory_clock(self):
+        for score, age in ((None, 5), (None, 6), ([3, 7], 8)):
+            self.now = utc(self.start) + timedelta(hours=age)
+            event = dict(self.event, generated=self.now, score=score)
+            data = self.coverage({"A": event}, set(), {}, {})
+            cohort_coverage_lines(data, self.now)
+            weeks = data["audit"]["inventory"]["weeks"]
+            weeks[0]["updated"] = (self.now - timedelta(microseconds=1)).isoformat()
+            with self.subTest(age=age), self.assertRaises(ValueError):
+                cohort_coverage_lines(data, self.now)
+            weeks.clear()
+            with self.subTest(missing=age), self.assertRaises(ValueError):
+                cohort_coverage_lines(data, self.now)
+
     def test_frozen_follow_up_requires_exact_weekly_and_archive_evidence(self):
         self.event["score"] = None
         archive = {"A": ArchiveEntry("Score recorded", utc(self.start), "V", "H")}

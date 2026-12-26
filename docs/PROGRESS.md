@@ -2036,3 +2036,11 @@ Preflight and Data health now compare pending playoff files even when there are 
 The build and 309 tests passed, including public-file checks and synthetic NFL playoff comparisons in Python and Node. The NFL weekly inputs at the two checks were identical. Replaying the 18 weeks at both review times preserved every existing comparison field against the parent. No pending playoff files were present in those inputs. Browser checks remain open because Chromium is unavailable.
 
 At 10:57 p.m. Eastern, three NFL week 16 starts lacked weekly scores and matching archive results. Two had reached six hours. Recheck both sources when they advance and at 2:15 a.m. Eastern on December 26 for the remaining start. Require matching teams, kickoff and scores before accepting a final.
+
+## Reconcile football evidence on every refresh · December 25, 2026
+
+Both refresh modes now check schedule coverage, weekly results and frozen outcomes before rendering the private page. Unverified frozen games with weekly listings also require a matching week inventory timestamp. An inconsistent second league leaves no partial summary or new review.
+
+At 11:48 p.m. Eastern, all 13 NFL and 20 college weekly starts in the next seven days matched the board. Both original digests and the baseline exclusions checked out. An independent replay confirmed 47 grades, 18 pending games, one excluded tie and one changed kickoff across the original 67 games. The private football HTML and coverage matched the parent byte for byte at the same build time. No models or scoring rules changed.
+
+The standalone build and 312 tests passed, including public-file checks. Chromium is unavailable for browser checks. Three NFL week 16 starts still lacked both weekly scores and archive results. Two were overdue. Recheck both sources when they advance and at 2:15 a.m. Eastern on December 26 for the third start. Require matching teams, kickoff and scores before accepting any final.
