@@ -436,6 +436,7 @@ const checkWindows = [
   ["", "All check times"],
   ["soon", "Within one hour"],
   ["later", "More than one hour"],
+  ["next", "Next check"],
 ];
 
 function filterScoreChecks(prefix = "score") {
@@ -451,18 +452,23 @@ function filterScoreChecks(prefix = "score") {
   const exactId = exactEventId(query);
   const panel = $(prefix + "Checks");
   const items = panel.querySelectorAll("li");
-  let soon = 0;
+  let soon = 0,
+    next = 0;
   let shown = 0,
     matched = 0;
   for (const item of items) {
     const { reminder, revision } = reminderRows.get(item);
     const bucket = early && (reminder.check <= panel.dataset.nextHour ? "soon" : "later");
+    const atNext = early && reminder.check === panel.dataset.nextCheck;
     if (bucket === "soon") soon++;
+    if (atNext) next++;
     const found = matchesWeeklyEvent(reminder, revision, query, exactId);
     if (found) matched++;
     item.hidden =
       !found ||
-      Boolean(windowFilter?.value && windowFilter.value !== bucket) ||
+      (windowFilter?.value === "next"
+        ? !atNext
+        : Boolean(windowFilter?.value && windowFilter.value !== bucket)) ||
       Boolean(group && item.dataset.group !== group) ||
       Boolean(archive && item.dataset.archive !== archive) ||
       Boolean(timing && item.dataset.timingGroup !== timing);
@@ -470,7 +476,7 @@ function filterScoreChecks(prefix = "score") {
   }
   if (early) {
     const count = items.length;
-    const totals = { "": count, soon, later: count - soon };
+    const totals = { "": count, soon, later: count - soon, next };
     for (const [index, [key, label]] of checkWindows.entries())
       setTiming(windowFilter.options[index], `${label} (${totals[key]})`);
     setTiming(
@@ -665,13 +671,17 @@ function updateScoreChecks(now) {
   const built = preciseInstant(data.built);
   const due = [];
   const early = [];
-  let next = null;
+  let next = null,
+    nextCount = 0;
   for (const [id, week, away, home, start, result] of d.weeklyV1 || []) {
     const check = scoreCheckTime(start, result, built);
     if (!check) continue;
     if (check <= now) due.push({ id, week, away, home, start, check });
     else {
-      if (!next || check < next) next = check;
+      if (!next || check < next) {
+        next = check;
+        nextCount = 1;
+      } else if (check === next) nextCount++;
       if (preciseInstant(start) <= now)
         early.push({ id, week, away, home, start, check });
     }
@@ -686,7 +696,7 @@ function updateScoreChecks(now) {
   setTiming(
     $("nextScoreCheck"),
     next
-      ? "Next six-hour score check · " + stamp(next) + " · " + bookUTC(next)
+      ? `Next six-hour score check · ${stamp(next)} · ${bookUTC(next)} · ${nextCount} game${nextCount === 1 ? "" : "s"}`
       : "",
   );
   const list = panel.querySelector("ol");
@@ -694,6 +704,7 @@ function updateScoreChecks(now) {
   const waiting = earlyPanel.querySelector("ol");
   // Keep the filter on the same clock as list membership between ticks.
   earlyPanel.dataset.nextHour = preciseInstant(now, 1);
+  earlyPanel.dataset.nextCheck = next || "";
   // In a fixed snapshot a check can leave the early list at the same
   // instant another enters. The due count catches that replacement.
   const dueChanged = list.childElementCount !== count;
@@ -2416,7 +2427,7 @@ function scoreFilters(prefix) {
       : ""
   }
   <div class="row">
-    ${early ? `<label>Time until score check<select id="earlyScoreWindow">${options(checkWindows)}</select></label>` : ""}
+    ${early ? `<label>Time until score check<select id="earlyScoreWindow" aria-describedby="nextScoreCheck">${options(checkWindows)}</select></label>` : ""}
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
     <label>Search ${early ? "first six hours" : "score reminders"}<input type="search" id="${prefix}Query" aria-describedby="${prefix}QueryHelp"></label>
@@ -2436,7 +2447,7 @@ function resultSummary(a) {
   return `<h3>Weekly results across the season</h3>
   <p id="nextScoreCheck" tabindex="-1"></p>
   <details id="earlyScoreChecks" hidden><summary></summary>
-  <p>These games have no weekly score in this file. The device clock places them between scheduled kickoff and the six-hour check. Check a newer review at the listed time. Archive evidence alone cannot confirm a final.</p>
+  <p>These games have no weekly score in this file. The device clock places them between scheduled kickoff and the six-hour check. Choose <strong>Next check</strong> to see games due at the earliest check time. The selection advances as each deadline passes. Check a newer review at the listed time. Archive evidence alone cannot confirm a final.</p>
   ${scoreFilters("earlyScore")}
   <ol></ol></details>
   <details id="scoreChecks" hidden><summary></summary>

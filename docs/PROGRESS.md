@@ -2012,3 +2012,11 @@ At 7:50 p.m. Eastern, all 33 seven-day starts matched. The revised college game'
 The build and 304 tests passed, including public-file checks. Node verified both current rosters and the linked archive conflict. Normalized data and coverage matched the parent. Browser layout and keyboard checks remain open because Chromium is missing.
 
 Next, recheck both sources for the two NFL week 16 starts without scores. One had reached six hours and the other reaches six hours at 10:30 p.m. Eastern on December 25.
+
+## Next football score check · December 25, 2026
+
+In Data health, **First six hours** can now show just the games due at the next check. The heading counts every game sharing that instant. The selection advances with the device clock and keeps any search or evidence filters in place. It changes no build-time gaps, grades, exclusions, models or frozen records.
+
+At 8:54 p.m. Eastern, three NFL week 16 starts lacked both weekly scores and none had a corresponding archive result. One had passed six hours. Recheck both sources at 10:30 p.m. Eastern on December 25 and 2:15 a.m. on December 26. Confirm teams, kickoff and scores before accepting a final.
+
+The workspace was unavailable. V8 ran 11 synthetic JavaScript cases from the matchup freshness and schedule evidence tests with 119 assertions using a local assertion shim. Combined script syntax and the public-file scan passed. The public page matched its inputs using the existing script hash. Run the Python build, full suite and keyboard checks when the workspace is available.

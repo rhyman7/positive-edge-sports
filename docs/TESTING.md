@@ -998,3 +998,9 @@ Run the refresh and evaluation suites. Use synthetic flags for both leagues at t
 Run the schedule evidence tests with Node enabled. Check a one-microsecond kickoff difference, an archive matching neither listing, an overdue weekly game, duplicate gaps, mismatched clocks, unresolved codes and markup in team names. Only current linked evidence should appear. Compare the private page's normalized data and coverage with the parent.
 
 At each browser width, open Compare schedules with Enter from Performance and from the revised weekly gap. Confirm that the archive section follows the weekly update when available, contains no score, fits the dialog and leaves the exclusion visible. Escape should restore focus to the trigger without resetting filters.
+
+## Next six-hour check
+
+Run `python -m unittest discover -s tests -p test_matchup_freshness.py` with Node available. The synthetic schedule includes equivalent times with different offsets and another deadline one microsecond later. Check that a future kickoff can be announced without appearing early and that a reported score or a game already overdue at build stays out of the queue.
+
+In Data health, expand **First six hours** and use the keyboard to choose **Next check**. Check the time and count against the heading. Search for a later event and confirm the hidden-match message. Advance to the first deadline. The tied games should move to Recheck together, the later match should appear and the selector should keep focus if it was focused. Confirm that the selector resets when the early list empties.

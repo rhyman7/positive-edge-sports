@@ -183,3 +183,68 @@ assert.equal(focused, "kickoffAge");
 assert.equal(age.dataset.applied, "");
 assert.equal(age.value, "");
 """)
+
+    def test_next_score_check_groups_exact_deadlines_and_advances(self):
+        self.run_script("""
+const fields = {nextScoreCheck:{}, scoreReminder:{}, clearScoreQuery:{}, clearEarlyScoreQuery:{}};
+document.getElementById = id => fields[id];
+document.createElement = () => ({dataset:{}, append() {}});
+function Option(textContent, value) { Object.assign(this, {textContent, value}); }
+for (const prefix of ["score", "earlyScore"]) {
+  const list = {rows:[], get childElementCount() { return this.rows.length; },
+    replaceChildren(...rows) { this.rows = rows; }};
+  const summary = {};
+  fields[prefix+"Checks"] = {dataset:{}, contains:()=>false,
+    querySelector:q=>q==="ol" ? list : summary, querySelectorAll:()=>list.rows};
+  for (const suffix of ["Timing", "Archive", "TimeHelp", "TimeMissing", "Query", "CheckCount"])
+    fields[prefix+suffix] = {value:"", options:[], closest:()=>({}), replaceChildren() {}};
+}
+const picker = fields.earlyScoreWindow = {value:"next",
+  options:checkWindows.map(([key])=>({value:key}))};
+const rows = () => fields.earlyScoreChecks.querySelectorAll("li");
+const visible = () => rows().filter(item=>!item.hidden).map(item=>reminderRows.get(item).reminder.id);
+const tick = time => updateScoreChecks(preciseInstant("2026-10-31T"+time+"Z"));
+const entry = (id, time, result=null) => [id, 1, "Alpha", "Beta", "2026-10-31T"+time, result];
+d.audit = {};
+d.weeklyV1 = [
+  entry("later", "07:00:00.000002Z"), entry("first", "07:00:00.000001Z"),
+  entry("tie", "03:00:00.000001-04:00"), entry("past", "06:00:00.000001Z"),
+  entry("scored", "06:30Z", "verified"), entry("future", "14:00Z"),
+];
+const before = JSON.stringify(d);
+assert.match(scoreFilters("earlyScore"), /aria-describedby="nextScoreCheck".*value="next">Next check/);
+assert.doesNotMatch(scoreFilters("score"), /earlyScoreWindow/);
+tick("12:00:00.000001");
+assert.deepEqual(visible(), ["first", "tie"]);
+assert.match(fields.nextScoreCheck.textContent, /13:00:00.000001 UTC · 2 games/);
+assert.deepEqual(picker.options.map(o=>o.textContent), [
+  "All check times (3)", "Within one hour (2)", "More than one hour (1)", "Next check (2)"]);
+const firstItem = rows()[0];
+fields.earlyScoreQuery.value = "event later";
+filterScoreChecks("earlyScore");
+assert.deepEqual(visible(), []);
+assert.match(fields.earlyScoreCheckCount.textContent, /hidden by the selected filters/);
+tick("12:00:00.000002");
+assert.equal(rows()[0], firstItem);
+assert.equal(picker.options[1].textContent, "Within one hour (3)");
+assert.equal(picker.options[3].textContent, "Next check (2)");
+picker.value = "soon";
+filterScoreChecks("earlyScore");
+assert.deepEqual(visible(), ["later"]);
+picker.value = "next";
+tick("13:00:00.000001");
+assert.deepEqual(visible(), ["later"]);
+assert.equal(picker.value, "next");
+assert.match(fields.nextScoreCheck.textContent, /13:00:00.000002 UTC · 1 game$/);
+assert.equal(fields.scoreChecks.querySelectorAll("li").length, 2);
+fields.earlyScoreQuery.value = "event tie";
+filterScoreChecks("earlyScore");
+assert.match(fields.earlyScoreCheckCount.textContent, /reached six hours/);
+tick("13:00:00.000002");
+assert.equal(fields.earlyScoreChecks.hidden, true);
+assert.equal(picker.value, "");
+assert.match(fields.nextScoreCheck.textContent, /20:00:00 UTC · 1 game$/);
+tick("20:00");
+assert.equal(fields.nextScoreCheck.textContent, "");
+assert.equal(JSON.stringify(d), before);
+""")

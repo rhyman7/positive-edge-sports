@@ -895,3 +895,7 @@ A syntactically valid exclusion file can lose an entry and silently return a fla
 ## Show archive conflicts alongside changed schedules · December 25, 2026
 
 A changed forecast can have a recorded archive score for the original kickoff and a weekly result for a different start. Show the three schedules together when the current review links them unambiguously. Reuse the existing archive conflict checks and show only team codes and times. Missing or inconsistent evidence leaves the original two schedules available. No result transfers between matchups.
+
+## Group weekly score checks by exact time · December 25, 2026
+
+Use the earliest upcoming six-hour check across the selected league. Count all games at that UTC instant before applying search and evidence filters. This keeps the heading and the time filter consistent even when a search hides the earliest game. Preserve fractional seconds so games displayed in the same minute can have separate checks. Moving into Recheck is a prompt to inspect newer evidence and leaves the build-time evaluation intact.
