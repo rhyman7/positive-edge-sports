@@ -1224,33 +1224,38 @@ function conflictIndex(gaps, labels) {
   if (!labels) return index;
   for (const gap of gaps) {
     if (labels.get(gap.id) !== "Different kickoff or teams") continue;
-    const detail = gap.archiveMatchup;
-    if (detail === undefined) continue;
-    if (
-      !detail ||
-      typeof detail !== "object" ||
-      Array.isArray(detail) ||
-      Object.keys(detail).length !== 3
-    )
-      throw Error();
-    const { away, home, time } = detail;
-    for (const code of [away, home])
-      if (
-        code !== null &&
-        (typeof code !== "string" || !code.trim() || code.length > 40)
-      )
-        throw Error();
-    const kickoff = time === null ? null : reviewTime(time);
-    if (
-      kickoff === reviewTime(gap.time) &&
-      away === gap.away &&
-      home === gap.home
-    )
-      throw Error();
-    if (kickoff !== null && !unresolvedTeams(away, home))
-      index.set(gap.id, { away, home, time, kickoff });
+    const schedule = conflictSchedule(gap);
+    if (schedule) index.set(gap.id, schedule);
   }
   return index;
+}
+
+function conflictSchedule(gap) {
+  const detail = gap.archiveMatchup;
+  if (detail === undefined) return;
+  if (
+    !detail ||
+    typeof detail !== "object" ||
+    Array.isArray(detail) ||
+    Object.keys(detail).length !== 3
+  )
+    throw Error();
+  const { away, home, time } = detail;
+  for (const code of [away, home])
+    if (
+      code !== null &&
+      (typeof code !== "string" || !code.trim() || code.length > 40)
+    )
+      throw Error();
+  const kickoff = time === null ? null : reviewTime(time);
+  if (
+    kickoff === reviewTime(gap.time) &&
+    away === gap.away &&
+    home === gap.home
+  )
+    throw Error();
+  if (kickoff !== null && !unresolvedTeams(away, home))
+    return { away, home, time, kickoff };
 }
 
 function persistentConflicts(ids, earlier, current) {

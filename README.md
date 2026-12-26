@@ -352,6 +352,8 @@ Each matchup lists the away team first. **Unconfirmed** groups pending, unverifi
 
 For **Schedule changed**, choose **Compare schedules** to check the original team order and kickoff against the current weekly file. Search by either team's original or replacement code, or by a change such as “kickoff pending.” Exact UTC times distinguish kickoffs that look the same in Eastern time. Missing listings stay separate. A different matchup cannot supply a grade.
 
+If **Archive schedule** appears in the dialog, compare its UTC kickoff and ordered teams with both listings. The note tells you whether the archive matches the frozen matchup or differs from both. This section requires a weekly result gap with a complete, unambiguous archive schedule. It never shows a score or changes the exclusion.
+
 ## Review unverified finals and overdue games
 
 In **Data health**, search by team code, mapped name or event ID. A partial ID finds every game containing that text. Paste **Event** followed by a space and the full ID to find just that event. Filters search every game in the list. The count shows total matches and active filters. Above 50 matches, use **Result range** to move through groups of 50. Choose **Show all** to use your browser’s Find across every match. When the same games match in the same order, your range and expanded details stay open.

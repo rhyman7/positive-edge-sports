@@ -891,3 +891,7 @@ When comparing two local weekly sources, check whether each supplied NFL team na
 ## Retain original forecast exclusions on refresh · December 25, 2026
 
 A syntactically valid exclusion file can lose an entry and silently return a flagged build to retrospective scoring. Compare league and UTC minute pairs against the file at the existing frozen revision before rendering. A row count alone could hide a deletion behind a duplicate or a new flag. Reject missing pairs and keep the earlier review available. Keep source rows and reasons out of diagnostics.
+
+## Show archive conflicts alongside changed schedules · December 25, 2026
+
+A changed forecast can have a recorded archive score for the original kickoff and a weekly result for a different start. Show the three schedules together when the current review links them unambiguously. Reuse the existing archive conflict checks and show only team codes and times. Missing or inconsistent evidence leaves the original two schedules available. No result transfers between matchups.

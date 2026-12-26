@@ -3558,6 +3558,51 @@ function reviewSchedule(button) {
   showSchedule(button, row, listing);
 }
 
+// Only the active review can link an archive conflict to a changed forecast.
+// The archive label on the frozen row describes the original kickoff.
+function scheduleArchive(row, event) {
+  const entry = performanceRoster().get(row.id);
+  if (
+    entry?.row !== row ||
+    row.status !== "Schedule changed" ||
+    !entry.event ||
+    !sameListing(entry.event, event)
+  )
+    return "";
+  const gap = d.audit.gaps?.find((g) => g.id === row.id);
+  if (
+    gap?.archive !== "Different kickoff or teams" ||
+    (gap.final && gap.reason !== unverifiedReasons.get(gap.archive))
+  )
+    return "";
+  try {
+    const other = conflictSchedule(gap);
+    if (!other) return "";
+    const matches =
+      other.away === row.away &&
+      other.home === row.home &&
+      other.kickoff === reviewTime(row.time);
+    const original = [
+      "Results unavailable",
+      "No score",
+      "Incomplete score",
+      "Invalid score",
+      "Score recorded",
+    ].includes(row.archive);
+    if (matches !== original) return "";
+    if (!matches && row.archive !== "Different kickoff or teams") return "";
+    const note = matches
+      ? "The archive matches the frozen matchup. The weekly listing differs."
+      : "The archive differs from both the frozen matchup and the weekly listing.";
+    return `<section class="scheduleArchive"><h3>Archive schedule</h3>
+      <strong>${schedulePair(other.away, other.home)}</strong>
+      <p>${exactKickoff(other.time)}</p><p>${note}</p></section>`;
+  } catch {
+    // Keep the two schedules usable without optional archive detail.
+    return "";
+  }
+}
+
 function showSchedule(button, row, { event, changes, index }) {
   const dialog = document.createElement("dialog");
   dialog.id = "scheduleReview";
@@ -3576,6 +3621,7 @@ function showSchedule(button, row, { event, changes, index }) {
         <p>${exactKickoff(event.start)}</p></section>
     </div>
     <p>Weekly file updated ${stamp(row.weeklyAt)} · <span data-file-age="${index}"></span></p>
+    ${scheduleArchive(row, event)}
     <p>The original matchup stays in the frozen sample without a grade. A result for a different kickoff or team order cannot confirm this forecast.</p>`;
   document.body.append(dialog);
   showReview(dialog, button);

@@ -451,7 +451,8 @@ progress {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr));
   gap: 12px;
 }
-.schedulePair section {
+.schedulePair section,
+.scheduleArchive {
   border-top: 1px solid var(--edge);
 }
 #recheckReview > .row,

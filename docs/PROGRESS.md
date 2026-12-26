@@ -2002,3 +2002,13 @@ At 6:54 p.m. Eastern, all 33 seven-day football starts matched. Independent chec
 The build and 300 tests passed, including public-file safety checks. Replaying the same GitHub football inputs through refresh at a fixed time produced identical HTML and coverage to the parent. The original and current exclusion files matched. Browser testing remains open because Chromium is missing.
 
 Next, recheck the two NFL week 16 starts missing both scores at the 6:54 p.m. review. The first reaches six hours at 7 p.m. Eastern on December 25. Verify weekly and archive agreement before accepting either result.
+
+## Archive evidence for changed kickoffs · December 25, 2026
+
+Compare schedules now shows the archive matchup beside the original forecast and revised weekly evidence when an identified result gap supports it. The dialog checks ordered teams and exact UTC kickoff. It withholds the extra section for incomplete or contradictory records. No scores or new source fields were added.
+
+At 7:50 p.m. Eastern, all 33 seven-day starts matched. The revised college game's archive schedule matched the original kickoff and differed from the weekly listing. Both original digests and all 67 matchups checked out with 47 grades, 18 pending, one excluded tie and one changed kickoff. Neither the models nor the existing grades and exclusions changed.
+
+The build and 304 tests passed, including public-file checks. Node verified both current rosters and the linked archive conflict. Normalized data and coverage matched the parent. Browser layout and keyboard checks remain open because Chromium is missing.
+
+Next, recheck both sources for the two NFL week 16 starts without scores. One had reached six hours and the other reaches six hours at 10:30 p.m. Eastern on December 25.

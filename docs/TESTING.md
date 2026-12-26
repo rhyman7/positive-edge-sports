@@ -992,3 +992,9 @@ Run the recheck suite. Hold IDs, ordered codes and kickoffs constant. Replace a 
 ## Original forecast exclusions
 
 Run the refresh and evaluation suites. Use synthetic flags for both leagues at the same minute. Remove a flag, duplicate the other league, shift a minute, omit the file and break its encoding. Reject each before rendering or saving. Check that added flags, reordered rows, changed descriptions and equivalent UTC formats pass. A pinned replay must avoid the later baseline. Replay identical approved football inputs at a fixed time and compare the full private page and coverage with the parent.
+
+## Archive schedule in the changed forecast dialog
+
+Run the schedule evidence tests with Node enabled. Check a one-microsecond kickoff difference, an archive matching neither listing, an overdue weekly game, duplicate gaps, mismatched clocks, unresolved codes and markup in team names. Only current linked evidence should appear. Compare the private page's normalized data and coverage with the parent.
+
+At each browser width, open Compare schedules with Enter from Performance and from the revised weekly gap. Confirm that the archive section follows the weekly update when available, contains no score, fits the dialog and leaves the exclusion visible. Escape should restore focus to the trigger without resetting filters.
