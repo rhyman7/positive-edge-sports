@@ -919,3 +919,7 @@ The weekly list establishes which matchups need a result check. Each overdue gam
 ## Verify displayed matchups against schedule coverage · December 26, 2026
 
 One missing matchup can offset a duplicate in a count. Check each visible football card by ID across both the board and the weekly fallback list. Require ordered codes, kickoff and file time to match weekly evidence, including for later board games. A college board-only card cannot claim a weekly timestamp or reuse any weekly ID. Compare the seven-day audit with exactly the cards in that window, allowing hidden starts only with a reason for withholding them. Keep later board cards outside the seven-day totals.
+
+## Distinguish overdue scores from late file updates · December 26, 2026
+
+Use the review clock to decide when a missing weekly score is overdue. Use the weekly file timestamp to tell whether an update reached that same six-hour mark. Neither clock establishes that a game ended. Keep the 24-hour file age warning independent. Link file times across checks only for the same ID, ordered teams, mapping and kickoff with no score at either check. Group by original and current week so a week reassignment still points to the correct file.

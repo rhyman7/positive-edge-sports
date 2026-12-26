@@ -290,6 +290,8 @@ class FeedTests(unittest.TestCase):
             stale_first_six_hours=0, early_file_before_kickoff=0,
             early_file_at_kickoff=0, early_file_after_kickoff=0,
             score_checks_next_hour=0, stale_overdue=0, overdue_file_before_kickoff=0,
+            overdue_file_at_kickoff=0, overdue_file_first_six_hours=0,
+            overdue_file_six_hours_or_later=0,
         ))
 
     def test_rejections(self):
@@ -358,6 +360,8 @@ class FeedTests(unittest.TestCase):
                 early_file_before_kickoff=1, early_file_at_kickoff=0,
                 early_file_after_kickoff=0, score_checks_next_hour=0,
                 overdue=1, stale_overdue=1, overdue_file_before_kickoff=1, weekly_finals=0, unconfirmed=0,
+                overdue_file_at_kickoff=0, overdue_file_first_six_hours=0,
+                overdue_file_six_hours_or_later=0,
                 unresolved_pairings=0, unresolved_codes=0, unresolved_codes_upcoming_7d=0,
                 unresolved_codes_overdue=0, unresolved_codes_finals=0,
             ))

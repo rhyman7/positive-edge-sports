@@ -2060,3 +2060,11 @@ The private builder now checks every football matchup card against weekly eviden
 At 1:52 a.m. Eastern, the replay checked 26 NFL and 24 college cards. All 33 weekly starts through seven days matched the board, with 17 additional cards beyond that window. The private HTML and coverage matched the parent byte for byte. Both frozen digests matched. The 67 games retained 47 grades, 18 pending games, one excluded tie and one changed kickoff. Models and exclusions were unchanged.
 
 The build and 318 tests passed, including public-file checks. Chromium remains unavailable for browser testing. Three NFL week 16 starts lacked weekly scores and matching archive results at 1:53 a.m. Eastern. Two were overdue. Check the third at 2:15 a.m. Eastern and reconcile both sources when they advance.
+
+## Trace weekly updates for overdue scores · December 26, 2026
+
+Preflight and coverage now distinguish weekly files generated before kickoff, exactly at kickoff, during the next six hours and at least six hours afterward. For games still overdue, the two-snapshot comparison shows how the file timestamp changed and which week to inspect now. Changes in team identity or kickoff remain separate.
+
+At 2:54 a.m. Eastern, all three NFL week 16 starts awaiting results were overdue. The weekly file predated all three kickoffs and the archive lacked matching results. Replaying the same inputs at the earlier 1:52 a.m. check and again at 2:54 showed two continuing gaps and one newly overdue game. All 13 NFL and 20 college weekly starts in the seven-day window matched the board. Existing preflight metrics, coverage and private HTML matched the parent on these inputs. Both frozen digests matched, preserving 47 grades, 18 pending games, one excluded tie and one changed kickoff across 67 games. No models or grades changed.
+
+The build and 320 tests passed, including public-file checks. Chromium was unavailable for browser testing. Recheck week 16 when the weekly file or archive advances. Verify the exact matchup and agreement of both results before grading.

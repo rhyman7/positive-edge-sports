@@ -107,7 +107,7 @@ class RefreshCoverage(unittest.TestCase):
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
             "  Untimed across season | weekly 1, board 2",
             "  Awaiting weekly finals | 2 under 6 hours, 1 overdue | archive score only 1",
-            "    Week 0 | overdue | file after kickoff | need weekly only 0, both sources 1",
+            "    Week 0 | overdue | file 6+ hours after kickoff | need weekly only 0, both sources 1",
             "    Week 0 | under 6 hours | file after kickoff | need weekly only 1, both sources 0",
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 0, both sources 1",
             "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 1 overdue, 2 under 6 hours",
@@ -409,7 +409,7 @@ class ResultCoverage(unittest.TestCase):
         })
         expected = [
             "  Awaiting weekly finals | 1 under 6 hours, 4 overdue | archive score only 2",
-            "    Week 0 | overdue | file after kickoff | need weekly only 0, both sources 1",
+            "    Week 0 | overdue | file during first six hours | need weekly only 0, both sources 1",
             "    Week 7 | overdue | file before kickoff | need weekly only 2, both sources 1",
             "    Week 1 | under 6 hours | file after kickoff | need weekly only 0, both sources 1",
             "  Result freshness | Week 7 | 24-hour limit 2026-12-14T02:59:59.999999+00:00 | 3 overdue, 0 under 6 hours",
@@ -504,7 +504,7 @@ class ResultCoverage(unittest.TestCase):
         data = score_evidence(rows, labels)
         self.assertEqual(result_coverage_lines(data, NOW), [
             "  Awaiting weekly finals | 3 under 6 hours, 1 overdue | archive score only 4",
-            "    Week 0 | overdue | file after kickoff | need weekly only 1, both sources 0",
+            "    Week 0 | overdue | file 6+ hours after kickoff | need weekly only 1, both sources 0",
             "    Week 0 | under 6 hours | file after kickoff | need weekly only 2, both sources 0",
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 1, both sources 0",
             "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 1 overdue, 3 under 6 hours",
@@ -517,7 +517,8 @@ class ResultCoverage(unittest.TestCase):
         data = score_evidence(rows, labels, later)
         self.assertEqual(result_coverage_lines(data, later), [
             "  Awaiting weekly finals | 2 under 6 hours, 3 overdue | archive score only 5",
-            "    Week 0 | overdue | file after kickoff | need weekly only 3, both sources 0",
+            "    Week 0 | overdue | file 6+ hours after kickoff | need weekly only 1, both sources 0",
+            "    Week 0 | overdue | file during first six hours | need weekly only 2, both sources 0",
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 1, both sources 0",
             "    Week 0 | under 6 hours | file before kickoff | need weekly only 1, both sources 0",
             "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 3 overdue, 2 under 6 hours",

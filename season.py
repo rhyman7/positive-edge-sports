@@ -21,7 +21,7 @@ from evaluation import (
 )
 from preflight import (
     FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCORE_DELAY, SourceFormatError, checked_weeks, in_window,
-    overdue, pending_nfl_round, resolved_codes, source_json, utc, valid_college_id,
+    overdue, pending_nfl_round, resolved_codes, score_file_timing, source_json, utc, valid_college_id,
     valid_weekly_pair, week_files,
 )
 
@@ -705,15 +705,23 @@ def _weekly_follow_up(waiting, now, inventory):
     """Group missing finals by urgency, weekly file timing and source needed."""
     phases = defaultdict(Counter)
     groups = defaultdict(Counter)
+    labels = {
+        "before_kickoff": "before kickoff",
+        "at_kickoff": "at kickoff",
+        "first_six_hours": "during first six hours",
+        "six_hours_or_later": "6+ hours after kickoff",
+    }
     # First occurrence orders groups by oldest kickoff, then week number.
     for start, week, updated, is_late, recorded in sorted(waiting):
         check(week in inventory and updated == inventory[week]["updated"] <= now)
         phase = "overdue" if is_late else "under 6 hours"
         phases[week][phase] += 1
-        timing = "before" if updated < start else "after" if updated > start else "at"
+        timing = labels[score_file_timing(start, updated)]
+        if not is_late and updated > start:
+            timing = "after kickoff"
         groups[week, phase, timing]["weekly" if recorded else "both"] += 1
     lines = [
-        f'    Week {week} | {phase} | file {timing} kickoff | '
+        f'    Week {week} | {phase} | file {timing} | '
         f'need weekly only {counts["weekly"]}, both sources {counts["both"]}'
         for (week, phase, timing), counts in groups.items()
     ]

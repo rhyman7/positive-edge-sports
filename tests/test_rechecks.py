@@ -832,7 +832,7 @@ class Rechecks(unittest.TestCase):
     def test_older_or_equal_timestamp_cannot_signal_a_new_score(self):
         hour = timedelta(hours=1)
         for number in (1, 2):
-            self.add(number, 2 * hour, [-8 * hour, -7 * hour])
+            self.add(number, 2 * hour, [-8 * hour, -8 * hour])
         previous = self.save_previous()
         for number in (1, 2):
             path = self.folder / f"weeks/{number}.json"
@@ -848,6 +848,15 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(report["previous_overdue"]["changes"], dict(
             score_without_newer_file=2, missing_score_same_file_time=1, missing_score_older_file=1,
         ))
+        unchanged, older = report["previous_overdue"]["weeks"]
+        self.assertEqual(unchanged["still_overdue"], [
+            dict(week=1, previous="six_hours_or_later", current="six_hours_or_later",
+                 file_time="unchanged", games=1)
+        ])
+        self.assertEqual(older["still_overdue"], [
+            dict(week=2, previous="six_hours_or_later", current="first_six_hours",
+                 file_time="older", games=1)
+        ])
 
     def test_nfl_newly_overdue_game_stays_out_of_previous_count(self):
         hour = timedelta(hours=1)
@@ -922,6 +931,58 @@ class Rechecks(unittest.TestCase):
             self.assertNotEqual(rejected.returncode, 0)
             self.assertFalse(rejected.stdout)
 
+    def test_overdue_updates_use_the_file_clock_at_both_boundaries(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 8 * hour, [
+            -8 * hour + tick, -8 * hour, -8 * hour - tick,
+            -14 * hour + tick, -14 * hour, -14 * hour - tick,
+            -6 * hour + tick, None, hour,
+        ])
+        self.add(1, 30 * hour, [-36 * hour, -7 * hour])
+        report = self.report()
+        for row, expected in zip([report, *report["rechecks"]],
+                                 [(2, 1, 2, 3), (1, 1, 2, 2), (1, 0, 0, 1)], strict=True):
+            counts = tuple(row["overdue_file_" + key] for key in (
+                "before_kickoff", "at_kickoff", "first_six_hours", "six_hours_or_later"
+            ))
+            self.assertEqual(counts, expected)
+            self.assertEqual(sum(counts), row["overdue"])
+        self.assertEqual(report["stale_overdue"], 2)
+        self.assertEqual(report["first_six_hours"], 1)
+
+    def test_overdue_transitions_only_link_matching_unscored_games(self):
+        hour = timedelta(hours=1)
+        self.add(3, 9 * hour, [-8 * hour] * 6)
+        previous = self.save_previous()
+        path = self.folder / "weeks/3.json"
+        week = json.loads(path.read_text())
+        games = week["weekGames"]
+        self.manifest["weeks"][0]["week"] = week["week"] = 1
+        for game in games:
+            game["week"] = 1
+        games[2]["away"]["key"] = "changed"
+        games[3]["start"] = (self.now - 7 * hour).isoformat()
+        games[4]["completed"] = True
+        games[4]["away"]["score"], games[4]["home"]["score"] = 0, 7
+        games[5]["id"] = "98765"
+        self.manifest["weeks"][0]["ids"] = [g["id"] for g in games]
+        path = path.rename(self.folder / "weeks/1.json")
+        for age, timing in [(2 * hour, "six_hours_or_later"),
+                            (2 * hour + timedelta(microseconds=1), "first_six_hours")]:
+            week["generatedAt"] = (self.now - age).astimezone(timezone(-5 * hour)).isoformat()
+            path.write_text(json.dumps(week))
+            result = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+            row, = result["previous_overdue"]["weeks"]
+            self.assertEqual(row["week"], 3)
+            self.assertEqual(row["still_overdue"], [
+                dict(week=1, previous="before_kickoff", current=timing, file_time="newer", games=2)
+            ])
+            self.assertEqual(row["changes"], dict(
+                changed_mapping=1, changed_matchup=1, new_weekly_score=1,
+                missing_listing=1, missing_score_newer_file=2,
+            ))
+
     def test_week_order_and_totals(self):
         hour = timedelta(hours=1)
         tick = timedelta(microseconds=1)
@@ -992,6 +1053,10 @@ class Rechecks(unittest.TestCase):
         row, = queue(6 * hour)
         self.assertEqual(row["overdue"], 1)
         self.assertEqual(row["first_six_hours"], 0)
+        self.assertEqual(row["overdue_file_before_kickoff"], 1)
+        week["generatedAt"] = (self.now + 6 * hour).isoformat()
+        path.write_text(json.dumps(week))
+        self.assertEqual(queue(6 * hour)[0]["overdue_file_six_hours_or_later"], 1)
         self.assertIsNone(row["next_score_check_minutes"])
         self.assertEqual(row["next_score_check_games"], 0)
         week["generatedAt"] = (self.now + 4 * hour).isoformat()

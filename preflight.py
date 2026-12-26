@@ -153,6 +153,17 @@ SCORE_DELAY = timedelta(hours=6)
 FILE_LIMIT = timedelta(hours=24)
 
 
+def score_file_timing(kickoff, updated):
+    """Describe when the weekly file was generated, independent of review age."""
+    if updated < kickoff:
+        return "before_kickoff"
+    if updated == kickoff:
+        return "at_kickoff"
+    if updated - kickoff < SCORE_DELAY:
+        return "first_six_hours"
+    return "six_hours_or_later"
+
+
 def overdue(event, now):
     return (
         event["time"] is not None
@@ -342,7 +353,8 @@ def _week_recheck(week, report, events, now):
     counts = {key: report[key] for key in (
         "overdue", "stale_upcoming_7d", "score_checks_next_hour", "expiring_upcoming_7d",
         "first_six_hours", "early_file_before_kickoff", "early_file_at_kickoff",
-        "early_file_after_kickoff",
+        "early_file_after_kickoff", "overdue_file_before_kickoff", "overdue_file_at_kickoff",
+        "overdue_file_first_six_hours", "overdue_file_six_hours_or_later",
     )}
     if not any(counts.values()):
         return None
@@ -427,24 +439,39 @@ def _added_score(previous, current):
     return "new_weekly_score"
 
 
-def _overdue_change(previous, current):
-    """Classify a prior gap without treating a weekly candidate as verified."""
-    issue = _match_issue(previous, current)
-    if issue:
-        return issue
-    if current["score"] is not None:
-        return _added_score(previous, current)
-    if current["generated"] < previous["generated"]:
-        return "missing_score_older_file"
-    if current["generated"] == previous["generated"]:
-        return "missing_score_same_file_time"
-    return "missing_score_newer_file"
-
-
 def _file_direction(old, new):
     if new == old:
         return "unchanged"
     return "newer" if new > old else "older"
+
+
+def _compare_overdue_week(week, previous, then, current):
+    """Pair file clocks only for the same overdue matchup still missing a score."""
+    counts, transitions = Counter(), Counter()
+    missing = {"older": "missing_score_older_file", "unchanged": "missing_score_same_file_time",
+               "newer": "missing_score_newer_file"}
+    for gid, old in previous.items():
+        if not overdue(old, then):
+            continue
+        new = current.get(gid)
+        change = _match_issue(old, new)
+        if not change:
+            if new["score"] is not None:
+                change = _added_score(old, new)
+            else:
+                direction = _file_direction(old["generated"], new["generated"])
+                change = missing[direction]
+                before = score_file_timing(old["time"], old["generated"])
+                after = score_file_timing(new["time"], new["generated"])
+                transitions[new["week"], before, after, direction] += 1
+        counts[change] += 1
+    return dict(
+        week=week, overdue=counts.total(), changes=dict(counts),
+        still_overdue=[
+            dict(week=number, previous=before, current=after, file_time=direction, games=n)
+            for (number, before, after, direction), n in sorted(transitions.items())
+        ],
+    )
 
 
 def _compare_early(previous, then, current, now):
@@ -722,12 +749,11 @@ def _compare_seasons(league, season, current, now, previous, current_rounds):
         earlier.update(prior_week)
         if not report["overdue"]:
             continue
-        counts = Counter(
-            _overdue_change(event, current.get(gid))
-            for gid, event in prior_week.items() if overdue(event, then)
-        )
-        rows.append(dict(week=week["week"], overdue=report["overdue"], changes=dict(counts)))
-        totals.update(counts)
+        row = _compare_overdue_week(number, prior_week, then, current)
+        if row["overdue"] != report["overdue"]:
+            raise SourceFormatError("Incomplete overdue comparison")
+        rows.append(row)
+        totals.update(row["changes"])
     report = dict(
         team_mapping_changes=_mapping_changes(earlier, current),
         new_listings=_new_listings(earlier, previous_times, current, now),
@@ -828,6 +854,7 @@ def _inspect_entry(league, season, entry, week, now, *, assignments=None):
         unresolved_codes_overdue=0, unresolved_codes_finals=0,
         unconfirmed=0, upcoming=0, first_six_hours=0, overdue=0, weekly_finals=0,
         upcoming_7d=0, expiring_upcoming_7d=0, overdue_file_before_kickoff=0,
+        overdue_file_at_kickoff=0, overdue_file_first_six_hours=0, overdue_file_six_hours_or_later=0,
         early_file_before_kickoff=0, early_file_at_kickoff=0,
         early_file_after_kickoff=0, score_checks_next_hour=0,
     )
@@ -888,8 +915,7 @@ def _inspect_entry(league, season, entry, week, now, *, assignments=None):
                     counts["expiring_upcoming_7d"] += 1
         elif overdue(event, now):
             counts["overdue"] += 1
-            if generated < kickoff:
-                counts["overdue_file_before_kickoff"] += 1
+            counts["overdue_file_" + score_file_timing(kickoff, generated)] += 1
         else:
             counts["first_six_hours"] += 1
             if generated < kickoff:

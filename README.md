@@ -55,6 +55,8 @@ To decide which weekly files to check first, run `python preflight.py NFL /path/
 
 From kickoff, `first_six_hours` counts starts still awaiting a weekly final. Check `next_score_check_minutes` and `next_score_check_games` to plan the next review for that week. Several games can reach six hours together. A file generated before kickoff can still be recent. The reminder alone does not mean a game is over or a score is overdue.
 
+For overdue games, check the four `overdue_file_` counts in the totals and each recheck row. A file generated before or exactly at kickoff could not yet report a final. A file generated during the first six hours may still be too early. If `overdue_file_six_hours_or_later` is positive, the file reached the score check and still lacks a final for those games. The `--coverage` summary separates these groups and shows which sources are missing.
+
 To follow up on started games without weekly finals, use two local season folders and the time of the earlier check. For example, with synthetic paths and a UTC clock, run
 
     python preflight.py CFB current/season.json --recheck --compare previous/season.json 2026-09-01T12:00Z
@@ -64,6 +66,8 @@ Check `team_mapping_changes.review_weeks` first. A game ID and team codes can st
 Start with `previous_early` for games that were less than six hours past kickoff at the earlier check. Look for missing or changed listings even when the number of games awaiting scores stays the same. `still_waiting` and `became_overdue` separate exact matchups by the six-hour mark. Check `file_times` to see whether their weekly files advanced.
 
 Read `previous_overdue` by original week alongside the current `rechecks`. A game can disappear from the queue because its listing changed or went missing. Only `new_weekly_score` indicates a matching weekly score in a newer file. Check archive agreement separately before grading. Keep both folders outside the repository.
+
+Within each original week, `still_overdue` groups matching games that lacked a weekly score at both checks. Read `previous` and `current` for file timing relative to kickoff, `file_time` for whether the timestamp advanced, and `week` for the current file to inspect. These games are already included in the missing score counts.
 
 Check `schedule_7d` in the same report before relying on a refresh. Under `shared`, `became_stale` counts exact starts that crossed the 24-hour limit. Look at `file_times.became_stale` to see how many had unchanged, newer or older timestamps. Use `previous_only` and `current_only` to check for missing or revised matchups even when the two windows have equal totals. The comparison checks weekly listings only. Check the board separately.
 
