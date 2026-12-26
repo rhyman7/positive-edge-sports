@@ -1008,3 +1008,9 @@ In Data health, expand **First six hours** and use the keyboard to choose **Next
 ## Withdrawn weekly scores
 
 Run `python -m unittest discover -s tests -p test_rechecks.py`. Compare synthetic NFL and college files with a prior final and a current unscored listing. Check a moved week, older and newer timestamps, equivalent offsets and a start one microsecond short of six hours. Exactly six hours belongs in overdue. Sum both delay counts across `final_changes.withdrawals` and compare with `previous_only.withdrawn`. Exclude replacement IDs, revised kickoffs and changed team mappings. The CLI should require review even before the deadline and omit team names, scores, IDs and paths.
+
+## NFL playoff coverage across reviews
+
+Run `python -m unittest discover -s tests -p test_playoff_schedule.py` with Node available. Remove the trailing pending week from both manifest and folder, regress another update by one microsecond and compare the result with an unchanged set of games. Check that the CLI requires review, lists only affected weeks and discloses no source rows.
+
+In Data health, compare schedules before and after the first listing, its withdrawal and removal of an empty round. Confirm that the coverage table shows each transition even with zero changed games. An existing pending file gaining games should not count as a new week. Check an earlier review without pending timestamps and confirm that no update direction is inferred. Verify that reminders and changed-event filters contain only real listings.

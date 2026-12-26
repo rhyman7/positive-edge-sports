@@ -903,3 +903,7 @@ Use the earliest upcoming six-hour check across the selected league. Count all g
 ## Trace withdrawn weekly scores to the current queue · December 25, 2026
 
 A weekly file can lose a score while another game gains one. Group withdrawals by previous and current week so reviewers can find both files after a week change. Compare their update times separately from the six-hour deadline, which uses the current review clock. Require the existing matchup checks before linking a withdrawal. Keep the review warning for every withdrawal, including those in newer files. This comparison cannot establish an official result or change a grade.
+
+## Compare empty NFL playoff files · December 25, 2026
+
+An indexed playoff file can lose coverage before it lists a single game. Compare explicit pending rounds by week and UTC file time. Keep empty files out of matchup and score counts. A missing pending file, an older update, a return to pending or first listings without a newer update require review. An absent week alone establishes no expected playoff schedule. Older reviews can supply round numbers without times, so compare only the evidence they contain.

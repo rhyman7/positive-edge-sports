@@ -55,10 +55,12 @@ def ratings(data, season, now):
     return out
 
 
-def schedules(folder, league, manifest, now):
+def schedules(folder, league, manifest, now, *, pending_updates=None):
     events, names = {}, defaultdict(set)
     unresolved = 0
     for week, report, validated in checked_weeks(league.upper(), manifest, folder, now):
+        if pending_updates is not None and report.get("pending_playoff_rounds"):
+            pending_updates[week["week"]] = utc(week["generatedAt"]).isoformat()
         unresolved += report["unresolved_pairings"]
         college = league == "cfb"
         for g in week["weekGames"] if college else week["schedule"]["games"]:
@@ -579,7 +581,10 @@ def integrate(base, league, now):
     manifest = read(folder / "season.json")
     season = manifest["season"]
     check(type(season) is int)
-    events, names, unresolved = schedules(folder, league, manifest, now)
+    pending_updates = {}
+    events, names, unresolved = schedules(
+        folder, league, manifest, now, pending_updates=pending_updates
+    )
     epa = read(folder / "epa.json")
     teams = ratings(epa, season, now)
     board = read(docs / "data.json")
@@ -616,6 +621,8 @@ def integrate(base, league, now):
         league, board, events, names, teams, now
     )
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
+    if pending_updates:
+        audit["inventory"]["pendingUpdates"] = pending_updates
     audit["archiveWeekDifferences"] = archive_weeks.differences()
     audit["archiveDuplicates"] = duplicate_schedules(archive_weeks, events)
     audit["weeklyCount"] = len(events)

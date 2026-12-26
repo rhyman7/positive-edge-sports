@@ -688,17 +688,36 @@ def _mapping_changes(previous, current):
     return dict(games=sides.total(), sides=dict(sides), review_weeks=sorted(weeks))
 
 
-def _compare_seasons(league, season, current, now, previous):
+def _playoff_round_changes(previous, current):
+    """Trace explicitly empty NFL files without inferring any expected round."""
+    rows, review = [], []
+    for week in NFL_PLAYOFF_WEEKS:
+        before, old = previous.get(week, ("absent", None))
+        after, new = current.get(week, ("absent", None))
+        if "pending" not in (before, after):
+            continue
+        direction = _file_direction(old, new) if old and new else None
+        if (after == "absent" or before == "listed" or direction == "older"
+                or (after == "listed" and direction == "unchanged")):
+            review.append(week)
+        rows.append(dict(week=week, previous=before, current=after, file_time=direction))
+    return dict(weeks=rows, review_weeks=review)
+
+
+def _compare_seasons(league, season, current, now, previous, current_rounds):
     path, then = previous
     manifest = source_json(path.read_bytes())
     if manifest["season"] != season or then >= now:
         raise SourceFormatError("Expected an earlier check of the same season")
     rows = []
     totals = Counter()
-    earlier, previous_times = {}, {}
+    earlier, previous_times, prior_rounds = {}, {}, {}
     for week, report, events in checked_weeks(league, manifest, path.parent, then):
         # Empty playoff rounds also have a timestamp to compare.
         previous_times[week["week"]] = utc(week["generatedAt"])
+        number = week["week"]
+        if league == "NFL" and number in NFL_PLAYOFF_WEEKS:
+            prior_rounds[number] = ("listed" if events else "pending", previous_times[number])
         prior_week = dict(_comparison_events(league, week, events))
         earlier.update(prior_week)
         if not report["overdue"]:
@@ -719,6 +738,8 @@ def _compare_seasons(league, season, current, now, previous):
         previous_outside_7d=_compare_outside_window(earlier, then, current, now),
         final_changes=_compare_finals(earlier, current, now),
     )
+    if league == "NFL":
+        report["playoff_round_changes"] = _playoff_round_changes(prior_rounds, current_rounds)
     # Count each game at the earlier clock only. A later game can now
     # also appear in the current window or among new weekly finals.
     outside = report["previous_outside_7d"]
@@ -745,10 +766,14 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
     """Count exposure to stale files without treating weekly scores as verified."""
     totals = Counter(stale_weeks=0)
     queue = []
-    current = {}
+    current, current_rounds = {}, {}
     for week, report, events in checked_weeks(league, manifest, folder, now):
         if previous is not None:
             current.update(_comparison_events(league, week, events))
+            if league == "NFL" and week["week"] in NFL_PLAYOFF_WEEKS:
+                current_rounds[week["week"]] = (
+                    "listed" if events else "pending", utc(week["generatedAt"])
+                )
         if recheck:
             item = _week_recheck(week, report, events, now)
             if item is not None:
@@ -762,7 +787,9 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
     if recheck:
         result["rechecks"] = [row for _, row in sorted(queue)]
     if previous is not None:
-        result.update(_compare_seasons(league, manifest["season"], current, now, previous))
+        result.update(_compare_seasons(
+            league, manifest["season"], current, now, previous, current_rounds
+        ))
     return result
 
 
@@ -923,6 +950,8 @@ if __name__ == "__main__":
                 sys.exit("Review required. Check weekly team mappings and season warnings.")
             if report["final_changes"]["review_weeks"]:
                 sys.exit("Review required. Check weekly final changes and season warnings.")
+            if league == "NFL" and report["playoff_round_changes"]["review_weeks"]:
+                sys.exit("Review required. Check NFL playoff round coverage and update times.")
             if report["new_listings"]["review_weeks"]:
                 sys.exit("Review required. Check new listings at or after kickoff or without a newer weekly file.")
             early = report["previous_early"]

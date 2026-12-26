@@ -2028,3 +2028,11 @@ The private preflight comparison now links withdrawn weekly scores to their orig
 The standalone build and 307 tests passed, including public-file checks and the previous score reminder tests. The 37 recheck tests include synthetic withdrawals for both leagues. A comparison of December 24 and 25 NFL snapshots across 18 weeks matched the parent on every existing field. Those snapshots had no withdrawals. Browser checks remain open because the Chromium executable is missing.
 
 At 9:49 p.m. Eastern, both weekly files covering the next seven days were under 24 hours old. Fifteen other NFL files exceeded 24 hours. Three NFL week 16 starts still lacked weekly scores and matching archive results, including one overdue game. Recheck both sources at 10:30 p.m. Eastern on December 25 and 2:15 a.m. on December 26. Confirm identity, kickoff and score agreement before accepting a result.
+
+## NFL playoff coverage before matchups are listed · December 25, 2026
+
+Preflight and Data health now compare pending playoff files even when there are no changed game IDs. The private review retains the validated UTC update time for each empty round. Reviewers can distinguish the first listings in an existing file from a newly indexed week and see when an empty file disappears or its timestamp regresses. Empty rounds contribute no games, reminders or grades. No changes to models, the frozen cohort or exclusions.
+
+The build and 309 tests passed, including public-file checks and synthetic NFL playoff comparisons in Python and Node. The NFL weekly inputs at the two checks were identical. Replaying the 18 weeks at both review times preserved every existing comparison field against the parent. No pending playoff files were present in those inputs. Browser checks remain open because Chromium is unavailable.
+
+At 10:57 p.m. Eastern, three NFL week 16 starts lacked weekly scores and matching archive results. Two had reached six hours. Recheck both sources when they advance and at 2:15 a.m. Eastern on December 26 for the remaining start. Require matching teams, kickoff and scores before accepting a final.

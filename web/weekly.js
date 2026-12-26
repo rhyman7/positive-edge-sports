@@ -409,6 +409,37 @@ function weeklyContentChanged(a, b) {
   );
 }
 
+// Empty rounds belong to file coverage only. Keep them out of game counts,
+// reminders and result matching, including for older reviews without clocks.
+function coverageFiles({ weeks, built }, inventory) {
+  const rounds = inventory?.pendingRounds;
+  const updates = inventory?.pendingUpdates;
+  if (rounds === undefined && updates === undefined) return weeks;
+  if (league !== "nfl" || !Array.isArray(rounds) || rounds.length > 4)
+    throw Error();
+  if (
+    updates !== undefined &&
+    (!updates ||
+      typeof updates !== "object" ||
+      Array.isArray(updates) ||
+      Object.keys(updates).length !== rounds.length)
+  )
+    throw Error();
+  const files = new Map(weeks);
+  for (const week of rounds) {
+    if (!Number.isInteger(week) || week < 19 || week > 22 || files.has(week))
+      throw Error();
+    const row = { pending: true };
+    if (updates !== undefined) {
+      row.updatedText = updates[week];
+      row.updated = reviewTime(row.updatedText);
+      if (row.updated > built) throw Error();
+    }
+    files.set(week, row);
+  }
+  return files;
+}
+
 function coverageDiff(earlier, current, changes, clocks, keyChanges) {
   const warnings = new Map();
   const flaggedWeeks = new Map();
@@ -450,8 +481,13 @@ function coverageDiff(earlier, current, changes, clocks, keyChanges) {
     older = [],
     rows = [];
   const filterWeeks = [...affected.keys()].sort((x, y) => x - y);
-  const counts = (r) =>
-    r ? r.games + " listed · " + r.verified + " verified" : "No listings";
+  const counts = (r) => {
+    if (r?.pending)
+      return r.updated === undefined
+        ? "Awaiting playoff listings · Update time unavailable"
+        : "Awaiting playoff listings";
+    return r ? r.games + " listed · " + r.verified + " verified" : "No listings";
+  };
   const weeks = new Set([...earlier.keys(), ...current.keys()]);
   for (const week of [...weeks].sort((x, y) => x - y)) {
     const a = earlier.get(week),
@@ -460,11 +496,19 @@ function coverageDiff(earlier, current, changes, clocks, keyChanges) {
     if (!b) missing.push(week);
     const rollback = clocks && a && b && b.updated < a.updated;
     if (rollback) older.push(week);
-    if (!rollback && !affected.has(week)) continue;
+    const roundChanged = Boolean(a?.pending) !== Boolean(b?.pending);
+    if (!rollback && !roundChanged && !affected.has(week)) continue;
     const details = Array.from(
       affected.get(week) || [],
       ([label, n]) => label + " · " + n,
     );
+    if (roundChanged) {
+      if (!a) details.push("Pending round added");
+      else if (!b)
+        details.push('<span class="warning">Pending round missing</span>');
+      else if (a.pending) details.push("First listings");
+      else details.push('<span class="warning">Listings withdrawn</span>');
+    }
     if (rollback)
       details.push('<span class="warning">Older weekly update</span>');
     const flagged = flaggedWeeks.get(week);
@@ -2476,8 +2520,8 @@ function compareSchedule(earlier, earlierTime, status, output) {
     ? ` Upcoming board-only changes · ${upcoming.rows.length}. ${boardClock}.`
     : "";
   const coverage = coverageDiff(
-    oldWeeks,
-    newWeeks,
+    coverageFiles(prior, earlier.audit.inventory),
+    coverageFiles(current, d.audit.inventory),
     changes,
     Boolean(earlier.audit.inventory && d.audit.inventory),
     keyChanges,
