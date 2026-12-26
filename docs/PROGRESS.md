@@ -2136,3 +2136,9 @@ The private coverage summary now counts each matched seven-day start once by the
 At 10:52 a.m. Eastern, all 13 NFL starts matched the board, but their weekly files were over 24 hours old. All 20 college starts matched with both files within 24 hours. Without updates, no NFL matches and five college matches would still have both files within 24 hours at kickoff. Refresh the NFL weekly files before relying on those schedules. Three overdue week 16 games had archive scores and still need matching weekly finals.
 
 The build and 346 tests passed, including public-file checks. Independent card counts agreed with the terminal summary and generated script for all 33 matches. Existing coverage lines and private data matched the parent. Both frozen digests and original exclusions passed. The 67 games remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed. Chromium was unavailable for keyboard and layout checks.
+
+### NFL weekly refresh · December 26, 2026
+
+A newer NFL revision became available during verification. At 10:55 a.m. Eastern, the three outstanding week 16 games had weekly finals that agreed with unique original archive entries on identity, ordered teams, kickoff and exact scores. All three mapped to team histories and notebook outcomes. No NFL games remained overdue. The frozen NFL sample stayed at 29 grades and one excluded tie.
+
+All 13 NFL starts in the seven-day window now had two files within 24 hours. The coverage summary and generated script agreed that two would meet the limit at kickoff without updates. The other 11 need both sources refreshed before kickoff. Continue checking freshness and reconcile the next finals as the two sources advance.
