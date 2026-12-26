@@ -44,6 +44,8 @@ def game(key, hours, matched=True):
         id=key,
         time=event(hours)["time"].isoformat(),
         matched=matched,
+        codes=["A", "B"],
+        weeklyAt=NOW.isoformat() if matched else None,
         away="Away",
         home="Home",
     )
@@ -91,7 +93,9 @@ class RefreshCoverage(unittest.TestCase):
         audit.update(weeklyCount=len(rows), excludedBoard=[dict(id="CONFLICT", time=game("CONFLICT", 2)["time"])])
         data["audit"].update(audit)
         data.update(forward=None, games=games, conflicts=1, generated=(NOW - timedelta(days=1)).isoformat(),
-                    weeklyListings=[{"id": "FALLBACK"}], undatedBoard=2)
+                    weeklyListings=[dict(id="FALLBACK", time=rows["FALLBACK"]["time"].isoformat(),
+                                         weeklyAt=rows["FALLBACK"]["generated"].isoformat(),
+                                         codes=["A", "B"], scheduleOnly=True)], undatedBoard=2)
         self.assertEqual(coverage_lines("cfb", data, NOW), [
             "CFB next 7 days | 1 of 4 weekly starts matched | 1 board only | board age within 24 hours",
             "  Week 0 | 1 matched, 0 schedule only, 0 hidden | stale at build 0, expiring before kickoff 0",
@@ -123,11 +127,99 @@ class RefreshCoverage(unittest.TestCase):
             "third": dict(event(7), week=1, generated=NOW - timedelta(hours=18)),
         }
         games = [game(key, hours) for key, hours in zip(rows, (3, 4, 7))]
+        games[-1]["weeklyAt"] = rows["third"]["generated"].isoformat()
         data = score_evidence(rows, {})
         data["audit"].update(schedule_audit(rows, games, set(rows), NOW, {}))
+        data["games"] = games
         data.update(forward=None, generated=(NOW - timedelta(hours=21)).isoformat(),
                     weeklyListings=[], undatedBoard=0)
         return data
+
+    def test_visible_matchups_reconcile_by_identity_not_totals(self):
+        for change in ("duplicate", "missing", "codes", "kickoff", "clock", "wrong source",
+                       "audit codes", "audit status", "audit reason", "hidden", "window"):
+            data = self.schedule_data()
+            card = data["games"][0]
+            audit = data["audit"]
+            row = audit["starts"][0]
+            if change == "duplicate":
+                data["games"][1] = card
+            elif change == "missing":
+                data["games"].pop()
+            elif change == "codes":
+                card["codes"].reverse()
+            elif change == "kickoff":
+                card["time"] = (NOW + timedelta(hours=3, microseconds=1)).isoformat()
+            elif change == "clock":
+                card["weeklyAt"] = (NOW - timedelta(microseconds=1)).isoformat()
+            elif change == "wrong source":
+                card["matched"] = False
+            elif change == "audit codes":
+                row["away"], row["home"] = row["home"], row["away"]
+            elif change == "audit status":
+                row["status"] = "Absent"
+                audit["matched"] -= 1
+                data["weeklyListings"].append(dict(card, scheduleOnly=True))
+            elif change == "audit reason":
+                row["reason"] = "Schedule only"
+            elif change == "hidden":
+                row["hidden"] = True
+                audit["matched"] -= 1
+                audit["hidden"] += 1
+            else:
+                audit["end"] = (NOW + timedelta(days=7, microseconds=1)).isoformat()
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                schedule_coverage_lines("nfl", data, NOW)
+
+    def test_schedule_only_card_cannot_replace_another_matchup(self):
+        data = self.schedule_data()
+        card = data["games"].pop(0)
+        card.pop("matched")
+        card["scheduleOnly"] = True
+        data["weeklyListings"].append(card)
+        audit = data["audit"]
+        audit["starts"][0].update(status="Absent", reason="Schedule only")
+        audit["absent"] += 1
+        audit["matched"] -= 1
+        schedule_coverage_lines("nfl", data, NOW)
+        for patch in (dict(id="second"), dict(id="missing"), dict(codes=["B", "A"]),
+                      dict(weeklyAt=event(-1)["time"].isoformat()), dict(scheduleOnly=False)):
+            data["weeklyListings"] = [dict(card, **patch)]
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                schedule_coverage_lines("nfl", data, NOW)
+
+    def test_schedule_only_endpoint_and_later_board_membership(self):
+        data = self.schedule_data()
+        end = NOW + timedelta(days=7)
+        later = end + timedelta(microseconds=1)
+        data["weeklyV1"].append(["later", 2, "A", "B", later.isoformat(), None])
+        card = dict(game("later", 168), time=later.isoformat())
+        data["games"].append(card)
+        schedule_coverage_lines("nfl", data, NOW)
+        card["codes"] = ["B", "A"]
+        with self.assertRaises(ValueError):
+            schedule_coverage_lines("nfl", data, NOW)
+        data["games"].pop()
+        data["weeklyListings"].append(dict(card, codes=["A", "B"], scheduleOnly=True))
+        with self.assertRaises(ValueError):
+            schedule_coverage_lines("nfl", data, NOW)
+
+    def test_college_board_only_cannot_hide_a_later_weekly_listing(self):
+        card = game("one", 4, matched=False)
+        audit = schedule_audit({}, [card], {"one"}, NOW, {})
+        data = dict(audit=audit, games=[card], weeklyV1=[], generated=NOW.isoformat(),
+                    weeklyListings=[], undatedBoard=0)
+        schedule_coverage_lines("cfb", data, NOW)
+        with self.assertRaises(ValueError):
+            schedule_coverage_lines("nfl", data, NOW)
+        card["weeklyAt"] = NOW.isoformat()
+        with self.assertRaises(ValueError):
+            schedule_coverage_lines("cfb", data, NOW)
+        card["weeklyAt"] = None
+        for kickoff in (None, event(169)["time"].isoformat()):
+            data["weeklyV1"] = [["one", 2, "A", "B", kickoff, None]]
+            with self.subTest(kickoff=kickoff), self.assertRaises(ValueError):
+                schedule_coverage_lines("cfb", data, NOW)
 
     def test_only_files_that_age_out_before_kickoff_are_due(self):
         data = self.schedule_data()
@@ -154,6 +246,7 @@ class RefreshCoverage(unittest.TestCase):
         # Week 1 has one kickoff in seven hours.
         updated = event(-17)["time"].isoformat()
         data["audit"]["starts"][-1]["weeklyAt"] = updated
+        data["games"][-1]["weeklyAt"] = updated
         next(w for w in data["audit"]["inventory"]["weeks"] if w["week"] == 1)["updated"] = updated
         self.assertFalse(any("Schedule freshness | Week 1" in line
                              for line in coverage_lines("nfl", data, NOW)))
@@ -177,7 +270,7 @@ class RefreshCoverage(unittest.TestCase):
         games = [game("one", 25, matched=False), game("two", 24, matched=False)]
         audit = schedule_audit({}, games, set(), NOW, {})
         audit.update(verified=0, gaps=[])
-        data = dict(audit=audit, forward=None, weeklyV1=[], generated=NOW.isoformat(),
+        data = dict(audit=audit, games=games, forward=None, weeklyV1=[], generated=NOW.isoformat(),
                     weeklyListings=[], undatedBoard=0)
         self.assertEqual(coverage_lines("cfb", data, NOW)[1],
                          "  Schedule freshness | Board | 24-hour limit 2026-12-14T12:00:00+00:00 | 1 start affected")
@@ -188,7 +281,7 @@ class RefreshCoverage(unittest.TestCase):
     def test_empty_window_does_not_claim_full_coverage(self):
         audit = schedule_audit({}, [], set(), NOW, {})
         audit.update(verified=0, gaps=[])
-        data = dict(audit=audit, forward=None, weeklyV1=[],
+        data = dict(audit=audit, games=[], forward=None, weeklyV1=[],
                     generated=(NOW - timedelta(days=1, microseconds=1)).isoformat(),
                     weeklyListings=[], undatedBoard=0)
         self.assertEqual(coverage_lines("nfl", data, NOW)[0],
@@ -354,7 +447,7 @@ class ResultCoverage(unittest.TestCase):
         rows = {"late": dict(event(-7), week=2), "next": dict(event(2), week=2)}
         data = score_evidence(rows, {})
         data["audit"].update(schedule_audit(rows, [game("next", 2)], {"next"}, NOW, {}))
-        data.update(forward=None, generated=NOW.isoformat(), weeklyListings=[], undatedBoard=0)
+        data.update(forward=None, games=[game("next", 2)], generated=NOW.isoformat(), weeklyListings=[], undatedBoard=0)
         weeks = data["audit"]["inventory"]["weeks"]
         entry = weeks[0]
         self.assertIn("Result freshness", "\n".join(coverage_lines("nfl", data, NOW)))

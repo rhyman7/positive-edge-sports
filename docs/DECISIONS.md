@@ -915,3 +915,7 @@ Default refreshes and refreshes with coverage output now run the same reconcilia
 ## Match result gaps to weekly evidence · December 26, 2026
 
 The weekly list establishes which matchups need a result check. Each overdue game or unverified final must have one gap with the same ID, week, ordered teams, exact kickoff and result status. Compare its archive label and file time with the notebook evidence. A reported final needs a weekly file updated after kickoff and no later than the review, even when the archive cannot verify it. Agreement among these records establishes consistent reporting only. It cannot award a grade.
+
+## Verify displayed matchups against schedule coverage · December 26, 2026
+
+One missing matchup can offset a duplicate in a count. Check each visible football card by ID across both the board and the weekly fallback list. Require ordered codes, kickoff and file time to match weekly evidence, including for later board games. A college board-only card cannot claim a weekly timestamp or reuse any weekly ID. Compare the seven-day audit with exactly the cards in that window, allowing hidden starts only with a reason for withholding them. Keep later board cards outside the seven-day totals.

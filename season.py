@@ -1001,6 +1001,38 @@ def _excluded_board_lines(data, now, end):
     return lines
 
 
+def _visible_starts(league, data, weekly, inventory, now, end):
+    """Check every matchup card, then return only those in the audit window."""
+    visible = {}
+    seen = set()
+    for source, schedule_only in (("games", False), ("weeklyListings", True)):
+        for card in data[source]:
+            gid = card["id"]
+            start = utc(card["time"])
+            check(gid not in seen and start > now)
+            seen.add(gid)
+            check(card.get("scheduleOnly", False) is schedule_only)
+            check(isinstance(card["codes"], list) and len(card["codes"]) == 2)
+            check(resolved_codes(*card["codes"]))
+            if schedule_only:
+                check(start <= end)
+                status = "Absent"
+            else:
+                check(type(card["matched"]) is bool)
+                status = "Shown" if card["matched"] else "Board only"
+
+            if status == "Board only":
+                check(league == "cfb" and gid not in weekly and card["weeklyAt"] is None)
+            else:
+                check(gid in weekly)
+                _, week, away, home, kickoff, score = weekly[gid]
+                check(score is None and card["codes"] == [away, home] and card["time"] == kickoff)
+                check(week in inventory and utc(card["weeklyAt"]) == inventory[week]["updated"] <= now)
+            if start <= end:
+                visible[gid] = (status, card)
+    return visible
+
+
 def schedule_coverage_lines(league, data, now):
     """Report upcoming starts and the files that will age out before kickoff."""
     audit = data["audit"]
@@ -1009,27 +1041,48 @@ def schedule_coverage_lines(league, data, now):
     check(board <= now)
     upcoming = {}
     end = now + timedelta(days=7)
-    for gid, week, _, _, kickoff, score in data["weeklyV1"]:
+    check(utc(audit["end"]) == end)
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    check(len(weekly) == len(data["weeklyV1"]))
+    for gid, week, away, home, kickoff, score in weekly.values():
         if kickoff is not None and now < (start := utc(kickoff)) <= end:
             check(score is None and type(week) is int and 0 <= week <= 99)
-            upcoming[gid] = (week, start)
+            upcoming[gid] = (week, start, away, home)
     inventory = _coverage_weeks(audit)
+    visible = _visible_starts(league, data, weekly, inventory, now, end)
     deadlines = Counter()
-    board_only = 0
+    statuses = Counter()
+    visible_reasons = {
+        "Shown": "Teams and kickoff agree",
+        "Absent": "Schedule only",
+        "Board only": "No weekly listing",
+    }
     seen = set()
     for row in audit["starts"]:
         check(row["id"] not in seen)
         seen.add(row["id"])
         start = utc(row["time"])
         check(now < start <= end)
+        entry = visible.pop(row["id"], None)
+        check(row["hidden"] is (entry is None))
+        statuses[row["status"]] += 1
+        if entry is None:
+            check(row["status"] in ("Absent", "Withheld"))
+            check(row["reason"] and row["reason"] not in visible_reasons.values())
+        else:
+            status, card = entry
+            check(row["reason"] == visible_reasons[status])
+            check(row["status"] == status and row["time"] == card["time"])
+            check(row["weeklyAt"] == card["weeklyAt"])
+            if status == "Board only":
+                check(all(row[key] == card[key] for key in ("codes", "away", "home")))
         if row["status"] in ("Shown", "Board only") and start - board > FILE_LIMIT:
             deadlines[board + FILE_LIMIT, None] += 1
         if row["status"] == "Board only":
-            board_only += 1
             continue
         check(row["id"] in upcoming)
-        week, kickoff = upcoming.pop(row["id"])
-        check(start == kickoff)
+        week, kickoff, away, home = upcoming.pop(row["id"])
+        check((start, row["away"], row["home"]) == (kickoff, away, home))
         updated = utc(row["weeklyAt"])
         check(week in inventory and updated == inventory[week]["updated"] <= now)
         counts = weeks[week]
@@ -1043,7 +1096,8 @@ def schedule_coverage_lines(league, data, now):
             deadlines[updated + FILE_LIMIT, week] += 1
             counts["stale" if now - updated > FILE_LIMIT else "expiring"] += 1
 
-    check(not upcoming and board_only == audit["onlyBoard"])
+    check(not upcoming and not visible and statuses["Board only"] == audit["onlyBoard"])
+    check(statuses["Absent"] == audit["absent"] and statuses["Withheld"] == audit["withheld"])
     check(sum(row["matched"] for row in weeks.values()) == audit["matched"])
     check(sum(row["schedule"] for row in weeks.values()) == len(data["weeklyListings"]))
     check(sum(row["hidden"] for row in weeks.values()) == audit["hidden"])

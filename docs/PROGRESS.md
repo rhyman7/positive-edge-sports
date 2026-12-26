@@ -2052,3 +2052,11 @@ The private builder now checks the ordered teams and exact kickoff on every foot
 At 12:56 a.m. Eastern, the replay matched 85 NFL and 521 college gaps to their weekly listings. These included 604 unverified finals and two overdue starts. All 33 timed weekly starts in the seven-day window matched the board. HTML and coverage matched the parent byte for byte. The original cohort retained 47 grades, 18 pending games, one excluded tie and one changed kickoff. No model changed.
 
 The build and 314 tests passed, including public-file checks. Chromium remains unavailable. The three NFL week 16 starts still need matching weekly and archive results. Recheck when the sources advance and at 2:15 a.m. Eastern on December 26 for the remaining six-hour check.
+
+## Check every visible football matchup · December 26, 2026
+
+The private builder now checks every football matchup card against weekly evidence before rendering. It rejects duplicate IDs across the board and schedule-only list, incorrect team order, conflicting kickoffs or file times and inconsistent visibility. College board-only cards stay separate from all weekly IDs. Later matchups are checked without increasing the seven-day count.
+
+At 1:52 a.m. Eastern, the replay checked 26 NFL and 24 college cards. All 33 weekly starts through seven days matched the board, with 17 additional cards beyond that window. The private HTML and coverage matched the parent byte for byte. Both frozen digests matched. The 67 games retained 47 grades, 18 pending games, one excluded tie and one changed kickoff. Models and exclusions were unchanged.
+
+The build and 318 tests passed, including public-file checks. Chromium remains unavailable for browser testing. Three NFL week 16 starts lacked weekly scores and matching archive results at 1:53 a.m. Eastern. Two were overdue. Check the third at 2:15 a.m. Eastern and reconcile both sources when they advance.

@@ -1024,3 +1024,9 @@ Replay the same approved football inputs and build clock with and without covera
 ## Weekly result gap identity
 
 Run `python -m unittest discover -s tests -p test_coverage.py`. Hold IDs and totals fixed while changing team order, kickoff by one microsecond, archive status or update time. Check a kickoff changed in both the gap and notebook, a boolean week, a numeric final flag, missing evidence, a missing inventory week and a weekly final dated at kickoff or after the review. Confirm rejection for mismatches and identical output when valid rows are reordered. Replay the same private inputs at a fixed time against the parent and compare the complete HTML and coverage.
+
+## Visible football cards and schedule coverage
+
+Run `python -m unittest discover -s tests -p test_coverage.py`. Replace one card with a duplicate while keeping totals fixed. Swap the team codes, move kickoff by a microsecond and change the file timestamp, visibility or source. Check that a schedule-only listing can appear at seven days but cannot extend past that endpoint. A later board game still needs matching weekly evidence unless it is a college board-only card. Check a board-only ID against later and untimed weekly listings.
+
+Replay the same football inputs and clock with and without coverage. Independently compare the visible IDs with the nonhidden audit rows through seven days. Verify later cards separately and compare HTML and summary with the parent.

@@ -310,10 +310,11 @@ class PrivateOutput(unittest.TestCase):
                     status="Graded", reason="Scores agree")
         panel = dict(size=1, graded=1, counts={}, audit=[game]) if frozen else None
         audit = dict(starts=[], withheld=0, onlyBoard=0, matched=0, hidden=0, expected=0, undated=0,
+                     absent=0, end=(now + timedelta(days=7)).isoformat(),
                      verified=1, overdue=0, gaps=[],
                      inventory=dict(weeks=[dict(week=1, updated=updated)]))
         return dict(season=2026, generated=updated, forward=panel, audit=audit,
-                    weeklyListings=[], undatedBoard=0,
+                    games=[], weeklyListings=[], undatedBoard=0,
                     weeklyV1=[["synthetic", 1, "A", "B", start, [7, 3]]])
 
     def test_inconsistent_second_league_stops_both_refresh_modes_before_render(self):
@@ -358,14 +359,14 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(lines, ["previous"])
 
     def test_current_refresh_does_not_require_a_cohort_outside_its_scope(self):
-        fixture = self.football_snapshot(forward.CUTOFF - timedelta(days=1), frozen=False)
+        fixture = self.football_snapshot(forward.CUTOFF - timedelta(microseconds=1), frozen=False)
         with patch("season.datetime") as clock, patch(
             "season.integrate", return_value=fixture
         ), patch("season.season_page", return_value=self.html):
             clock.now.return_value = forward.CUTOFF - timedelta(microseconds=1)
             self.assertEqual(season.render_review(self.folder, require_forward=True), self.html)
             clock.now.return_value = forward.CUTOFF + timedelta(days=365)
-            fixture["season"] = 2027
+            fixture.update(self.football_snapshot(clock.now.return_value, frozen=False), season=2027)
             self.assertEqual(season.render_review(self.folder, require_forward=True), self.html)
 
     def test_local_cohort_is_optional_only_as_a_complete_pair(self):

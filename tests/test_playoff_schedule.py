@@ -51,14 +51,14 @@ class PlayoffSchedule(unittest.TestCase):
         self.assertEqual(unresolved, 0)
         self.assertEqual(set(names), {"A", "B"})
         board = {"slate": {"games": []}}
-        _, listings, audit, _, undated = matchups(
+        games, listings, audit, _, undated = matchups(
             "nfl", board, events, names, {"Alpha", "Beta"}, self.now
         )
         audit.update(inventory=week_inventory(self.folder, self.manifest, events, set(), self.now),
                      weeklyCount=len(events), verified=0)
         if updates:
             audit["inventory"]["pendingUpdates"] = updates
-        return dict(season=2026, audit=audit, weeklyV1=weekly_index(events, set()),
+        return dict(season=2026, games=games, audit=audit, weeklyV1=weekly_index(events, set()),
                     weeklyListings=listings, undatedBoard=undated, generated=self.now.isoformat(),
                     evaluation=dict(finals=0))
 
