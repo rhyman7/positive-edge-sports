@@ -770,6 +770,36 @@ def _new_listings(previous, previous_times, current, now):
     return dict(total=totals.total(), counts=dict(totals), weeks=rows, review_weeks=review)
 
 
+def _week_moves(previous, previous_times, current, current_times, now):
+    """Track changes in file membership by ID, independent of matchup or score agreement."""
+    groups = defaultdict(Counter)
+    for gid, old in previous.items():
+        new = current.get(gid)
+        if new is not None and old["week"] != new["week"]:
+            groups[old["week"], new["week"]][_listing_state(new, now)] += 1
+
+    moves, review = [], set()
+    total = 0
+    for (origin, destination), counts in sorted(groups.items()):
+        # Compare each file to its own prior version. Comparing only the
+        # two listings can hide a silent edit to either weekly file.
+        departure = (
+            _file_direction(previous_times[origin], current_times[origin])
+            if origin in current_times else "removed_week"
+        )
+        arrival = _week_file_direction(previous_times, destination, current_times[destination])
+        if departure != "newer":
+            review.add(origin)
+        if arrival in ("unchanged", "older"):
+            review.add(destination)
+        total += counts.total()
+        moves.append(dict(
+            previous_week=origin, week=destination, origin_file_time=departure,
+            destination_file_time=arrival, counts=dict(counts),
+        ))
+    return dict(total=total, moves=moves, review_weeks=sorted(review))
+
+
 def _mapping_changes(previous, current):
     """Count each affected ID once even if both weekly scores are present."""
     sides = Counter()
@@ -798,7 +828,7 @@ def _playoff_round_changes(previous, current):
     return dict(weeks=rows, review_weeks=review)
 
 
-def _compare_seasons(league, season, current, now, previous, current_rounds):
+def _compare_seasons(league, season, current, now, previous, current_rounds, current_times):
     path, then = previous
     manifest = source_json(path.read_bytes())
     if manifest["season"] != season or then >= now:
@@ -823,6 +853,7 @@ def _compare_seasons(league, season, current, now, previous, current_rounds):
         totals.update(row["changes"])
     report = dict(
         team_mapping_changes=_mapping_changes(earlier, current),
+        week_moves=_week_moves(earlier, previous_times, current, current_times, now),
         new_listings=_new_listings(earlier, previous_times, current, now),
         previous_overdue=dict(overdue=totals.total(), changes=dict(totals),
                               weeks=sorted(rows, key=lambda row: row["week"])),
@@ -862,13 +893,14 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
     """Count exposure to stale files without treating weekly scores as verified."""
     totals = Counter(stale_weeks=0)
     queue, preview = [], []
-    current, current_rounds = {}, {}
+    current, current_rounds, current_times = {}, {}, {}
     for week, report, events in checked_weeks(league, manifest, folder, now):
         if previous is not None:
             current.update(_comparison_events(league, week, events))
+            current_times[week["week"]] = utc(week["generatedAt"])
             if league == "NFL" and week["week"] in NFL_PLAYOFF_WEEKS:
                 current_rounds[week["week"]] = (
-                    "listed" if events else "pending", utc(week["generatedAt"])
+                    "listed" if events else "pending", current_times[week["week"]]
                 )
         if recheck:
             item = _week_recheck(week, report, events, now)
@@ -888,7 +920,7 @@ def inspect_season(league, manifest, folder, now, *, recheck=False, previous=Non
         result["window_entries_24h"] = [row for _, row in sorted(preview)]
     if previous is not None:
         result.update(_compare_seasons(
-            league, manifest["season"], current, now, previous, current_rounds
+            league, manifest["season"], current, now, previous, current_rounds, current_times
         ))
     return result
 
@@ -1048,6 +1080,8 @@ if __name__ == "__main__":
         if previous is not None:
             if report["team_mapping_changes"]["review_weeks"]:
                 sys.exit("Review required. Check weekly team mappings and season warnings.")
+            if report["week_moves"]["review_weeks"]:
+                sys.exit("Review required. Check week moves, weekly file times and season warnings.")
             if report["final_changes"]["review_weeks"]:
                 sys.exit("Review required. Check weekly final changes and season warnings.")
             if league == "NFL" and report["playoff_round_changes"]["review_weeks"]:

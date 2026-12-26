@@ -957,3 +957,7 @@ A file can pass the 24-hour limit while a game is still in its first six hours. 
 A recent weekly file can become stale before the next score check. Compare the same validated update with the device clock and each game's six-hour deadline. Use elapsed UTC hours and keep equality at 24 hours in the recent group. Recalculate counts even if the list of games stays fixed. Hide the age filter when the weekly inventory fails validation.
 
 Show the weekly deadline alongside overdue games even when the result filters are open. Only file age changes with the clock. The snapshot still determines which games were overdue and which sources were missing.
+
+## Check both weekly files when an event ID moves · December 26, 2026
+
+Following a game across weeks compares two different files. That comparison cannot tell whether either file advanced when its membership changed. Keep the game-level comparisons and check the departure and arrival against each week's own prior timestamp. A missing origin needs review even when all of its IDs still exist elsewhere. Count moves by ID without inferring team continuity or accepting a score.

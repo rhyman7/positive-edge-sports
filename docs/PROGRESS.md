@@ -2120,3 +2120,11 @@ At 8:55 a.m. Eastern, all 13 NFL and 20 college starts in the next seven days ma
 Three overdue NFL week 16 games had matching archive entries with scores but still lacked weekly finals. The weekly file reaches 24 hours at 10:51 a.m. Eastern if unchanged. Recheck when it advances and require exact agreement before verifying a result.
 
 The build and 341 tests passed, including synthetic Node checks and public-file checks. Chromium was unavailable, so browser layout and keyboard checks remain open.
+
+## Check weekly file updates when games move · December 26, 2026
+
+Preflight comparisons now check each weekly file against its own previous timestamp when an event ID moves. Synthetic fixtures reproduced a missed warning for a new final on an unchanged destination file. The command now flags unchanged or older files and removed origins, including swaps that leave weekly counts unchanged.
+
+At 9:56 a.m. Eastern, the comparison against the 8:55 a.m. snapshots found no moves among 272 NFL and 949 college listings. All 13 NFL and 20 college starts in the seven-day window matched the board. The private page, coverage and existing comparison fields matched the parent. Both frozen digests and original exclusions passed verification. The 67 dispositions remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
+
+The build and 344 tests passed, including public-file checks. Chromium remained unavailable. Three overdue NFL week 16 games still had archive scores without weekly finals. Recheck the weekly file when it advances and require exact agreement before verification.

@@ -71,6 +71,8 @@ To follow up on started games without weekly finals, use two local season folder
 
 Check `team_mapping_changes.review_weeks` first. A game ID and team codes can stay the same while an NFL team name or college team key changes. Compare the original and current weekly files for those weeks. A spelling correction can trigger this warning. Confirm which teams the files refer to before treating the score as an update to the earlier game.
 
+Check `week_moves.review_weeks` when an event ID switches weekly files. Compare each flagged week with its own earlier copy. A game can show `new_weekly_score` because the destination file is newer than the game's original file, even if the destination timestamp never advanced. Check both the removal and the addition before relying on that update. A move alone cannot verify the matchup or score.
+
 Start with `previous_early` for games that were less than six hours past kickoff at the earlier check. Look for missing or changed listings even when the number of games awaiting scores stays the same. `still_waiting` and `became_overdue` separate exact matchups by the six-hour mark. Check `file_times` to see whether their weekly files advanced.
 
 Read `previous_overdue` by original week alongside the current `rechecks`. A game can disappear from the queue because its listing changed or went missing. Only `new_weekly_score` indicates a matching weekly score in a newer file. Check archive agreement separately before grading. Keep both folders outside the repository.

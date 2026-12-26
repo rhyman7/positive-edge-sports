@@ -680,6 +680,14 @@ Each team name can appear only once per week across away and home positions, inc
 
 Within each snapshot, resolved event ID codes in away and home order must map one-to-one to exact team names across all weeks. Unresolved pairs still enter the existing unresolved counts and supply no mapping. A single-file review can check only that week's assignments.
 
+## Event IDs moving between weekly files
+
+With `--recheck --compare`, `week_moves.total` counts each ID present in both snapshots under different week numbers once. This measures membership only. The same ID can also have changed teams, kickoff or score. Replacements with different IDs stay in the missing and new listing checks.
+
+- `moves` groups IDs by `previous_week` and current `week`. Each row's `counts` uses the current states from `new_listings`. Opposite moves do not cancel.
+- `origin_file_time` and `destination_file_time` compare each week's timestamp with its own earlier timestamp. Each can be `newer`, `unchanged` or `older`. A dropped origin is `removed_week`. A newly indexed destination is `new_week`.
+- `review_weeks` lists only the files with unchanged or older timestamps and any removed origins. A nonempty list triggers a nonzero exit. A new destination alone supplies no comparison. Other checks still apply.
+
 ## First observations across two weekly snapshots
 
 With `--recheck --compare`, `new_listings.total` counts current IDs absent from every earlier indexed week. A moved ID stays out of this group. A replacement ID enters it even when another listing disappears.

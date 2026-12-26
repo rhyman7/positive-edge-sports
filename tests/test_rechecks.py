@@ -49,6 +49,98 @@ class Rechecks(unittest.TestCase):
         path.write_text(json.dumps(self.manifest))
         return path, self.now - timedelta(hours=1)
 
+    def test_moved_final_needs_both_week_files_to_advance(self):
+        self.now = datetime.now(timezone.utc)
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 9 * hour, [-8 * hour, hour])
+        self.add(1, 2 * hour, [hour])
+        previous, then = self.save_previous()
+        current = self.folder / "season.json"
+        paths = [self.folder / f"weeks/{w}.json" for w in (0, 1)]
+        origin, destination = [json.loads(path.read_text()) for path in paths]
+        game = origin["weekGames"].pop(0)
+        game.update(week=1, completed=True)
+        game["away"]["score"], game["home"]["score"] = 0, 7
+        destination["weekGames"].append(game)
+        for entry, week in zip(self.manifest["weeks"], (origin, destination)):
+            entry.update(games=len(week["weekGames"]), ids=[g["id"] for g in week["weekGames"]])
+        current.write_text(json.dumps(self.manifest))
+        for left, right, before, after, flagged in [
+            (hour, 2 * hour, "newer", "unchanged", [1]),
+            (hour, 2 * hour + tick, "newer", "older", [1]),
+            (9 * hour, hour, "unchanged", "newer", [0]),
+            (9 * hour + tick, 2 * hour, "older", "unchanged", [0, 1]),
+            (9 * hour - tick, 2 * hour - tick, "newer", "newer", []),
+        ]:
+            for path, week, age in zip(paths, (origin, destination), (left, right)):
+                week["generatedAt"] = (self.now - age).astimezone(timezone(-5 * hour)).isoformat()
+                path.write_text(json.dumps(week))
+            result = subprocess.run(
+                [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                 "CFB", current, "--recheck", "--compare", previous, then.isoformat()],
+                capture_output=True, text=True,
+            )
+            with self.subTest(origin=before, destination=after):
+                self.assertEqual(result.returncode, int(bool(flagged)))
+                if flagged:
+                    self.assertIn("week moves", result.stderr)
+                for token in ("Fixture", "10000", str(previous), then.isoformat(), game["start"]):
+                    self.assertNotIn(token, result.stdout + result.stderr)
+                report = json.loads(result.stdout)
+                self.assertEqual(report["previous_overdue"]["changes"], {"new_weekly_score": 1})
+                self.assertEqual(report["new_listings"]["total"], 0)
+                self.assertEqual(report["week_moves"], dict(
+                    total=1, review_weeks=flagged, moves=[dict(
+                        previous_week=0, week=1, origin_file_time=before,
+                        destination_file_time=after, counts={"weekly_finals": 1},
+                    )],
+                ))
+
+    def test_new_destination_has_no_prior_clock_but_departure_still_needs_review(self):
+        hour = timedelta(hours=1)
+        self.add(0, 2 * hour, [hour, 200 * hour])
+        previous = self.save_previous()
+        origin = self.folder / "weeks/0.json"
+        week = json.loads(origin.read_text())
+        moved = week["weekGames"].pop()
+        moved["week"] = 1
+        self.manifest["weeks"][0].update(games=1, ids=[week["weekGames"][0]["id"]])
+        self.manifest["weeks"].append(dict(week=1, games=1, ids=[moved["id"]]))
+        destination = dict(week, week=1, weekGames=[moved], generatedAt=self.now.isoformat())
+        (self.folder / "weeks/1.json").write_text(json.dumps(destination))
+        for age, flagged in ((2 * hour, [0]), (hour, [])):
+            week["generatedAt"] = (self.now - age).isoformat()
+            origin.write_text(json.dumps(week))
+            report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+            moves = report["week_moves"]
+            self.assertEqual(moves["review_weeks"], flagged)
+            self.assertEqual(moves["moves"][0]["destination_file_time"], "new_week")
+            self.assertEqual(moves["moves"][0]["counts"], {"later": 1})
+            self.assertEqual(report["new_listings"]["total"], 0)
+        self.assertNotIn("week_moves", self.report())
+
+    def test_swapped_week_ids_cannot_cancel_when_totals_are_unchanged(self):
+        hour = timedelta(hours=1)
+        self.add(0, 3 * hour, [hour, 200 * hour, None])
+        self.add(1, 3 * hour, [-hour, -7 * hour, 2 * hour])
+        previous = self.save_previous()
+        paths = [self.folder / f"weeks/{w}.json" for w in (0, 1)]
+        a, b = [json.loads(path.read_text()) for path in paths]
+        a["weekGames"], b["weekGames"] = b["weekGames"], a["weekGames"]
+        for entry, week, path in zip(self.manifest["weeks"], (a, b), paths):
+            for game in week["weekGames"]:
+                game["week"] = week["week"]
+            entry["ids"] = [g["id"] for g in week["weekGames"]]
+            path.write_text(json.dumps(week))
+        report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+        self.assertEqual(report["week_moves"], dict(total=6, review_weeks=[0, 1], moves=[
+            dict(previous_week=0, week=1, origin_file_time="unchanged", destination_file_time="unchanged",
+                 counts=dict(upcoming_7d=1, later=1, untimed=1)),
+            dict(previous_week=1, week=0, origin_file_time="unchanged", destination_file_time="unchanged",
+                 counts=dict(first_six_hours=1, overdue=1, upcoming_7d=1)),
+        ]))
+
     def test_new_ids_partition_all_current_states_without_counting_returning_ids(self):
         hour = timedelta(hours=1)
         tick = timedelta(microseconds=1)
@@ -145,6 +237,7 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(report.pop("previous_outside_7d"), dict(
             later={}, untimed={}, assigned_times=[], missing_by_week=[], older_file_weeks=[], review_weeks=[],
         ))
+        self.assertEqual(report.pop("week_moves"), dict(total=0, moves=[], review_weeks=[]))
         self.assertEqual(report.pop("new_listings"), dict(total=0, counts={}, weeks=[], review_weeks=[]))
         self.assertEqual(report.pop("team_mapping_changes"), dict(games=0, sides={}, review_weeks=[]))
         self.assertEqual(report, self.report())
@@ -935,6 +1028,10 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(report.pop("schedule_7d")["current"], 0)
         self.assertEqual(report.pop("final_changes")["previous"], 0)
         self.assertEqual(report.pop("previous_outside_7d")["untimed"], {"still_untimed": 1})
+        self.assertEqual(report.pop("week_moves"), dict(total=7, review_weeks=[3], moves=[
+            dict(previous_week=3, week=1, origin_file_time="removed_week", destination_file_time="new_week",
+                 counts=dict(weekly_finals=4, overdue=2, untimed=1)),
+        ]))
         self.assertEqual(report.pop("new_listings")["counts"], {"weekly_finals": 1})
         self.assertEqual(report.pop("team_mapping_changes"), dict(games=0, sides={}, review_weeks=[]))
         self.assertEqual(report, self.report())

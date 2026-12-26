@@ -1072,3 +1072,9 @@ On a private replay, group unscored starts by week and compare their six-hour ch
 Run `python -m unittest discover -s tests -p test_matchup_freshness.py`. Test the generated script with games sharing a weekly update but reaching the six-hour check a microsecond apart. Check both sides of the file age limit, a missing inventory, an archive filter and a clock tick while result gaps are open. Compare projected age counts with the preflight recheck rows using identical inputs and clocks.
 
 In Data health, use the keyboard to select a recent file that will be over 24 hours old at the check. Move the clock past the file limit while keeping the list open. Check that the selected filter keeps focus, the count changes and the game appears under **Over 24 hours now**. Open the overdue weeks and result gaps together. Verify that a file aging out changes its label without moving focus from a review button or changing the build-time totals.
+
+## Weekly moves during result reconciliation
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Move an overdue college game into a newer file with a final. Hold the destination timestamp fixed against its own earlier copy, then move it backward by a microsecond. Repeat on the origin. Verify the command flags exactly the affected weeks even if the game comparison reports a new weekly score. Advance both files and check that the warning clears.
+
+Swap equal numbers of IDs between weeks, move listings into a new week and remove an origin. Verify the current states sum to the moved ID count and replacement IDs stay separate. Check that no event IDs, team names, timestamps or paths appear in the comparison output.
