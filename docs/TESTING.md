@@ -1004,3 +1004,7 @@ At each browser width, open Compare schedules with Enter from Performance and fr
 Run `python -m unittest discover -s tests -p test_matchup_freshness.py` with Node available. The synthetic schedule includes equivalent times with different offsets and another deadline one microsecond later. Check that a future kickoff can be announced without appearing early and that a reported score or a game already overdue at build stays out of the queue.
 
 In Data health, expand **First six hours** and use the keyboard to choose **Next check**. Check the time and count against the heading. Search for a later event and confirm the hidden-match message. Advance to the first deadline. The tied games should move to Recheck together, the later match should appear and the selector should keep focus if it was focused. Confirm that the selector resets when the early list empties.
+
+## Withdrawn weekly scores
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. Compare synthetic NFL and college files with a prior final and a current unscored listing. Check a moved week, older and newer timestamps, equivalent offsets and a start one microsecond short of six hours. Exactly six hours belongs in overdue. Sum both delay counts across `final_changes.withdrawals` and compare with `previous_only.withdrawn`. Exclude replacement IDs, revised kickoffs and changed team mappings. The CLI should require review even before the deadline and omit team names, scores, IDs and paths.

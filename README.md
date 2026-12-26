@@ -69,6 +69,8 @@ Use `previous_outside_7d` to catch losses beyond that window. Check `missing_by_
 
 Check `final_changes.review_weeks` even when the count of weekly finals stays flat. A new score can offset a withdrawal. For flagged weeks, compare both files and verify any revised result against the original archive before using it. `shared` separates score changes that keep the winner from reversals and changes involving ties. This report compares weekly candidates only.
 
+If a weekly score disappears, use `final_changes.withdrawals` to find the original and current week. Check `file_time` for an older, unchanged or newer weekly timestamp. Start with `overdue` games and use the current week's recheck queue for games in `first_six_hours`. These games already count toward current gaps. A missing listing or a changed matchup needs a separate identity check.
+
 Append the weekly file path for a [single-week check](docs/TESTING.md). The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
 
 If a college check reports **Conflicting college completion status**, keep the last valid review and check a newer weekly source. A reported final and the completion flag must agree. Do not change the source fields or substitute an archive score to make the check pass.

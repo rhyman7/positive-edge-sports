@@ -899,3 +899,7 @@ A changed forecast can have a recorded archive score for the original kickoff an
 ## Group weekly score checks by exact time · December 25, 2026
 
 Use the earliest upcoming six-hour check across the selected league. Count all games at that UTC instant before applying search and evidence filters. This keeps the heading and the time filter consistent even when a search hides the earliest game. Preserve fractional seconds so games displayed in the same minute can have separate checks. Moving into Recheck is a prompt to inspect newer evidence and leaves the build-time evaluation intact.
+
+## Trace withdrawn weekly scores to the current queue · December 25, 2026
+
+A weekly file can lose a score while another game gains one. Group withdrawals by previous and current week so reviewers can find both files after a week change. Compare their update times separately from the six-hour deadline, which uses the current review clock. Require the existing matchup checks before linking a withdrawal. Keep the review warning for every withdrawal, including those in newer files. This comparison cannot establish an official result or change a grade.

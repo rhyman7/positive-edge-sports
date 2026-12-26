@@ -2020,3 +2020,11 @@ In Data health, **First six hours** can now show just the games due at the next 
 At 8:54 p.m. Eastern, three NFL week 16 starts lacked both weekly scores and none had a corresponding archive result. One had passed six hours. Recheck both sources at 10:30 p.m. Eastern on December 25 and 2:15 a.m. on December 26. Confirm teams, kickoff and scores before accepting a final.
 
 The workspace was unavailable. V8 ran 11 synthetic JavaScript cases from the matchup freshness and schedule evidence tests with 119 assertions using a local assertion shim. Combined script syntax and the public-file scan passed. The public page matched its inputs using the existing script hash. Run the Python build, full suite and keyboard checks when the workspace is available.
+
+## Withdrawn football scores by week · December 25, 2026
+
+The private preflight comparison now links withdrawn weekly scores to their original and current weeks. It shows whether the file timestamp advanced, stayed fixed or went backward and separates the first six hours from overdue games. Changed matchups and missing listings remain separate. The comparison leaves the frozen cohort, exclusions, grades and models untouched.
+
+The standalone build and 307 tests passed, including public-file checks and the previous score reminder tests. The 37 recheck tests include synthetic withdrawals for both leagues. A comparison of December 24 and 25 NFL snapshots across 18 weeks matched the parent on every existing field. Those snapshots had no withdrawals. Browser checks remain open because the Chromium executable is missing.
+
+At 9:49 p.m. Eastern, both weekly files covering the next seven days were under 24 hours old. Fifteen other NFL files exceeded 24 hours. Three NFL week 16 starts still lacked weekly scores and matching archive results, including one overdue game. Recheck both sources at 10:30 p.m. Eastern on December 25 and 2:15 a.m. on December 26. Confirm identity, kickoff and score agreement before accepting a result.

@@ -586,9 +586,10 @@ def _score_change(before, after):
     return "same_winner"
 
 
-def _compare_finals(previous, current):
+def _compare_finals(previous, current, now):
     """Keep losses visible even when other scores arrive in the same refresh."""
     shared, previous_only, current_only = Counter(), Counter(), Counter()
+    withdrawals = defaultdict(Counter)
     review_weeks = set()
     older = 0
     for gid in sorted(previous.keys() | current.keys()):
@@ -608,6 +609,12 @@ def _compare_finals(previous, current):
         else:
             if before:
                 previous_only[issue or "withdrawn"] += 1
+                if not issue:
+                    # A previous final guarantees kickoff passed. Only an
+                    # exact unscored listing can rejoin the missing-score queue.
+                    direction = _file_direction(old["generated"], new["generated"])
+                    group = withdrawals[old["week"], new["week"], direction]
+                    group["overdue" if overdue(new, now) else "first_six_hours"] += 1
             if after:
                 reason = issue or _added_score(old, new)
                 current_only[reason] += 1
@@ -622,6 +629,11 @@ def _compare_finals(previous, current):
         current=shared.total() + current_only.total(),
         shared=dict(shared), previous_only=dict(previous_only), current_only=dict(current_only),
         older_shared_file=older, review_weeks=sorted(review_weeks),
+        withdrawals=[
+            dict(previous_week=prior, week=week, file_time=direction,
+                 first_six_hours=counts["first_six_hours"], overdue=counts["overdue"])
+            for (prior, week, direction), counts in sorted(withdrawals.items())
+        ],
     )
 
 
@@ -705,7 +717,7 @@ def _compare_seasons(league, season, current, now, previous):
         previous_early=_compare_early(earlier, then, current, now),
         schedule_7d=_compare_schedule(earlier, then, current, now),
         previous_outside_7d=_compare_outside_window(earlier, then, current, now),
-        final_changes=_compare_finals(earlier, current),
+        final_changes=_compare_finals(earlier, current, now),
     )
     # Count each game at the earlier clock only. A later game can now
     # also appear in the current window or among new weekly finals.
