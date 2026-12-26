@@ -2172,3 +2172,13 @@ At 1:51 p.m. Eastern, all 13 NFL and 20 college starts in the seven-day window m
 Both frozen digests and the original exclusions passed. The 67 games remained 47 graded, 17 pending, one unverified, one excluded tie and one changed kickoff. No model changed. The next check is December 26 at 6 p.m. Eastern. The college game still needs agreement between the weekly and archive sources. Recheck both before grading.
 
 The build and 354 tests passed, including public-file checks. Chromium remained unavailable for browser keyboard and layout verification.
+
+## Audit recorded point forecast timing · December 26, 2026
+
+Performance now shows when the included point forecasts were recorded relative to verified kickoff. The two columns reconcile to the one-hour error sample and the 24-hour comparison sample. Existing schedule exclusions are split into team differences, kickoff differences or both. An old entry can appear in both columns when the log records no later change.
+
+At 2:51 p.m. Eastern, independent selection from both football logs agreed with the timing counts. The rendered tables reconciled to the existing coverage totals. Removing only the new aggregate counts left both normalized leagues and coverage summaries identical to the parent. Both frozen digests and original exclusions passed. No model or grading rule changed.
+
+All 13 NFL and 19 college starts in the seven-day window matched the board with both files within 24 hours. No weekly scores were overdue. The 67 games comprised 47 graded, 16 pending, two unverified college games within six hours of kickoff, one excluded tie and one changed kickoff. Check both weekly and archive sources at the next 6 p.m. Eastern reminder and require agreement before grading.
+
+The build and 358 tests passed, including public-file safety checks. Chromium remained unavailable for keyboard and mobile layout checks.

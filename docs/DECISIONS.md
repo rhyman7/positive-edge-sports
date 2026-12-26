@@ -981,3 +981,7 @@ Reuse the exact event search after opening Data health so the current clock dete
 The first season-wide score check may concern a game outside the original cohort. Derive the next cohort check from reconciled pending and unverified games with matching weekly listings and no weekly score. Skip scheduled changes, missing listings and games already due. Include every game at the earliest remaining instant. Count files over 24 hours old at that instant by affected game, assuming no updates.
 
 Keep the terminal summary fixed at build time. In Performance, compare the selected deadline as well as the count when the device clock advances. Two successive checks can have identical counts and different games. The filter changes visible rows only.
+
+## Distinguish forecast cutoffs from recorded lead time · December 26, 2026
+
+A change-only log may carry a forecast forward for days. Show the distribution of actual lead times alongside the one-hour error sample and the 24-hour comparison sample. Count an entry only after all checks for that stage pass. Split existing schedule exclusions by the fields that differed without falling back to a previous entry. Keep only aggregate counts in the private review. The selection rule, paired errors, probability checks and prospective grades stay unchanged.

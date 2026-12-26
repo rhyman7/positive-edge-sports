@@ -82,3 +82,9 @@ Direct calls to the review helper without the optional evidence maps rely on cal
 For every nonmissing weekly score, provide the kickoff in `time` and the weekly update in `generated` as timezone-aware datetimes. The update must be strictly after kickoff and at or before the evaluation clock. This applies even to candidates missing from the archive. A valid weekly timestamp alone cannot verify a result.
 
 From the observation cutoff, the normal 2026 refresh requires both original panels, 30 NFL games and 37 college games. For local season builds supplying a `forward` directory, include both frozen files. A partial pair stops the build before the page or coverage summary is produced. Historical inputs with no frozen directory can still be reviewed without a prospective result. The requirement does not extend the cohort to other seasons.
+
+### Recorded lead times for point forecasts
+
+Apply each cutoff to the kickoff in the live log. Check the selected entry against the verified kickoff and ordered teams before using any values. Count selected schedule mismatches once per stage under teams only, kickoff only or both. These categories partition the existing matchup exclusions.
+
+For included entries, measure elapsed UTC time from the selected log minute to the verified kickoff. Group lead times at 1, 6, 24 and 48 hours, including the lower boundary of each range. Only the last two groups can occur at the 24-hour cutoff. An entry selected at the one-hour cutoff with at least 24 hours of lead time must also be the selected 24-hour entry. Reconcile that count with reused entries. These groups describe the timing of recorded changes and impose no new eligibility limits.

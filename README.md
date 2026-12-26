@@ -137,6 +137,8 @@ In **Performance**, open **Probability coverage** to see how many reported footb
 
 In **Performance**, expand **Point forecast coverage** to trace verified football finals through the one-hour error table and the 24-hour comparison. A game can use one recorded forecast at both cutoffs. The comparison distinguishes those games from later entries with the same adjusted margin or a changed margin. The log alone cannot confirm a fresh update.
 
+The time before kickoff table shows when the log recorded each included entry. For example, a forecast recorded 30 hours before kickoff can qualify for both cutoffs. Read the two columns separately. The log only records changes, so the timestamps cannot establish the age of the source data. If a selected entry fails the schedule check, the breakdown shows whether the kickoff, the teams or both differed. These are part of the existing exclusions.
+
 ## Find a missing football game
 
 In **Matchups**, type `Event` followed by a space and the full football ID. For example, `Event 10` excludes `100`. A bare ID still finds partial matches. If a date hides the card, **Show this game on all dates** keeps your exact search.

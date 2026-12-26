@@ -300,16 +300,28 @@ def _rmse(errors):
     return scale * math.sqrt(mean((e / scale) ** 2 for e in errors))
 
 
-def point_values(selected, event, fields, exclusions):
+def _point_lead(kickoff, at):
+    """Elapsed time from a selected live log entry to the verified kickoff."""
+    lead = kickoff - at
+    if lead < timedelta(hours=1):
+        raise ValueError("Point forecast inside one-hour cutoff")
+    for hours in (6, 24, 48):
+        if lead < timedelta(hours=hours):
+            return f"under{hours}"
+    return "atLeast48"
+
+
+def point_values(selected, event, fields, exclusions, mismatches):
     """Check only the selected log entry. Never substitute an older forecast."""
     if selected is None:
         exclusions["missing"] += 1
         return None
     _, row = selected
-    if (
-        utc(row["kickoff"]) != event["time"]
-        or [row["away"], row["home"]] != event["codes"]
-    ):
+    moved = utc(row["kickoff"]) != event["time"]
+    changed = [row["away"], row["home"]] != event["codes"]
+    if moved or changed:
+        reason = "both" if moved and changed else ("kickoff" if moved else "teams")
+        mismatches[reason] += 1
         exclusions["matchup"] += 1
         return None
     try:
@@ -442,6 +454,8 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
     early = {}
     movement = []
     one_hour_exclusions, day_exclusions, pairs = Counter(), Counter(), Counter()
+    hour_leads, day_leads = Counter(), Counter()
+    hour_mismatches, day_mismatches = Counter(), Counter()
     by_id = {}
     native = {}
     excluded = Counter()
@@ -549,19 +563,21 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
             used.add(event_id)
             checks[event_id] = "Scores agree"
             latest = by_id.get(gid)
-            values = point_values(latest, event, POINT_FIELDS, one_hour_exclusions)
+            values = point_values(latest, event, POINT_FIELDS, one_hour_exclusions, hour_mismatches)
             if values is not None:
+                hour_leads[_point_lead(ko, latest[0])] += 1
                 errors.append([
                     value - (home - away if i < 3 else home + away)
                     for i, value in enumerate(values)
                 ])
                 first = early.get(gid)
-                day = point_values(first, event, ("proj_margin",), day_exclusions)
+                day = point_values(first, event, ("proj_margin",), day_exclusions, day_mismatches)
                 if day is not None and not math.isfinite(values[1] - day[0]):
                     # Only the change is unrepresentable. Retain the one-hour
                     # errors and run the independent probability checks below.
                     day_exclusions["invalid"] += 1
                 elif day is not None:
+                    day_leads[_point_lead(ko, first[0])] += 1
                     initial, revised = day[0], values[1]
                     # A change-only log may reuse one entry for both cutoffs.
                     if first[0] == latest[0]:
@@ -603,6 +619,18 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
         or pairs.total() != len(movement)
     ):
         raise ValueError("Incomplete point coverage")
+    # A one-hour selection already at least a day old must be the same
+    # entry chosen at 24 hours. The earlier search is a subset of the later one.
+    if (
+        hour_leads.total() != len(errors)
+        or day_leads.total() != len(movement)
+        or day_leads["under6"]
+        or day_leads["under24"]
+        or hour_leads["under48"] + hour_leads["atLeast48"] != pairs["reused"]
+        or hour_mismatches.total() != one_hour_exclusions["matchup"]
+        or day_mismatches.total() != day_exclusions["matchup"]
+    ):
+        raise ValueError("Inconsistent point forecast timing")
     metrics = [
         [mean(abs(e) for e in col), _rmse(col)]
         for col in zip(*errors)
@@ -624,6 +652,10 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
             oneHour=dict(one_hour_exclusions),
             day=dict(day_exclusions),
             pairs=dict(pairs),
+        ),
+        pointTiming=dict(
+            oneHour=dict(lead=dict(hour_leads), mismatch=dict(hour_mismatches)),
+            day=dict(lead=dict(day_leads), mismatch=dict(day_mismatches)),
         ),
         nPoint=len(errors),
         point=metrics,

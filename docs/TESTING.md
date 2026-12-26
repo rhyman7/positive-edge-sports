@@ -1102,3 +1102,9 @@ In a browser, keep a football matchup open through kickoff. Tab to **Review scor
 Run the forward and matchup freshness suites. Use simultaneous starts with one weekly file exactly 24 hours old at the check and one older by a microsecond. Add an earlier game outside the cohort, a changed schedule, a missing listing and an unverified weekly final. Verify the private coverage line and Performance select only the exact eligible games. Reverse the audit order and check that the deadline stays the same.
 
 In Performance, select **Next six-hour check** by keyboard. Keep two successive groups the same size. At the deadline, confirm that the IDs change, an exact search stays in place and the previous games appear under **Six-hour checks since build**. Confirm the final group empties without changing any grades.
+
+## Point forecast lead times and schedule differences
+
+Run the evaluation suite with Node available. Cover exact 1, 6, 24 and 48 hour boundaries, equivalent offsets, a one-microsecond kickoff difference, reversed teams, both mismatches, ties, disputed results and flagged or reconstructed entries. Require the two lead-time totals to equal the one-hour and paired samples respectively. Confirm an unrepresentable change stays outside the paired table. Check that each mismatch breakdown sums to the existing matchup exclusions.
+
+For a private replay, select entries independently in descending time order. Reconcile the generated tables and compare both normalized leagues against the parent after removing only the new pointTiming counts. In a browser, tab through the coverage tables at narrow width. Check the dash for impossible time ranges and zero for eligible ranges with no entries.

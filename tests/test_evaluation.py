@@ -1,6 +1,8 @@
 import csv
 import json
 import math
+import shutil
+import subprocess
 import tempfile
 import unittest
 from datetime import timedelta, timezone
@@ -864,6 +866,94 @@ class Archive(unittest.TestCase):
         self.assertEqual(self.run_eval((True, 17))["n"], 0)
         self.assertEqual(self.checks["123"], "Score conflict")
 
+    def test_recorded_lead_times_use_exact_instants_and_included_rows(self):
+        for hours, bucket, paired in [
+            (1, "under6", False), (5, "under6", False),
+            (6, "under24", False), (23, "under24", False),
+            (24, "under48", True), (47, "under48", True), (48, "atLeast48", True),
+        ]:
+            with self.subTest(hours=hours):
+                at = utc(self.ko) - timedelta(hours=hours)
+                self.rows = [dict(self.row, at=at.strftime("%Y-%m-%d %H:%M"),
+                                  kickoff="2026-11-12T13:00-05:00")]
+                result = self.run_eval()
+                self.assertEqual(result["pointTiming"], {
+                    "oneHour": {"lead": {bucket: 1}, "mismatch": {}},
+                    "day": {"lead": {bucket: 1} if paired else {}, "mismatch": {}},
+                })
+                self.assertEqual(result["pointCoverage"]["pairs"], {"reused": 1} if paired else {})
+
+    def test_schedule_evidence_separates_exclusions_without_falling_back(self):
+        early = dict(self.row, at="2026-11-10 17:00")
+        for changes, reason in [
+            (dict(away="H", home="V"), "teams"),
+            (dict(kickoff="2026-11-12T18:00:00.000001Z"), "kickoff"),
+            (dict(away="X", kickoff="2026-11-12T18:01Z"), "both"),
+        ]:
+            for stage in ("oneHour", "day"):
+                with self.subTest(stage=stage, reason=reason):
+                    bad = dict(self.row, **changes)
+                    if stage == "day":
+                        bad["at"] = "2026-11-11 18:00"
+                    self.rows = [bad, early] + ([self.row] if stage == "day" else [])
+                    result = self.run_eval()
+                    self.assertEqual(result["pointTiming"][stage],
+                                     {"lead": {}, "mismatch": {reason: 1}})
+                    self.assertEqual(result["pointCoverage"][stage], {"matchup": 1})
+                    self.assertEqual(result["nPoint"], int(stage == "day"))
+                    self.assertEqual(result["n"], 1)
+                    self.assertEqual(self.verified, {"123"})
+                    self.assertEqual(result["revisions"], [0])
+
+    def test_lead_times_keep_ties_and_respect_source_exclusions(self):
+        early = dict(self.row, at="2026-11-10 18:00")
+        flagged = dict(self.row, at="2026-11-11 18:00")
+        self.rows = [self.row, early, flagged, dict(flagged, source="backfill", at="2026-11-11 17:00")]
+        self.bad += "cfb,2026-11-11 18:00,invalid\n"
+        self.outcome["123"]["score"] = [17, 17]
+        result = self.run_eval((17, 17))
+        self.assertEqual(result["pointTiming"]["oneHour"]["lead"], {"under6": 1})
+        self.assertEqual(result["pointTiming"]["day"]["lead"], {"atLeast48": 1})
+        self.assertEqual(result["n"], 0)
+        self.assertEqual(self.run_eval()["pointTiming"], {
+            stage: {"lead": {}, "mismatch": {}} for stage in ("oneHour", "day")
+        })
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js unavailable")
+    def test_point_timing_in_generated_review(self):
+        early = dict(self.row, at="2026-11-10 18:00")
+        self.rows.append(early)
+        paired = self.run_eval()
+        self.rows = [early, dict(self.row, home="Other", kickoff="2026-11-12T18:01Z")]
+        excluded = self.run_eval()
+        self.rows = [self.row, dict(early, kickoff="2026-11-12T18:01Z")]
+        day_conflict = self.run_eval()
+        page = season_page({"tests": [paired, excluded, day_conflict]}, self.now.isoformat())
+        script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+        setup, boundary, _ = script.partition("\nconfigure();\n")
+        self.assertTrue(boundary)
+        stubs = """
+const assert = require("node:assert/strict");
+const document = {addEventListener(){}}, window = document;
+"""
+        checks = """
+const [paired, excluded, conflict] = data.leagues.tests;
+const before = JSON.stringify(data);
+const view = pointCoverage(paired);
+assert.ok(view.includes('tabindex="0" role="region" aria-label="Recorded time before kickoff"'));
+assert.ok(view.includes('1 to under 6 hours</th><td>1</td><td>—</td>'));
+assert.ok(view.includes('48 hours or more</th><td>0</td><td>1</td>'));
+assert.ok(!view.includes("Schedule mismatches by cutoff"));
+const missing = pointCoverage(excluded);
+assert.ok(missing.includes('aria-label="Schedule mismatches by cutoff"'));
+assert.ok(missing.includes('Both differ</th><td>1</td><td>0</td>'));
+assert.ok(!missing.includes("Recorded time before kickoff"));
+assert.ok(pointCoverage(conflict).includes('Kickoff only</th><td>0</td><td>1</td>'));
+assert.ok(!pointCoverage({...paired, pointTiming:undefined}).includes("Recorded time before kickoff"));
+assert.equal(JSON.stringify(data),before);
+"""
+        subprocess.run(["node"], input=stubs + setup + checks, text=True, check=True)
+
     def test_fixed_cutoff(self):
         self.rows.append({**self.row, "at": "2026-11-12 17:01", "model_margin": 60})
         v = self.run_eval()
@@ -951,6 +1041,7 @@ class Archive(unittest.TestCase):
             "verified": 1, "oneHour": {}, "day": {"invalid": 1}, "pairs": {},
         })
         self.assertEqual((result["n"], result["nPoint"], result["revisions"]), (1, 1, [0]))
+        self.assertEqual(result["pointTiming"]["day"]["lead"], {})
         self.assertEqual(self.verified, {"123"})
         json.dumps(result, allow_nan=False)
 

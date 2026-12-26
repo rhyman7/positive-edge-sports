@@ -4580,6 +4580,46 @@ function reviewFinalReason(reason) {
   $("gapReason").focus();
 }
 
+function pointTiming(v) {
+  if (!v.pointTiming) return "";
+  const { oneHour, day } = v.pointTiming;
+  const headers = ["Time before kickoff", "1h cutoff", "24h cutoff"];
+  const counts = (label, key, field, both = true) => [
+    label,
+    oneHour[field][key] ?? 0,
+    both ? (day[field][key] ?? 0) : "—",
+  ];
+  let html = "";
+  if (v.nPoint) {
+    html += `<h4>When were the included forecasts recorded?</h4>
+      <p>The cutoff sets the minimum lead time. Each column counts the included entries above. A dash marks a time range that cannot qualify.</p>
+      ${table(
+        headers,
+        [
+          counts("1 to under 6 hours", "under6", "lead", false),
+          counts("6 to under 24 hours", "under24", "lead", false),
+          counts("24 to under 48 hours", "under48", "lead"),
+          counts("48 hours or more", "atLeast48", "lead"),
+        ],
+        "Recorded time before kickoff",
+      )}`;
+  }
+  if (v.pointCoverage.oneHour.matchup || v.pointCoverage.day.matchup) {
+    html += `<h4>Which schedule details differed?</h4>
+      <p>These games are already counted under <strong>Teams or kickoff differ</strong>. Team differences include a reversal of home and away.</p>
+      ${table(
+        ["Mismatch", "1h cutoff", "24h cutoff"],
+        [
+          counts("Teams only", "teams", "mismatch"),
+          counts("Kickoff only", "kickoff", "mismatch"),
+          counts("Both differ", "both", "mismatch"),
+        ],
+        "Schedule mismatches by cutoff",
+      )}`;
+  }
+  return html;
+}
+
 function pointCoverage(v) {
   const coverage = v.pointCoverage;
   if (!coverage) return "";
@@ -4600,7 +4640,8 @@ function pointCoverage(v) {
       ],
       "Verified finals by forecast cutoff",
     )}
-    <p>Each cutoff uses the last eligible live entry at or before that time. A mismatch or invalid value excludes the game at that step. The one-hour check requires all six margin and total values. The 24-hour check uses only adjusted margin.</p>
+    <p>Each cutoff uses the latest eligible live entry based on its logged kickoff. The selected teams and kickoff must match the verified game. A mismatch or invalid value excludes the game at that step without substituting an older entry. The one-hour check requires all six margin and total values. The 24-hour check uses only adjusted margin.</p>
+    ${pointTiming(v)}
     <p>The log records changes. Reusing one entry at both cutoffs adds a zero to the average change. It does not tell us when the source last refreshed. Probability scoring has separate exclusions.</p></details>`;
 }
 
@@ -4645,7 +4686,7 @@ function performanceView() {
     ${
       v.revisions[0]
         ? `<h3>Forecast comparison · ${v.revisions[0]} games</h3>
-    <p>For games eligible at both cutoffs, adjusted margin MAE was ${val(v.revisions[1], 2)} points at 24 hours and ${val(v.revisions[2], 2)} at one hour. The mean absolute change was ${val(v.revisions[3], 2)} points. No cause is inferred.</p>`
+    <p>For games eligible at both cutoffs, adjusted margin MAE was ${val(v.revisions[1], 2)} points at the 24-hour cutoff and ${val(v.revisions[2], 2)} at the one-hour cutoff. The mean absolute change was ${val(v.revisions[3], 2)} points. No cause is inferred.</p>`
         : ""
     }
     ${pointCoverage(v)}
