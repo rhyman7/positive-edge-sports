@@ -256,6 +256,115 @@ const visible = () => rows().filter(item=>!item.hidden).map(item=>reminderRows.g
 const tick = time => updateScoreChecks(preciseInstant("2026-10-31T"+time+"Z"));
 """ + checks)
 
+    def run_card_score_script(self, checks):
+        self.run_score_script("""
+league = "cfb";
+data.built = "2026-10-31T12:00:00.000001+00:00";
+const start = "2026-11-01T05:30:00.000001+00:00";
+const updated = "2026-10-31T10:00:00+00:00";
+const card = {...game, id:"10", codes:["A","B"], time:start, weeklyAt:updated};
+const weekly = {...card, scheduleOnly:true, matched:false};
+const file = {week:1, games:2, verified:0, missing:2, unverified:0, updated};
+const check = {time:start, updated, pair:["Alpha","Beta"], reason:"Awaiting kickoff",
+  overdue:false, archive:"No score"};
+Object.assign(d, {games:[card], outcomes:{}, evaluation:{finals:0},
+  audit:{weeklyCount:2, verified:0, gaps:[], starts:[], inventory:{weeks:[file]}},
+  weeklyV1:[["10",1,"A","B",start,null],["101",1,"C","D",start,null]],
+  notebookChecks:{"10":check,"101":{...check, pair:["Gamma","Delta"]}}});
+selected = card.id;
+const due = preciseInstant(start, 6);
+""" + checks)
+
+    def test_elapsed_matchup_requires_exact_weekly_evidence(self):
+        self.run_card_score_script("""
+const before = JSON.stringify(d);
+assert.equal(matchupScoreTime(card), due);
+assert.equal(matchupScoreTime(weekly), due);
+assert.match(weeklyDetails(weekly), /id="matchScore"/);
+metrics = Array(12).fill("Metric");
+d.teams = {Alpha:Array(12).fill(1),Beta:Array(12).fill(2)};
+d.history = {Alpha:[],Beta:[]};
+d.plays = 0;
+d.ratedAt = d.generated;
+assert.match(details(card), /id="matchScore" hidden/);
+assert.doesNotMatch(details({...card,matched:false}), /id="matchScore"/);
+d = JSON.parse(before);
+for (const changes of [{matched:false}, {codes:["B","A"]}, {home:"Other"},
+    {time:"2026-11-01T05:30:00+00:00"}, {weeklyAt:data.built}])
+  assert.equal(matchupScoreTime({...card,...changes}), null);
+football = false;
+assert.equal(matchupScoreTime(card), null);
+football = true;
+for (const mutate of [
+  () => d.weeklyV1.push(d.weeklyV1[0]),
+  () => d.weeklyV1[0][5] = "unverified",
+  () => d.audit.inventory.weeks[0].updated = data.built,
+  () => d.notebookChecks["10"].overdue = true,
+  () => d.notebookChecks["10"].pair.reverse(),
+  () => d.audit.gaps.push({id:"10"}),
+  () => d.outcomes["10"] = [start,"Alpha","Beta",0,7],
+  () => delete d.audit.inventory,
+]) {
+  d = JSON.parse(before);
+  mutate();
+  assert.equal(matchupScoreTime(card), null);
+}
+""")
+
+    def test_score_link_follows_clock_and_opens_only_exact_event(self):
+        self.run_card_score_script("""
+const button = fields.matchScore = {id:"matchScore",dataset:{},hidden:true};
+const detail = {id:"matchTiming",dataset:{timing:"10"}};
+const label = {dataset:detail.dataset};
+const before = JSON.stringify(d);
+const kickoff = preciseInstant(start);
+const at = time => updateMatchupTiming(detail, card, preciseInstant(time));
+at("2026-11-01T05:30:00Z");
+assert.equal(button.hidden,true);
+assert.doesNotMatch(detail.textContent,/Six-hour/);
+at(kickoff);
+assert.equal(button.hidden,false);
+assert.match(detail.textContent,/result unknown.*Six-hour score check.*6:30 AM ET.*11:30:00.000001 UTC/s);
+updateMatchupTiming(label,card,kickoff);
+assert.equal(label.textContent,"Start time passed · result unknown");
+at("2026-11-01T11:30:00Z");
+assert.doesNotMatch(detail.textContent,/due now/i);
+at(due);
+assert.match(detail.textContent,/due now.*newer review/is);
+let focused;
+fields.match = {focus(){focused="match"}};
+document.activeElement = button;
+at(built);
+assert.equal(focused, "match");
+assert.equal(button.hidden, true);
+document.activeElement = null;
+at(kickoff);
+for (const key of ["score","earlyScore"]) fields[key+"Query"].focus=()=>{focused=key};
+picker.value = "";
+const click = () => handlers.click({target:{closest:()=>button}});
+dirty = true;
+fields.chance = {validity:{badInput:true},reportValidity:()=>false};
+Date.now = () => Date.parse("2026-11-01T06:00:00Z");
+click();
+assert.equal(page,"Board");
+dirty = false;
+for (const prefix of ["earlyScore","score"]) {
+  page = "Board";
+  at(kickoff);
+  if (prefix === "score") Date.now = () => Date.parse("2026-11-01T11:30:00.001Z");
+  configure = () => updateScoreChecks(reviewClock());
+  click();
+  assert.equal(page,"Health");
+  assert.equal(focused,prefix);
+  assert.equal(fields[prefix+"Query"].value,"Event 10");
+  const panel = fields[prefix+"Checks"];
+  assert.equal(panel.open,true);
+  assert.deepEqual(panel.querySelectorAll("li").filter(r=>!r.hidden)
+    .map(r=>reminderRows.get(r).reminder.id),["10"]);
+}
+assert.equal(JSON.stringify(d), before);
+""")
+
     def test_early_file_age_changes_without_replacing_games(self):
         self.run_score_script("""
 league = "cfb";

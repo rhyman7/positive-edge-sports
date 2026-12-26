@@ -2152,3 +2152,13 @@ At 11:55 a.m. Eastern, all 13 NFL and 20 college weekly starts in the next seven
 The build and 350 tests passed, including public-file checks. Both frozen digests and the original exclusion check passed. The 67 games remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
 
 Next, verify keyboard use and narrow-screen scrolling when Chromium is available. Recheck weekly and board freshness before kickoff and reconcile newly posted finals as both sources advance.
+
+## Follow a football matchup through kickoff · December 26, 2026
+
+Selected football cards with exact weekly evidence now show the six-hour score check after scheduled kickoff. The shortcut opens the current Data health list with the exact event selected. The device clock changes reminders only.
+
+At 12:50 p.m. Eastern, all 13 NFL and 20 college weekly starts in the next seven days matched the board with both sources within 24 hours. Without updates, 11 NFL and 16 college starts would exceed that limit for both files at kickoff. No weekly scores were overdue. Independent deadline calculations matched the generated script for all 28 NFL and 23 college cards across the full board. Simulated clock changes left both league snapshots unchanged.
+
+Both frozen digests and the original exclusion check passed. The 67 games comprised 47 graded, 17 pending, one unverified college game within six hours of kickoff, one excluded tie and one changed kickoff. No model changed. Check the weekly and archive sources again for that college game by the 6 p.m. Eastern reminder. Require both to agree before grading.
+
+The build and 352 tests passed, including public-file checks. Chromium was unavailable for keyboard, focus and layout verification.

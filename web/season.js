@@ -242,6 +242,7 @@ function details(g) {
   return `<article id="match" tabindex="-1">
     <div class="row"><small>${stamp(g.time)}${g.neutral ? " · Neutral site" : ""}</small><button id="save" aria-pressed="${saved}">${saved ? "★ Saved" : "☆ Save"}</button></div>
     <small id="matchTiming" role="status" class="warning" data-timing="${esc(g.id)}"></small>
+    ${football && g.matched ? matchScoreButton : ""}
     <div class="versus">${pairing.map((t) => `<div><strong>${name(t)}</strong><p>${rank(t)} · ${metrics[0]} ${display(d.teams[t][0], 0)}</p></div>`).join("<em>vs</em>")}</div>
     ${evidence(g)}
     <section><h2>${football ? "EPA per play" : "Possession efficiency"}</h2>
@@ -350,6 +351,51 @@ function matchupTiming(g, now) {
   return [current, "Recheck before kickoff", ...reminders].filter(Boolean).join("\n");
 }
 
+// The board can remain open past kickoff. Match against the full weekly
+// index because some cards start beyond the seven-day coverage window.
+function matchupScoreTime(g) {
+  if (!football || !(g?.matched || g?.scheduleOnly)) return null;
+  const check = d.notebookChecks?.[g.id];
+  if (
+    !check ||
+    check.reason !== "Awaiting kickoff" ||
+    check.overdue !== false ||
+    check.time !== g.time ||
+    check.updated !== g.weeklyAt ||
+    !sameBookTeams(g, check.pair) ||
+    d.outcomes?.[g.id] ||
+    !Array.isArray(d.audit?.gaps) ||
+    d.audit.gaps.some((row) => row.id === g.id)
+  )
+    return null;
+  const index = reminderIndex();
+  const event = index?.games.get(g.id);
+  if (
+    event?.missingWindow !== "Before kickoff" ||
+    event.start !== g.time ||
+    index.weeks.get(event.week)?.updatedText !== g.weeklyAt ||
+    !sameBookTeams(event, g.codes)
+  )
+    return null;
+  return scoreCheckTime(event.start, event.result, preciseInstant(data.built));
+}
+
+function updateMatchupTiming(label, g, now) {
+  if (label.id !== "matchTiming") return setTiming(label, scheduleLabel(g, now));
+  let message = matchupTiming(g, now);
+  const button = $("matchScore");
+  if (button) {
+    const due = startPassed(g.time, now) ? matchupScoreTime(g) : null;
+    if (due) {
+      const status = now >= due ? " due now" : "";
+      message += `\nSix-hour score check${status} · ${stamp(due)} (${bookUTC(due)})`;
+      message += "\nCheck a newer review for a final or a changed kickoff.";
+    } else if (button === document.activeElement) $("match").focus();
+    button.hidden = !due;
+  }
+  setTiming(label, message);
+}
+
 function setTiming(label, text) {
   // Avoid repeated live-region announcements when no threshold was crossed.
   if (label.textContent !== text) label.textContent = text;
@@ -418,7 +464,7 @@ const reminderRows = new WeakMap();
 
 // Validate weekly evidence independently of frozen membership. This covers
 // games outside the sample without borrowing a clock from a forecast.
-function reminderFiles() {
+function reminderIndex() {
   if (!d.audit.inventory) return null;
   try {
     const built = reviewTime(data.built);
@@ -427,10 +473,14 @@ function reminderFiles() {
     d.audit.inventory.weeks.forEach(({ week }, index) => {
       weeks.get(week).index = index;
     });
-    return weeks;
+    return { games, weeks };
   } catch {
     return null;
   }
+}
+
+function reminderFiles() {
+  return reminderIndex()?.weeks ?? null;
 }
 
 const checkWindows = [
@@ -1204,11 +1254,7 @@ function updateTimes() {
   if ($("windStatus")) updateContext(lookup.get(selected), now);
   for (const label of document.querySelectorAll("[data-timing]")) {
     const g = lookup.get(label.dataset.timing);
-    if (g)
-      setTiming(
-        label,
-        label.id === "matchTiming" ? matchupTiming(g, now) : scheduleLabel(g, now),
-      );
+    if (g) updateMatchupTiming(label, g, now);
   }
   setTiming(
     $("scheduleAge"),
@@ -3280,11 +3326,15 @@ function weeklyCoverageRow(g) {
   return rows?.length === 1 && startCard(rows[0]) === g;
 }
 
+const matchScoreButton =
+  '<button type="button" id="matchScore" hidden>Review score check in Data health</button>';
+
 function weeklyDetails(g) {
   return `<article id="match" tabindex="-1">
     <small>${stamp(g.time)}</small>
     <h2>${name(g.away)} vs ${name(g.home)}</h2>
     <p id="matchTiming" role="status" class="warning" data-timing="${esc(g.id)}"></p>
+    ${matchScoreButton}
     <p>Weekly schedule updated ${stamp(g.weeklyAt)}. This game is missing from the board. Confirm the kickoff before using it.</p>
     <p>No game forecast, weather, injury report or paper estimate is available here. You can compare the teams’ past results in the Research lab.</p>
     ${adjacentStarts(g.id, g.away, g.home)}
@@ -3376,6 +3426,10 @@ function openBoardEvent() {
     $("gapTeam").focus();
     return;
   }
+  showScoreCheck(id);
+}
+
+function showScoreCheck(id) {
   // The device clock may cross six hours between searching and opening.
   const prefix = ["earlyScore", "score"].find((key) =>
     [...$(key + "Checks").querySelectorAll("li")].some(
@@ -3384,7 +3438,7 @@ function openBoardEvent() {
   );
   if (!prefix) return $("nextScoreCheck").focus();
   $(prefix + "Checks").open = true;
-  $(prefix + "Query").value = query;
+  $(prefix + "Query").value = "Event " + id;
   filterScoreChecks(prefix);
   $(prefix + "Query").focus();
 }
@@ -4921,6 +4975,13 @@ document.addEventListener("click", (e) => {
   if (x.openStart !== undefined) return openStart(Number(x.openStart));
   if (b.id === "returnStarts" && auditReturn) return returnToStarts();
   if (b.id === "locateEvent") return openBoardEvent();
+  if (b.id === "matchScore") {
+    const game = matchupList().find((g) => g.id === selected);
+    if (!matchupScoreTime(game) || !startPassed(game.time)) return updateTimes();
+    page = "Health";
+    configure();
+    return showScoreCheck(game.id);
+  }
   if (b.id === "openExcluded") return showExcluded($("search").value.trim());
   if (b.id === "clearExcluded") return showExcluded("");
   if ([

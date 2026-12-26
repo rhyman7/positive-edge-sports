@@ -969,3 +969,9 @@ Weekly files and the board can agree even when both are stale. Source totals can
 ## Compare football histories by shared opponent · December 26, 2026
 
 Use the two verified logs through the same Eastern date. Group games by exact opponent before the score filter so an excluded loss cannot erase a shared opponent. Keep each team’s games separate to avoid multiplying repeat meetings. Show both sample sizes, individual scores and mean margins. Leave the mean undefined when no games qualify. Differences in timing, venue and coverage limit interpretation, so the comparison supplies no forecast or rating adjustment.
+
+## Connect a football matchup to its weekly score check · December 26, 2026
+
+A private review can stay open past kickoff. Use the full weekly index because a card can start beyond the seven-day coverage window. Require a unique weekly ID, ordered codes and mapped teams, unchanged kickoff and matching file time. Withhold the shortcut for board-only games, inconsistent evidence or a recorded result.
+
+Reuse the exact event search after opening Data health so the current clock determines which list contains the game. Keep the card list compact and announce timing changes only on the selected matchup. The device clock cannot add a result gap or change a grade.

@@ -1090,3 +1090,9 @@ In the generated script, combine the kickoff groups with an exact event search a
 Run `python -m unittest discover -s tests -p test_common_opponents.py` with Node available. Synthetic histories cover repeated identical games, ties, losses, reversed teams, exact names, escaped markup, the Eastern date boundary and empty samples. Compare the generated matchup and later listing against the same build date.
 
 On a narrow screen, open **Verified common opponents** by keyboard. Tab into the named table region and scroll horizontally. In Research lab, change the minimum score and check that the section stays open and labels each excluded game. Compare Last 5 with Season. Only team logs should change. Verify the empty state for two teams with no shared verified opponent.
+
+## Score checks from selected matchups
+
+Run `python -m unittest discover -s tests -p test_matchup_freshness.py`. Check the fall daylight saving transition, one microsecond before and exactly at each boundary, duplicate IDs, reversed teams, inconsistent timestamps, missing inventory and unverified finals. Confirm navigation preserves an invalid draft and distinguishes synthetic event 10 from 101.
+
+In a browser, keep a football matchup open through kickoff. Tab to **Review score check in Data health** and press Enter. Check that focus reaches the exact event search in **First six hours**. Repeat after the six-hour mark and verify the score reminder opens instead. Check a schedule-only card and confirm a board-only game has no shortcut. Rolling the clock back before kickoff should return focus from a disappearing button to the matchup.

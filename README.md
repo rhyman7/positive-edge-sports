@@ -139,6 +139,8 @@ In **Performance**, expand **Point forecast coverage** to trace verified footbal
 
 In **Matchups**, type `Event` followed by a space and the full football ID. For example, `Event 10` excludes `100`. A bare ID still finds partial matches. If a date hides the card, **Show this game on all dates** keeps your exact search.
 
+If the scheduled kickoff passes while a matchup is in your snapshot, select **Review score check in Data health** to open that game’s weekly evidence. The shortcut requires an exact weekly match and works for schedule-only cards too. The selected game shows the six-hour check in Eastern time and UTC. Your device clock drives the reminder. Use a newer review to confirm a schedule change or final.
+
 If the game has no card, **Find this event in Data health** opens its coverage row, later listing, unknown kickoff, score check or result gap when available. The destination search keeps the exact ID. A game in its first six hours at build can move to reminders while the file is open. A verified weekly final alone cannot establish forecast eligibility.
 
 For a missing football card, **Review board exclusion** opens the board entry and its first failed check. In **Data health**, expand **Excluded board games** to search by board team code, reason or event ID. This list covers all future board kickoffs at build time, even when the weekly file has no matching ID or lists a different date. A game may also appear in seven-day coverage.
