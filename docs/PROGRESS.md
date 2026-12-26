@@ -2068,3 +2068,11 @@ Preflight and coverage now distinguish weekly files generated before kickoff, ex
 At 2:54 a.m. Eastern, all three NFL week 16 starts awaiting results were overdue. The weekly file predated all three kickoffs and the archive lacked matching results. Replaying the same inputs at the earlier 1:52 a.m. check and again at 2:54 showed two continuing gaps and one newly overdue game. All 13 NFL and 20 college weekly starts in the seven-day window matched the board. Existing preflight metrics, coverage and private HTML matched the parent on these inputs. Both frozen digests matched, preserving 47 grades, 18 pending games, one excluded tie and one changed kickoff across 67 games. No models or grades changed.
 
 The build and 320 tests passed, including public-file checks. Chromium was unavailable for browser testing. Recheck week 16 when the weekly file or archive advances. Verify the exact matchup and agreement of both results before grading.
+
+## Verify team histories and notebook outcomes · December 26, 2026
+
+Every football refresh now checks verified finals against archive confirmation, the weekly listing, the notebook and both teams' logs before rendering. The coverage summary shows how many verified finals mapped to both teams and lists affected weeks when mappings are unavailable.
+
+At 3:52 a.m. Eastern, all 142 verified NFL and 401 verified college finals matched 543 notebook outcomes and 1,086 team log entries. A temporary one-point change to a notebook outcome blocked rendering. With unchanged inputs the private page matched the parent byte for byte. All 33 seven-day starts matched the board. Original exclusion flags and both frozen digests were preserved. The 67 games retained 47 grades, 18 pending games, one excluded tie and one changed kickoff. No model changed.
+
+The build and 324 tests passed, including public-file checks. The local Chromium launcher lacks its browser executable. At 3:54 a.m. Eastern, three overdue NFL week 16 games still had no weekly scores or corresponding archive results. Recheck when either source advances and require agreement before accepting results.

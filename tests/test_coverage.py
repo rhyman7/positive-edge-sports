@@ -1,5 +1,6 @@
 """Synthetic reconciliation cases for the seven-day schedule and result lag."""
 
+from copy import deepcopy
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -11,6 +12,7 @@ from evaluation import ArchiveEntry, ArchiveWeeks
 from preflight import SourceFormatError, inspect, utc
 from season import (
     adjacent_starts,
+    check_team_results,
     coverage_lines,
     football_history,
     notebook_checks,
@@ -319,6 +321,7 @@ class ResultCoverage(unittest.TestCase):
             checks[gid] = dict(archive=archive, overdue=False, **clocks)
         weeks = [dict(week=week, updated=NOW.isoformat()) for week in range(14)]
         data = dict(weeklyV1=weekly_index(rows, {"tie"}), notebookChecks=checks,
+                    outcomes={"tie": [rows["tie"]["time"].isoformat(), "Visitors", "Hosts", 0, 0]},
                     audit=dict(verified=1, overdue=0, gaps=gaps, inventory=dict(weeks=weeks)))
         expected = [
             "  Awaiting weekly finals | 0 under 6 hours, 0 overdue | archive score only 0",
@@ -334,6 +337,7 @@ class ResultCoverage(unittest.TestCase):
             "    Reconstructed archive | 1 total | Week 6 (1)",
             "    Score conflict | 3 total | Week 1 (1), Week 3 (2)",
             "    Unresolved team codes | 1 total | Week 9 (1)",
+            "  Team histories and notebook | 1 of 1 verified finals mapped",
         ]
         self.assertEqual(result_coverage_lines(data, NOW), expected)
         gaps.reverse()
@@ -753,6 +757,110 @@ class AdjacentStarts(unittest.TestCase):
         self.assertEqual(pair["B"]["after"], [["last", "C"]])
         self.assertNotIn("93", json.dumps(context))
         self.assertEqual(pair["B"]["overlap"], 0)
+
+
+class TeamResults(unittest.TestCase):
+    def setUp(self):
+        self.names = {c: {c + " Team"} for c in "ABC"}
+        self.teams = {"A Team", "B Team"}
+        self.events = {
+            gid: dict(event(-8, score), codes=list(codes), week=week, resolved=resolved)
+            for gid, score, codes, week, resolved in [
+                ("tie", [0, 0], "AB", 0, True),
+                ("loss", [1, 7], "BA", 0, True),
+                ("outside", [3, 7], "AC", 2, True),
+                ("key", [7, 0], "AB", 2, False),
+                ("conflict", [93, 88], "AB", 2, True),
+            ]
+        }
+        self.verified = set(self.events) - {"conflict"}
+        self.checks = dict.fromkeys(self.verified, "Scores agree")
+        self.checks["conflict"] = "Score conflict"
+        self.archive = {
+            gid: ArchiveEntry("Score recorded", row["time"], *row["codes"],
+                              tuple(row["score"]) if gid in self.verified else None)
+            for gid, row in self.events.items()
+        }
+        games, names, teams, verified = self.events, self.names, self.teams, self.verified
+        history, pairs = football_history(games, names, teams, verified)
+        outcomes = notebook_outcomes(games, names, teams, verified)
+        audit = dict(verified=4, overdue=0, inventory=dict(weeks=[
+            dict(week=w, updated=NOW.isoformat()) for w in (0, 2)
+        ]), gaps=result_gaps(games, verified, self.checks, NOW, self.archive, pairs=pairs))
+        self.data = dict(
+            history=history, teams=teams, outcomes=outcomes, audit=audit,
+            weeklyV1=weekly_index(games, verified),
+            notebookChecks=notebook_checks(games, names, teams, outcomes, verified,
+                                           self.checks, self.archive, NOW),
+        )
+
+    def validate(self, data):
+        check_team_results(data, self.events, self.names, self.verified, self.checks, self.archive, NOW)
+
+    def test_unmapped_confirmed_games_stay_out_of_both_views(self):
+        self.data["weeklyV1"].reverse()
+        self.data["history"]["A Team"].reverse()
+        self.validate(self.data)
+        self.assertEqual(set(self.data["outcomes"]), {"tie", "loss"})
+        self.assertIn("  Team histories and notebook | 2 of 4 verified finals mapped | "
+                      "unmapped by week 2 (2)", result_coverage_lines(self.data, NOW))
+
+    def test_equal_counts_cannot_hide_changed_scores_or_teams(self):
+        for change in ("winner preserved", "swapped", "time", "boolean", "duplicate",
+                       "wrong opponent", "wrong side", "unmapped", "conflict", "overlap",
+                       "missing check", "weekly pair", "weekly codes"):
+            data = deepcopy(self.data)
+            result = data["outcomes"]["loss"]
+            rows = data["history"]["A Team"]
+            weekly = next(r for r in data["weeklyV1"] if r[0] == "loss")
+            if change == "winner preserved":
+                result[-1] = 8
+            elif change == "swapped":
+                result[1:3] = result[2:0:-1]
+            elif change == "time":
+                result[0] = (self.events["loss"]["time"] + timedelta(microseconds=1)).isoformat()
+            elif change == "boolean":
+                result[-2] = True
+            elif change == "duplicate":
+                rows[1] = rows[0]
+            elif change == "wrong opponent":
+                rows[0][1] = "A Team"
+            elif change == "wrong side":
+                rows[1][2:] = [1, 7]
+            elif change in ("unmapped", "conflict"):
+                data["outcomes"]["key" if change == "unmapped" else change] = data["outcomes"].pop("loss")
+            elif change == "overlap":
+                data["notebookChecks"]["loss"] = data["notebookChecks"]["key"]
+            elif change == "missing check":
+                del data["notebookChecks"]["key"]
+            elif change == "weekly pair":
+                weekly[-1] = [1, 8]
+            else:
+                weekly[2:4] = ["A", "B"]
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.validate(data)
+
+    def test_verified_scores_without_mappings_retain_matching_evidence(self):
+        for field, value in (("time", NOW.isoformat()), ("updated", self.data["outcomes"]["tie"][0]),
+                             ("pair", ["A Team", "B Team"]), ("overdue", True),
+                             ("reason", "Score conflict"), ("archive", "No score")):
+            data = deepcopy(self.data)
+            data["notebookChecks"]["key"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.validate(data)
+
+    def test_archive_confirmation_must_still_match_each_weekly_final(self):
+        for gid in ("loss", "key"):
+            original = self.archive[gid]
+            for score in (None, (1, 8), (True, 7)):
+                self.archive[gid] = ArchiveEntry("Score recorded", original.kickoff,
+                                                 original.away, original.home, score)
+                with self.subTest(gid=gid, score=score), self.assertRaises(ValueError):
+                    self.validate(self.data)
+            self.archive[gid] = original
+        self.checks["loss"] = "Score conflict"
+        with self.assertRaises(ValueError):
+            self.validate(self.data)
 
 
 class FootballHistory(unittest.TestCase):

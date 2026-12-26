@@ -315,6 +315,7 @@ class PrivateOutput(unittest.TestCase):
                      inventory=dict(weeks=[dict(week=1, updated=updated)]))
         return dict(season=2026, generated=updated, forward=panel, audit=audit,
                     games=[], weeklyListings=[], undatedBoard=0,
+                    outcomes={"synthetic": [start, "Visitors", "Hosts", 7, 3]},
                     weeklyV1=[["synthetic", 1, "A", "B", start, [7, 3]]])
 
     def test_inconsistent_second_league_stops_both_refresh_modes_before_render(self):

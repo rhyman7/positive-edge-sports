@@ -923,3 +923,9 @@ One missing matchup can offset a duplicate in a count. Check each visible footba
 ## Distinguish overdue scores from late file updates · December 26, 2026
 
 Use the review clock to decide when a missing weekly score is overdue. Use the weekly file timestamp to tell whether an update reached that same six-hour mark. Neither clock establishes that a game ended. Keep the 24-hour file age warning independent. Link file times across checks only for the same ID, ordered teams, mapping and kickoff with no score at either check. Group by original and current week so a week reassignment still points to the correct file.
+
+## Match verified finals to team histories and the notebook · December 26, 2026
+
+Agreement between the weekly and archive scores verifies the result. A team history or notebook outcome also requires two distinct, uniquely mapped teams in the ratings. Preserve verified finals with missing mappings in the evaluation and show their week counts separately. Never infer a missing college key from another listing.
+
+Check each outcome against its original event ID, ordered teams, kickoff and exact score. Team logs omit the event ID, so compare both teams' entries as a multiset. This retains repeated rows while allowing a different display order. The check covers the season independently of the frozen sample.

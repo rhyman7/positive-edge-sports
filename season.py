@@ -22,7 +22,7 @@ from evaluation import (
 from preflight import (
     FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCORE_DELAY, SourceFormatError, checked_weeks, in_window,
     overdue, pending_nfl_round, resolved_codes, score_file_timing, source_json, utc, valid_college_id,
-    valid_weekly_pair, week_files,
+    valid_weekly_pair, validate_weekly_final, week_files,
 )
 
 SIDES = ("away", "home")
@@ -358,6 +358,53 @@ def notebook_outcomes(events, names, teams, verified):
     return outcomes
 
 
+def check_team_results(data, events, names, verified, checks, archive, now):
+    """Reconcile verified finals with notebook outcomes and both team logs."""
+    outcomes, pending = data["outcomes"], data["notebookChecks"]
+    check(outcomes.keys() <= verified <= events.keys())
+    check(pending.keys() == events.keys() - outcomes.keys())
+    check(verified == {gid for gid, entry in archive.items() if entry.confirmed is not None})
+    check(verified == {gid for gid, reason in checks.items() if reason == "Scores agree"})
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    check(len(weekly) == len(data["weeklyV1"]) and weekly.keys() == events.keys())
+    expected = Counter()
+    for gid in verified:
+        event = events[gid]
+        score, start, codes = event["score"], event["time"], event["codes"]
+        validate_weekly_final(score, start, event["generated"], now)
+        check(archive_status(archive, gid, start, codes) == "Score recorded")
+        confirmed = archive[gid].confirmed
+        check(valid_weekly_pair(confirmed) and confirmed == tuple(score))
+        row = weekly[gid]
+        kickoff = start.isoformat()
+        check(type(row[1]) is int and valid_weekly_pair(row[-1]))
+        check(row == [gid, event["week"], *codes, kickoff, score])
+
+        pair, reason = resolve_pair(codes, names, data["teams"])
+        if not event["resolved"] or reason:
+            check(gid in pending)
+            evidence = pending[gid]
+            check(evidence["pair"] is None and evidence["overdue"] is False)
+            check(evidence["time"] == kickoff and evidence["updated"] == event["generated"].isoformat())
+            check(evidence["archive"] == "Score recorded")
+            check(evidence["reason"] == (reason if event["resolved"] else unresolved_reason(event)))
+            continue
+        check(gid in outcomes and valid_weekly_pair(outcomes[gid][3:]))
+        check(outcomes[gid] == [kickoff, *pair, *score])
+        away, home = pair
+        expected[away, kickoff, home, *score] += 1
+        expected[home, kickoff, away, score[1], score[0]] += 1
+
+    # Identical kickoffs and even identical rows must retain their multiplicity.
+    actual = Counter()
+    check(data["history"].keys() == set(data["teams"]))
+    for team, rows in data["history"].items():
+        for row in rows:
+            check(valid_weekly_pair(row[2:]))
+            actual[team, *row] += 1
+    check(actual == expected)
+
+
 def notebook_checks(events, names, teams, outcomes, verified, checks, archive, now):
     """Explain missing notebook outcomes without making scores available."""
     rows = {}
@@ -633,7 +680,7 @@ def integrate(base, league, now):
         events, verified, checks, now, archive, pairs=pairs, archive_weeks=archive_weeks
     )
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
-    return dict(
+    data = dict(
         history=history,
         injuries=statuses,
         reportTime=report_time.isoformat() if report_time else None,
@@ -667,6 +714,11 @@ def integrate(base, league, now):
             archive,
         ),
     )
+    try:
+        check_team_results(data, events, names, verified, checks, archive, now)
+    except (KeyError, TypeError, ValueError, IndexError, OverflowError):
+        raise SourceFormatError("Inconsistent football review") from None
+    return data
 
 
 def _final_gap_label(row):
@@ -745,6 +797,7 @@ def result_coverage_lines(data, now):
     expected = {}
     waiting = []
     verified = late = archive_only = 0
+    unmapped = Counter()
     check(len({row[0] for row in data["weeklyV1"]}) == len(data["weeklyV1"]))
     for gid, week, away, home, kickoff, score in data["weeklyV1"]:
         check(type(week) is int and 0 <= week <= 99)
@@ -752,6 +805,8 @@ def result_coverage_lines(data, now):
             expected[gid] = (week, away, home, kickoff, True)
         elif score is not None:
             verified += 1
+            if gid not in data["outcomes"]:
+                unmapped[week] += 1
         elif kickoff is not None and (start := utc(kickoff)) <= now:
             is_late = now - start >= SCORE_DELAY
             if is_late:
@@ -795,6 +850,15 @@ def result_coverage_lines(data, now):
     for reason, counts in sorted(reasons.items()):
         weeks = ", ".join(f"Week {w} ({n})" for w, n in sorted(counts.items()))
         lines.append(f"    {reason} | {counts.total()} total | {weeks}")
+    if verified:
+        mapped = verified - unmapped.total()
+        check(mapped == len(data["outcomes"]))
+        line = f"  Team histories and notebook | {mapped} of {verified} verified finals mapped"
+        if unmapped:
+            line += " | unmapped by week " + ", ".join(
+                f"{w} ({n})" for w, n in sorted(unmapped.items())
+            )
+        lines.append(line)
     return lines
 
 

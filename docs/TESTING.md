@@ -1036,3 +1036,9 @@ Replay the same football inputs and clock with and without coverage. Independent
 Run the recheck, preflight and coverage tests with synthetic weekly files. Move the file time one microsecond either side of kickoff and of the six-hour mark. Exactly six hours belongs to the latest group. The four timing counts must sum to the overdue count by week and season, even for stale files.
 
 Compare older, unchanged and newer files, including a move to a different week. Only matching overdue games still missing a weekly score belong in `still_overdue`. Check changed teams, remapped keys, shifted kickoffs, missing IDs and new scores separately. Confirm the coverage summary preserves the counts needing weekly scores alone and both sources.
+
+## Verified football results in personal research
+
+Run `python -m unittest discover -s tests -p test_coverage.py`. Include simultaneous synthetic games, a scoreless tie, a loss, a missing team key, a team outside the ratings and a conflicting score. Verify that only mapped, confirmed finals produce notebook outcomes and two opposing team log entries. Check the summary for the number of unmapped finals by week.
+
+Reorder the logs, then replace one entry with a duplicate. Only the first change should pass. Change a score without changing the winner, substitute a boolean for one point, swap teams or shift kickoff by one microsecond. Check that missing or conflicting archive evidence also blocks a verified result, even without a team mapping. Compare the private page with the parent at a fixed clock and confirm that an inconsistent notebook outcome stops the refresh before rendering.
