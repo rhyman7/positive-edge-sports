@@ -1047,7 +1047,10 @@ function updateOlderWeeks(inWindow, beyond) {
 function updateCoverage(now, weekAges, olderWindow) {
   const olderLater = new Map();
   const end = d.audit.end ? reviewTime(d.audit.end) : null;
-  const horizon = now + 7 * 86400 * 1_000_000;
+  const horizon = now + weeklyWindow;
+  const preview = $("browseEntries");
+  const inPreview = (kickoff) =>
+    kickoff > horizon && kickoff <= horizon + 86400 * 1_000_000;
   const phase = (start) =>
     start <= now ? "passed" : start <= horizon ? "soon" : "later";
   const expired = end !== null && now >= end;
@@ -1055,7 +1058,8 @@ function updateCoverage(now, weekAges, olderWindow) {
   const totals = { "": 0, recent: 0, old: 0 };
   let entering = 0;
   let enteringOld = 0;
-  if (end !== null && (ageFilter || horizon > end)) {
+  let previewCount = 0;
+  if (end !== null && (ageFilter || preview || horizon > end)) {
     for (const [, week, , , start, result] of d.weeklyV1 || []) {
       if (!start || result !== null) continue;
       const kickoff = reviewTime(start);
@@ -1065,6 +1069,7 @@ function updateCoverage(now, weekAges, olderWindow) {
       totals[age]++;
       if (age === "old" && kickoff > now && ageFilter)
         addOlderStart(olderLater, week, start);
+      if (inPreview(kickoff)) previewCount++;
       if (phase(kickoff) === "soon") {
         entering++;
         if (age === "old") enteringOld++;
@@ -1093,6 +1098,14 @@ function updateCoverage(now, weekAges, olderWindow) {
     shortcut.hidden = !entering;
   }
 
+  if (preview) {
+    if (previewCount)
+      setTiming(preview, `Preview 7-day window entries in the next 24 hours (${previewCount})`);
+    else if (preview === document.activeElement)
+      (entering ? shortcut : $("browseLater") || document.querySelector("#laterStarts summary"))?.focus();
+    if (preview.hidden !== !previewCount) preview.hidden = !previewCount;
+  }
+
   const timing = $("laterTiming");
   let shown = 0;
   let fallback = timing;
@@ -1105,7 +1118,9 @@ function updateCoverage(now, weekAges, olderWindow) {
         ? " · Start passed · result unknown"
         : state === "soon" && end !== null && kickoff > end
           ? " · Within 7 days · outside original window"
-          : "",
+          : inPreview(kickoff) && label.dataset.entryText
+            ? label.dataset.entryText
+            : "",
     );
     const row = label.closest("#laterRows tr");
     if (!row) continue;
@@ -1113,6 +1128,7 @@ function updateCoverage(now, weekAges, olderWindow) {
     const matchesTime =
       !timing.value ||
       timing.value === state ||
+      (timing.value === "entry" && inPreview(kickoff)) ||
       (timing.value === "upcoming" && state !== "passed");
     const excludedBy = !matchesTime
       ? timing
@@ -2531,13 +2547,15 @@ function listingPanel(kind, rows, counts) {
       later
         ? `<div id="laterBoardControls"></div>
     <label>Kickoff date (ET)<select id="laterDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
-    <label>Kickoff timing on this device<select id="laterTiming">${options([
+    <label>Kickoff timing on this device<select id="laterTiming" aria-describedby="entryHelp">${options([
       ["", "All starts"],
       ["upcoming", "All upcoming"],
       ["soon", "Within 7 days"],
+      ["entry", "Entering 7-day window in next 24h"],
       ["later", "More than 7 days away"],
       ["passed", "Start passed"],
     ])}</select></label>
+    <p id="entryHelp">Entry is seven days before kickoff. The preview shows games entering in the next 24 hours on this device. File ages at entry assume no updates. The weekly file age filter uses the current clock.</p>
     <label>Weekly file age<select id="laterFreshness">${options(["", "recent", "old"].map((key) => [key, startAgeLabels[key]]))}</select></label>
     ${d.forward ? '<div id="laterFrozenControls"></div>' : ""}
     <p>Age counts cover all games beyond the original window. File ages and kickoff timing update on this device.</p>`
@@ -2602,6 +2620,28 @@ function frozenLaterGames(listings) {
   return frozen;
 }
 
+// A weekly listing can enter the window without a matching board card.
+// Calculate its entry once per render, keeping sub-second precision across DST.
+function entryPreviewText(start, updated, boardStatus) {
+  const entry = preciseInstant(start, -7 * 24);
+  if (!entry) return "";
+  const when = `Enters 7-day window ${stamp(entry)} (${bookUTC(entry)})`;
+  const matched = boardStatus === "Matched";
+  const weekly = preciseInstant(updated, 24);
+  const board = matched && preciseInstant(d.generated, 24);
+  if (!weekly || (matched && !board)) return when + " · File age unavailable";
+  const oldWeekly = weekly < entry;
+  const oldBoard = matched && board < entry;
+  const source =
+    matched && oldWeekly === oldBoard
+      ? "Weekly file and board"
+      : oldBoard
+        ? "Board"
+        : "Weekly file";
+  const age = oldWeekly || oldBoard ? "over" : "within";
+  return `${when} · ${source} ${age} 24 hours at entry if unchanged`;
+}
+
 function filterListings(kind) {
   const later = kind === "later";
   const week = $(kind + "Week").value;
@@ -2660,7 +2700,7 @@ function filterListings(kind) {
       ...(later
         ? [
             (entry?.exclusion ? exactKickoff(start) : stamp(start)) +
-              `<span class="warning" data-later-start="${kickoff}" data-start-week="${number}"></span>` +
+              `<span class="warning" data-later-start="${kickoff}" data-start-week="${number}" data-entry-text="${esc(entryPreviewText(start, weeks[i].updated, entry?.status))}"></span>` +
               (canCompareListing(check, start)
                 ? `<br><button aria-haspopup="dialog" data-history-event="${esc(id)}" aria-label="Compare histories for ${check.pair.map(name).join(" vs ")} · ${stamp(start)}">Compare histories</button>`
                 : ""),
@@ -4452,7 +4492,7 @@ function render() {
         '<span id="weeklyAge"></span>' +
         '<strong id="windowAge"></strong>' +
         (["Board", "Health"].includes(page) && d.audit.inventory?.lastStart
-          ? ' <button id="browseSoon" aria-describedby="windowAge" hidden>Review these starts</button>'
+          ? ' <button id="browseSoon" aria-describedby="windowAge" hidden>Review these starts</button> <button id="browseEntries" hidden></button>'
           : "") +
         (d.audit.inventory?.unlisted.length || d.audit.inventory?.gaps.length
           ? '<strong class="warning"> · Check weekly file gaps</strong>'
@@ -4766,12 +4806,12 @@ document.addEventListener("click", (e) => {
   }
   if (b.id === "clearStarts") return showStarts();
   if (b.id === "clearLater") return openListings("later", "");
-  if (b.id === "browseSoon") {
+  if (b.id === "browseSoon" || b.id === "browseEntries") {
     if (page !== "Health") {
       page = "Health";
       configure();
     }
-    openListings("later", "", { timing: "soon" });
+    openListings("later", "", { timing: b.id === "browseSoon" ? "soon" : "entry" });
     return;
   }
   if (b.id === "browseStarts" || b.id === "browseLater") {

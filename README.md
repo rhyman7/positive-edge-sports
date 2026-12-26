@@ -186,6 +186,10 @@ Both shortcuts set **Weekly file age** to **Over 24 hours** and clear other filt
 
 ## Find football games beyond seven days
 
+In Matchups or Data health, choose **Preview 7-day window entries in the next 24 hours**. This opens the weekly games scheduled more than seven and at most eight days away. The shortcut clears the later game filters and focuses **Kickoff timing on this device**. You can also choose **Entering 7-day window in next 24h** there to keep your existing search and filters.
+
+Each preview shows when the game enters the window in Eastern time and exact UTC. Check which files would be over 24 hours old at that instant if unchanged. The board clock applies only to a confirmed board match. **Weekly file age** filters on age now. Refresh the review to check for schedule changes.
+
 When later weekly games come within seven days, select **Review these starts** in Matchups or Data health. This opens the full set behind the alert and clears any previous filters on the later games list. **Kickoff timing on this device** lets you narrow that list to upcoming games within seven days, games farther away or starts that have passed. You can combine timing with a week, Eastern date or team search.
 
 In **Data health → Weekly games beyond seven days**, choose **Board coverage in later games**. **Matched** means the board and weekly schedule agreed on the event ID, team order and kickoff when you built the review. Choose **Withheld** to compare the two listings and search by board code or reason, such as “Opponent pending”. **No upcoming entry** means the board had no future game with a known kickoff for that ID. Check a newer review before assuming a game was canceled.

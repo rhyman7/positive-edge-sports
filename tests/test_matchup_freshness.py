@@ -248,3 +248,125 @@ tick("20:00");
 assert.equal(fields.nextScoreCheck.textContent, "");
 assert.equal(JSON.stringify(d), before);
 """)
+
+    def test_entry_warning_uses_each_source_at_the_exact_window_boundary(self):
+        self.run_script("""
+const label = (fraction, status = "Matched", updated = game.weeklyAt) =>
+  entryPreviewText("2026-11-08T10:00:00." + fraction + "+00:00", updated, status);
+const exact = label("000001");
+assert.match(exact, /Enters 7-day window.*Nov 1.*5:00 AM ET.*10:00:00.000001 UTC/);
+assert.match(exact, /Weekly file and board within 24 hours/);
+assert.match(label("000002"), /Weekly file over 24 hours/);
+assert.doesNotMatch(label("000002"), /board/i);
+d.generated = "2026-10-31T09:00:00.000001Z";
+assert.match(label("000001"), /Board over 24 hours/);
+assert.match(label("000002"), /Weekly file and board over 24 hours/);
+for (const status of ["Withheld", "No upcoming entry", undefined]) {
+  const text = entryPreviewText("2026-11-08T10:00:00.000002+00:00", game.weeklyAt, status);
+  assert.match(text, /Weekly file over 24 hours/);
+  assert.doesNotMatch(text, /board/i);
+}
+assert.match(label("000002", "Matched", "missing"), /age unavailable/);
+""")
+
+    def test_window_entry_preview_moves_without_changing_the_snapshot(self):
+        self.run_script("""
+const fields = {windowAge:{}, browseSoon:{}, browseLater:{focus(){focused="browseLater";}},
+  browseEntries:{hidden:true}, laterStarts:{open:true}, laterFreshness:{options:[], value:""},
+  laterCount:{dataset:{total:"4"}}, laterRows:{querySelector:()=>null},
+  laterTiming:{id:"laterTiming",value:"entry",focus(){focused="laterTiming";}}};
+let focused;
+document.getElementById = id => fields[id];
+const iso = text => "2026-11-" + text + "+00:00";
+const starts = ["07T12:00:00.000002","08T12:00:00.000001",
+                "08T12:00:00.000001","08T12:00:00.000002"].map(iso);
+d.audit = {end:iso("07T12:00:00.000001")};
+d.weeklyV1 = starts.map((start,i)=>[String(i),i,"A","B",start,null]);
+d.weeklyV1.push(["current",0,"A","B",d.audit.end,null],["pending",1,"A","B",null,null]);
+const before = JSON.stringify(d);
+const labels = starts.map((start,i)=>{
+  const row = {dataset:{}, contains:item=>item===i};
+  return {dataset:{laterStart:String(reviewTime(start)),startWeek:String(i),entryText:"entry "+i},
+          closest:()=>row};
+});
+document.querySelectorAll = sel => sel === "[data-later-start]" ? labels : [];
+const tick = micros => updateCoverage(micros, new Map([[0,"old"],[1,"recent"],
+                                                        [2,"recent"],[3,"recent"]]), new Map());
+const clock = reviewTime(d.audit.end)-weeklyWindow;
+const shown = () => labels.map((r,i)=>r.closest().hidden?null:i).filter(i=>i!==null);
+tick(clock);
+assert.deepEqual(shown(), [0,1,2]);
+assert.equal(fields.laterCount.textContent, "3 of 4 games");
+assert.match(fields.browseEntries.textContent,/3/);
+assert.equal(fields.browseEntries.hidden,false);
+assert.equal(fields.windowAge.textContent,"");
+assert.equal(labels[0].textContent,"entry 0");
+assert.equal(labels[3].textContent,"");
+document.activeElement = 0;
+tick(clock+1);
+assert.equal(focused,"laterTiming");
+assert.deepEqual(shown(), [1,2,3]);
+assert.match(labels[0].textContent,/Within 7 days/);
+assert.match(fields.windowAge.textContent,/1 weekly start/);
+fields.laterFreshness.value = "old";
+tick(clock+1);
+assert.deepEqual(shown(), []);
+assert.match(fields.browseEntries.textContent,/3/);
+fields.laterFreshness.value = "";
+fields.laterTiming.value = "later";
+tick(clock+1);
+assert.deepEqual(shown(), [1,2,3]);
+fields.laterTiming.value = "entry";
+document.activeElement = fields.browseEntries;
+fields.browseSoon.focus = () => focused="browseSoon";
+tick(clock+86400*1000000+1);
+assert.equal(fields.browseEntries.hidden,true);
+assert.equal(focused,"browseSoon");
+assert.deepEqual(shown(), []);
+assert.equal(JSON.stringify(d),before);
+""")
+
+    def test_preview_shortcut_clears_filters_and_focuses_timing(self):
+        self.run_script("""
+const fields = {laterStarts:{},laterTiming:{focus(){focused=true;}}};
+for (const suffix of ["Week","Query","Date","Freshness","Board","Frozen"])
+  fields["later"+suffix] = {value:"old"};
+document.getElementById = id => fields[id];
+let focused=false, filtered;
+configure = () => {};
+filterListings = kind => filtered=kind;
+const click = () => handlers.click({target:{closest:()=>({id:"browseEntries",dataset:{}})}});
+click();
+assert.equal(page,"Health");
+assert.equal(filtered,"later");
+assert.equal(fields.laterStarts.open,true);
+assert.equal(fields.laterTiming.value,"entry");
+assert.equal(focused,true);
+for (const suffix of ["Week","Query","Date","Freshness","Board","Frozen"])
+  assert.equal(fields["later"+suffix].value,"");
+assert.match(listingPanel("later", [{start:game.time}], new Map([[0,1]])), /value="entry"/);
+""")
+
+    def test_rendered_preview_respects_board_matching_and_team_search(self):
+        self.run_script("""
+const start = "2026-11-08T12:00:00.000001+00:00";
+const fields = {laterWeek:{value:""},laterDate:{value:""},laterQuery:{value:""},
+                laterBoard:{value:""},laterRows:{}};
+document.getElementById = id => fields[id];
+d.audit = {end:"2026-11-07T12:00:00.000001+00:00", inventory:{weeks:[
+  {week:0,updated:game.weeklyAt},{week:1,updated:game.weeklyAt}]}};
+d.weeklyV1 = [["1",0,"A","B",start,null],["2",1,"C","D",start,null]];
+d.notebookChecks = {"1":{pair:["Alpha","Beta"]},"2":{pair:null,reason:"Missing key"}};
+laterBoardGames = () => new Map([["1",{status:"Matched"}],["2",{status:"No upcoming entry"}]]);
+updateTimes = () => {};
+const rows = () => { filterListings("later"); return fields.laterRows.innerHTML; };
+assert.match(rows(), /data-start-week="0" data-entry-text="Enters 7-day window.*Weekly file and board over/);
+assert.match(rows(), /data-start-week="1" data-entry-text="Enters 7-day window.*Weekly file over/);
+fields.laterBoard.value = "No upcoming entry";
+assert.doesNotMatch(rows(), /Weekly file and board/);
+fields.laterQuery.value = "Alpha";
+assert.equal(rows(), "");
+fields.laterBoard.value = "";
+assert.match(rows(), /Weekly file and board/);
+assert.doesNotMatch(rows(), /Missing key/);
+""")

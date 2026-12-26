@@ -2084,3 +2084,11 @@ Preflight and the private coverage summary now preview weekly games entering the
 At 4:49 a.m. Eastern, 13 NFL and 20 college starts in the current window matched the board. Two more NFL and four more college starts would enter within 24 hours. All six matched at review time. Their weekly files were within 24 hours but would exceed that limit at entry if unchanged. One of those NFL starts would also have an older board. Recheck both sources before entry. Three overdue NFL week 16 starts still await weekly and archive results.
 
 The build and 327 tests passed, including public-file checks. Chromium lacked a runnable executable. The private HTML and existing coverage and preflight metrics matched the parent. The replay preserved the original exclusion flags, both frozen digests and all 67 dispositions, including 47 grades, 18 pending games, one excluded tie and one changed kickoff. No model changed.
+
+## Inspect upcoming window entries in Matchups and Data health · December 26, 2026
+
+The private football review now links directly to weekly starts entering the seven-day window in the next 24 hours. The rolling filter shows exact UTC and Eastern entry times and flags files that would be over 24 hours old at entry. It keeps board age warnings limited to matching cards. Keyboard focus follows the shortcut and returns to a visible control as the list changes.
+
+At 5:54 a.m. Eastern, the generated script and preflight agreed on two NFL and four college entries. All six matched the board. If unchanged, all six weekly listings and one matching board listing would exceed 24 hours at entry. The original 33 starts still matched the board. The private data and coverage summary matched the parent. Both frozen digests and original exclusion flags were preserved. The 67 dispositions remained 47 graded, 18 pending, one excluded tie and one changed kickoff. No model changed.
+
+The build and 331 tests passed, including public-file checks and Node tests of the generated script. Chromium was unavailable for browser checks. Recheck file age before entry and reconcile the three overdue NFL week 16 starts when weekly and archive results arrive. Neither source had those results at 5:55 a.m. Eastern.

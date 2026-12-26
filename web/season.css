@@ -307,6 +307,14 @@ progress {
 .list .warning[data-timing] {
   color: #ffd18a;
 }
+#laterRows [data-later-start]:not(:empty) {
+  display: block;
+  max-width: 32ch;
+  white-space: normal;
+  text-align: left;
+  font-size: 14px;
+  margin-top: 4px;
+}
 #laterRows .scroll,
 #pendingRows .scroll,
 #weekInventory .scroll,

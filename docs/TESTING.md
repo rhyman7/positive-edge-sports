@@ -1048,3 +1048,9 @@ Reorder the logs, then replace one entry with a duplicate. Only the first change
 Run the recheck and coverage tests. Include kickoffs at seven and eight days and one microsecond after each. The seven-day endpoint belongs only to current coverage. The eight-day endpoint belongs to the preview. Advance the clock to the first entry and verify the transfer. Test simultaneous starts and distinct instants in the same displayed minute, including a weekly file exactly 24 hours old at the first entry.
 
 Check that preflight prints no game IDs, team names, paths or dates and that preview warnings alone leave its exit status unchanged. Compare weekly and board clocks independently using a matched card, an excluded board row with a different kickoff, an absent card and a college board-only game. At a fixed clock, compare the page and existing coverage lines against the parent with the new preview lines removed.
+
+## Rolling schedule preview
+
+Run `python -m unittest discover -s tests -p test_matchup_freshness.py` with Node available. Test the generated private script with synthetic timestamps on either side of seven and eight days. Include simultaneous entries, Eastern daylight-saving changes and a one-microsecond difference at the 24-hour file age limit. Compare board matches with withheld and absent entries. Confirm the shortcut count includes games hidden by other filters.
+
+In a browser, open the preview with Enter from Matchups and Data health. Check timing focus, search, board coverage and file age together. Advance the clock until a focused row leaves the preview and then until the shortcut disappears. Check focus recovery, narrow-screen wrapping and that the original coverage totals stay fixed.

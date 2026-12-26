@@ -935,3 +935,9 @@ Check each outcome against its original event ID, ordered teams, kickoff and exa
 A week can have full coverage now and need another file before the next game enters the window. Preview the next 24 hours of entries separately from current deadlines. Use weekly kickoffs for membership even when an excluded board row has a different kickoff. Count board age only for matched cards. Compare both files against each individual entry instant. A file exactly 24 hours old is still within the limit.
 
 Use the same window calculation in preflight and the private refresh. Order weeks by their first entry before rounding. Preflight keeps relative minutes and counts. The private coverage summary can give the first UTC entry for each week. Neither assumes the schedule will remain unchanged.
+
+## Preview weekly entries from the offline review · December 26, 2026
+
+Use the review clock to show the next 24 hours of entries into the seven-day window. Keep build-time coverage fixed. Calculate entry by subtracting 168 elapsed hours from kickoff in UTC so the Eastern clock change cannot shift membership. Keep the weekly file age filter tied to the present and label projected age separately. Only a validated board match can supply a board age warning.
+
+The shortcut shows all preview games and moves focus to the timing filter. Selecting the same filter directly preserves the other filters. When a row leaves the preview, return focus to the relevant filter if needed. When the shortcut disappears, prefer the control for games now inside the window.
