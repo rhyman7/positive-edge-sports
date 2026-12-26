@@ -256,6 +256,68 @@ const visible = () => rows().filter(item=>!item.hidden).map(item=>reminderRows.g
 const tick = time => updateScoreChecks(preciseInstant("2026-10-31T"+time+"Z"));
 """ + checks)
 
+    def test_next_frozen_score_check_advances_even_when_count_is_unchanged(self):
+        self.run_script(r"""
+const roster = new Map();
+function add(id, time, weeklyAt, changes = {}) {
+  const row = {id, away:"A", home:"B", time, weeklyAt, overdue:false,
+               status:"Unverified", reason:"Weekly file predates kickoff", archive:"No score"};
+  const event = {away:"A", home:"B", start:time, result:null, ...changes};
+  roster.set(id,{row,event});
+  return row;
+}
+const first = "2026-10-31T07:00:00Z", second = "2026-10-31T07:00:00.000001Z";
+const equal = "2026-10-30T13:00:00Z", older = "2026-10-30T12:59:59.999999Z";
+add("11",second,older);
+add("1",first,equal);
+add("10",first,older);
+add("12",second,equal);
+add("13",first,equal,{home:"Different"});
+add("14",first,equal,{result:"unverified"});
+add("15",first,equal).overdue = true;
+add("16",first,equal,{start:second});
+add("17",game.time,equal).status = "Pending";
+d.forward = {audit:[...roster.values()].map(v=>v.row),size:roster.size};
+const before = JSON.stringify(d);
+auditScoreTimes = frozenScoreTimes(roster);
+assert.equal(auditScoreTimes.size,5);
+const scoreNext = {value:"scoreNext",dataset:{}}, scoreDue = {value:"scoreDue",dataset:{}};
+const fields = {
+  auditFilter:{value:"scoreNext",selectedOptions:[scoreNext],
+    querySelector:q=>q.includes("scoreNext")?scoreNext:scoreDue},
+  auditScoreChecks:{classList:{toggle(){}}},auditQuery:{value:""},
+  auditReason:{value:""},auditOutcome:{value:""},auditArchive:{value:""},auditCount:{},
+  auditRows:{querySelector:()=>null,querySelectorAll:()=>[]}
+};
+document.getElementById = id => fields[id];
+document.querySelectorAll = () => [];
+auditFilter(refreshAuditChecks(built));
+assert.match(scoreNext.textContent, /Next six-hour check \(2\)/);
+assert.match(fields.auditScoreChecks.textContent, /13:00:00 UTC.*2 games.*1 .*over 24 hours/);
+assert.match(fields.auditRows.innerHTML, /Event 1<.*Event 10</s);
+assert.doesNotMatch(fields.auditRows.innerHTML, /Event 11</);
+assert.match(fields.auditRows.innerHTML,/Event 1<.*File would be within 24h.*Event 10<.*File would be over 24h/s);
+fields.auditQuery.value="Event 1";
+auditFilter(refreshAuditChecks(built));
+assert.equal(fields.auditCount.textContent,"1 of 9 games");
+fields.auditTiming = {value:"After kickoff"};
+auditFilter(refreshAuditChecks(built));
+assert.match(fields.auditCount.textContent,/hidden by filters/);
+fields.auditTiming.value="";
+fields.auditQuery.value="";
+updateAuditChecks(preciseInstant(first,6));
+assert.match(fields.auditScoreChecks.textContent,/13:00:00.000001 UTC.*2 games.*2 .*over 24 hours/);
+assert.match(fields.auditRows.innerHTML,/Event 11<.*Event 12</s);
+assert.doesNotMatch(fields.auditRows.innerHTML,/Event 1<|Event 10</);
+assert.match(scoreDue.textContent,/\(2\)/);
+updateAuditChecks(preciseInstant(second,6));
+assert.match(fields.auditRows.innerHTML,/Event 17</);
+updateAuditChecks(preciseInstant(game.time,6));
+assert.match(fields.auditRows.innerHTML,/No games match/);
+assert.doesNotMatch(fields.auditScoreChecks.textContent,/Next check/);
+assert.equal(JSON.stringify(d),before);
+""")
+
     def run_card_score_script(self, checks):
         self.run_score_script("""
 league = "cfb";

@@ -2162,3 +2162,13 @@ At 12:50 p.m. Eastern, all 13 NFL and 20 college weekly starts in the next seven
 Both frozen digests and the original exclusion check passed. The 67 games comprised 47 graded, 17 pending, one unverified college game within six hours of kickoff, one excluded tie and one changed kickoff. No model changed. Check the weekly and archive sources again for that college game by the 6 p.m. Eastern reminder. Require both to agree before grading.
 
 The build and 352 tests passed, including public-file checks. Chromium was unavailable for keyboard, focus and layout verification.
+
+## Identify the games at the next frozen score check · December 26, 2026
+
+The private coverage summary now reports the original cohort’s next six-hour check, the number of games due together and how many weekly files would exceed 24 hours at that time. Performance filters to those games and advances with the device clock, even when consecutive groups have the same size.
+
+At 1:51 p.m. Eastern, all 13 NFL and 20 college starts in the seven-day window matched the board. Both files were within 24 hours for every match. No scores were overdue. Independent calculations from weekly listings agreed with the generated page at all 18 remaining college check times. The NFL panel had no remaining checks. Clock simulation left the league data unchanged.
+
+Both frozen digests and the original exclusions passed. The 67 games remained 47 graded, 17 pending, one unverified, one excluded tie and one changed kickoff. No model changed. The next check is December 26 at 6 p.m. Eastern. The college game still needs agreement between the weekly and archive sources. Recheck both before grading.
+
+The build and 354 tests passed, including public-file checks. Chromium remained unavailable for browser keyboard and layout verification.

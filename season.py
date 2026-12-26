@@ -999,6 +999,29 @@ def _frozen_schedule_lines(rows, now, weekly, gaps, inventory):
     return lines
 
 
+def _next_frozen_check(rows, weekly, now):
+    """Use only exact listings already reconciled against the frozen audit."""
+    deadlines = defaultdict(Counter)
+    for row in rows:
+        if row["status"] not in ("Pending", "Unverified") or row["id"] not in weekly:
+            continue
+        if weekly[row["id"]][-1] is not None:
+            continue
+        due = utc(row["time"]) + SCORE_DELAY
+        if due > now:
+            deadlines[due]["games"] += 1
+            if due - utc(row["weeklyAt"]) > FILE_LIMIT:
+                deadlines[due]["old"] += 1
+    if not deadlines:
+        return []
+    first = min(deadlines)
+    group = deadlines[first]
+    return [
+        f'    Next frozen score check | {first.isoformat()} | {group["games"]} due, '
+        f'{group["old"]} with weekly file over 24h if unchanged'
+    ]
+
+
 def cohort_coverage_lines(data, now):
     """Count existing prospective dispositions without calculating any grades."""
     panel = data["forward"]
@@ -1025,6 +1048,7 @@ def cohort_coverage_lines(data, now):
     if counts["Unverified"]:
         unresolved = [row for row in panel["audit"] if row["status"] == "Unverified"]
         lines.extend(_frozen_follow_up(data, now, unresolved, weekly, gaps, inventory))
+    lines.extend(_next_frozen_check(panel["audit"], weekly, now))
     return lines
 
 

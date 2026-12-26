@@ -975,3 +975,9 @@ Use the two verified logs through the same Eastern date. Group games by exact op
 A private review can stay open past kickoff. Use the full weekly index because a card can start beyond the seven-day coverage window. Require a unique weekly ID, ordered codes and mapped teams, unchanged kickoff and matching file time. Withhold the shortcut for board-only games, inconsistent evidence or a recorded result.
 
 Reuse the exact event search after opening Data health so the current clock determines which list contains the game. Keep the card list compact and announce timing changes only on the selected matchup. The device clock cannot add a result gap or change a grade.
+
+## Group upcoming frozen score checks by exact deadline · December 26, 2026
+
+The first season-wide score check may concern a game outside the original cohort. Derive the next cohort check from reconciled pending and unverified games with matching weekly listings and no weekly score. Skip scheduled changes, missing listings and games already due. Include every game at the earliest remaining instant. Count files over 24 hours old at that instant by affected game, assuming no updates.
+
+Keep the terminal summary fixed at build time. In Performance, compare the selected deadline as well as the count when the device clock advances. Two successive checks can have identical counts and different games. The filter changes visible rows only.

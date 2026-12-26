@@ -1096,3 +1096,9 @@ On a narrow screen, open **Verified common opponents** by keyboard. Tab into the
 Run `python -m unittest discover -s tests -p test_matchup_freshness.py`. Check the fall daylight saving transition, one microsecond before and exactly at each boundary, duplicate IDs, reversed teams, inconsistent timestamps, missing inventory and unverified finals. Confirm navigation preserves an invalid draft and distinguishes synthetic event 10 from 101.
 
 In a browser, keep a football matchup open through kickoff. Tab to **Review score check in Data health** and press Enter. Check that focus reaches the exact event search in **First six hours**. Repeat after the six-hour mark and verify the score reminder opens instead. Check a schedule-only card and confirm a board-only game has no shortcut. Rolling the clock back before kickoff should return focus from a disappearing button to the matchup.
+
+## Upcoming score checks for the frozen sample
+
+Run the forward and matchup freshness suites. Use simultaneous starts with one weekly file exactly 24 hours old at the check and one older by a microsecond. Add an earlier game outside the cohort, a changed schedule, a missing listing and an unverified weekly final. Verify the private coverage line and Performance select only the exact eligible games. Reverse the audit order and check that the deadline stays the same.
+
+In Performance, select **Next six-hour check** by keyboard. Keep two successive groups the same size. At the deadline, confirm that the IDs change, an exact search stays in place and the previous games appear under **Six-hour checks since build**. Confirm the final group empties without changing any grades.

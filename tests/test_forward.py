@@ -79,6 +79,7 @@ class ForwardTests(unittest.TestCase):
             "    Schedule changed | 0 kickoff only, 1 teams only, 0 both",
             "    Unverified | 1 missing listing, 1 under 6 hours, 1 overdue, 1 awaiting archive agreement",
             "    Frozen follow-up | need weekly only 1, archive only 1, both sources 2, scores disagree 0",
+            "    Next frozen score check | 2026-12-15T05:00:00+00:00 | 1 due, 0 with weekly file over 24h if unchanged",
         ])
         duplicate = dict(panel, audit=[dict(row, id="same") for row in panel["audit"]])
         with self.assertRaises(ValueError):
@@ -108,6 +109,7 @@ class ForwardTests(unittest.TestCase):
             "  Frozen cohort | 5 total, 0 graded, 5 pending, 0 unverified, 0 changed, 0 tied",
             "    Pending games by weekly file age | 1 missing, 1 stale, 2 expiring before kickoff, 1 within limit at kickoff",
             "    Next frozen kickoff | 2026-12-15T02:00:00+00:00 | 3 pending, 2 requiring a weekly recheck",
+            "    Next frozen score check | 2026-12-15T08:00:00+00:00 | 2 due, 2 with weekly file over 24h if unchanged",
         ]
         self.assertEqual(cohort_coverage_lines(data, self.now), expected)
         data["forward"]["audit"].reverse()
@@ -121,8 +123,39 @@ class ForwardTests(unittest.TestCase):
             self.data["slate"]["games"].append(dict(self.game, id=key, kickoff=start.isoformat()))
             events[key] = dict(self.event, time=start, score=None)
         data = self.coverage(events, set(), {}, {})
-        self.assertEqual(cohort_coverage_lines(data, self.now)[-1],
-                         "    First frozen kickoff needing a weekly recheck | 2026-12-24T00:00:00+00:00 | 2 affected")
+        self.assertIn("    First frozen kickoff needing a weekly recheck | 2026-12-24T00:00:00+00:00 | 2 affected",
+                      cohort_coverage_lines(data, self.now))
+
+    def test_next_score_check_uses_only_exact_unscored_frozen_listings(self):
+        tick = timedelta(microseconds=1)
+        start = self.now - timedelta(hours=5)
+        due = start + timedelta(hours=6)
+        limit = due - timedelta(days=1)
+        earlier = start - tick
+        events = {
+            "outside": dict(self.event, time=earlier, score=None),
+            "moved": dict(self.event, time=earlier, score=None),
+            "reported": dict(self.event, time=earlier),
+            "equal": dict(self.event, time=start, score=None, generated=limit),
+            "older": dict(self.event, time=start, score=None, generated=limit - tick),
+            "later": dict(self.event, time=start + tick, score=None),
+        }
+        self.data["slate"]["games"] = [
+            dict(self.game, id=key, kickoff=(start if key == "moved" else event["time"]).isoformat())
+            for key, event in events.items() if key != "outside"
+        ] + [dict(self.game, id="absent", kickoff=earlier.isoformat())]
+        archive = {"older": ArchiveEntry("Score recorded", start, "V", "H")}
+        for offset, expected in [
+            (-tick, "2026-12-15T01:00:00+00:00 | 2 due, 1 with weekly file over 24h if unchanged"),
+            (timedelta(), "2026-12-15T01:00:00.000001+00:00 | 1 due, 0 with weekly file over 24h if unchanged"),
+            (tick, None),
+        ]:
+            self.now = due + offset
+            data = self.coverage(events, set(), {}, archive)
+            lines = cohort_coverage_lines(data, self.now)
+            checks = [line for line in lines if "Next frozen score check" in line]
+            self.assertEqual(checks, ["    Next frozen score check | " + expected] if expected else [])
+            self.assertEqual(data["forward"]["graded"], 0)
 
     def test_missing_listing_moves_from_pending_to_unverified_after_kickoff(self):
         self.game["kickoff"] = self.now.isoformat()

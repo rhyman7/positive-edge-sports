@@ -35,6 +35,8 @@ Use **Result freshness** to see which weekly files to recheck first, even after 
 
 Use **Pending games by weekly file age** to check the entire original forecast cohort, including dates beyond the seven-day board. **Next frozen kickoff** shows how many games at that time need a weekly recheck. If those games are covered but a later group needs attention, the summary shows the first affected kickoff too. These are scheduled starts in UTC. Refresh before the affected start and check **Performance** for individual games. **Schedule changed** separates changes to kickoff, teams or both.
 
+**Next frozen score check** shows the first remaining six-hour deadline for the original forecast cohort. The count includes every matching game at that instant and shows how many weekly files would be more than 24 hours old then. The season-wide check can fall earlier because it includes games outside the cohort.
+
 Under **Frozen follow-up**, check which source the original unverified games still need. If scores disagree, compare both records before relying on either one. The four counts add up to the unverified total within the frozen cohort. They overlap the season checks.
 
 Open **Data health** to investigate individual games. **Season weekly finals** covers reported scores, while **Frozen cohort** tracks the original prospective sample separately. The summary uses the saved review's inputs and build time. It makes no extra data requests.
@@ -373,6 +375,8 @@ In **Performance**, use **Unverified games at build time** to see which original
 For unverified games, choose **Weekly file timing for unverified games** to see which updates came before, at or after kickoff. **No weekly listing** identifies missing games. Under **Weekly update**, open the file timing to compare the scheduled kickoff, file update and review build in UTC. A file from kickoff or earlier cannot verify a final. A later update still needs a matching score in the original archive.
 
 In **Performance**, choose **Filter by status → First six hours at build** to find ungraded frozen games that had passed scheduled kickoff but still lacked a weekly score when the review was built. Open **Weekly evidence** to compare kickoff, weekly update, build time and the six-hour check in UTC. The archive status helps you decide what to check next. Even a recorded archive score needs confirmation from the weekly file. This filter stays fixed when the device clock advances.
+
+Choose **Performance → Filter by status → Next six-hour check** to see the games at the next deadline. This can include games that have yet to start. Read the projected weekly file age beside each game. Once the deadline arrives, the filter advances automatically. The private coverage summary stays at build time.
 
 If you keep a review open, use **Performance → Filter by status → Six-hour checks since build** to find games that reached six hours after kickoff since the file was built. The summary shows the next check in Eastern time and UTC. Each reminder requires the same event ID, ordered teams and kickoff as the original forecast, with no weekly score at build time. It can appear on a pending or unverified game. Search by event ID or combine the filter with weekly file timing to investigate a specific game.
 
