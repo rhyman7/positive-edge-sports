@@ -1600,6 +1600,12 @@ def frozen_score_checks(browser, url, width):
     summary = page.locator("#auditScoreChecks")
     rows = page.locator("#auditRows tbody tr")
     assert "17:00:00 UTC" in summary.inner_text()
+    assert "3 games across 3 deadlines" in summary.inner_text()
+    page.select_option("#auditFilter", "scoreDay")
+    assert rows.count() == 3
+    assert "17:00:00 UTC" in rows.first.inner_text()
+    assert "17:00:00.000001 UTC" in rows.nth(1).inner_text()
+    assert "19:00:00 UTC" in rows.last.inner_text()
     page.select_option("#auditFilter", "scoreDue")
     assert not rows.count()
     page.clock.fast_forward(5 * HOUR)

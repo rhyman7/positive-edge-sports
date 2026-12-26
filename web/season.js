@@ -3960,6 +3960,7 @@ function refreshPendingChecks(now) {
 // matchup that had no weekly score and was not overdue at build time.
 const scoreDueLabel = "Six-hour checks since build";
 const scoreNextLabel = "Next six-hour check";
+const scoreDayLabel = "Next 24 hours · Score checks";
 let auditScoreTimes = new Map();
 function frozenScoreTimes(roster) {
   const times = new Map();
@@ -4029,21 +4030,35 @@ function refreshAuditChecks(now) {
   const pending = refreshPendingChecks(now);
   const due = new Set();
   const upcoming = new Set();
+  const dayChecks = new Set();
   const oldAtCheck = new Set();
   const summary = $("auditScoreChecks");
   if (summary) {
+    const end = preciseInstant(now, 24);
+    const deadlines = new Set();
     let next = null;
     for (const [id, time] of auditScoreTimes) {
-      if (time <= now) due.add(id);
-      else if (!next || time < next) next = time;
-    }
-    if (next) {
-      for (const row of d.forward.audit) {
-        if (auditScoreTimes.get(row.id) !== next) continue;
-        upcoming.add(row.id);
-        if (stale(row.weeklyAt, 24, next)) oldAtCheck.add(row.id);
+      if (time <= now) {
+        due.add(id);
+        continue;
+      }
+      if (!next || time < next) next = time;
+      if (time <= end) {
+        dayChecks.add(id);
+        deadlines.add(time);
       }
     }
+    for (const row of d.forward.audit) {
+      const time = auditScoreTimes.get(row.id);
+      if (!dayChecks.has(row.id) && time !== next) continue;
+      if (time === next) upcoming.add(row.id);
+      if (stale(row.weeklyAt, 24, time)) oldAtCheck.add(row.id);
+    }
+    const dayOption = $("auditFilter").querySelector('[value="scoreDay"]');
+    // Equal counts can hide a departure and an arrival on the same tick.
+    dayOption.dataset.deadline = dayChecks.size ? next : "";
+    setTiming(dayOption, `${scoreDayLabel} (${dayChecks.size})`);
+    const oldNext = [...upcoming].filter((id) => oldAtCheck.has(id)).length;
     const option = $("auditFilter").querySelector('[value="scoreNext"]');
     option.dataset.deadline = next || "";
     setTiming(option, `${scoreNextLabel} (${upcoming.size})`);
@@ -4055,19 +4070,24 @@ function refreshAuditChecks(now) {
       summary,
       `${scoreDueLabel} · ${due.size} to recheck in a newer review.` +
         (next
-          ? ` Next check · ${stamp(next)} · ${bookUTC(next)} · ${upcoming.size} game${upcoming.size === 1 ? "" : "s"} · ${oldAtCheck.size} with a weekly file over 24 hours old at the check if unchanged.`
+          ? ` Next check · ${stamp(next)} · ${bookUTC(next)} · ${upcoming.size} game${upcoming.size === 1 ? "" : "s"} · ${oldNext} with a weekly file over 24 hours old at the check if unchanged.`
+          : "") +
+        (deadlines.size > 1
+          ? ` Next 24 hours · ${dayChecks.size} games across ${deadlines.size} deadlines.`
           : ""),
     );
     summary.classList.toggle("warning", due.size > 0);
   }
-  return { pending, due, upcoming, oldAtCheck, planned: refreshFilePlans(now) };
+  return { pending, due, upcoming, dayChecks, oldAtCheck, planned: refreshFilePlans(now) };
 }
 
 function scoreCheckLabel(id, checks) {
-  if (checks.upcoming?.has(id))
-    return checks.oldAtCheck.has(id)
-      ? " · Next check · File would be over 24h old"
-      : " · Next check · File would be within 24h";
+  const next = checks.upcoming?.has(id);
+  if (next || checks.dayChecks?.has(id)) {
+    const deadline = auditScoreTimes.get(id);
+    const age = checks.oldAtCheck.has(id) ? "over 24h old" : "within 24h";
+    return ` · ${next ? "Next check" : "Check"} · ${stamp(deadline)} · ${bookUTC(deadline)} · File would be ${age}`;
+  }
   return checks.due?.has(id)
     ? " · Recheck score from " + bookUTC(auditScoreTimes.get(id))
     : "";
@@ -4426,6 +4446,7 @@ function auditFilter(checks = refreshAuditChecks(reviewClock())) {
     if (filter === "earlyScore") return auditEarly.has(row.id);
     if (filter === "scoreDue") return checks.due.has(row.id);
     if (filter === "scoreNext") return checks.upcoming.has(row.id);
+    if (filter === "scoreDay") return checks.dayChecks.has(row.id);
     if (filter === "recheck") return checks.pending.has(row.id);
     if (Object.hasOwn(pendingMessages, filter))
       return checks.pending.get(row.id)?.includes(filter);
@@ -4441,6 +4462,10 @@ function auditFilter(checks = refreshAuditChecks(reviewClock())) {
       (!archive || r.archive === archive) &&
       (!outcome || (r.outcome || "Unconfirmed") === outcome),
   );
+  if (filter === "scoreDay")
+    rows.sort((a, b) =>
+      auditScoreTimes.get(a.id).localeCompare(auditScoreTimes.get(b.id)),
+    );
   let status = rows.length + " of " + d.forward.size + " games";
   if (exactId && !rows.length)
     status += matches.length
@@ -4485,7 +4510,11 @@ function forwardPanel(f) {
       `First six hours at build (${auditEarly.size})`,
     ]);
   if (auditScoreTimes.size)
-    statuses.push(["scoreNext", scoreNextLabel], ["scoreDue", scoreDueLabel]);
+    statuses.push(
+      ["scoreNext", scoreNextLabel],
+      ["scoreDay", scoreDayLabel],
+      ["scoreDue", scoreDueLabel],
+    );
   if (late)
     statuses.push(["overdue", `Score missing after 6+ hours (${late})`]);
   return `<article><small>FORWARD TEST · FIXED DEC 13, 2026 SAMPLE</small>
@@ -4533,7 +4562,7 @@ function forwardPanel(f) {
     ${f.counts.Pending ? "<p>Under Filter by status, choose Recheck pending games for current warnings, or select a pending group by kickoff, weekly file age or missing listing. A game can appear in two groups and counts once in the total. These reminders update on this device and cannot confirm a result.</p>" : ""}
     ${auditFileLimits.size ? `<p>Select <strong>${planLabel}</strong> for recent files that would pass 24 hours before the frozen kickoff. Only matching IDs, team order and kickoffs qualify. These games stay separate from current warnings. Rebuild the review to check for updates.</p>` : ""}
     ${auditEarly.size ? "<p>Choose <strong>First six hours at build</strong> to find games still awaiting a weekly score shortly after scheduled kickoff. Open <strong>Weekly evidence</strong> for the file time, archive status and six-hour check. The check cannot confirm a final.</p>" : ""}
-    ${auditScoreTimes.size ? `<p>Select <strong>${scoreNextLabel}</strong> for all games at the next deadline, including scheduled games that have yet to start. The group advances with your device clock. Select <strong>${scoreDueLabel}</strong> to find games whose six-hour mark has passed since this review was built. Only weekly listings matching the frozen ID, team order and kickoff qualify. These reminders exclude games already overdue at build time. Build a new review to check for scores.</p>` : ""}
+    ${auditScoreTimes.size ? `<p>Select <strong>${scoreNextLabel}</strong> for all games at the next deadline, including scheduled games that have yet to start. Choose <strong>${scoreDayLabel}</strong> to see checks in deadline order through the next 24 hours. Both groups advance with your device clock. Select <strong>${scoreDueLabel}</strong> to find games whose six-hour mark has passed since this review was built. Only weekly listings matching the frozen ID, team order and kickoff qualify. These reminders exclude games already overdue at build time. Build a new review to check for scores.</p>` : ""}
     <p>The weekly update is the file generation time. A file from kickoff or earlier cannot confirm a final. A later file may still lack a score. Filter counts cover the full sample.</p>
     <p>Archive status checks the original teams and kickoff independently. A recorded score alone cannot confirm a final. The board update does not tell us when a score was added.</p>
     <p>Teams appear away first. Only verified outcomes are shown. Ties stay outside binary scoring. Filters leave the scores above unchanged.</p>

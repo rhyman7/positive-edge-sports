@@ -2192,3 +2192,11 @@ At 3:55 p.m. Eastern the private replay found no untimed weekly games. All 13 NF
 No weekly scores were overdue. All three unverified college games were within six hours of kickoff and needed both sources. Recheck the first at 6 p.m. Eastern and require weekly and archive agreement before grading.
 
 The build and 360 tests passed, including public-file checks. Synthetic cases exercised the age boundary, count mismatches, filtering and focus recovery. The browser test was extended but Chromium was unavailable for keyboard and narrow-screen verification.
+
+## Plan frozen score checks over the next 24 hours · December 26, 2026
+
+Performance now lists the next day of six-hour score checks in order with Eastern and UTC times and projected weekly file ages. Private coverage groups simultaneous deadlines at build time. An independent comparison of weekly listings with the frozen roster matched the terminal and generated page for both leagues. The normalized snapshots and all prior coverage lines matched the parent. The frozen digests and original exclusions passed. No model or grading rule changed.
+
+At 4:51 p.m. Eastern all 13 NFL and 20 college starts in the seven-day window matched the board with both files within 24 hours. No weekly scores were overdue. Of the 67 frozen games, 47 were graded, 15 pending and three unverified within six hours of kickoff. One tie and one changed kickoff remained excluded.
+
+Five college checks fell within the next day. The first is December 26 at 6 p.m. Eastern. Recheck the weekly and archive sources together before grading. The build and 362 tests passed, including public-file checks. Node exercised the generated page. Chromium was unavailable for the extended browser test.

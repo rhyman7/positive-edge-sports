@@ -989,3 +989,7 @@ A change-only log may carry a forecast forward for days. Show the distribution o
 ## Keep untimed weekly games visible outside the schedule window · December 26, 2026
 
 A complete seven-day match count can coexist with listings that have no kickoff. Reconcile those listings to each weekly file before reporting its age. Count games so a file covering several games shows its full impact. Keep the board count separate because the same game can occur in both sources. The terminal uses the build clock. The private page updates file ages on the device without assigning a time, requesting a score or changing a forecast.
+
+## Plan the next day of frozen score checks · December 26, 2026
+
+Several games can reach the six-hour mark between reviews. Use the same validated listings as the next-check reminder. Include deadlines strictly after the review clock through exactly 24 elapsed hours ahead, even across a daylight saving change. Keep a more distant next check visible separately. Count file age at each game’s own deadline. In the browser, track the earliest deadline as well as the number of games so a simultaneous arrival and departure updates the list. Only a new review can establish score agreement.

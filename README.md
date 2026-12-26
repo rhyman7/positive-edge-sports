@@ -382,6 +382,10 @@ In **Performance**, choose **Filter by status → First six hours at build** to 
 
 Choose **Performance → Filter by status → Next six-hour check** to see the games at the next deadline. This can include games that have yet to start. Read the projected weekly file age beside each game. Once the deadline arrives, the filter advances automatically. The private coverage summary stays at build time.
 
+Choose **Next 24 hours · Score checks** to plan several checks at once. The list shows the next 24 elapsed hours in deadline order, with Eastern and exact UTC times. Each file age assumes no update before that game’s check. At the deadline the game moves to **Six-hour checks since build**. If the list is empty, **Next six-hour check** can still show a later deadline.
+
+The private `--coverage` report groups games due together and counts how many games would rely on a weekly file over 24 hours old at each check. It includes the first deadline even if it falls outside the next day.
+
 If you keep a review open, use **Performance → Filter by status → Six-hour checks since build** to find games that reached six hours after kickoff since the file was built. The summary shows the next check in Eastern time and UTC. Each reminder requires the same event ID, ordered teams and kickoff as the original forecast, with no weekly score at build time. It can appear on a pending or unverified game. Search by event ID or combine the filter with weekly file timing to investigate a specific game.
 
 In **Data health → Weekly results across the season**, expand the score reminders and choose **Review forecast** to open that event in Performance. Only unchanged frozen matchups with a confirmed six-hour check have this button. **Back to score reminders** restores your filter and returns focus to the event if it is still due.

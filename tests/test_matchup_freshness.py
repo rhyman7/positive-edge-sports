@@ -351,9 +351,10 @@ const before = JSON.stringify(d);
 auditScoreTimes = frozenScoreTimes(roster);
 assert.equal(auditScoreTimes.size,5);
 const scoreNext = {value:"scoreNext",dataset:{}}, scoreDue = {value:"scoreDue",dataset:{}};
+const scoreDay = {value:"scoreDay",dataset:{}};
 const fields = {
   auditFilter:{value:"scoreNext",selectedOptions:[scoreNext],
-    querySelector:q=>q.includes("scoreNext")?scoreNext:scoreDue},
+    querySelector:q=>[scoreNext,scoreDue,scoreDay].find(o=>q.includes(o.value))},
   auditScoreChecks:{classList:{toggle(){}}},auditQuery:{value:""},
   auditReason:{value:""},auditOutcome:{value:""},auditArchive:{value:""},auditCount:{},
   auditRows:{querySelector:()=>null,querySelectorAll:()=>[]}
@@ -384,6 +385,62 @@ assert.match(fields.auditRows.innerHTML,/Event 17</);
 updateAuditChecks(preciseInstant(game.time,6));
 assert.match(fields.auditRows.innerHTML,/No games match/);
 assert.doesNotMatch(fields.auditScoreChecks.textContent,/Next check/);
+assert.equal(JSON.stringify(d),before);
+""")
+
+    def test_rolling_day_of_frozen_checks_keeps_exact_times_order_and_membership(self):
+        self.run_script(r"""
+const roster = new Map();
+const edge = "2026-11-01T06:00:00.000001Z";
+const first = "2026-10-31T07:00:00.000001Z";
+function add(id, time, weeklyAt = data.built) {
+  const row = {id, away:"A", home:"B", time, weeklyAt, overdue:false,
+               status:time===first?"Unverified":"Pending", reason:"Synthetic", archive:"No score"};
+  roster.set(id,{row,event:{away:"A",home:"B",start:time,result:null}});
+}
+add("3",edge,"2026-10-31T12:00:00Z");
+add("4","2026-11-01T06:00:00.000002Z");
+add("1",first);
+add("2",edge);
+add("5","2026-11-02T07:00:00Z");
+d.forward = {audit:[...roster.values()].map(v=>v.row),size:roster.size};
+const before = JSON.stringify(d);
+auditScoreTimes = frozenScoreTimes(roster);
+const choices = ["scoreNext","scoreDay","scoreDue"].map(value=>({value,dataset:{}}));
+const fields = {
+  auditFilter:{value:"scoreDay",selectedOptions:[choices[1]],
+    querySelector:q=>choices.find(o=>q.includes(o.value))},
+  auditScoreChecks:{classList:{toggle(){}}}, auditQuery:{value:""},
+  auditReason:{value:""},auditOutcome:{value:""},auditArchive:{value:""},auditCount:{},
+  auditRows:{querySelector:()=>null,querySelectorAll:()=>[]}
+};
+document.getElementById = id => fields[id];
+document.querySelectorAll = () => [];
+const ids = ()=>[...fields.auditRows.innerHTML.matchAll(/Event (\d+)</g)].map(m=>m[1]);
+auditFilter(refreshAuditChecks(built));
+assert.deepEqual(ids(),["1","3","2"]);
+assert.match(choices[1].textContent,/Next 24 hours.*\(3\)/);
+assert.match(fields.auditRows.innerHTML,/2026-11-01 12:00:00.000001 UTC.*File would be over 24h.*Event 2<.*File would be within 24h/s);
+assert.match(fields.auditScoreChecks.textContent,/Next 24 hours.*3 games.*2 deadlines/);
+assert.match(fields.auditScoreChecks.textContent,/1 game · 0 with a weekly file over 24 hours/);
+assert.match(fields.auditRows.innerHTML,/9:00 AM ET.*7:00 AM ET/s);
+// A new game enters as the first leaves, keeping the same count.
+updateAuditChecks(preciseInstant(first,6));
+assert.deepEqual(ids(),["3","2","4"]);
+assert.match(fields.auditRows.innerHTML,/12:00:00.000002 UTC/);
+fields.auditQuery.value="Event 1";
+auditFilter(refreshAuditChecks(preciseInstant(first,6)));
+assert.match(fields.auditCount.textContent,/hidden by filters/);
+updateAuditChecks(built);
+assert.deepEqual(ids(),["1"]);
+fields.auditQuery.value="";
+updateAuditChecks(preciseInstant("2026-11-01T12:00:00.000002Z"));
+assert.deepEqual(ids(),[]);
+assert.match(fields.auditScoreChecks.textContent,/Next check.*2026-11-02 13:00:00 UTC/);
+updateAuditChecks(preciseInstant("2026-11-01T13:00:00Z"));
+assert.deepEqual(ids(),["5"]);
+updateAuditChecks(preciseInstant("2026-11-02T13:00:00Z"));
+assert.deepEqual(ids(),[]);
 assert.equal(JSON.stringify(d),before);
 """)
 

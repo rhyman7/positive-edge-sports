@@ -999,7 +999,7 @@ def _frozen_schedule_lines(rows, now, weekly, gaps, inventory):
     return lines
 
 
-def _next_frozen_check(rows, weekly, now):
+def _frozen_score_checks(rows, weekly, now):
     """Use only exact listings already reconciled against the frozen audit."""
     deadlines = defaultdict(Counter)
     for row in rows:
@@ -1012,14 +1012,17 @@ def _next_frozen_check(rows, weekly, now):
             deadlines[due]["games"] += 1
             if due - utc(row["weeklyAt"]) > FILE_LIMIT:
                 deadlines[due]["old"] += 1
-    if not deadlines:
-        return []
-    first = min(deadlines)
-    group = deadlines[first]
-    return [
-        f'    Next frozen score check | {first.isoformat()} | {group["games"]} due, '
-        f'{group["old"]} with weekly file over 24h if unchanged'
-    ]
+    # Keep the first reminder even during a break longer than a day.
+    lines = []
+    for due, group in sorted(deadlines.items()):
+        if lines and due - now > timedelta(hours=24):
+            break
+        label = "Later frozen score check within 24h" if lines else "Next frozen score check"
+        lines.append(
+            f'    {label} | {due.isoformat()} | {group["games"]} due, '
+            f'{group["old"]} with weekly file over 24h if unchanged'
+        )
+    return lines
 
 
 def cohort_coverage_lines(data, now):
@@ -1048,7 +1051,7 @@ def cohort_coverage_lines(data, now):
     if counts["Unverified"]:
         unresolved = [row for row in panel["audit"] if row["status"] == "Unverified"]
         lines.extend(_frozen_follow_up(data, now, unresolved, weekly, gaps, inventory))
-    lines.extend(_next_frozen_check(panel["audit"], weekly, now))
+    lines.extend(_frozen_score_checks(panel["audit"], weekly, now))
     return lines
 
 

@@ -1114,3 +1114,9 @@ For a private replay, select entries independently in descending time order. Rec
 Run the coverage and matchup freshness suites with Node available. Check an empty timed window, week zero, a mixed week and separate board totals. Swap two weekly counts while keeping the season total fixed. Require rejection for that swap, a missing week, a future file clock or a score without a kickoff. At exactly 24 hours the file is still recent.
 
 In the private browser suite, filter by week, team and file age. Focus the scrolling region and advance the clock until the final visible row ages out. Check that focus moves to the age filter and that selecting older files restores the result. Open a different week from the inventory, clear the filters by keyboard and verify the original data stays unchanged.
+
+## Rolling 24-hour score checks
+
+Run the forward and matchup freshness suites and the synthetic context browser test. Cover simultaneous deadlines, one microsecond past the window, an empty day with a more distant next check, a daylight saving transition and a clock moving backward. Change membership without changing the count. Verify deadline order, exact event searches and that later file ages do not inflate the first deadline’s count.
+
+For a private replay, join the original roster to unscored weekly listings by ID, ordered team codes and kickoff. Add six hours to each kickoff and compare the next day of deadlines and projected ages with both the terminal and generated Performance view. Require identical normalized snapshots and unchanged prior coverage lines.
