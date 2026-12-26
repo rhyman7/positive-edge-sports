@@ -359,8 +359,80 @@ def notebook_outcomes(events, names, teams, verified):
     return outcomes
 
 
-def check_team_results(data, events, names, verified, checks, archive, now):
-    """Reconcile verified finals with notebook outcomes and both team logs."""
+# An archive label explains the evidence available for this exact listing.
+# The evaluator's exclusion can be broader (e.g. malformed and differing scores).
+_UNVERIFIED_REASONS = {
+    "No entry": "Archive entry missing",
+    "Results unavailable": "Archive score missing",
+    "No score": "Archive score missing",
+    "Incomplete score": "Archive score missing",
+    "Invalid score": "Score conflict",
+    "Score recorded": "Score conflict",
+    "Different kickoff or teams": "Kickoff or identity conflict",
+    "Unresolved team codes": "Unresolved team codes",
+    "Ambiguous event identity": "Ambiguous event identity",
+    "Reconstructed archive": "Reconstructed archive",
+}
+
+
+def _check_unverified_results(
+    data, weekly, events, names, verified, checks, archive, archive_weeks, now
+):
+    """Check both derived views against source evidence, including games without scores."""
+    rows = data["audit"]["gaps"]
+    gaps = {row["id"]: row for row in rows}
+    check(len(gaps) == len(rows))
+    for gid in events.keys() - verified:
+        event = events[gid]
+        start, updated, codes = event["time"], event["generated"], event["codes"]
+        kickoff = start.isoformat() if start else None
+        final = event["score"] is not None
+        check(updated <= now and type(weekly[gid][1]) is int)
+        check(weekly[gid] == [gid, event["week"], *codes, kickoff, "unverified" if final else None])
+        label = archive_status(archive, gid, start, codes)
+        check(label in _UNVERIFIED_REASONS)
+        if final:
+            validate_weekly_final(event["score"], start, updated, now)
+            reason = _UNVERIFIED_REASONS[label]
+            check(checks.get(gid, "Archive entry missing") == reason)
+        elif start is None:
+            reason = "Kickoff unknown"
+        elif start >= now:
+            reason = "Awaiting kickoff"
+        else:
+            reason = missing_score_reason(event)
+
+        # A mapping failure takes precedence in the notebook only. The result
+        # gap must still explain the score evidence, even for an unmapped team.
+        pair, mapping = resolve_pair(codes, names, data["teams"])
+        if not event["resolved"]:
+            pair, mapping = None, unresolved_reason(event)
+        late = overdue(event, now)
+        evidence = dict(time=kickoff, updated=updated.isoformat(), pair=pair, archive=label)
+        note = data["notebookChecks"][gid]
+        check(note["overdue"] is late)
+        check(note == dict(evidence, overdue=late, reason=mapping or reason))
+        if not (final or late):
+            continue
+
+        gap = gaps.pop(gid, None)
+        check(gap is not None and gap["final"] is final and type(gap["week"]) is int)
+        expected = dict(evidence, id=gid, week=event["week"], away=codes[0], home=codes[1],
+                        final=final, reason=reason)
+        if "missing_key_side" in event:
+            expected["missingKeySide"] = event["missing_key_side"]
+        if label == "No entry" and archive_weeks is not None:
+            expected["archiveWeek"] = archive_weeks.status(event["week"])
+        if label == "Different kickoff or teams":
+            entry = archive[gid]
+            expected["archiveMatchup"] = schedule_keys(entry.kickoff, entry.away, entry.home)
+        # Exact fields keep unconfirmed score values out of both views.
+        check(gap == expected)
+    check(not gaps)
+
+
+def check_team_results(data, events, names, verified, checks, archive, now, *, archive_weeks=None):
+    """Reconcile verified logs, missing results and notebook evidence before rendering."""
     outcomes, pending = data["outcomes"], data["notebookChecks"]
     check(outcomes.keys() <= verified <= events.keys())
     check(pending.keys() == events.keys() - outcomes.keys())
@@ -368,6 +440,9 @@ def check_team_results(data, events, names, verified, checks, archive, now):
     check(verified == {gid for gid, reason in checks.items() if reason == "Scores agree"})
     weekly = {row[0]: row for row in data["weeklyV1"]}
     check(len(weekly) == len(data["weeklyV1"]) and weekly.keys() == events.keys())
+    _check_unverified_results(
+        data, weekly, events, names, verified, checks, archive, archive_weeks, now
+    )
     expected = Counter()
     for gid in verified:
         event = events[gid]
@@ -716,7 +791,9 @@ def integrate(base, league, now):
         ),
     )
     try:
-        check_team_results(data, events, names, verified, checks, archive, now)
+        check_team_results(
+            data, events, names, verified, checks, archive, now, archive_weeks=archive_weeks
+        )
     except (KeyError, TypeError, ValueError, IndexError, OverflowError):
         raise SourceFormatError("Inconsistent football review") from None
     return data

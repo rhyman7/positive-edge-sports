@@ -935,6 +935,112 @@ class TeamResults(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.validate(data)
 
+    def test_consistent_derived_records_cannot_replace_unverified_source_evidence(self):
+        for change in ("archive", "clock", "kickoff", "pair", "codes", "reason", "week",
+                       "result", "exposed", "note score", "overdue", "exclusion"):
+            data = deepcopy(self.data)
+            gap, = data["audit"]["gaps"]
+            note = data["notebookChecks"]["conflict"]
+            weekly = next(r for r in data["weeklyV1"] if r[0] == "conflict")
+            checks = self.checks.copy()
+            if change == "archive":
+                gap["archive"] = note["archive"] = "Invalid score"
+            elif change == "clock":
+                gap["updated"] = note["updated"] = (NOW - timedelta(microseconds=1)).isoformat()
+                data["audit"]["inventory"]["weeks"][1]["updated"] = gap["updated"]
+            elif change == "kickoff":
+                gap["time"] = note["time"] = weekly[4] = event(-9)["time"].isoformat()
+            elif change == "pair":
+                gap["pair"] = note["pair"] = ["B Team", "A Team"]
+            elif change == "codes":
+                gap["away"], gap["home"] = weekly[2:4] = ["B", "A"]
+            elif change == "reason":
+                gap["reason"] = note["reason"] = checks["conflict"] = "Archive score missing"
+            elif change == "week":
+                gap["week"] = weekly[1] = 0
+            elif change == "result":
+                weekly[-1] = [93, 88]
+            elif change == "exposed":
+                gap["score"] = [93, 88]
+            elif change == "note score":
+                note["score"] = [93, 88]
+            elif change == "overdue":
+                note["overdue"] = True
+            else:
+                gap["reason"] = note["reason"] = "Archive entry missing"
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "^Inconsistent input"):
+                check_team_results(data, self.events, self.names, self.verified, checks, self.archive, NOW)
+
+    def test_unusable_archive_evidence_keeps_its_exact_label_and_exclusion(self):
+        gap, = self.data["audit"]["gaps"]
+        note = self.data["notebookChecks"]["conflict"]
+        for label, reason in (
+            ("Results unavailable", "Archive score missing"),
+            ("No score", "Archive score missing"),
+            ("Incomplete score", "Archive score missing"),
+            ("Invalid score", "Score conflict"),
+            ("Score recorded", "Score conflict"),
+            ("Ambiguous event identity", "Ambiguous event identity"),
+            ("Reconstructed archive", "Reconstructed archive"),
+        ):
+            with self.subTest(label=label):
+                self.archive["conflict"] = ArchiveEntry(label, event(-8)["time"], "A", "B")
+                self.checks["conflict"] = gap["reason"] = note["reason"] = reason
+                gap["archive"] = note["archive"] = label
+                self.validate(self.data)
+                self.assertNotIn("conflict", self.data["outcomes"])
+
+    def test_missing_score_source_links_across_six_hours_and_schedule_conflicts(self):
+        start = NOW - timedelta(hours=6)
+        tick = timedelta(microseconds=1)
+        events = {
+            "late": dict(event(-6), week=0, resolved=True),
+            "early": dict(event(-6), time=start + tick, week=0, resolved=True),
+            "moved": dict(event(-7, [7, 3]), week=0, resolved=True),
+            "missing": dict(event(-9, [0, 0]), week=0, resolved=False, missing_key_side="away"),
+            "pending": dict(event(None), week=0, resolved=False, codes=["TBD", "B"]),
+        }
+        archive = {
+            "late": ArchiveEntry("Score recorded", start, "A", "B"),
+            "moved": ArchiveEntry("Score recorded", start, "A", "B"),
+            "early": ArchiveEntry("Reconstructed archive"),
+        }
+        checks = {"moved": "Kickoff or identity conflict", "late": "No verified final",
+                  "early": "Reconstructed archive"}
+        history, pairs = football_history(events, self.names, self.teams, set())
+        weeks = ArchiveWeeks()
+        data = dict(
+            teams=self.teams, history=history, outcomes={}, weeklyV1=weekly_index(events, set()),
+            notebookChecks=notebook_checks(events, self.names, self.teams, {}, set(), checks, archive, NOW),
+            audit=dict(gaps=result_gaps(events, set(), checks, NOW, archive, pairs=pairs,
+                                        archive_weeks=weeks)),
+        )
+
+        def validate():
+            check_team_results(data, events, self.names, set(), checks, archive, NOW, archive_weeks=weeks)
+
+        validate()
+        gaps = {row["id"]: row for row in data["audit"]["gaps"]}
+        self.assertEqual(set(gaps), {"late", "moved", "missing"})
+        self.assertEqual(data["notebookChecks"]["missing"]["reason"], "Missing weekly team key")
+        self.assertEqual(gaps["missing"]["reason"], "Archive entry missing")
+        for row, key, value in (
+            (gaps["late"], "reason", "Weekly file predates kickoff"),
+            (gaps["missing"], "missingKeySide", "home"),
+            (gaps["missing"], "archiveWeek", "present"),
+            (gaps["moved"]["archiveMatchup"], "time", (start + tick).isoformat()),
+            (data["notebookChecks"]["early"], "archive", "Score recorded"),
+            (data["notebookChecks"]["pending"], "reason", "Awaiting kickoff"),
+        ):
+            original = row[key]
+            row[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate()
+            row[key] = original
+        data["audit"]["gaps"].append(gaps["late"])
+        with self.assertRaises(ValueError):
+            validate()
+
     def test_verified_scores_without_mappings_retain_matching_evidence(self):
         for field, value in (("time", NOW.isoformat()), ("updated", self.data["outcomes"]["tie"][0]),
                              ("pair", ["A Team", "B Team"]), ("overdue", True),

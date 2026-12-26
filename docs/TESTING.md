@@ -1120,3 +1120,9 @@ In the private browser suite, filter by week, team and file age. Focus the scrol
 Run the forward and matchup freshness suites and the synthetic context browser test. Cover simultaneous deadlines, one microsecond past the window, an empty day with a more distant next check, a daylight saving transition and a clock moving backward. Change membership without changing the count. Verify deadline order, exact event searches and that later file ages do not inflate the first deadline’s count.
 
 For a private replay, join the original roster to unscored weekly listings by ID, ordered team codes and kickoff. Add six hours to each kickoff and compare the next day of deadlines and projected ages with both the terminal and generated Performance view. Require identical normalized snapshots and unchanged prior coverage lines.
+
+## Unverified football records across views
+
+Run the coverage, evaluation, forward and refresh suites. Change the same label, kickoff, team order or file clock in multiple derived records while keeping totals fixed. The build must reject disagreement with the underlying event or archive. Add a score field to either view and require rejection. Cover missing mappings, ambiguous IDs, reconstructed archives, a changed archive kickoff, untimed listings and the exact six-hour boundary.
+
+For a private replay, compare normalized snapshots and coverage lines to the parent at the same clock. Count overdue starts and unverified weekly finals independently. Change one matching archive label in both the notebook and result gaps in memory and require a generic failure before rendering. Keep all records outside the repository.

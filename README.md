@@ -41,6 +41,8 @@ Under **Frozen follow-up**, check which source the original unverified games sti
 
 Open **Data health** to investigate individual games. **Season weekly finals** covers reported scores, while **Frozen cohort** tracks the original prospective sample separately. The summary uses the saved review's inputs and build time. It makes no extra data requests.
 
+If a refresh reports **Inconsistent football review**, keep the last valid review and check its date. The build compares each unverified listing, notebook explanation and result gap with the weekly schedule and archive evidence. A missing score alone is allowed. An unsupported result, a mismatched listing or inconsistent evidence stops the build. Do not enter a score to clear the check.
+
 If refresh reports a duplicate JSON field, an invalid forecast CSV or an invalid timestamp, keep the previous review and check its date. Retry with corrected source files. Do not round kickoff times or fill missing scores by hand. A malformed archive kickoff leaves that game unverified. See the [timestamp formats](docs/DATA_DICTIONARY.md#source-timestamp-formats).
 
 If a current 2026 refresh reports **Missing original forecast exclusion**, keep the last valid review. Compare the flagged league and UTC minute pairs in the current exclusion file with those at the December 13 forecast cutoff. Retry after the source retains every original pair. Additional flags are allowed. A pinned replay uses only its own source files.

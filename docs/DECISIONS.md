@@ -993,3 +993,9 @@ A complete seven-day match count can coexist with listings that have no kickoff.
 ## Plan the next day of frozen score checks · December 26, 2026
 
 Several games can reach the six-hour mark between reviews. Use the same validated listings as the next-check reminder. Include deadlines strictly after the review clock through exactly 24 elapsed hours ahead, even across a daylight saving change. Keep a more distant next check visible separately. Count file age at each game’s own deadline. In the browser, track the earliest deadline as well as the number of games so a simultaneous arrival and departure updates the list. Only a new review can establish score agreement.
+
+## Reconcile unverified football evidence before rendering · December 26, 2026
+
+The notebook and result gaps can repeat the same incorrect archive label. Check each against the weekly event and the archive entry for that exact ID, kickoff and ordered pair. Preserve the evaluator’s exclusion separately from the archive status. A malformed archive score and two differing scores share an exclusion but require different follow-up.
+
+An unresolved team blocks notebook grading. Its result gap still needs the original score explanation. Require exactly one gap per overdue listing or unverified weekly final, including the source of any missing key and the archive week or schedule when applicable. Reject unexpected score fields. Keep these checks independent of forecast selection and grading.

@@ -2200,3 +2200,13 @@ Performance now lists the next day of six-hour score checks in order with Easter
 At 4:51 p.m. Eastern all 13 NFL and 20 college starts in the seven-day window matched the board with both files within 24 hours. No weekly scores were overdue. Of the 67 frozen games, 47 were graded, 15 pending and three unverified within six hours of kickoff. One tie and one changed kickoff remained excluded.
 
 Five college checks fell within the next day. The first is December 26 at 6 p.m. Eastern. Recheck the weekly and archive sources together before grading. The build and 362 tests passed, including public-file checks. Node exercised the generated page. Chromium was unavailable for the extended browser test.
+
+## Check unverified football records against their sources · December 26, 2026
+
+The build now verifies the weekly index, notebook evidence and result gaps against the underlying weekly listings and archive records for every game outside the verified set. It rejects unsupported scores, mismatched file times, incorrect archive labels and missing or duplicate gaps. A team mapping problem can still explain a notebook exclusion while the gap preserves its separate result reason.
+
+At 6 p.m. Eastern both normalized leagues and their coverage reports matched the parent. Independent counts reconciled 83 NFL and 522 college result gaps across the season. Changing the same archive label in both derived views in memory stopped the build. All 13 NFL and 19 college starts in the seven-day window matched the board with both files within 24 hours.
+
+The original exclusions and frozen digests passed. The 67 games comprised 47 graded, 14 pending, four unverified, one excluded tie and one changed kickoff. One college game reached six hours with an archive score but no weekly final. It remains ungraded. Check for a matching weekly final on the next refresh. The other three still need both sources. The next six-hour check is December 26 at 8 p.m. Eastern.
+
+The build and 365 tests passed, including public-file checks. Chromium remained unavailable. No models, grades or selection rules changed in the replay.
