@@ -62,7 +62,10 @@ def score_evidence(rows, labels, now=NOW):
     weeks = {}
     for gid, row in events.items():
         week = row["week"]
-        entry = weeks.setdefault(week, dict(week=week, updated=row["generated"].isoformat(), overdue=0))
+        entry = weeks.setdefault(week, dict(
+            week=week, updated=row["generated"].isoformat(), overdue=0, undated=0,
+        ))
+        entry["undated"] += row["time"] is None
         entry["overdue"] += checks[gid]["overdue"]
     return dict(notebookChecks=checks, weeklyV1=weekly_index(events, set()),
                 audit=dict(verified=0, overdue=sum(r["overdue"] for r in checks.values()),
@@ -112,6 +115,7 @@ class RefreshCoverage(unittest.TestCase):
             "  7-day window entries in next 24 hours | Week 3 | first 2026-12-13T13:00:00+00:00 | "
             "0 of 1 matched now, 0 excluded | stale at entry if unchanged | weekly 0, matched board 0",
             "  Untimed across season | weekly 1, board 2",
+            "  Unknown kickoff | Week 2 | 1 weekly game | within 24h | file limit 2026-12-13T12:00:00+00:00",
             "  Awaiting weekly finals | 2 under 6 hours, 1 overdue | archive score only 1",
             "    Week 0 | overdue | file 6+ hours after kickoff | need weekly only 0, both sources 1",
             "    Week 0 | under 6 hours | file after kickoff | need weekly only 1, both sources 0",
@@ -125,6 +129,40 @@ class RefreshCoverage(unittest.TestCase):
         data["weeklyListings"] = []
         with self.assertRaises(ValueError):
             coverage_lines("cfb", data, NOW)
+
+    def test_unknown_kickoffs_reconcile_by_week_and_use_only_the_weekly_clock(self):
+        limit = NOW - timedelta(days=1)
+        rows = {
+            "PRIVATE": dict(event(None), week=0, generated=limit),
+            "OTHER": dict(event(None), week=4, generated=limit - timedelta(microseconds=1)),
+            "THIRD": dict(event(None), week=4, generated=limit - timedelta(microseconds=1)),
+        }
+        data = score_evidence(rows, {})
+        data["audit"].update(schedule_audit(rows, [], set(), NOW, {}))
+        data.update(games=[], weeklyListings=[], generated=NOW.isoformat(), undatedBoard=5)
+        self.assertEqual(schedule_coverage_lines("cfb", data, NOW), [
+            "CFB next 7 days | no timed weekly starts | 0 board only | board age within 24 hours",
+            "  Untimed across season | weekly 3, board 5",
+            "  Unknown kickoff | Week 4 | 2 weekly games | over 24h | file limit 2026-12-13T11:59:59.999999+00:00",
+            "  Unknown kickoff | Week 0 | 1 weekly game | within 24h | file limit 2026-12-13T12:00:00+00:00",
+        ])
+        for error in ("count", "swap", "future", "missing", "score", "bool"):
+            bad = deepcopy(data)
+            weeks = bad["audit"]["inventory"]["weeks"]
+            if error == "count":
+                bad["audit"]["undated"] += 1
+            elif error == "swap":
+                weeks[0]["undated"], weeks[1]["undated"] = 2, 1
+            elif error == "future":
+                weeks[0]["updated"] = (NOW + timedelta(microseconds=1)).isoformat()
+            elif error == "missing":
+                weeks.pop()
+            elif error == "score":
+                bad["weeklyV1"][0][-1] = "unverified"
+            else:
+                weeks[0]["undated"] = True
+            with self.subTest(error=error), self.assertRaises(ValueError):
+                schedule_coverage_lines("cfb", bad, NOW)
 
     def schedule_data(self):
         rows = {
@@ -1660,7 +1698,7 @@ class MatchupReasons(unittest.TestCase):
             dict(self.game, id="EDGE", kickoff=(end + timedelta(microseconds=1)).isoformat()),
         )
         audit["weeklyCount"] = len(self.events)
-        audit["inventory"] = dict(weeks=[dict(week=1, updated=NOW.isoformat())])
+        audit["inventory"] = dict(weeks=[dict(week=1, updated=NOW.isoformat(), undated=1)])
         return dict(games=games, weeklyListings=listings, audit=audit, conflicts=conflicts,
                     weeklyV1=weekly_index(self.events, set()), generated=NOW.isoformat(),
                     undatedBoard=undated)

@@ -1172,6 +1172,24 @@ def _matched_age_lines(matches, board, now):
     return lines
 
 
+def _untimed_lines(untimed, total, inventory, now):
+    """Review weekly files separately from timed starts and board entries."""
+    check(type(total) is int and sum(untimed.values()) == total)
+    check(untimed.keys() <= inventory.keys())
+    affected = []
+    for week, row in inventory.items():
+        count = row.get("undated", 0)
+        check(type(count) is int and count == untimed[week])
+        if count:
+            check(row["updated"] <= now)
+            affected.append((row["updated"] + FILE_LIMIT, week))
+    for limit, week in sorted(affected):
+        age = "over 24h" if now > limit else "within 24h"
+        noun = "game" if untimed[week] == 1 else "games"
+        yield (f"  Unknown kickoff | Week {week} | {untimed[week]} weekly {noun} | "
+               f"{age} | file limit {limit.isoformat()}")
+
+
 def schedule_coverage_lines(league, data, now):
     """Report upcoming starts and the files that will age out before kickoff."""
     audit = data["audit"]
@@ -1184,8 +1202,13 @@ def schedule_coverage_lines(league, data, now):
     check(utc(audit["end"]) == end)
     weekly = {row[0]: row for row in data["weeklyV1"]}
     check(len(weekly) == len(data["weeklyV1"]))
+    untimed = Counter()
     for gid, week, away, home, kickoff, score in weekly.values():
-        if kickoff is None or (start := utc(kickoff)) <= now:
+        if kickoff is None:
+            check(score is None and type(week) is int and 0 <= week <= 99)
+            untimed[week] += 1
+            continue
+        if (start := utc(kickoff)) <= now:
             continue
         check(score is None and type(week) is int and 0 <= week <= 99)
         if start <= end:
@@ -1276,6 +1299,7 @@ def schedule_coverage_lines(league, data, now):
         lines.append("  NFL playoff weeks awaiting listings | " + ", ".join(map(str, pending)))
     if audit["undated"] or data["undatedBoard"]:
         lines.append(f'  Untimed across season | weekly {audit["undated"]}, board {data["undatedBoard"]}')
+    lines.extend(_untimed_lines(untimed, audit["undated"], inventory, now))
     return lines
 
 

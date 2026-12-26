@@ -985,3 +985,7 @@ Keep the terminal summary fixed at build time. In Performance, compare the selec
 ## Distinguish forecast cutoffs from recorded lead time · December 26, 2026
 
 A change-only log may carry a forecast forward for days. Show the distribution of actual lead times alongside the one-hour error sample and the 24-hour comparison sample. Count an entry only after all checks for that stage pass. Split existing schedule exclusions by the fields that differed without falling back to a previous entry. Keep only aggregate counts in the private review. The selection rule, paired errors, probability checks and prospective grades stay unchanged.
+
+## Keep untimed weekly games visible outside the schedule window · December 26, 2026
+
+A complete seven-day match count can coexist with listings that have no kickoff. Reconcile those listings to each weekly file before reporting its age. Count games so a file covering several games shows its full impact. Keep the board count separate because the same game can occur in both sources. The terminal uses the build clock. The private page updates file ages on the device without assigning a time, requesting a score or changing a forecast.

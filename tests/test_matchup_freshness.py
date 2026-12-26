@@ -29,6 +29,75 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_unknown_kickoffs_keep_search_and_focus_as_weekly_files_age(self):
+        self.run_script("""
+const weeks = [
+  {week:0, undated:2, updated:"2026-10-30T12:00:00.000001Z"},
+  {week:4, undated:1, updated:"2026-10-30T12:00:00Z"},
+];
+d.audit = {inventory:{weeks}};
+d.weeklyV1 = [["A",0,"AA","BB",null,null],["B",0,"CC","DD",null,null],
+              ["C",4,"AA","BB",null,null],["D",4,"AA","BB",game.time,null]];
+d.notebookChecks = {A:{pair:["Alpha","Beta"]},B:{pair:["Gamma","Delta"]},C:{pair:["Alpha","Beta"]}};
+const before = JSON.stringify(d);
+const panel = listingPanel("pending",listingRows("pending"),new Map([[0,2],[4,1]]));
+assert.match(panel, /id="pendingFreshness"/);
+assert.match(panel, /id="clearPending"/);
+assert.doesNotMatch(panel, /laterTiming/);
+const scroll = {};
+const age = {value:"recent",options:["","recent","old"].map(value=>({value}))};
+const fields = {
+  pendingFreshness:age, pendingOld:{}, pendingEmpty:{}, pendingStarts:{open:false},
+  pendingCount:{dataset:{total:"3"}}, pendingWeek:{value:"0"}, pendingQuery:{value:"alpha"},
+  pendingRows:{querySelector:()=>scroll, set innerHTML(html) {
+    this.rows = [...html.matchAll(/data-file-age="([0-9]+)"/g)].map(m=>({
+      dataset:{fileAge:m[1]},closest(){return this;}
+    }));
+  },querySelectorAll(){return this.rows;}},
+};
+document.getElementById = id=>fields[id];
+for (const field of Object.values(fields)) field.focus = ()=>document.activeElement=field;
+let device = Date.parse(data.built)-1000;
+updateTimes = ()=>updatePendingAges(new Map(weeks.map(w=>[
+  w.week,stale(w.updated,24,reviewClock(device))?"old":"recent"
+])));
+updateTimes();
+assert.match(fields.pendingOld.textContent,/1 from files over 24 hours old/);
+assert.deepEqual(age.options.map(o=>o.textContent),[
+  "All ages (3)","Within 24 hours (2)","Over 24 hours (1)"]);
+fields.pendingStarts.open = true;
+filterListings("pending");
+const rows = fields.pendingRows.rows;
+assert.equal(rows.length,1);
+assert.equal(fields.pendingCount.textContent,"1 of 3 games");
+document.activeElement = scroll;
+device = Date.parse(data.built)+1;
+updateTimes();
+assert.equal(fields.pendingRows.rows,rows);
+assert.equal(rows[0].hidden,true);
+assert.equal(scroll.hidden,true);
+assert.equal(fields.pendingEmpty.hidden,false);
+assert.equal(document.activeElement,age);
+assert.equal(fields.pendingCount.textContent,"0 of 3 games");
+assert.equal(age.options[2].textContent,"Over 24 hours (3)");
+age.value = "old";
+handlers.change({target:{id:"pendingFreshness"}});
+assert.equal(rows[0].hidden,false);
+assert.equal(scroll.hidden,false);
+assert.equal(fields.pendingEmpty.hidden,true);
+assert.equal(fields.pendingQuery.value,"alpha");
+openListings("pending","4");
+assert.equal(age.value,"");
+assert.equal(document.activeElement,fields.pendingWeek);
+age.value = "old";
+handlers.click({target:{closest:()=>({id:"clearPending",dataset:{}})}});
+assert.equal(age.value,"");
+assert.equal(fields.pendingWeek.value,"");
+assert.equal(document.activeElement,fields.pendingQuery);
+assert.equal(fields.pendingCount.textContent,"3 of 3 games");
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_source_selection_and_precise_deadlines(self):
         self.run_script("""
 const text = (changes = {}) => matchupTiming({...game, ...changes}, built);

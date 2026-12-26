@@ -224,7 +224,9 @@ In a private review, choose **Browse beyond 7 days** in Matchups to carry your t
 
 ## Review unknown kickoff times
 
-In a private NFL or college football review, open Data health. When a weekly file contains a game without a confirmed kickoff, open **Weekly games without a kickoff time** or choose **Time unknown** in the weekly file table. Search by team name, code or event ID. The timestamp is the weekly file update. These games have no assigned date in the timed schedule.
+In a private NFL or college football review, open Data health. When a weekly file contains a game without a confirmed kickoff, open **Weekly games without a kickoff time** or choose **Time unknown** in the weekly file table. Search by team name, code or event ID. Choose **Weekly file age → Over 24 hours** to find games that need a newer file. The age counts cover all untimed weekly games. The count above the table reflects your filters. Choose **Clear unknown kickoff filters** to show all games again.
+
+The private `--coverage` summary lists affected weeks in order of oldest file first. The limit is 24 hours after the weekly update. It says nothing about when a game will start or when a score is due. Board entries without a time have a separate season count.
 
 ## Check overdue football scores
 

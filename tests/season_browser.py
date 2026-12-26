@@ -1603,18 +1603,30 @@ def check_pending(t):
     t.fill("#pendingQuery", "  alPhA  ")
     assert rows.count() == 1 and "101" in rows.first.inner_text()
     assert "Within 24 hours" in rows.first.inner_text()
+    assert "1 from files over 24 hours old" in t.inner_text("#pendingOld")
+    t.select_option("#pendingFreshness", "recent")
+    t.focus("#pendingRows .scroll")
     t.evaluate("() => { Date.now=()=>Date.parse(data.built)+1; updateTimes(); }")
+    assert t.evaluate("document.activeElement.id==='pendingFreshness'")
+    assert t.is_visible("#pendingEmpty") and not rows.first.is_visible()
+    assert t.inner_text("#pendingCount") == "0 of 3 games"
+    t.select_option("#pendingFreshness", "old")
     assert "Over 24 hours" in rows.first.inner_text()
+    assert "3 from files over 24 hours old" in t.inner_text("#pendingOld")
     t.select_option("#pendingWeek", "")
     assert rows.count() == 2
     t.fill("#pendingQuery", "102")
     assert rows.count() == 1
     t.fill("#pendingQuery", "104")
     assert rows.count() == 0 and t.inner_text("#pendingCount") == "0 of 3 games"
+    t.select_option("#pendingFreshness", "recent")
     t.click('[data-pending-week="3"]')
-    assert t.input_value("#pendingQuery") == ""
+    assert t.input_value("#pendingQuery") == t.input_value("#pendingFreshness") == ""
     assert rows.count() == 1 and "103" in rows.first.inner_text()
-    t.select_option("#pendingWeek", "")
+    t.focus("#clearPending")
+    t.keyboard.press("Enter")
+    assert t.evaluate("document.activeElement.id==='pendingQuery'")
+    assert t.input_value("#pendingWeek") == ""
     assert rows.count() == 3
     assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert t.evaluate("window.savedData===JSON.stringify(d)")

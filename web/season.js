@@ -1131,6 +1131,39 @@ function updateOlderWeeks(inWindow, beyond) {
 }
 
 // The weekly index stays fixed. Only the device's view of kickoff times moves.
+function updatePendingAges(weekAges) {
+  const filter = $("pendingFreshness");
+  if (!filter) return;
+  const counts = { "": 0, recent: 0, old: 0 };
+  const weeks = d.audit.inventory.weeks;
+  for (const { week, undated } of weeks) {
+    if (!undated) continue;
+    counts[""] += undated;
+    counts[weekAges.get(week)] += undated;
+  }
+  updateAgeCounts(filter, counts);
+  setTiming($("pendingOld"), ` · ${counts.old} from files over 24 hours old`);
+  if (!$("pendingStarts").open) return;
+
+  // Week and search already narrowed the rows. Preserve their DOM on ticks.
+  const rows = $("pendingRows");
+  let shown = 0;
+  for (const label of rows.querySelectorAll("[data-file-age]")) {
+    const age = weekAges.get(weeks[label.dataset.fileAge].week);
+    const row = label.closest("tr");
+    row.hidden = Boolean(filter.value && filter.value !== age);
+    if (!row.hidden) shown++;
+  }
+  const count = $("pendingCount");
+  setTiming(count, `${shown} of ${count.dataset.total} games`);
+  $("pendingEmpty").hidden = shown > 0;
+  const table = rows.querySelector(".scroll");
+  if (table) {
+    if (!shown && table === document.activeElement) filter.focus();
+    table.hidden = !shown;
+  }
+}
+
 function updateCoverage(now, weekAges, olderWindow) {
   const olderLater = new Map();
   const end = d.audit.end ? reviewTime(d.audit.end) : null;
@@ -1288,6 +1321,7 @@ function updateTimes() {
     setTiming(label, startAgeLabels[age]);
     label.classList.toggle("warning", age === "old" && row.missing > 0);
   }
+  updatePendingAges(weekAges);
   updateCoverage(
     Math.max(deviceTime * 1000, reviewTime(data.built)),
     weekAges,
@@ -2670,7 +2704,8 @@ function listingPanel(kind, rows, counts) {
   const choices = [...counts]
     .sort(([a], [b]) => a - b)
     .map(([week, n]) => [week, "Week " + week + " (" + n + ")"]);
-  return `<details id="${kind}Starts"><summary>${title} · ${rows.length}</summary>
+  const ages = options(["", "recent", "old"].map((key) => [key, startAgeLabels[key]]));
+  return `<details id="${kind}Starts"><summary>${title} · ${rows.length}${later ? "" : '<span id="pendingOld"></span>'}</summary>
     <p>${later ? "These weekly starts fell after the seven-day window when the review was built. Check for schedule changes before using them. Board status reflects the original snapshot. This list provides no forecasts." : "These listings span the season. They stay outside the seven-day window and overdue counts until a weekly file supplies a kickoff."} File updates are shown in ET.</p>
     <label>Week<select id="${kind}Week">${options([["", "All weeks"], ...choices])}</select></label>
     ${
@@ -2686,14 +2721,17 @@ function listingPanel(kind, rows, counts) {
       ["passed", "Start passed"],
     ])}</select></label>
     <p id="entryHelp">Entry is seven days before kickoff. The preview shows games entering in the next 24 hours on this device. File ages at entry assume no updates. The weekly file age filter uses the current clock.</p>
-    <label>Weekly file age<select id="laterFreshness">${options(["", "recent", "old"].map((key) => [key, startAgeLabels[key]]))}</select></label>
+    <label>Weekly file age<select id="laterFreshness">${ages}</select></label>
     ${d.forward ? '<div id="laterFrozenControls"></div>' : ""}
     <p>Age counts cover all games beyond the original window. File ages and kickoff timing update on this device.</p>`
-        : ""
+        : `<label>Weekly file age<select id="pendingFreshness" aria-describedby="pendingAgeHelp">${ages}</select></label>
+    <p id="pendingAgeHelp">Age counts cover all weekly games without a kickoff time and update on this device. An older file does not make a score overdue.</p>`
     }
     <label>Find a team or event ID<input type="search" id="${kind}Query" maxlength="60"></label>
-    ${later ? '<button id="clearLater" aria-controls="laterRows">Clear later game filters</button>' : ""}
-    <p role="status" id="${kind}Count" data-total="${rows.length}"></p><div id="${kind}Rows"></div></details>`;
+    ${later ? '<button id="clearLater" aria-controls="laterRows">Clear later game filters</button>' : '<button id="clearPending" aria-controls="pendingRows">Clear unknown kickoff filters</button>'}
+    <p role="status" id="${kind}Count" data-total="${rows.length}"></p>
+    ${later ? "" : '<p id="pendingEmpty" hidden>No games match these filters.</p>'}
+    <div id="${kind}Rows"></div></details>`;
 }
 
 // Keep validation and group counts local to the open review. Searches and
@@ -2846,9 +2884,6 @@ function filterListings(kind) {
       stamp(weeks[i].updated) + `<br><span data-file-age="${i}"></span>`,
     ]);
   }
-  if (!later)
-    $("pendingCount").textContent =
-      rows.length + " of " + listings.length + " games";
   $(kind + "Rows").innerHTML = rows.length
     ? table(
         [
@@ -2866,9 +2901,7 @@ function filterListings(kind) {
           ? "Weekly games beyond seven days"
           : "Weekly games without a kickoff time",
       )
-    : later
-      ? ""
-      : "<p>No games match these filters.</p>";
+    : "";
   updateTimes();
 }
 
@@ -2978,10 +3011,10 @@ function openListings(
   $(kind + "Starts").open = true;
   $(kind + "Week").value = week;
   $(kind + "Query").value = query;
+  $(kind + "Freshness").value = freshness;
   if (kind === "later") {
     $("laterDate").value = "";
     $("laterTiming").value = timing;
-    $("laterFreshness").value = freshness;
     if ($("laterBoard")) $("laterBoard").value = "";
     if ($("laterFrozen")) $("laterFrozen").value = "";
   }
@@ -5069,6 +5102,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (b.id === "clearStarts") return showStarts();
+  if (b.id === "clearPending") return openListings("pending", "");
   if (b.id === "clearLater") return openListings("later", "");
   if (b.id === "browseSoon" || b.id === "browseEntries") {
     if (page !== "Health") {
@@ -5161,7 +5195,7 @@ document.addEventListener("change", (e) => {
       return filterScoreChecks(prefix);
   }
   if (e.target.id === "pendingWeek") return filterListings("pending");
-  if (["laterTiming", "laterFreshness"].includes(e.target.id))
+  if (["laterTiming", "laterFreshness", "pendingFreshness"].includes(e.target.id))
     return updateTimes();
   if (["laterWeek", "laterDate", "laterBoard", "laterFrozen"].includes(e.target.id))
     return filterListings("later");

@@ -2182,3 +2182,13 @@ At 2:51 p.m. Eastern, independent selection from both football logs agreed with 
 All 13 NFL and 19 college starts in the seven-day window matched the board with both files within 24 hours. No weekly scores were overdue. The 67 games comprised 47 graded, 16 pending, two unverified college games within six hours of kickoff, one excluded tie and one changed kickoff. Check both weekly and archive sources at the next 6 p.m. Eastern reminder and require agreement before grading.
 
 The build and 358 tests passed, including public-file safety checks. Chromium remained unavailable for keyboard and mobile layout checks.
+
+## Find older weekly files for games without kickoffs · December 26, 2026
+
+Private coverage now reconciles untimed games by week and lists each affected file’s 24-hour limit, oldest first. Data health can filter those games by file age alongside week and team or event search. Times remain unknown and the games stay outside timed coverage and overdue score totals.
+
+At 3:55 p.m. Eastern the private replay found no untimed weekly games. All 13 NFL and 19 college starts in the seven-day window matched the board with both files within 24 hours. Both normalized leagues and coverage reports matched the parent. The original exclusions and frozen cohort checks passed. The 67 games included 47 graded, 15 pending, three unverified, one excluded tie and one changed kickoff. No models or grading rules changed.
+
+No weekly scores were overdue. All three unverified college games were within six hours of kickoff and needed both sources. Recheck the first at 6 p.m. Eastern and require weekly and archive agreement before grading.
+
+The build and 360 tests passed, including public-file checks. Synthetic cases exercised the age boundary, count mismatches, filtering and focus recovery. The browser test was extended but Chromium was unavailable for keyboard and narrow-screen verification.
