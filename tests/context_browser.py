@@ -1169,6 +1169,17 @@ def frozen_starts(browser, url, width):
         "Outside sample (1)", "Unresolved teams (1)",
     ]
     assert rows.locator("[data-schedule-event]").count() == 2
+    page.select_option("#startStatus", "gap-expiring")
+    assert rows.count() == 4
+    page.select_option("#startFreshness", "unlisted")
+    assert rows.count() == 1 and "Board · Expires before kickoff" in rows.inner_text()
+    assert "24-hour limit · 2026-10-02 12:00:00 UTC" in rows.inner_text()
+    page.select_option("#startFreshness", "recent")
+    assert rows.count() == 3
+    page.check("#onlyMissing")
+    assert rows.count() == 2
+    page.locator("#clearStarts").press("Enter")
+    assert rows.count() == 6
     select.select_option("outside")
     assert "Event 10" in rows.inner_text()
     select.select_option("unresolved")

@@ -1342,18 +1342,33 @@ def _unmatched_start_lines(gaps, now):
     """Keep board-only games separate from weekly starts, including at tied kickoffs."""
     if not gaps:
         return
-    first = min(gaps)
-    day = Counter()
-    for start, counts in gaps.items():
+    first = min(start for start, _, _ in gaps)
+    next_up, day = Counter(), Counter()
+    ages = defaultdict(Counter)
+    for start, group, updated in gaps:
+        if start == first:
+            next_up[group] += 1
         if start <= now + timedelta(hours=24):
-            day.update(counts)
+            day[group] += 1
+        if now - updated > FILE_LIMIT:
+            ages[group]["stale"] += 1
+        elif start - updated > FILE_LIMIT:
+            ages[group]["expiring"] += 1
+        else:
+            ages[group]["recent"] += 1
 
     def breakdown(counts):
         return (f'schedule only {counts["Absent"]}, hidden {counts["hidden"]}, '
                 f'board only {counts["Board only"]}')
 
-    yield f"  Next unmatched kickoff | {first.isoformat()} | {breakdown(gaps[first])}"
+    yield f"  Next unmatched kickoff | {first.isoformat()} | {breakdown(next_up)}"
     yield f"  Unmatched kickoffs in next 24 hours | {breakdown(day)}"
+    for key, label in (("Absent", "schedule only · weekly"), ("hidden", "hidden · weekly"),
+                       ("Board only", "board only · board")):
+        if key in ages:
+            counts = ages[key]
+            yield (f'  Unmatched file age | {label} | within 24h at kickoff {counts["recent"]}, '
+                   f'expiring before kickoff {counts["expiring"]}, stale at build {counts["stale"]}')
 
 
 def _untimed_lines(untimed, total, inventory, now):
@@ -1404,7 +1419,7 @@ def schedule_coverage_lines(league, data, now):
     deadlines = Counter()
     statuses = Counter()
     matches = []
-    gaps = defaultdict(Counter)
+    gaps = []
     visible_reasons = {
         "Shown": "Teams and kickoff agree",
         "Absent": "Schedule only",
@@ -1429,11 +1444,10 @@ def schedule_coverage_lines(league, data, now):
             check(row["weeklyAt"] == card["weeklyAt"])
             if status == "Board only":
                 check(all(row[key] == card[key] for key in ("codes", "away", "home")))
-        if row["status"] != "Shown":
-            gaps[start]["hidden" if row["hidden"] else row["status"]] += 1
         if row["status"] in ("Shown", "Board only") and start - board > FILE_LIMIT:
             deadlines[board + FILE_LIMIT, None] += 1
         if row["status"] == "Board only":
+            gaps.append((start, "Board only", board))
             continue
         check(row["id"] in upcoming)
         week, kickoff, away, home = upcoming.pop(row["id"])
@@ -1441,13 +1455,13 @@ def schedule_coverage_lines(league, data, now):
         updated = utc(row["weeklyAt"])
         check(week in inventory and updated == inventory[week]["updated"] <= now)
         counts = weeks[week]
-        if row["hidden"]:
-            counts["hidden"] += 1
-        elif row["status"] == "Shown":
+        if row["status"] == "Shown":
             matches.append((start, updated))
             counts["matched"] += 1
         else:
-            counts["schedule"] += 1
+            # Withheld board times stay in the separate excluded board audit.
+            gaps.append((start, "hidden" if row["hidden"] else "Absent", updated))
+            counts["hidden" if row["hidden"] else "schedule"] += 1
         if start - updated > FILE_LIMIT:
             deadlines[updated + FILE_LIMIT, week] += 1
             counts["stale" if now - updated > FILE_LIMIT else "expiring"] += 1

@@ -2310,3 +2310,13 @@ Compared December 25 and 26 weekly sources using 72 GitHub files checked against
 The December 27 check still found five overdue college games and two overdue NFL games. Recheck the weekly files against the archives when the sources advance, and check the Week 17 schedule-only game on the next board update. No forecast was graded here. The original 67-game cohort, exclusions, adverse results and models are unchanged.
 
 The build and 395 tests passed, including public-file safety checks. Chromium was unavailable for browser testing.
+
+## Check unmatched schedule freshness before kickoff · December 27, 2026
+
+Data health now filters unmatched starts by file age and shows each source’s exact 24-hour limit. The private coverage report separates schedule-only, hidden and board-only counts across the full seven-day window. Withheld starts use the weekly clock.
+
+At 5:55 a.m. Eastern, all 19 college starts and 12 of 13 NFL starts matched. The Week 17 schedule-only listing relied on a recent file that would exceed 24 hours by kickoff. Recheck the weekly file and board on their next updates. Three overdue frozen college games still need weekly finals and two need both sources. Two overdue NFL games outside the cohort also need both sources.
+
+The replay matched the parent’s league data and all existing coverage lines. The 67-game cohort remains 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and earlier outcomes are unchanged.
+
+The build and 396 tests passed, including public-file checks. Node verified the generated review and synthetic filter cases. Chromium was unavailable, so the browser interaction check remains open.

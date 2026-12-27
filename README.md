@@ -23,6 +23,8 @@ For a quick football coverage check on Windows, run `py -3 refresh.py --coverage
 
 Use **Matched at build** and **Matched at kickoff if unchanged** to see how many matches have two recent files. A game with two stale files counts once under **both**. These lines cover only weekly starts matched to the board in the seven-day window. Matching teams and kickoff do not guarantee fresh data.
 
+Read **Unmatched file age** for the full seven-day window. Each line groups starts by when the file reaches its 24-hour limit. Check files already over the limit first, then those that will cross it before kickoff without an update. Check the weekly file for schedule-only and hidden starts. Check the board for board-only starts.
+
 Look for **Next unmatched kickoff** in the coverage report. It groups games at the same instant and separates schedule-only cards, hidden weekly starts and board-only games. The next line counts those categories across the next 24 hours, including the boundary. Both lines use the build clock.
 
 In **Data health**, open the scheduled starts table and use **Unmatched kickoffs** to see the next group, the next 24 hours or all remaining unmatched games. The choices update with the device clock within the original seven days. Other filters narrow the rows after the page finds the next kickoff. Clear filters to review the whole window again, including elapsed starts.
@@ -174,6 +176,8 @@ In football **Matchups**, choose **Schedule source** to find games listed by bot
 On a schedule-only card, choose **Check coverage for this game** to inspect the exact weekly listing in Data health. The link requires a unique matching coverage row. If the match cannot be confirmed, use **Check coverage** to inspect the full schedule. A weekly listing alone supplies no game forecast or estimate editor.
 
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.
+
+In **Board status → Unmatched starts by file age**, choose **Expires before kickoff** to find games that rely on a file that was recent at build time but needs another update before kickoff. Each row shows the source and its exact 24-hour limit in UTC. Combine this with **Next unmatched kickoff** to check the earliest group. The file age projection stays fixed while the next group advances on your device.
 
 Under **Board status**, choose a group under **Matched games at kickoff** to see which games would need a board update, a weekly update or both before kickoff. Choose **Both within 24h** to see games where neither file would exceed the limit. These groups stay fixed for the snapshot. **Weekly file age** uses your device clock, so you can combine the two filters to find files already stale.
 

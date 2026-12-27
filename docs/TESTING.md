@@ -1186,3 +1186,9 @@ Include a verified tie, an unverified final, an untimed week, the build instant 
 Run `PYTHONPATH=tests python -m unittest test_rechecks test_preflight test_playoff_schedule test_forward`. In synthetic comparisons, cover all five change categories, a replacement ID, changed team mapping, revised kickoff, score withdrawal and simultaneous arrival. For a moved final, keep the earlier listing older while shifting the destination clock one microsecond in either direction. Include equivalent UTC offsets and a new destination week.
 
 Swap the change categories between two NFL weeks while preserving clocks and totals. The comparison must reject the swap, missing or duplicated groups, omitted review weeks and false timestamp directions. Check the CLI still requests review for a reversal with an unchanged timestamp and prints no raw scores, IDs, names or paths. For unchanged snapshots expect an empty revisions list.
+
+## Unmatched schedule freshness · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness`. Mix schedule-only, hidden and board-only games at the same instant. Test exactly 24 hours at build and kickoff and one microsecond beyond each limit. Move only the board clock and confirm the weekly groups stay fixed. Check that a missing weekly clock cannot inherit the board age.
+
+With Chromium, run `python tests/context_browser.py`. In Data health, combine Expires before kickoff with No weekly listing, then check recent weekly files and hidden starts. Clear the filters. Check keyboard return from a card while Next unmatched kickoff is active, including when kickoff passes while away.

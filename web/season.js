@@ -1486,7 +1486,7 @@ function filterStarts(ages, now) {
     setTiming($("startPriorityHelp"), summary);
     selectedStarts = updateKickoffOptions(priority, priorityLabels, groups);
   }
-  const { revisions, conflicts, matchedAges } = scheduleGroups.get(starts) || {};
+  const { revisions, conflicts, sourceAges } = scheduleGroups.get(starts) || {};
   // Keep the original indexes so age and kickoff labels stay linked.
   document.querySelectorAll("#scheduleStarts tbody tr").forEach((tr, i) => {
     const row = starts[i];
@@ -1499,7 +1499,7 @@ function filterStarts(ages, now) {
           upcoming ||
           startPassed(row.time, now))) ||
       (missing && !row.hidden) ||
-      (status && status !== row.status && status !== matchedAges?.[i]) ||
+      (status && status !== row.status && status !== sourceAges?.[i]) ||
       (frozen &&
         tr.querySelector("[data-start-group]")?.dataset.startGroup !==
           frozen) ||
@@ -1776,6 +1776,43 @@ function matchedSourceAges(starts, matched) {
   };
 }
 
+const unmatchedAgeLabels = {
+  "gap-stale": "Over 24h at build",
+  "gap-expiring": "Expires before kickoff",
+  "gap-recent": "Within 24h at kickoff",
+};
+
+function unmatchedSourceAges(starts) {
+  const built = preciseInstant(data.built);
+  const counts = new Map();
+  const groups = starts.map((row) => {
+    if (!unmatchedStart(row)) return null;
+    // A conflicting board entry cannot refresh the weekly listing.
+    const board = row.status === "Board only";
+    const updated = preciseInstant(board ? d.generated : row.weeklyAt);
+    const limit = preciseInstant(updated, 24);
+    const start = preciseInstant(row.time);
+    if (!built || !limit || updated > built || !start || start <= built)
+      return null;
+    const key = limit < built ? "gap-stale" : limit < start ? "gap-expiring" : "gap-recent";
+    counts.set(key, (counts.get(key) || 0) + 1);
+    const source = board ? "Board" : "Weekly file";
+    return {
+      key,
+      label: `<br>${source} · ${unmatchedAgeLabels[key]}<br>24-hour limit · ${bookUTC(limit)}`,
+    };
+  });
+  const choices = Object.entries(unmatchedAgeLabels)
+    .filter(([key]) => counts.has(key))
+    .map(([key, label]) => [key, label + " (" + counts.get(key) + ")"]);
+  return {
+    groups,
+    choices: choices.length
+      ? `<optgroup label="Unmatched starts by file age">${options(choices)}</optgroup>`
+      : "",
+  };
+}
+
 function startTable({ starts, hidden, matched }) {
   if (!starts.length) return "";
   const dates = [...new Set(starts.map((r) => day(r.time)))];
@@ -1809,9 +1846,12 @@ function startTable({ starts, hidden, matched }) {
   const conflicts = starts.map((row, i) => boardConflict(row, weeks[i]));
   const ages = matchedSourceAges(starts, matched);
   const hasGaps = starts.some(unmatchedStart);
-  scheduleGroups.set(starts, { ...frozen, conflicts, matchedAges: ages.groups });
+  const unmatched = unmatchedSourceAges(starts);
+  const sourceAges = unmatched.groups.map((group, i) => group?.key ?? ages.groups?.[i]);
+  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges });
   return `${ages.summary}${hasGaps ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games. Counts use the entire build window before filters. The next kickoff and 24-hour list update with the device clock.</p>" : ""}
+    ${unmatched.choices ? "<p>Under Board status, unmatched starts use the weekly file for schedule-only and hidden games, and the board for board-only games. <strong>Expires before kickoff</strong> means the file was within 24 hours at build but would exceed that limit by kickoff without an update.</p>" : ""}
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. Age counts include all starts in this window. A recent file cannot guarantee a correct kickoff.</p>
     ${
       frozen
@@ -1825,7 +1865,7 @@ function startTable({ starts, hidden, matched }) {
     <div class="startFilters">
     <label>Team name, code or event ID<input type="search" id="startQuery"></label>
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
-    <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}${ages.choices}</select></label>
+    <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}${ages.choices}${unmatched.choices}</select></label>
     ${hasGaps ? `<label class="startGroupFilter">Unmatched kickoffs<select id="startPriority" aria-describedby="startPriorityHelp">${options(Object.entries(priorityLabels))}</select></label>` : ""}
     ${frozen ? `<label class="startGroupFilter">Frozen matchup in schedule<select id="startFrozen" aria-describedby="startFrozenHelp">${options(frozen.choices)}</select></label>` : ""}
     ${choices.length ? `<label>Weekly kickoffs<select id="startUpcoming">${options([["", "All starts"], ...choices.map((w) => [w, "Week " + w + " · upcoming"])])}</select></label>` : ""}
@@ -1855,6 +1895,9 @@ function startTable({ starts, hidden, matched }) {
           );
         }
         const age = matchedAgeLabels[ages.groups?.[i]];
+        const timing = age
+          ? "<br>At kickoff if unchanged · " + age
+          : unmatched.groups[i]?.label || "";
         const card = startCard(row);
         if (card)
           labels.push(
@@ -1862,7 +1905,7 @@ function startTable({ starts, hidden, matched }) {
           );
         return [
           labels.join("<br>"),
-          `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}${age ? "<br>At kickoff if unchanged · " + age : ""}${conflicts[i]?.html || ""}`,
+          `<span class="${row.hidden ? "warning" : ""}">${esc(row.status)}</span><br>${esc(row.reason)}${timing}${conflicts[i]?.html || ""}`,
           stamp(row.time) +
             `<span class="warning" data-start-index="${i}"></span>`,
           row.weeklyAt ? stamp(row.weeklyAt) : "—",

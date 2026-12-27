@@ -1055,3 +1055,9 @@ A file with games has one generation time. Every reported final requires a later
 A season count of reversed winners can hide which files need attention. Group changed weekly scores by the original and current week. Compare the current file to both earlier files because a move can hide a revision under an unchanged destination timestamp. A newer file still requires review.
 
 Recount revisions from matching weekly events before returning the comparison. Reject a mismatch even if the total number of each change type is correct across the season. Keep the report aggregate and separate from archive verification and forecast grading.
+
+## Use the listing source for unmatched kickoff age · December 27, 2026
+
+A recent board update cannot refresh a conflicting weekly listing. Use the weekly timestamp and kickoff for all hidden and schedule-only starts. Use the board timestamp and kickoff for board-only starts. Continue to review rejected board entries separately. File age never resolves an identity conflict.
+
+Keep these age groups fixed to the original build, like the matched groups. Use the existing Board status menu so a researcher can combine a projected age with rolling kickoff filters, current weekly file age and search.

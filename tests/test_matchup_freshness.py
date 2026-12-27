@@ -295,10 +295,56 @@ assert.deepEqual(shown(preciseInstant(starts[0].time)),[0,1,2,3,4]);
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_unmatched_age_uses_only_the_listing_source_at_build_and_kickoff(self):
+        self.run_script(r"""
+const row = {away:"A",home:"B",hidden:false,status:"Absent",reason:"Schedule only",
+  weeklyAt:data.built,time:"2026-11-01T07:00:00.000001-05:00"};
+const starts = [row,
+  {...row,hidden:true,status:"Withheld",weeklyAt:"2026-10-30T12:00:00Z"},
+  {...row,hidden:true,time:"2026-11-01T12:00:00.000002Z"},
+  {...row,status:"Board only",weeklyAt:null},
+  {...row,weeklyAt:"2026-10-30T12:00:00.000001Z"},
+].map((r,i)=>({...r,id:String(i+1)}));
+d.audit = {starts,matched:0,hidden:2};
+d.games = [];
+const before = JSON.stringify(d);
+const html = startTable(d.audit);
+assert.match(html,/Unmatched starts by file age/);
+assert.match(html,/Weekly file · Within 24h at kickoff/);
+assert.match(html,/Board · Expires before kickoff<br>24-hour limit · 2026-11-01 11:00:00[.]000001 UTC/);
+assert.match(html,/Weekly file · Expires before kickoff<br>24-hour limit · 2026-11-01 12:00:00[.]000001 UTC/);
+assert.match(html,/Weekly file · Over 24h at build/);
+assert.match(html,/value="gap-expiring">Expires before kickoff [(]3[)]/);
+assert.doesNotMatch(html,/matched-recent">Both/);
+const rows = starts.map(()=>({contains:()=>false,hidden:false}));
+const fields = {startQuery:{value:""},startDate:{value:""},startStatus:{value:""},
+  startFreshness:{value:""},onlyMissing:{checked:false},startCount:{}};
+document.getElementById = id=>fields[id];
+document.querySelectorAll = () => rows;
+const shown = status => {
+  fields.startStatus.value=status;
+  filterStarts(["old","old","old","unlisted","old"],built);
+  return rows.flatMap((tr,i)=>tr.hidden ? [] : [i]);
+};
+assert.deepEqual(shown("gap-recent"),[0]);
+assert.deepEqual(shown("gap-stale"),[1]);
+assert.deepEqual(shown("gap-expiring"),[2,3,4]);
+fields.onlyMissing.checked=true;
+assert.deepEqual(shown("gap-expiring"),[2]);
+fields.onlyMissing.checked=false;
+fields.startFreshness.value="unlisted";
+assert.deepEqual(shown("gap-expiring"),[3]);
+Date.now=()=>Date.parse("2026-11-03T12:00Z");
+assert.equal(startTable(d.audit),html);
+assert.equal(JSON.stringify(d),before);
+assert.doesNotMatch(startTable({starts:[{...starts[0],weeklyAt:null}],matched:0}),/gap-recent|gap-stale|gap-expiring/);
+""")
+
     def test_unmatched_filter_returns_from_card_and_clears_after_kickoff(self):
         self.run_script("""
 d.games = [{...game,matched:false,weeklyAt:null,codes:["A","B"]}];
-d.audit = {starts:[{...d.games[0],hidden:false,status:"Board only"}],expected:0};
+d.audit = {starts:[{...d.games[0],hidden:false,status:"Board only"}],expected:0,matched:0};
+startTable(d.audit);
 let now = built;
 const tr = {hidden:false,contains:()=>false};
 const link = {closest:()=>tr,focus(){document.activeElement=this;}};
@@ -312,12 +358,14 @@ for (const field of Object.values(fields)) field.focus = ()=>document.activeElem
 document.getElementById = id=>fields[id];
 document.querySelectorAll = selector=>selector==="#scheduleStarts tbody tr"?[tr]:[];
 reviewClock = ()=>now;
-configure = ()=>{fields.startPriority.value="";};
+fields.startStatus.value="gap-expiring";
+configure = ()=>{fields.startPriority.value=fields.startStatus.value="";};
 handlers.change({target:fields.startPriority});
 assert.equal(fields.startPriority.options[0].textContent,"Next unmatched kickoff (1)");
 openStart(0);
 returnToStarts();
 assert.equal(fields.startPriority.value,"next");
+assert.equal(fields.startStatus.value,"gap-expiring");
 assert.equal(document.activeElement,link);
 openStart(0);
 now = preciseInstant(game.time);

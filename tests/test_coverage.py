@@ -120,6 +120,9 @@ class RefreshCoverage(unittest.TestCase):
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
             "  Next unmatched kickoff | 2026-12-13T13:00:00+00:00 | schedule only 0, hidden 1, board only 0",
             "  Unmatched kickoffs in next 24 hours | schedule only 0, hidden 2, board only 1",
+            "  Unmatched file age | schedule only · weekly | within 24h at kickoff 0, expiring before kickoff 1, stale at build 0",
+            "  Unmatched file age | hidden · weekly | within 24h at kickoff 0, expiring before kickoff 0, stale at build 2",
+            "  Unmatched file age | board only · board | within 24h at kickoff 0, expiring before kickoff 1, stale at build 0",
             "  7-day window entries in next 24 hours | Week 3 | first 2026-12-13T13:00:00+00:00 | "
             "0 of 1 matched now, 0 excluded | stale at entry if unchanged | weekly 0, matched board 0",
             "  Untimed across season | weekly 1, board 2",
@@ -210,6 +213,23 @@ class RefreshCoverage(unittest.TestCase):
             "  Next unmatched kickoff | 2026-12-14T12:00:00+00:00 | schedule only 1, hidden 1, board only 1",
             "  Unmatched kickoffs in next 24 hours | schedule only 1, hidden 1, board only 1",
         ])
+
+        def ages():
+            return [line for line in schedule_coverage_lines("cfb", data, NOW)
+                    if "Unmatched file age" in line]
+
+        self.assertEqual(ages(), [
+            "  Unmatched file age | schedule only · weekly | within 24h at kickoff 1, expiring before kickoff 0, stale at build 0",
+            "  Unmatched file age | hidden · weekly | within 24h at kickoff 1, expiring before kickoff 1, stale at build 0",
+            "  Unmatched file age | board only · board | within 24h at kickoff 1, expiring before kickoff 0, stale at build 0",
+        ])
+        weekly = ages()[:2]
+        data["generated"] = (NOW - timedelta(days=1)).isoformat()
+        self.assertTrue(ages()[-1].endswith("expiring before kickoff 1, stale at build 0"))
+        data["generated"] = (NOW - timedelta(days=1, microseconds=1)).isoformat()
+        self.assertTrue(ages()[-1].endswith("expiring before kickoff 0, stale at build 1"))
+        self.assertEqual(ages()[:2], weekly)
+        self.assertNotIn("Unmatched file age", str(schedule_coverage_lines("nfl", self.schedule_data(), NOW)))
 
     def test_visible_matchups_reconcile_by_identity_not_totals(self):
         for change in ("duplicate", "missing", "codes", "kickoff", "clock", "wrong source",
