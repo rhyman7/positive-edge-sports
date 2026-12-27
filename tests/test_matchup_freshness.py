@@ -241,6 +241,56 @@ assert.equal(fields.excludedCount.textContent,"1 of 4 exclusions shown");
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_next_refresh_groups_include_matches_and_advance_before_search(self):
+        self.run_script(r"""
+const row = {away:"A",home:"B",hidden:false,status:"Shown",reason:"Example",
+  weeklyAt:game.weeklyAt,time:"2026-11-01T12:00:00.000001Z"};
+const starts = [
+  {...row,time:"2026-11-01T12:00:00.000002Z"},
+  {...row,time:"2026-11-01T10:00:00.000001Z"},
+  row,
+  {...row,hidden:true,status:"Withheld"},
+  {...row,status:"Board only",weeklyAt:null,time:"2026-11-01T07:00:00.000001-05:00"},
+  {...row,status:"Absent",weeklyAt:data.built},
+  {...row,weeklyAt:data.built},
+].map((r,i)=>({...r,id:String(i+1)}));
+d.games = [];
+d.audit = {starts,matched:4,hidden:1};
+const before = JSON.stringify(d);
+const single = startTable({starts:[starts[2]],matched:1});
+assert.match(single,/value="refreshNext"/);
+assert.doesNotMatch(single,/Next unmatched kickoff/);
+assert.doesNotMatch(startTable({starts:[starts[1]],matched:1}), /startPriority/);
+assert.match(startTable(d.audit), /value="refreshDay"/);
+const rows = starts.map(()=>({hidden:false,contains(el){return el===this;}}));
+const priority = {value:"refreshNext",options:["","refreshNext","refreshDay"].map(value=>({value})),
+  focus(){document.activeElement=this;}};
+const fields = {startPriority:priority,startPriorityHelp:{},startQuery:{value:""},startDate:{value:""},
+  startStatus:{value:""},startFreshness:{value:""},startCount:{}};
+document.getElementById = id=>fields[id];
+document.querySelectorAll = () => rows;
+function shown(now=built) {
+  filterStarts([],now);
+  return rows.flatMap((tr,i)=>tr.hidden ? [] : [i]);
+}
+assert.deepEqual(shown(),[2,3,4,6]);
+assert.match(fields.startPriorityHelp.textContent,/Next kickoff needing refresh.*12:00:00.000001 UTC.*Weekly file alone [(]1[)], board alone [(]2[)], both files [(]1[)]/);
+fields.startQuery.value="Event 1";
+assert.deepEqual(shown(),[]);
+assert.match(priority.options[1].textContent,/[(]4[)]/);
+fields.startQuery.value="";
+priority.value="refreshDay";
+assert.deepEqual(shown(),[2,3,4,6]);
+assert.deepEqual(shown(preciseInstant("2026-10-31T12:00:00.000002Z")),[0,2,3,4,6]);
+priority.value="refreshNext";
+document.activeElement=rows[3];
+assert.deepEqual(shown(preciseInstant(row.time)),[0]);
+assert.equal(document.activeElement,priority);
+assert.deepEqual(shown(preciseInstant(starts[0].time)),[]);
+assert.match(fields.startPriorityHelp.textContent,/No upcoming starts need a file refresh/);
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_unmatched_kickoffs_advance_across_dst_without_changing_the_audit(self):
         self.run_script(r"""
 const row = {away:"A",home:"B",hidden:false,status:"Absent",reason:"Schedule only",
@@ -340,7 +390,7 @@ assert.equal(JSON.stringify(d),before);
 assert.doesNotMatch(startTable({starts:[{...starts[0],weeklyAt:null}],matched:0}),/gap-recent|gap-stale|gap-expiring/);
 """)
 
-    def test_unmatched_filter_returns_from_card_and_clears_after_kickoff(self):
+    def test_kickoff_priority_returns_from_card_and_clears_after_kickoff(self):
         self.run_script("""
 d.games = [{...game,matched:false,weeklyAt:null,codes:["A","B"]}];
 d.audit = {starts:[{...d.games[0],hidden:false,status:"Board only"}],expected:0,matched:0};
@@ -350,7 +400,7 @@ const tr = {hidden:false,contains:()=>false};
 const link = {closest:()=>tr,focus(){document.activeElement=this;}};
 const scroll = {querySelector:()=>link,scrollTo(){}};
 const fields = {scheduleStarts:{querySelector:()=>scroll},startPriorityHelp:{},
-  startPriority:{id:"startPriority",value:"next",options:[{value:"next"}]},
+  startPriority:{id:"startPriority",value:"",options:[{value:"next"},{value:"refreshNext"}]},
   startQuery:{value:"Event ONE"},startDate:{value:""},startStatus:{value:""},
   startFreshness:{value:"",options:[]},startCount:{},match:{scrollIntoView(){}},
   weeklyAge:{classList:{toggle(){}}}};
@@ -358,25 +408,32 @@ for (const field of Object.values(fields)) field.focus = ()=>document.activeElem
 document.getElementById = id=>fields[id];
 document.querySelectorAll = selector=>selector==="#scheduleStarts tbody tr"?[tr]:[];
 reviewClock = ()=>now;
-fields.startStatus.value="gap-expiring";
 configure = ()=>{fields.startPriority.value=fields.startStatus.value="";};
-handlers.change({target:fields.startPriority});
-assert.equal(fields.startPriority.options[0].textContent,"Next unmatched kickoff (1)");
-openStart(0);
-returnToStarts();
-assert.equal(fields.startPriority.value,"next");
-assert.equal(fields.startStatus.value,"gap-expiring");
-assert.equal(document.activeElement,link);
-openStart(0);
-now = preciseInstant(game.time);
-returnToStarts();
-assert.equal(fields.startPriority.value,"next");
-assert.equal(document.activeElement,fields.startPriority);
-assert.equal(tr.hidden,true);
-showStarts();
-assert.equal(fields.startPriority.value,"");
-assert.equal(tr.hidden,false);
-assert.equal(document.activeElement,fields.startQuery);
+for (const key of ["next","refreshNext"]) {
+  now = built;
+  fields.startQuery.value="Event ONE";
+  fields.startStatus.value="gap-expiring";
+  fields.startPriority.value=key;
+  handlers.change({target:fields.startPriority});
+  assert.equal(fields.startPriority.options[0].textContent,"Next unmatched kickoff (1)");
+  assert.equal(fields.startPriority.options[1].textContent,"Next kickoff needing refresh (1)");
+  openStart(0);
+  returnToStarts();
+  assert.equal(fields.startPriority.value,key);
+  assert.equal(fields.startQuery.value,"Event ONE");
+  assert.equal(fields.startStatus.value,"gap-expiring");
+  assert.equal(document.activeElement,link);
+  openStart(0);
+  now = preciseInstant(game.time);
+  returnToStarts();
+  assert.equal(fields.startPriority.value,key);
+  assert.equal(document.activeElement,fields.startPriority);
+  assert.equal(tr.hidden,true);
+  showStarts();
+  assert.equal(fields.startPriority.value,"");
+  assert.equal(tr.hidden,false);
+  assert.equal(document.activeElement,fields.startQuery);
+}
 """)
 
     def test_matched_sources_split_at_build_and_kickoff_without_device_drift(self):

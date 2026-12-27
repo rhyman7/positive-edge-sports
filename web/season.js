@@ -1416,6 +1416,8 @@ const priorityLabels = {
   upcoming: "All upcoming unmatched",
   next: "Next unmatched kickoff",
   day: "Unmatched in next 24 hours",
+  refreshNext: "Next kickoff needing refresh",
+  refreshDay: "Affected kickoffs in next 24h",
 };
 
 function unmatchedStart(row) {
@@ -1470,6 +1472,37 @@ function unmatchedStarts(starts, now) {
   return { groups, summary };
 }
 
+// Use the same file ages as the board status column. Hidden starts use
+// only the weekly listing, even if the rejected board time was earlier.
+function refreshSource(row, age) {
+  if (age === "gap-expiring" || age === "gap-stale")
+    return row.status === "Board only" ? "board" : "weekly";
+  if (age === "matched-weekly") return "weekly";
+  if (age === "matched-board") return "board";
+  if (age === "matched-both") return "both";
+}
+
+function startPriorities(starts, now, refresh) {
+  const groups = {};
+  const summaries = [];
+  if (starts.some(unmatchedStart)) {
+    const unmatched = unmatchedStarts(starts, now);
+    Object.assign(groups, unmatched.groups);
+    summaries.push(unmatched.summary);
+  }
+  if (refresh?.size) {
+    const { first, groups: affected } = kickoffGroups(starts, now, (row) => refresh.has(row));
+    groups.refreshNext = affected.next;
+    groups.refreshDay = affected.day;
+    const counts = { weekly: 0, board: 0, both: 0 };
+    for (const i of affected.next) counts[refresh.get(starts[i])]++;
+    summaries.push(first
+      ? `Next kickoff needing refresh · ${stamp(first)} (${bookUTC(first)}) · Weekly file alone (${counts.weekly}), board alone (${counts.board}), both files (${counts.both}). Affected kickoffs in the next 24 hours (${affected.day.size}).`
+      : "No upcoming starts need a file refresh in this build window.");
+  }
+  return { groups, summary: summaries.join(" ") };
+}
+
 function startFilterFocus() {
   const priority = $("startPriority");
   (priority?.value ? priority : $("startFreshness")).focus();
@@ -1488,14 +1521,14 @@ function filterStarts(ages, now) {
   const missing = $("onlyMissing")?.checked;
   let count = 0;
   const starts = d.audit.starts;
+  const { revisions, conflicts, sourceAges, refresh } = scheduleGroups.get(starts) || {};
   const priority = $("startPriority");
   let selectedStarts;
   if (priority) {
-    const { groups, summary } = unmatchedStarts(starts, now);
+    const { groups, summary } = startPriorities(starts, now, refresh);
     setTiming($("startPriorityHelp"), summary);
     selectedStarts = updateKickoffOptions(priority, priorityLabels, groups);
   }
-  const { revisions, conflicts, sourceAges } = scheduleGroups.get(starts) || {};
   // Keep the original indexes so age and kickoff labels stay linked.
   document.querySelectorAll("#scheduleStarts tbody tr").forEach((tr, i) => {
     const row = starts[i];
@@ -1858,9 +1891,18 @@ function startTable({ starts, hidden, matched }) {
   const unmatched = unmatchedSourceAges(starts);
   const sourceAges = unmatched.groups.map((group, i) => group?.key ?? ages.groups?.[i]);
   const shared = sharedWeeklyStarts(starts);
-  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared });
-  return `${ages.summary}${hasGaps ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
-    ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games. Counts use the entire build window before filters. The next kickoff and 24-hour list update with the device clock.</p>" : ""}
+  const refresh = new Map();
+  starts.forEach((row, i) => {
+    const source = refreshSource(row, sourceAges[i]);
+    if (source) refresh.set(row, source);
+  });
+  const priorities = Object.entries(priorityLabels).filter(([key]) =>
+    !key || (key.startsWith("refresh") ? refresh.size : hasGaps));
+  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, refresh });
+  return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
+    ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}
+    ${refresh.size ? "<p>A start needs a refresh if a schedule file would be over 24 hours old at kickoff without an update. Games needing both files count once. Check the board status column for the affected source.</p>" : ""}
+    ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games.</p>" : ""}
     ${unmatched.choices ? "<p>Under Board status, unmatched starts use the weekly file for schedule-only and hidden games, and the board for board-only games. <strong>Expires before kickoff</strong> means the file was within 24 hours at build but would exceed that limit by kickoff without an update.</p>" : ""}
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. Age counts include all starts in this window. A recent file cannot guarantee a correct kickoff.</p>
     ${
@@ -1876,7 +1918,7 @@ function startTable({ starts, hidden, matched }) {
     <label>Team name, code or event ID<input type="search" id="startQuery"></label>
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
     <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}${ages.choices}${unmatched.choices}</select></label>
-    ${hasGaps ? `<label class="startGroupFilter">Unmatched kickoffs<select id="startPriority" aria-describedby="startPriorityHelp">${options(Object.entries(priorityLabels))}</select></label>` : ""}
+    ${priorities.length > 1 ? `<label class="startGroupFilter">Kickoff priority<select id="startPriority" aria-describedby="startPriorityHelp">${options(priorities)}</select></label>` : ""}
     ${frozen ? `<label class="startGroupFilter">Frozen matchup in schedule<select id="startFrozen" aria-describedby="startFrozenHelp">${options(frozen.choices)}</select></label>` : ""}
     ${choices.length ? `<label>Weekly kickoffs<select id="startUpcoming">${options([["", "All starts"], ...choices.map((w) => [w, "Week " + w + " · upcoming"])])}</select></label>` : ""}
     <label>Weekly file age<select id="startFreshness">${options(Object.entries(startAgeLabels))}</select></label>

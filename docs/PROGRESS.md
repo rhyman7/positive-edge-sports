@@ -2422,3 +2422,13 @@ Schedule-only football cards now offer Compare histories for exact weekly matche
 At 5:51 p.m. Eastern, the archive had scores for six NFL starts that still lacked Week 16 finals. Two later starts needed both sources. None were overdue. Check the weekly file for agreement by 7 p.m. Eastern on December 27, then recheck both sources at 10:05 and 10:25 p.m. All 19 upcoming college starts and two of 16 NFL starts matched the board. The other 14 NFL games had weekly listings only.
 
 The build and 422 tests passed, including public-file checks. A local JavaScript replay exercised all 14 schedule-only cards at all three sample sizes. League data and coverage matched the parent. Chromium was unavailable, so native keyboard behavior and layout remain unverified. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models or adverse evidence changed.
+
+## First kickoff affected by schedule file age · December 27, 2026
+
+Data health and both football coverage commands now identify the next kickoff needing a refresh. The table can also show affected starts in the next 24 hours. It includes matched games and distinguishes the weekly file, board and games needing both.
+
+At 6:54 p.m. Eastern on December 27, all 19 upcoming college games matched. Refresh Week 20 before the December 28 kickoff at 2 p.m. Eastern. The next frozen kickoff follows at 5 p.m. The board would still be within 24 hours at both starts. Two of 16 NFL games matched and 14 had weekly listings only. Both NFL files need refreshing before the December 28 game at 8:15 p.m. Eastern.
+
+Six NFL archive scores still lacked Week 16 confirmation. Recheck at 7 p.m. Eastern on December 27 and check both sources for the later games at 10:05 and 10:25 p.m. No score was overdue at review time. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
+
+The build and 425 tests passed, including public-file checks. Local replay of GitHub files produced identical summaries in both modes. Independent calculations agreed with the page filters across 35 starts at 49 league and clock combinations. The embedded league data matched the parent at fixed revisions and time. Chromium was unavailable for native keyboard and layout checks.

@@ -1256,3 +1256,9 @@ For a private replay, compare the recent lines from `--check-football` and `--fo
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness test_common_opponents`. The synthetic interaction checks all three sample sizes, escaped opponent text, overlapping IDs, the kickoff warning, focus restoration and unchanged filters and notes. Check rejection of stale selections, mismatched times, codes, team order, duplicate listings and missing histories.
 
 With Chromium at 360, 768 and 1280 pixels, filter Matchups to a schedule-only game. Open Compare histories with Enter, change Games per team and review the common opponents table. Check scrolling and the Close button. Press Escape and verify focus returns to the same button with the game, date, source, age and search intact. Confirm Open Research lab still selects both teams.
+
+## Kickoffs needing a schedule refresh · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness` with Node available. Include an earlier unaffected match, a fully matched window, tied starts with different sources, hidden weekly games and an isolated board time. Check the exact 24-hour age and lookahead boundaries, microsecond differences, a daylight saving transition and a search that hides the next group.
+
+In Data health, choose Next kickoff needing refresh under Kickoff priority. Compare the UTC instant and breakdown to the terminal summary at build time. Open a card and return by keyboard before and after kickoff. Focus should return to the link while it is visible and to the priority selector once the game leaves the group. Check Affected kickoffs in next 24h and Clear filters on narrow screens.

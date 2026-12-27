@@ -33,7 +33,11 @@ Read **Unmatched file age** for the full seven-day window. Each line groups star
 
 Look for **Next unmatched kickoff** in the coverage report. It groups games at the same instant and separates schedule-only cards, hidden weekly starts and board-only games. The next line counts those categories across the next 24 hours, including the boundary. Both lines use the build clock.
 
-In **Data health**, open the scheduled starts table and use **Unmatched kickoffs** to see the next group, the next 24 hours or all remaining unmatched games. The choices update with the device clock within the original seven days. Other filters narrow the rows after the page finds the next kickoff. Clear filters to review the whole window again, including elapsed starts.
+**Next kickoff needing refresh** gives the earliest affected kickoff if the files stay unchanged. It counts games needing the weekly file alone, the board alone or both files refreshed. The last count covers affected kickoffs in the next 24 hours. Look under **Schedule freshness** for each file’s 24-hour limit.
+
+In **Data health**, open the scheduled starts table and choose **Kickoff priority → Next kickoff needing refresh** or **Affected kickoffs in next 24h**. A game counts once even if both files will be over 24 hours old. A withheld game uses the weekly kickoff and file. A board-only game uses the board. Both choices work even when every weekly start matches the board.
+
+Use the unmatched options under **Kickoff priority** to see the next group, the next 24 hours or all remaining unmatched games. The choices update with the device clock within the original seven days. Other filters narrow the rows after the page finds the next kickoff. Clear filters to review the whole window again, including elapsed starts.
 
 Check **7-day window entries in next 24 hours** even when every current start matches. These games kick off more than seven and at most eight days after the build. Each week shows the first time a game will enter the window in UTC, how many already match the board and how many have an excluded board entry. The remaining starts have no matching or excluded timed future board card. The weekly age count covers every entering start. The board age count covers only matches. Both assume the files stay unchanged until each game enters. Refresh before relying on those listings.
 

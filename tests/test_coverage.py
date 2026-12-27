@@ -121,6 +121,8 @@ class RefreshCoverage(unittest.TestCase):
             "  Schedule freshness | Week 1 | already stale | 2 starts affected",
             "  Schedule freshness | Board | 24-hour limit 2026-12-13T12:00:00+00:00 | 2 starts affected",
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
+            "  Next kickoff needing refresh | 2026-12-13T13:00:00+00:00 | weekly only 1, board only 1, "
+            "both 0 | 4 affected in next 24 hours",
             "  Next unmatched kickoff | 2026-12-13T13:00:00+00:00 | schedule only 0, hidden 1, board only 0",
             "  Unmatched kickoffs in next 24 hours | schedule only 0, hidden 2, board only 1",
             "  Unmatched file age | schedule only · weekly | within 24h at kickoff 0, expiring before kickoff 1, stale at build 0",
@@ -263,6 +265,46 @@ class RefreshCoverage(unittest.TestCase):
         data.update(forward=None, generated=(NOW - timedelta(hours=21)).isoformat(),
                     weeklyListings=[], undatedBoard=0)
         return data
+
+    def test_next_refresh_uses_each_start_once_and_skips_unaffected_games(self):
+        data = self.schedule_data()
+        data["audit"]["starts"].reverse()
+
+        def warnings():
+            original = deepcopy(data)
+            lines = schedule_coverage_lines("nfl", data, NOW)
+            self.assertEqual(data, original)
+            return [line for line in lines if "Next kickoff needing refresh" in line]
+
+        # The board is exactly 24 hours old at the first kickoff.
+        self.assertEqual(warnings(), [
+            "  Next kickoff needing refresh | 2026-12-13T16:00:00+00:00 | weekly only 0, "
+            "board only 1, both 0 | 2 affected in next 24 hours",
+        ])
+        data["generated"] = NOW.isoformat()
+        self.assertEqual(warnings(), [
+            "  Next kickoff needing refresh | 2026-12-13T19:00:00+00:00 | weekly only 1, "
+            "board only 0, both 0 | 1 affected in next 24 hours",
+        ])
+
+    def test_next_refresh_counts_tied_sources_and_exact_day_boundary(self):
+        older = NOW - timedelta(microseconds=1)
+        rows = {
+            "BOTH": dict(event(24), week=0, generated=older),
+            "HIDDEN": dict(event(24), week=0, generated=older),
+            "FRESH": dict(event(24), week=1),
+            "LATER": dict(event(24), week=1, time=event(24)["time"] + timedelta(microseconds=1)),
+        }
+        games = [dict(game("BOTH", 24), weeklyAt=older.isoformat()), game("EXTRA", 24, False)]
+        data = score_evidence(rows, {})
+        blocked = {key: "unresolved" for key in ("HIDDEN", "FRESH", "LATER")}
+        data["audit"].update(schedule_audit(rows, games, {"BOTH", "EXTRA"}, NOW, blocked))
+        data.update(games=games, generated=older.isoformat(), weeklyListings=[], undatedBoard=0)
+        self.assertIn(
+            "  Next kickoff needing refresh | 2026-12-14T12:00:00+00:00 | weekly only 1, "
+            "board only 1, both 1 | 3 affected in next 24 hours",
+            schedule_coverage_lines("cfb", data, NOW),
+        )
 
     def test_unmatched_kickoffs_group_ties_and_include_the_24_hour_boundary(self):
         self.assertFalse(any("unmatched kickoff" in line.lower()

@@ -1474,6 +1474,27 @@ def _matched_age_lines(matches, board, now):
     return lines
 
 
+def _next_refresh_lines(matches, gaps, board, now):
+    """Group starts by the files that would exceed 24 hours at kickoff."""
+    affected = defaultdict(Counter)
+    for start, updated in matches:
+        weekly_old = start - updated > FILE_LIMIT
+        board_old = start - board > FILE_LIMIT
+        if weekly_old or board_old:
+            affected[start][weekly_old, board_old] += 1
+    for start, group, updated in gaps:
+        if start - updated > FILE_LIMIT:
+            # Withheld board entries cannot corroborate a weekly kickoff.
+            affected[start][group != "Board only", group == "Board only"] += 1
+    if affected:
+        first = min(affected)
+        counts = affected[first]
+        day = sum(c.total() for start, c in affected.items() if start <= now + timedelta(days=1))
+        yield (f"  Next kickoff needing refresh | {first.isoformat()} | "
+               f"weekly only {counts[True, False]}, board only {counts[False, True]}, "
+               f"both {counts[True, True]} | {day} affected in next 24 hours")
+
+
 def _unmatched_start_lines(gaps, now):
     """Keep board-only games separate from weekly starts, including at tied kickoffs."""
     if not gaps:
@@ -1660,6 +1681,7 @@ def schedule_coverage_lines(league, data, now):
         count = deadlines[limit, week]
         noun = "start" if count == 1 else "starts"
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
+    lines.extend(_next_refresh_lines(matches, gaps, board, now))
     lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))
     pending = audit.get("inventory", {}).get("pendingRounds")

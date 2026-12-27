@@ -1111,3 +1111,7 @@ Several groups of games can share a weekly file while reaching six hours at diff
 ## Keep the selected weekly matchup during research · December 27, 2026
 
 A game can have a usable weekly listing before it appears on the board. Reuse the history comparison from later listings when the selected card agrees with a unique weekly start, ordered team codes, team mapping, kickoff and weekly file time. Check the mapping again when the comparison opens. Keep nearby starts on the underlying card and repeat schedule and duplicate ID warnings inside the dialog. The comparison uses the same verified history and build date as the Research lab. It cannot supply a forecast or save an estimate.
+
+## Identify the first kickoff affected by file age · December 27, 2026
+
+The first file to reach 24 hours may cover a later game. Order affected starts by their scheduled kickoff and include every tie before applying search or date filters. Use the weekly clock for hidden and schedule-only games, the board for board-only games and both clocks for matches. Count a match once even when both files need refreshing. Exactly 24 hours is within the limit. Excluded board times stay in their separate review. The device clock advances the filters within the original window without changing source evidence or grades.
