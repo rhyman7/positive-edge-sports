@@ -1031,3 +1031,9 @@ Find the earliest unmatched instant across the whole seven-day snapshot before a
 When comparing seasons, count an arrival only if the earlier listing lacked a score and the current weekly final matches its ID, team codes and kickoff with no known mapping change. Group by original and destination weeks, prior status and both file comparisons. A score can appear in an older or unchanged file. Keep the review warnings for these cases.
 
 The earlier check determines how long the game had been waiting. The current file timestamp determines the timing bucket for the newly observed score. These are different clocks. Reconcile the groups against the earlier queues, seven-day transitions and current additions before printing. Keep archive checks and grading independent.
+
+## Show schedule agreement at the probability freeze · December 27, 2026
+
+The retrospective comparison already requires a matching live entry by the recorded freeze. A later entry for the same game ID can carry another kickoff or team order. Retain the original eligibility rule and show how often the last eligible entry by the freeze differs. Separate matches in the freeze minute from earlier matches. A minute label cannot establish the order of actions within that minute.
+
+Count only scored games after all existing exclusions. Group by elapsed time from freeze to verified kickoff. Keep individual timestamps, identities and forecast values out of this table. The original prospective cohort and point forecast cutoffs use their existing independent checks.

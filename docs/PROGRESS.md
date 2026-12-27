@@ -2272,3 +2272,13 @@ In a historical replay, an independent count matched all six arrivals from previ
 Four frozen college games are now overdue. One needs a weekly final and three need both sources. One NFL game outside the cohort also needs both sources. Check for weekly and archive agreement on refresh. The next frozen six-hour check is December 27 at 1:30 a.m. Eastern. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and prior outcomes are unchanged.
 
 The build and 381 tests passed, including public-file checks. Chromium was unavailable for browser testing.
+
+## Check live schedule agreement at the probability freeze · December 27, 2026
+
+Performance now groups scored retrospective forecasts by time before kickoff and shows whether the last eligible live entry matched the archived teams and kickoff. An earlier match still qualifies under the existing rule when the latest entry differs. The new table reports counts only.
+
+An independent replay of the two leagues matched every timing group. At the same clock, removing the new field left all prior review data and coverage lines identical to the parent. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. No model, exclusion, prior outcome or scoring rule changed.
+
+At 12:50 a.m. Eastern the refreshed college archive supplied evidence for two more overdue games. Three of the four now need a matching weekly final. One still needs both sources, as does one overdue NFL game outside the cohort. Require agreement before grading. The next frozen six-hour check is December 27 at 1:30 a.m. Eastern. All 19 college starts and 12 of 13 NFL starts matched. Recheck the same Week 17 schedule-only listing on the next NFL board update.
+
+The build and 385 tests passed, including public-file checks. Node checked the generated private review for both leagues. Chromium was unavailable for browser checks.

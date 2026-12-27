@@ -1162,3 +1162,9 @@ For a browser check, open Data health in a private review with unmatched games. 
 Run `python -m unittest discover -s tests -p test_rechecks.py`. In the synthetic comparisons check the six-hour boundary independently at the previous review and at current file generation. Cover equal, regressing and advancing timestamps, games moving into existing and new weeks, later starts, ties, revised team mappings and changed kickoffs. Confirm that omitted or misclassified arrivals and incorrect file directions stop the comparison.
 
 With two local snapshots compare `final_changes.arrivals` against the earlier unscored listings and current weekly finals by original week, current week and prior status. Expect empty arrivals when only the review clock advances. A newly observed weekly score still needs independent archive agreement.
+
+## Retrospective probability freeze timing
+
+Run `python -m unittest discover -s tests -p test_evaluation.py` with Node available. Synthetic tests cover exact one-, six- and 24-hour boundaries, equivalent offsets, reversed log order, backfills, flagged minutes, entries after the freeze and a one-microsecond schedule change. Keep ties and excluded games out of timing counts. Confirm that a later schedule mismatch leaves the original scoring sample and metrics intact.
+
+In Performance, expand Probability coverage. Check that the timing table totals the scored games and has a labeled, keyboard-focusable scroll region. Missing timing data in an older review should leave the existing coverage table intact. Invalid or inconsistent counts should display a warning without interpolating supplied labels or values.

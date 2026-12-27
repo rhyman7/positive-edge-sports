@@ -4645,6 +4645,44 @@ function forwardPanel(f) {
     <div id="auditRows">${auditTable(f.audit)}</div></details>
     <p>Refresh the file to check new finals. Missing results, changes in kickoff or team identity and ties are excluded. Small samples cannot demonstrate a lasting advantage.</p></article>`;
 }
+function probabilityTiming({ n, probabilityTiming: timing }) {
+  if (!n || timing === undefined) return "";
+  const bands = [
+    ["under1", "Under 1 hour"],
+    ["under6", "1 to under 6 hours"],
+    ["under24", "6 to under 24 hours"],
+    ["atLeast24", "24 hours or more"],
+  ];
+  const columns = ["sameMinute", "earlier", "latestDiffers"];
+  const unavailable = "<p>Freeze timing unavailable. Check the scored game counts.</p>";
+  if (!timing || typeof timing !== "object" || Array.isArray(timing)) return unavailable;
+  let total = 0;
+  for (const [key, group] of Object.entries(timing)) {
+    if (
+      !bands.some(([band]) => band === key) ||
+      !group || typeof group !== "object" || Array.isArray(group)
+    )
+      return unavailable;
+    for (const [column, count] of Object.entries(group)) {
+      if (!columns.includes(column) || !Number.isSafeInteger(count) || count < 0)
+        return unavailable;
+      total += count;
+    }
+  }
+  if (total !== n) return unavailable;
+  return `<h4>When were the scored probabilities frozen?</h4>
+    <p>Each scored game appears once. The columns compare the archived teams and kickoff with the last eligible live entry for that game ID at or before the freeze. Log and freeze times use UTC minutes.</p>
+    ${table(
+      ["Freeze before kickoff", "Match in freeze minute", "Earlier match", "Latest entry differs"],
+      bands.map(([key, label]) => [
+        label,
+        ...columns.map((column) => timing[key]?.[column] ?? 0),
+      ]),
+      "Retrospective probability freeze timing",
+    )}
+    <p><strong>Latest entry differs</strong> means the last entry had different teams or kickoff. An earlier entry matched, so the game stays in the comparison. Matching schedules alone cannot confirm that forecast values were identical.</p>`;
+}
+
 function probabilityCoverage(v) {
   if (!v.probabilityExclusions) return "";
   // Count unverified games from the weekly schedule. The archive can contain
@@ -4689,6 +4727,7 @@ function probabilityCoverage(v) {
       "Retrospective probability coverage by weekly final",
     )}
     <p>A freeze records the pregame forecast. Scoring requires a matching live entry at or before that freeze. Reconstructed entries, flagged timestamps and entries at or after kickoff cannot qualify. Archive and log totals below count records and can differ from game counts.</p>
+    ${probabilityTiming(v)}
   </details>`;
 }
 

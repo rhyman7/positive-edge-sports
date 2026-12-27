@@ -415,6 +415,21 @@ def probability_exclusion(frozen, kickoff, bad, entries, codes):
     return None
 
 
+def _probability_timing(frozen, kickoff, entries, codes):
+    """Describe already included games without selecting a different forecast."""
+    lead = kickoff - frozen
+    band = next((f"under{hours}" for hours in (1, 6, 24) if lead < timedelta(hours=hours)),
+                "atLeast24")
+    # Eligibility requires at least one matching entry by the freeze. The
+    # most recent eligible live row for that ID may describe another schedule.
+    start, at, away, home = max(
+        (entry for entry in entries if entry[1] <= frozen), key=lambda entry: entry[1]
+    )
+    if start != kickoff or [away, home] != codes:
+        return band, "latestDiffers"
+    return band, "sameMinute" if at == frozen else "earlier"
+
+
 def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
     *, archive_weeks=None,
@@ -491,6 +506,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
     used, seen = set(), set()
     reasons = Counter()
     probability_exclusions = Counter()
+    probability_timing = {}
     files = sorted((docs / "archive").glob(f"{season}_w*.json"))
     if not files:
         raise ValueError("Missing weekly archives")
@@ -609,9 +625,14 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 reasons["Invalid probability"] += 1
                 probability_exclusions["Invalid probability"] += 1
                 continue
+            band, status = _probability_timing(frozen, ko, native[gid], event["codes"])
+            probability_timing.setdefault(band, Counter())[status] += 1
             probabilities.append((int(home > away), *ps))
             days.append(ko.date().isoformat())
-    if len(probabilities) + probability_exclusions.total() != len(used):
+    if (
+        len(probabilities) + probability_exclusions.total() != len(used)
+        or sum(group.total() for group in probability_timing.values()) != len(probabilities)
+    ):
         raise ValueError("Incomplete probability coverage")
     if (
         len(errors) + one_hour_exclusions.total() != len(used)
@@ -646,6 +667,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
         archived=len(seen),
         omitted=dict(reasons),
         probabilityExclusions=dict(probability_exclusions),
+        probabilityTiming={key: dict(group) for key, group in probability_timing.items()},
         logChecks=dict(excluded),
         pointCoverage=dict(
             verified=len(used),

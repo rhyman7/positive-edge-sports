@@ -1059,6 +1059,94 @@ assert.equal(JSON.stringify(data),before);
         self.assertEqual(result["pointCoverage"]["pairs"], {"changed": 1})
         self.assertEqual(result["revisions"], [1, 0, 3, 3])
 
+    def test_probability_freeze_timing_uses_verified_kickoff_and_preserves_scores(self):
+        reference = self.run_eval()["evaluations"]
+        for minute, band in [
+            ("12 17:59", "under1"), ("12 17:00", "under6"),
+            ("12 12:01", "under6"), ("12 12:00", "under24"),
+            ("11 18:01", "under24"), ("11 18:00", "atLeast24"),
+        ]:
+            with self.subTest(minute=minute):
+                at = "2026-11-" + minute
+                self.game["frozen_at"] = at + " UTC"
+                self.rows = [dict(self.row, at=at, kickoff="2026-11-12T13:00:00-05:00")]
+                result = self.run_eval()
+                self.assertEqual(result["probabilityTiming"], {band: {"sameMinute": 1}})
+                self.assertEqual(result["evaluations"], reference)
+                self.assertEqual(result["n"], 1)
+
+    def test_probability_timing_uses_latest_eligible_row_without_changing_inclusion(self):
+        earlier = self.run_eval()
+        self.assertEqual(earlier["probabilityTiming"], {"under1": {"earlier": 1}})
+        self.bad += "cfb,2026-11-12 17:53,flagged\n"
+        self.rows = [
+            dict(self.row, at="2026-11-12 17:56"),
+            dict(self.row, at="2026-11-12 17:54", source="backfill"),
+            dict(self.row, at="2026-11-12 17:53"),
+            self.row,
+        ]
+        for change in (dict(away="X"), dict(kickoff="2026-11-12T18:00:00.000001Z")):
+            with self.subTest(change=change):
+                self.rows.insert(0, dict(self.row, at="2026-11-12 17:52", **change))
+                result = self.run_eval()
+                self.assertEqual(result.pop("probabilityTiming"), {"under1": {"latestDiffers": 1}})
+                self.assertEqual(result["evaluations"], earlier["evaluations"])
+                self.assertEqual(result["probabilityExclusions"], {})
+                self.rows.pop(0)
+        self.rows.extend([dict(self.row, at="2026-11-12 17:51", home="X"),
+                          dict(self.row, at="2026-11-12 17:52")])
+        self.assertEqual(self.run_eval()["probabilityTiming"], earlier["probabilityTiming"])
+        self.outcome = {FIRST_ID: self.outcome["123"]}
+        self.assertEqual(self.run_eval(league="nfl")["probabilityTiming"], earlier["probabilityTiming"])
+
+    def test_probability_timing_counts_each_scored_game_once_and_keeps_ties_out(self):
+        games, results = {}, {}
+        for gid, key, away in ((SECOND_ID, 124, 21), (THIRD_ID, 125, 17)):
+            self.outcome[str(key)] = dict(self.outcome["123"], week=2, score=[away, 17])
+            games[gid] = dict(self.game, id=gid, game_id=key, week=2)
+            results[gid] = dict(away_score=away, home_score=17)
+            self.rows.append(dict(self.row, game_id=gid))
+        archive = dict(season=2026, week=2, games=games, results=results)
+        (self.docs / "archive/2026_w02.json").write_text(json.dumps(archive))
+        report = self.run_eval()
+        self.assertEqual(report["n"], 2)
+        self.assertEqual(report["probabilityTiming"], {"under1": {"earlier": 2}})
+        self.assertEqual(report["probabilityExclusions"], {"Tie": 1})
+        self.rows.append(dict(self.row, game_id=SECOND_ID, home="X", at="2026-11-12 17:55"))
+        revised = self.run_eval()
+        self.assertEqual(revised["probabilityTiming"], {"under1": {"earlier": 1, "latestDiffers": 1}})
+        self.assertEqual(revised["evaluations"], report["evaluations"])
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js unavailable")
+    def test_probability_timing_in_private_review_requires_consistent_counts(self):
+        page = season_page({"fixture": self.run_eval()}, self.now.isoformat())
+        script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+        setup, boundary, _ = script.partition("\nconfigure();\n")
+        self.assertTrue(boundary)
+        stubs = """
+const assert = require("node:assert/strict");
+const document = {addEventListener(){}}, window = document;
+"""
+        checks = """
+const v = data.leagues.fixture;
+d = {audit:{verified:1,gaps:[]}};
+const before = JSON.stringify(v);
+const show = probabilityTiming => probabilityCoverage({...v,probabilityTiming});
+const html = probabilityCoverage(v);
+assert.ok(html.includes('tabindex="0" role="region" aria-label="Retrospective probability freeze timing"'));
+assert.ok(html.includes("Under 1 hour</th><td>0</td><td>1</td><td>0</td>"));
+assert.ok(show({under6:{latestDiffers:1}}).includes("1 to under 6 hours</th><td>0</td><td>0</td><td>1</td>"));
+for (const bad of [{},null,{under1:{earlier:2}}, {unknown:{earlier:1}},
+                   {under1:{other:1}}, {under1:{earlier:true}}, {under1:{earlier:"<img>"}}]) {
+  const output = show(bad);
+  assert.ok(output.includes("Freeze timing unavailable"));
+  assert.ok(!output.includes("<img>"));
+}
+assert.ok(!show(undefined).includes("Freeze timing"));
+assert.equal(JSON.stringify(v),before);
+"""
+        subprocess.run(["node"], input=stubs + setup + checks, text=True, check=True)
+
     def test_probability_exclusions_require_verified_finals(self):
         self.outcome["124"] = dict(self.outcome["123"])
         result = self.run_eval()
@@ -1090,6 +1178,7 @@ assert.equal(JSON.stringify(data),before);
                 self.assertEqual(result["n"], 0)
                 self.assertEqual(result["omitted"], {aggregate: 1})
                 self.assertEqual(result["probabilityExclusions"], {detail: 1})
+                self.assertEqual(result["probabilityTiming"], {})
         self.game = original
         self.rows = [late, wrong, dict(self.row, at="2026-11-12 17:55")]
         result = self.run_eval()
