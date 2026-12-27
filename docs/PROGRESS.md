@@ -2380,3 +2380,13 @@ At 11:53 a.m. Eastern, seven-day coverage matched 13 of 13 NFL and 19 of 19 coll
 The build and 406 tests passed, including public-file checks. Synthetic cases exercised overlaps and filters. Current league data and coverage matched the parent. Chromium was unavailable and the browser download returned HTTP 403, so keyboard and layout checks remain open.
 
 The next frozen kickoff is December 28 at 5 p.m. Eastern. Recheck the college Week 20 file and board before then. Both will exceed 24 hours at kickoff without updates.
+
+## Check both schedules before frozen kickoffs · December 27, 2026
+
+Performance now groups every pending forecast at the next kickoff and shows separate weekly and board deadlines. The filter advances at kickoff, including when consecutive groups have the same size. The coverage report separates missing listings from files that would exceed 24 hours at kickoff.
+
+At 1:51 p.m. Eastern, all 15 upcoming NFL starts were visible. Four matched the board and 11 Week 17 starts were schedule only. All 19 college starts matched. Six NFL games were inside the first six hours after kickoff without weekly finals. Neither league had overdue scores. The next six-hour check is December 27 at 7 p.m. Eastern.
+
+The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed. Recheck both college sources before December 28 at 5 p.m. Eastern. Both would exceed 24 hours at that kickoff without updates.
+
+The build and 408 tests passed, including public-file checks. Independent calculations matched the generated page for all 13 pending kickoffs, both file deadlines and exact ID searches. League data and existing coverage lines matched the parent. Chromium was unavailable for browser checks.

@@ -119,6 +119,41 @@ class ForwardTests(unittest.TestCase):
         data["forward"]["audit"].reverse()
         self.assertEqual(cohort_coverage_lines(data, self.now), expected)
 
+    def test_next_pregame_check_uses_independent_exact_schedules(self):
+        first = self.now + timedelta(hours=2)
+        tick = timedelta(microseconds=1)
+        limit = first - timedelta(days=1)
+        self.data["slate"]["games"] = []
+        events = {}
+        for gid in ("at-start", "matched", "weekly", "board", "revised", "later", "changed"):
+            start = self.now if gid == "at-start" else first + tick if gid == "later" else first
+            self.data["slate"]["games"].append(dict(self.game, id=gid, kickoff=start.isoformat()))
+            if gid not in ("board", "revised"):
+                events[gid] = dict(self.event, time=start, score=None,
+                                   generated=limit - tick if gid == "weekly" else limit)
+        events["changed"]["codes"] = ["H", "V"]
+        data = self.coverage(events, set(), {}, {})
+        data["generated"] = limit.isoformat()
+        data["games"] = [
+            dict(id=gid, codes=["V", "H"], time=first.isoformat())
+            for gid in ("matched", "board", "revised", "unrelated")
+        ]
+        data["games"][2]["codes"].reverse()
+
+        def summary():
+            return [s for s in cohort_coverage_lines(data, self.now) if "Next pregame" in s]
+
+        prefix = ("    Next pregame check | 2026-12-15T02:00:00+00:00 | 4 pending | "
+                  "weekly 2 missing, 1 over 24h at kickoff | board ")
+        self.assertEqual(summary(), [prefix + "2 without exact card, 0 over 24h at kickoff"])
+        data["generated"] = (limit - tick).isoformat()
+        self.assertEqual(summary(), [prefix + "2 without exact card, 2 over 24h at kickoff"])
+        data["games"][1]["time"] = (first + tick).isoformat()
+        self.assertEqual(summary(), [prefix + "3 without exact card, 1 over 24h at kickoff"])
+        data["games"].append(data["games"][0])
+        with self.assertRaises(ValueError):
+            summary()
+
     def test_current_next_kickoff_does_not_hide_later_rechecks(self):
         events = {}
         self.data["slate"]["games"] = []

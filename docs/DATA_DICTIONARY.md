@@ -779,6 +779,12 @@ The filter counts all Matchups cards in the selected league before search, date 
 
 These counts include visible schedule-only and board-only cards across all dates. They do not change the weekly coverage denominator or indicate that a kickoff was verified.
 
+## Next pregame check
+
+Group all frozen Pending rows at the earliest original kickoff strictly after the review clock, including games beyond seven days. The terminal uses build time. Performance uses the later of build and device time. At kickoff, a game can remain Pending in the snapshot while leaving this pregame group.
+
+Count absent weekly listings and missing exact board cards independently. A schedule-only card supplies no board timestamp. A board-only card can supply a board timestamp if its ID, ordered team codes and kickoff match the frozen game. An excluded board entry cannot. For each source, count only matching files whose age at kickoff would exceed 24 hours. A game may need both checks. The counts are independent of the search and of result eligibility.
+
 ## Pending and changed frozen forecasts in coverage
 
 The pending breakdown counts games across the entire frozen panel for one league at build time. A missing listing has no weekly ID match. For an exact matchup the weekly file is stale after 24 hours, expiring if still recent but over 24 hours old at kickoff, or within limit otherwise. The first three categories require a weekly recheck. Each game counts once even when several share a file.

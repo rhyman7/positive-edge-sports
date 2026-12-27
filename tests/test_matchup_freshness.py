@@ -786,6 +786,82 @@ assert.doesNotMatch(forwardPanel(d.forward),/id="auditWeek"|id="auditEvidence"/)
 }
 """)
 
+    def test_next_pregame_group_checks_both_schedules_before_filtering(self):
+        self.run_script(r"""
+{
+league = "cfb";
+data.built = "2026-10-31T12:00:00+00:00";
+const first = "2026-11-01T12:00:00+00:00";
+const second = "2026-11-01T12:00:00.000001+00:00";
+const later = "2026-11-09T12:00:00+00:00";
+const old = "2026-10-31T11:59:59.999999+00:00";
+const cutoff = "2026-10-30T12:00:00+00:00";
+const audit=[], weeklyV1=[], games=[], weeklyListings=[], starts=[];
+for (const id of ["1","10","2","3","4","5","6","7"]) {
+  const time = ["1","10","2"].includes(id) ? first : id==="6" ? later : second;
+  const away="A"+id, home="B", codes=[away,home];
+  const matched = !["2","4","5"].includes(id);
+  const weeklyAt = matched ? id==="10" ? old : data.built : null;
+  audit.push({id,away,home,time,weeklyAt,status:"Pending",reason:"Synthetic",
+              overdue:false,archive:"No score",outcome:null});
+  const card={id,time:id==="5"?first:time,away,home,codes,weeklyAt,matched};
+  if (id==="7") {
+    audit.at(-1).status="Schedule changed";
+    weeklyV1.push([id,1,away,home,later,null]);
+    continue;
+  }
+  if (matched) weeklyV1.push([id,id==="10"?0:1,away,home,time,null]);
+  if (id==="3") {
+    weeklyListings.push({...card,scheduleOnly:true});
+    starts.push({id,time,away,home,weeklyAt,status:"Absent",reason:"Schedule only",hidden:false});
+  } else {
+    games.push(card);
+    if(time!==later) starts.push({...card,hidden:false,status:matched?"Shown":"Board only",
+      reason:matched?"Teams and kickoff agree":"No weekly listing"});
+  }
+}
+const weeks=[0,1].map(week=>({week,updated:week?data.built:old,
+  games:week?4:1,missing:week?4:1,unverified:0,verified:0}));
+d={games,weeklyListings,weeklyV1,generated:data.built,evaluation:{finals:0},
+  audit:{starts,end:"2026-11-07T12:00:00+00:00",inventory:{weeks},weeklyCount:5,verified:0,
+         expected:3,matched:2,absent:1,onlyBoard:3,withheld:0,hidden:0,excludedBoard:[]},conflicts:0,
+  forward:{audit,size:8,cutoff,generated:cutoff,snapshotDigest:"a".repeat(64),graded:0,
+           counts:{Pending:7,"Schedule changed":1}}};
+const original=JSON.stringify([d,notes]);
+assert.match(forwardPanel(d.forward),/id="nextPregame"/);
+const option={value:"pregame",dataset:{}};
+const fields={nextPregame:{},auditFilter:{value:"pregame",selectedOptions:[option],querySelector:()=>option},
+  auditReason:{value:""},auditArchive:{value:""},auditOutcome:{value:""},auditCount:{},
+  auditQuery:{value:""},auditRows:{querySelector:()=>null,querySelectorAll:()=>[]}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>[];
+auditFilter(refreshAuditChecks(preciseInstant(data.built)));
+assert.match(option.textContent,/Next frozen kickoff \(3\)/);
+assert.match(fields.nextPregame.textContent,/3 pending.*Weekly · 1 missing, 1 over 24h.*Board · 0 without exact card, 0 over 24h/);
+assert.match(fields.auditRows.innerHTML,/Event 10<.*Weekly · over 24h.*Board · within 24h/s);
+fields.auditQuery.value="Event 1";
+auditFilter(refreshAuditChecks(preciseInstant(data.built)));
+assert.equal(fields.auditCount.textContent,"1 of 8 games");
+fields.auditQuery.value="";
+updateAuditChecks(preciseInstant(first));
+assert.match(fields.nextPregame.textContent,/12:00:00.000001 UTC.*3 pending.*Weekly · 2 missing, 1 over 24h.*Board · 2 without exact card, 1 over 24h/);
+assert.match(fields.auditRows.innerHTML,/Event 3<.*Event 4<.*Event 5</s);
+assert.doesNotMatch(fields.auditRows.innerHTML,/Event (1|7)</);
+updateAuditChecks(preciseInstant(second));
+assert.match(fields.auditRows.innerHTML,/Event 6</);
+updateAuditChecks(preciseInstant(later));
+assert.match(fields.auditRows.innerHTML,/No games match/);
+assert.equal(fields.nextPregame.hidden,true);
+assert.equal(JSON.stringify([d,notes]),original);
+for (const change of [()=>d.games.push(d.games[0]),()=>d.generated=first,
+                      ()=>d.games.at(-1).codes.reverse(),()=>d.audit.matched++]) {
+  d=JSON.parse(original)[0];
+  change();
+  assert.doesNotMatch(forwardPanel(d.forward),/id="nextPregame"/);
+}
+}
+""")
+
     def test_next_frozen_score_check_advances_even_when_count_is_unchanged(self):
         self.run_script(r"""
 const roster = new Map();

@@ -1091,3 +1091,7 @@ A file reassignment can hide a score correction when the winner stays the same. 
 The college board can list a game without its weekly ID. If another ID has the same ordered codes and kickoff, warn on both cards even when a filter hides one. Include hidden and later weekly starts in Data health. Group the IDs by exact kickoff and ordered codes to avoid multiplying the count when several IDs coincide.
 
 The evidence cannot distinguish a duplicate listing from a code ambiguity or reassignment. Preserve every listing, source clock and exclusion. Never use the overlap to join scores, transfer a note or change a forecast.
+
+## Check both schedules at the next frozen kickoff · December 27, 2026
+
+A weekly file can still be within its age limit after the board has expired. Show each clock separately and count missing listings apart from old files. Retain all simultaneous starts before applying search filters. Advance the group on the exact kickoff instant, even when the next group has the same number of games. Keep weekly reminders available when the board cannot be validated. No date or file age can establish a result.

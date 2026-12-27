@@ -1192,6 +1192,37 @@ def _frozen_schedule_lines(rows, now, weekly, gaps, inventory):
     return lines
 
 
+def _next_pregame_check(data, now):
+    """Check each schedule independently for the earliest future frozen start."""
+    future = [r for r in data["forward"]["audit"]
+              if r["status"] == "Pending" and utc(r["time"]) > now]
+    if not future or "games" not in data:
+        return []
+    first = min(utc(r["time"]) for r in future)
+    group = [r for r in future if utc(r["time"]) == first]
+    cards = {g["id"]: g for g in data["games"]}
+    check(len(cards) == len(data["games"]))
+    board = utc(data["generated"])
+    check(board <= now)
+    missing = old_weekly = absent = old_board = 0
+    for row in group:
+        # _frozen_schedule_lines already reconciled the weekly evidence.
+        if row["weeklyAt"] is None:
+            missing += 1
+        elif first - utc(row["weeklyAt"]) > FILE_LIMIT:
+            old_weekly += 1
+        card = cards.get(row["id"])
+        if not card or card["codes"] != [row["away"], row["home"]] or utc(card["time"]) != first:
+            absent += 1
+        elif first - board > FILE_LIMIT:
+            old_board += 1
+    return [
+        f"    Next pregame check | {first.isoformat()} | {len(group)} pending | "
+        f"weekly {missing} missing, {old_weekly} over 24h at kickoff | "
+        f"board {absent} without exact card, {old_board} over 24h at kickoff"
+    ]
+
+
 def _frozen_score_checks(rows, weekly, now):
     """Use only exact listings already reconciled against the frozen audit."""
     deadlines = defaultdict(Counter)
@@ -1241,6 +1272,7 @@ def cohort_coverage_lines(data, now):
         if row["status"] in {"Graded", "Tie"}:
             _check_frozen_result(row, now, weekly, gaps, inventory)
     lines.extend(_frozen_schedule_lines(panel["audit"], now, weekly, gaps, inventory))
+    lines.extend(_next_pregame_check(data, now))
     if counts["Unverified"]:
         unresolved = [row for row in panel["audit"] if row["status"] == "Unverified"]
         lines.extend(_frozen_follow_up(data, now, unresolved, weekly, gaps, inventory))
