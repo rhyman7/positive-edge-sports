@@ -681,6 +681,8 @@ In `--coverage`, the week lines below **Awaiting weekly finals** partition start
 - A weekly score moves the game out of these lines even if corroboration is still missing. Check **Season weekly finals** for those unresolved candidates.
 - **Result freshness** regroups those same starts by weekly file, ordered by the file's 24-hour limit in UTC and then week number. The file is stale only after the limit. Each row splits missing scores at six hours after kickoff. The schedule and result summaries check update times against the same weekly inventory.
 
+**Shared weekly file** appears in the schedule summary for a week with both overdue games and timed starts in the seven-day window. It repeats the overdue count and combines matched, schedule-only and hidden weekly starts. The last count includes starts strictly more than 24 hours after that file’s update. It excludes board-only listings, unknown kickoffs and games beyond the window. These counts overlap existing totals.
+
 These lines use the existing weekly and archive checks. They never imply that a game has ended.
 
 ## NFL playoff weeks awaiting listings

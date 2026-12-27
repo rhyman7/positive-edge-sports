@@ -1400,6 +1400,7 @@ function updateStartAges(now = reviewClock()) {
     setTiming(label, startAgeLabels[age]);
     label.classList.toggle("warning", age !== "recent");
   }
+  updateSharedStarts(now);
   filterStarts(ages, now);
   return olderWindow;
 }
@@ -1470,6 +1471,8 @@ function startFilterFocus() {
 
 function filterStarts(ages, now) {
   const upcoming = $("startUpcoming")?.value;
+  const back = $("returnDueStarts");
+  if (back) back.hidden = !upcoming || !$("due-starts-" + upcoming);
   const freshness = $("startFreshness");
   const q = $("startQuery").value.trim().toLowerCase();
   const exactId = exactEventId(q);
@@ -1848,7 +1851,8 @@ function startTable({ starts, hidden, matched }) {
   const hasGaps = starts.some(unmatchedStart);
   const unmatched = unmatchedSourceAges(starts);
   const sourceAges = unmatched.groups.map((group, i) => group?.key ?? ages.groups?.[i]);
-  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges });
+  const shared = sharedWeeklyStarts(starts);
+  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared });
   return `${ages.summary}${hasGaps ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games. Counts use the entire build window before filters. The next kickoff and 24-hour list update with the device clock.</p>" : ""}
     ${unmatched.choices ? "<p>Under Board status, unmatched starts use the weekly file for schedule-only and hidden games, and the board for board-only games. <strong>Expires before kickoff</strong> means the file was within 24 hours at build but would exceed that limit by kickoff without an update.</p>" : ""}
@@ -1872,6 +1876,7 @@ function startTable({ starts, hidden, matched }) {
     <label>Weekly file age<select id="startFreshness">${options(Object.entries(startAgeLabels))}</select></label>
     <button id="clearStarts">Clear filters</button></div>
     ${hidden ? `<label class="missingStarts"><input id="onlyMissing" type="checkbox"> Show only starts missing from Matchups (${hidden})</label>` : ""}
+    ${shared?.size ? '<button type="button" id="returnDueStarts" hidden>Back to overdue scores by week</button>' : ""}
     <p id="startCount" role="status">${starts.length} of ${starts.length} starts shown</p>
     ${table(
       [
@@ -2200,6 +2205,56 @@ function resultFileLimit(limit) {
   return `24-hour limit · ${stamp(limit)} · ${bookUTC(limit)}`;
 }
 
+// Join only validated weekly starts and overdue results from this build.
+// Keep the timestamps so clock ticks never have to revalidate the season.
+function sharedWeeklyStarts(starts) {
+  const audit = d.audit;
+  if (!audit?.overdue || starts !== audit.starts || !audit.gaps?.every((r) => r.id))
+    return null;
+  const index = reminderIndex();
+  if (!index) return null;
+  const { games, weeks } = index;
+  const built = reviewTime(data.built);
+  const groups = new Map();
+  try {
+    if (!gapLabels(d, games, weeks, built)) return null;
+    const coverage = boardWindow(d, games, weeks, built);
+    if (!coverage) return null;
+    for (const [id, row] of coverage.rows) {
+      const week = games.get(id).week;
+      const file = weeks.get(week);
+      if (!file.overdue) continue;
+      if (file.updatedText !== row.weeklyAt) return null;
+      if (!groups.has(week))
+        groups.set(week, { limit: preciseInstant(row.weeklyAt, 24), times: [] });
+      groups.get(week).times.push(preciseInstant(row.time));
+    }
+  } catch {
+    return null;
+  }
+  return groups;
+}
+
+function updateSharedStarts(now) {
+  const shared = scheduleGroups.get(d.audit.starts)?.shared;
+  if (!shared) return;
+  for (const [week, { limit, times }] of shared) {
+    const button = $("due-starts-" + week);
+    if (!button) continue;
+    const upcoming = times.filter((at) => at > now);
+    const affected = upcoming.filter((at) => at > limit).length;
+    setTiming(
+      button,
+      upcoming.length
+        ? `Week ${week} · ${upcoming.length} upcoming · ${affected} over 24h at kickoff`
+        : `Week ${week} · No upcoming starts left`,
+    );
+    const disabled = String(!upcoming.length);
+    if (button.getAttribute("aria-disabled") !== disabled)
+      button.setAttribute("aria-disabled", disabled);
+  }
+}
+
 function overdueWeeks(audit, now = reviewClock()) {
   if (!audit.overdue) return "";
   const weeks = new Map();
@@ -2228,6 +2283,13 @@ function overdueWeeks(audit, now = reviewClock()) {
     const week = group.week;
     return `<button type="button" id="due-${week}-${key}" data-due-week="${week}" data-due-source="${key}" aria-controls="resultGaps" aria-label="Review ${games(n)} · Week ${week} · ${evidenceLabels[key]}">Review ${n}</button>`;
   };
+  const shared = scheduleGroups.get(audit.starts)?.shared;
+  const headers = ["Week", "Earliest kickoff", "Weekly update", evidenceLabels.weekly, evidenceLabels.both];
+  if (shared?.size) headers.push("Same file in the seven-day window");
+  function upcoming(week) {
+    if (!shared.has(week)) return "—";
+    return `<button type="button" id="due-starts-${week}" data-due-starts="${week}" aria-controls="scheduleStarts">Upcoming starts in week ${week}</button>`;
+  }
   const rows = [...weeks.values()]
     .sort((a, b) => reviewTime(a.earliest) - reviewTime(b.earliest) || a.week - b.week)
     .map((group) => [
@@ -2237,10 +2299,12 @@ function overdueWeeks(audit, now = reviewClock()) {
         "<br>" + resultFileLimit(preciseInstant(group.updated, 24)),
       review(group, "weekly"),
       review(group, "both"),
+      ...(shared?.size ? [upcoming(group.week)] : []),
     ]);
   return `<details id="overdueWeeks"><summary>Overdue scores by week · ${games(total)}</summary>
     <p>Oldest outstanding kickoffs first. File age follows your device clock. Each game still needs a weekly final. Under <strong>Both sources needed</strong>, the archive also lacks a usable score for that matchup. Choose a count to review those games.</p>
-    ${table(["Week", "Earliest kickoff", "Weekly update", evidenceLabels.weekly, evidenceLabels.both], rows, "Overdue scores by week at build time")}
+    ${shared?.size ? "<p>Choose upcoming starts to see the remaining kickoffs in this build’s seven-day window. Counts include hidden weekly listings. The age at kickoff assumes the file stays unchanged.</p>" : ""}
+    ${table(headers, rows, "Overdue scores by week at build time")}
   </details>`;
 }
 
@@ -5191,6 +5255,16 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (b.id === "clearGaps") return showGaps();
+  if (x.dueStarts !== undefined) {
+    if (b.getAttribute("aria-disabled") !== "true")
+      showStarts("", "", { upcoming: x.dueStarts });
+    return;
+  }
+  if (b.id === "returnDueStarts") {
+    $("overdueWeeks").open = true;
+    $("due-starts-" + $("startUpcoming").value).focus();
+    return;
+  }
   if (x.dueWeek !== undefined) {
     showGaps(x.dueWeek, { evidence: x.dueSource });
     $("gapEvidence").focus();

@@ -845,6 +845,67 @@ assert.equal(agePicker.value, "");
 assert.equal(JSON.stringify(d), before);
 """)
 
+    def test_overdue_file_links_only_matching_weekly_starts_and_tracks_kickoff(self):
+        self.run_script("""
+{
+league = "cfb";
+data.built = "2026-10-31T12:00:00.000001+00:00";
+const updated = "2026-10-30T14:00:00+00:00";
+const time = "2026-10-31T06:00:00+00:00", archive = "Score recorded";
+const at = "2026-10-31T14:00:00+00:00", after = "2026-10-31T14:00:00.000001+00:00";
+const end = "2026-11-07T12:00:00.000001+00:00";
+const starts = [at,after,end].map((time,i)=>({id:String(i+2), time, weeklyAt:updated,
+  away:"A",home:"B",status:"Absent",reason:"Unresolved teams",hidden:true}));
+d.weeklyV1 = [time,at,after,end].map((t,i)=>[String(i+1),i===3?1:0,"A","B",t,null]);
+d.games = d.weeklyListings = [];
+d.evaluation = {finals:0};
+d.notebookChecks = {"1":{time,updated,archive,overdue:true}};
+d.audit = {starts, end, weeklyCount:4, overdue:1, verified:0, expected:3,
+  matched:0, hidden:3, absent:3, withheld:0, onlyBoard:0,
+  inventory:{weeks:[0,1].map(week=>({week,updated,games:week?1:3,missing:week?1:3,
+    unverified:0,verified:0,overdue:week?0:1}))},
+  gaps:[{id:"1",week:0,away:"A",home:"B",time,updated,archive,final:false}]};
+const before = JSON.stringify(d);
+const show = () => {startTable(d.audit); return overdueWeeks(d.audit,built);};
+assert.match(show(),/data-due-starts="0"/);
+assert.doesNotMatch(show(),/data-due-starts="1"/);
+const jump = {dataset:{dueStarts:"0"},focus(){document.activeElement=this;},
+  setAttribute(k,v){this[k]=String(v);},getAttribute(k){return this[k];}};
+const fields = {overdueWeeks:{open:false},scheduleStarts:{open:false},startUpcoming:{focus(){document.activeElement=this;}},
+  startFreshness:{options:[],value:"old"},startStatus:{value:"Shown"},startQuery:{value:"one"},
+  startDate:{value:""},startCount:{},weeklyAge:{classList:{toggle(){}}},
+  returnDueStarts:{hidden:true},"due-starts-0":jump};
+document.getElementById = id => fields[id];
+const rows = starts.map((s,i)=>({querySelector:()=>({dataset:{windowWeek:i===2?"1":"0"}}),contains:()=>false}));
+document.querySelectorAll = s=>s==="#scheduleStarts tbody tr"?rows:[];
+let now = built;
+reviewClock = () => now;
+updateStartAges(now);
+assert.match(jump.textContent,/2 upcoming.*1 over 24h/);
+const click = b=>handlers.click({target:{closest:()=>b}});
+click(jump);
+assert.equal(document.activeElement,fields.startUpcoming);
+assert.equal(fields.startUpcoming.value,"0");
+assert.deepEqual(rows.map(r=>r.hidden),[false,false,true]);
+assert.equal(fields.returnDueStarts.hidden,false);
+now = preciseInstant(at);
+updateStartAges(now);
+assert.match(jump.textContent,/1 upcoming.*1 over 24h/);
+assert.deepEqual(rows.map(r=>r.hidden),[true,false,true]);
+click({id:"returnDueStarts",dataset:{}});
+assert.equal(document.activeElement,jump);
+assert.equal(fields.overdueWeeks.open,true);
+updateStartAges(preciseInstant(after));
+assert.equal(jump["aria-disabled"],"true");
+assert.equal(JSON.stringify(d),before);
+starts[0].weeklyAt=data.built;
+assert.doesNotMatch(show(),/data-due-starts/);
+starts[0].weeklyAt=updated;
+d.audit.gaps[0].id="2";
+assert.doesNotMatch(show(),/data-due-starts/);
+}
+""")
+
     def test_overdue_week_shows_file_limit_and_live_age_only_for_missing_scores(self):
         self.run_script("""
 const updated = "2026-10-30T12:00:00.000001+00:00";

@@ -108,6 +108,7 @@ class RefreshCoverage(unittest.TestCase):
         self.assertEqual(coverage_lines("cfb", data, NOW), [
             "CFB next 7 days | 1 of 4 weekly starts matched | 1 board only | board age within 24 hours",
             "  Week 0 | 1 matched, 0 schedule only, 0 hidden | stale at build 0, expiring before kickoff 0",
+            "  Shared weekly file | Week 0 | 1 overdue | 1 start in window | 0 over 24h at kickoff if unchanged",
             "  Week 1 | 0 matched, 0 schedule only, 2 hidden | stale at build 2, expiring before kickoff 0",
             "  Week 2 | 0 matched, 1 schedule only, 0 hidden | stale at build 0, expiring before kickoff 1",
             "  Matched at build | both within 24h 1 | over 24h · weekly only 0, board only 0, both 0",
@@ -140,6 +141,29 @@ class RefreshCoverage(unittest.TestCase):
         data["weeklyListings"] = []
         with self.assertRaises(ValueError):
             coverage_lines("cfb", data, NOW)
+
+    def test_overdue_files_at_risk_include_hidden_weekly_starts_only(self):
+        tick = timedelta(microseconds=1)
+        updated = NOW - timedelta(hours=22)
+        rows = {
+            "past": dict(event(-6), week=0, generated=updated),
+            "limit": dict(event(2), week=0, generated=updated),
+            "late": dict(event(2), time=event(2)["time"] + tick, week=0, generated=updated),
+            "end": dict(event(168), week=0, generated=updated),
+            "later": dict(event(169), week=0, generated=updated),
+            "other": dict(event(3), week=1, generated=updated),
+        }
+        data = score_evidence(rows, {"past": "Score recorded"})
+        games = [dict(game("limit", 2), weeklyAt=updated.isoformat()), game("board", 2, False)]
+        blocked = {"late": "Kickoffs differ", "end": "Unresolved teams", "other": "Unresolved teams"}
+        audit = schedule_audit(rows, games, {"limit", "board"}, NOW, blocked)
+        data["audit"].update(audit)
+        data.update(forward=None, games=games, generated=NOW.isoformat(), weeklyListings=[], undatedBoard=0)
+        lines = coverage_lines("cfb", data, NOW)
+        self.assertEqual([s for s in lines if "Shared weekly file" in s], [
+            "  Shared weekly file | Week 0 | 1 overdue | 3 starts in window | 2 over 24h at kickoff if unchanged",
+        ])
+        self.assertEqual(data["audit"]["verified"], 0)
 
     def test_unknown_kickoffs_reconcile_by_week_and_use_only_the_weekly_clock(self):
         limit = NOW - timedelta(days=1)

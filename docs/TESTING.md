@@ -1198,3 +1198,9 @@ With Chromium, run `python tests/context_browser.py`. In Data health, combine Ex
 Run `PYTHONPATH=tests python -m unittest test_forward test_matchup_freshness`. Check week zero, missing listings, scores in conflict, an invalid archive score, and files at and one microsecond past 24 hours. Confirm changed matchups and games outside the cohort do not enter the file counts. Inconsistent weekly evidence must suppress the menu.
 
 With Chromium, run the season browser test on a private review. Combine Weekly final needed with Week 1 and No weekly listing in turn. Choose Archive confirmation needed with Enter and verify the file filter clears. Check that clearing the filters keeps an exact event search.
+
+## Weekly files shared by overdue games and upcoming starts · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k overdue_file`. Check week zero, hidden games, board-only starts, the inclusive seven-day endpoint, and two files with the same timestamp. Only kickoffs strictly past the 24-hour file limit count as affected. Corrupt a listing timestamp and a gap ID separately and confirm the shortcut disappears.
+
+With Chromium run `python tests/context_browser.py`. From Overdue scores by week, use Enter to review upcoming starts. Check the weekly filter receives focus, the count and rows update at kickoff, and the return button restores focus even as the last game starts. Confirm grades and notebook storage stay unchanged.

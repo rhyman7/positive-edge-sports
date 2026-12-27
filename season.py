@@ -1504,6 +1504,15 @@ def schedule_coverage_lines(league, data, now):
             f'{counts["hidden"]} hidden | stale at build {counts["stale"]}, '
             f'expiring before kickoff {counts["expiring"]}'
         )
+        overdue_count = inventory[week].get("overdue", 0)
+        if overdue_count:
+            starts = counts["matched"] + counts["schedule"] + counts["hidden"]
+            affected = counts["stale"] + counts["expiring"]
+            noun = "start" if starts == 1 else "starts"
+            lines.append(
+                f"  Shared weekly file | Week {week} | {overdue_count} overdue | "
+                f"{starts} {noun} in window | {affected} over 24h at kickoff if unchanged"
+            )
     lines.extend(_matched_age_lines(matches, board, now))
     lines.extend(_excluded_board_lines(data, now, end, board))
     # The same start can need both sources. Keep the two counts independent.

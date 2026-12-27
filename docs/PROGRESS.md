@@ -2330,3 +2330,13 @@ At 6:57 a.m. Eastern, the Week 20 college file was within 24 hours but predated 
 The replay matched the parent’s league data and all previous coverage lines. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and adverse results are unchanged.
 
 The build and 398 tests passed, including public-file checks. Node verified the generated review and the synthetic browser fixture’s weekly filter. Chromium was unavailable, so keyboard and layout checks remain open.
+
+## Recheck schedules and overdue scores together · December 27, 2026
+
+The private coverage summary now flags weekly files shared by overdue games and upcoming starts. Data health links each such file to the remaining scheduled games and counts which kickoffs would use a file over 24 hours old. The return button restores focus to the same week.
+
+At 7:58 a.m. Eastern, the board matched 13 of 13 NFL and 19 of 19 college starts in the seven-day window, including the previously unmatched Week 17 listing. Both overdue NFL games outside the frozen sample now have archive scores. They still need weekly finals. Three overdue frozen college games need weekly finals and two need both sources.
+
+Recheck the college Week 20 and NFL Week 16 files when they update. If unchanged, those files would exceed 24 hours at all 19 and 10 respective kickoffs in the window. Reconcile any finals against the archives before grading. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and adverse results are unchanged.
+
+The replay matched the parent’s league data and previous coverage lines. The build and 400 tests passed, including public-file checks. Node verified the generated review and synthetic navigation. Chromium was unavailable for browser checks.

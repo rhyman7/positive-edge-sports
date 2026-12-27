@@ -2453,6 +2453,55 @@ def frozen_gaps(browser, url, width):
     assert not errors, errors
 
 
+def shared_weekly_starts(browser, url, width):
+    """Follow an overdue file to upcoming starts, then return after kickoff."""
+    errors = []
+    page = open_review(browser, url, width, errors)
+    page.evaluate("""() => {
+      const updated="2026-09-30T12:00:01+00:00", time="2026-10-01T06:00:00+00:00";
+      const first="2026-10-01T12:00:01+00:00", last="2026-10-01T12:00:02+00:00";
+      const archive="Score recorded", id="2026_01_V_H";
+      d.games=[]; d.weeklyListings=[];
+      d.weeklyV1=[[id,1,"V","H",time,null],["2026_01_A_B",1,"A","B",first,null],
+                  ["2026_01_C_D",1,"C","D",last,null]];
+      d.evaluation={finals:0};
+      d.notebookChecks={[id]:{time,updated,archive,overdue:true}};
+      const starts=d.weeklyV1.slice(1).map(([id,week,away,home,time])=>({
+        id,away,home,time,weeklyAt:updated,status:"Absent",hidden:true,reason:"No team mapping"
+      }));
+      const weeks=[{week:1,updated,games:3,missing:3,overdue:1,verified:0,unverified:0,lastStart:last}];
+      d.audit={starts,expected:2,matched:0,absent:2,withheld:0,hidden:2,onlyBoard:0,
+        verified:0,overdue:1,weeklyCount:3,undated:0,end:"2026-10-08T12:00:00+00:00",
+        gaps:[{id,week:1,time,updated,archive,away:"V",home:"H",final:false,
+               reason:"Weekly file predates kickoff"}],
+        inventory:{weeks,unlisted:[],gaps:[],nextStart:first,lastStart:last}};
+      window.initialShared=JSON.stringify([d,notes,localStorage]);
+      configure();
+    }""")
+    page.click("nav [data-page=Health]")
+    page.locator("#overdueWeeks > summary").press("Enter")
+    jump = page.locator("#due-starts-1")
+    expect(jump).to_contain_text("2 upcoming · 1 over 24h")
+    jump.press("Enter")
+    expect(page.locator("#startUpcoming")).to_be_focused()
+    rows = page.locator("#scheduleStarts tbody tr:visible")
+    expect(rows).to_have_count(2)
+    page.clock.fast_forward(1000)
+    page.evaluate("updateTimes()")
+    expect(rows).to_have_count(1)
+    expect(jump).to_contain_text("1 upcoming · 1 over 24h")
+    page.locator("#returnDueStarts").press("Enter")
+    expect(jump).to_be_focused()
+    page.clock.fast_forward(1000)
+    page.evaluate("updateTimes()")
+    expect(jump).to_be_disabled()
+    expect(jump).to_be_focused()
+    assert page.evaluate("initialShared===JSON.stringify([d,notes,localStorage])")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+    assert not errors, errors
+
+
 def overdue_weeks(browser, url, width):
     """Separate overdue source checks from weekly finals and device reminders."""
     errors = []
@@ -3741,6 +3790,7 @@ if __name__ == "__main__":
             filter_impact(browser, path.as_uri(), width)
             weekly_only(browser, path.as_uri(), width)
             overdue_weeks(browser, path.as_uri(), width)
+            shared_weekly_starts(browser, path.as_uri(), width)
             gap_file_age(browser, path.as_uri(), width)
             gap_lookup(browser, path.as_uri(), width)
             large_gap_filters(browser, path.as_uri(), width)

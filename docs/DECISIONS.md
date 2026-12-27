@@ -1065,3 +1065,9 @@ Keep these age groups fixed to the original build, like the matched groups. Use 
 ## Group frozen result checks by weekly file · December 27, 2026
 
 Use the week in the validated listing even when an event ID suggests another week. Keep games without a listing together so a reviewer can look for them without guessing a file. Use the file timestamp at build for the 24-hour check and the original kickoff for the six-hour score check. A fresh file can still omit an overdue final. Neither clock establishes a result.
+
+## Connect overdue scores to upcoming starts · December 27, 2026
+
+One weekly update can affect both missing finals and upcoming kickoffs. Show the overlap by validated week, even when multiple files share an update time. Include hidden weekly starts because a schedule correction can affect their visibility. Use the weekly clock alone for this check.
+
+Keep the seven-day window fixed to the build. Remove elapsed starts from the shortcut on the device clock while preserving the original overdue counts. Keep the button focusable when the last start passes so the return path still works. Suppress the shortcut if the schedule, file inventory or result evidence cannot be reconciled.
