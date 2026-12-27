@@ -2406,3 +2406,11 @@ The refresh now checks the season index against the Git tree before reading week
 At 3:54 p.m. Eastern, all 19 upcoming college starts matched, but the college index and weekly files skipped numbers 16 through 19. This does not establish missing games. Four of 15 upcoming NFL starts matched. The other 11 were Week 17 schedule listings. Six NFL games awaited both sources and none were overdue. Recheck Week 16 and the archive by 7 p.m. Eastern on December 27. Refresh the college board and Week 20 file before December 28 at 5 p.m. Eastern.
 
 The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models or adverse evidence changed. A fixed-clock replay of GitHub files with local transport preserved all 43 previous coverage lines and the exact private page. Only the college numbering warning was added to the summary. The build and 416 tests passed, including public-file checks. The Chromium executable was unavailable.
+
+## Recent football results by kickoff · December 27, 2026
+
+Both terminal coverage modes now group the past 24 hours of weekly starts by exact kickoff and week. Each group shows verified results, reasons for unverified finals and which sources are still needed. The six-hour deadline remains visible for every group awaiting weekly scores. Older gaps stay in the season totals.
+
+At 4:50 p.m. Eastern the rolling window contained nine NFL starts and two college starts. One NFL and both college results were verified. Eight NFL games still needed both sources. Check Week 16 and the archive on December 27 at 7 p.m. Eastern for six games, then at 10:05 and 10:25 p.m. for one each. No weekly scores were overdue. Two of 16 upcoming NFL starts and all 19 college starts matched the board. The remaining 14 Week 17 starts were schedule only.
+
+The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models or adverse evidence changed. A local replay of GitHub files reproduced all 44 previous coverage lines and the exact private page. Both commands agreed on all 52 lines and independent weekly counts matched. The build and 421 tests passed, including public-file checks. Chromium was unavailable for browser testing.

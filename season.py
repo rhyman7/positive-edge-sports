@@ -1042,6 +1042,54 @@ def result_coverage_lines(data, now):
     return lines
 
 
+def recent_result_lines(data, now):
+    """Group the reconciled weekly results by scheduled start, never by upload time."""
+    groups = defaultdict(Counter)
+    finals = {row["id"]: row for row in data["audit"]["gaps"] if row["final"]}
+    cutoff = now - timedelta(days=1)
+    for gid, week, away, home, kickoff, score in data["weeklyV1"]:
+        if kickoff is None or not cutoff < (start := utc(kickoff)) <= now:
+            continue
+        check(type(week) is int and 0 <= week <= 99)
+        counts = groups[start, week]
+        if score is None:
+            note = data["notebookChecks"][gid]
+            check(note["time"] == kickoff and note["overdue"] is (now - start >= SCORE_DELAY))
+            check(note["archive"] in _UNVERIFIED_REASONS)
+            counts["weekly" if note["archive"] == "Score recorded" else "both"] += 1
+        elif score == "unverified":
+            gap = finals[gid]
+            check((gap["week"], gap["away"], gap["home"], gap["time"]) == (week, away, home, kickoff))
+            counts[_final_gap_label(gap)] += 1
+        else:
+            check(valid_weekly_pair(score))
+            counts["verified"] += 1
+
+    if not groups:
+        return []
+    totals = Counter()
+    details = []
+    for (start, week), counts in sorted(groups.items()):
+        totals.update(counts)
+        parts = [start.isoformat(), f"Week {week}"]
+        if counts["verified"]:
+            parts.append(f'{counts["verified"]} verified')
+        for reason in sorted(counts.keys() - {"verified", "weekly", "both"}):
+            parts.append(f"{reason} {counts[reason]}")
+        if counts["weekly"] or counts["both"]:
+            parts.append(f'need weekly only {counts["weekly"]}, both sources {counts["both"]}')
+            due = start + SCORE_DELAY
+            label = "overdue since" if due <= now else "check"
+            parts.append(f"{label} {due.isoformat()}")
+        details.append("    " + " | ".join(parts))
+
+    waiting = totals["weekly"] + totals["both"]
+    unverified = totals.total() - totals["verified"] - waiting
+    summary = (f'  Weekly kickoffs in past 24h | starts {totals.total()} | verified {totals["verified"]}, '
+               f'unverified finals {unverified}, awaiting weekly finals {waiting}')
+    return [summary, *details]
+
+
 def _check_frozen_result(row, now, weekly, gaps, inventory):
     """Validate an existing grade or tie against its verified weekly result."""
     gid = row["id"]
@@ -1629,6 +1677,7 @@ def coverage_lines(league, data, now):
     """Aggregate the same football review used for the page. Never print records."""
     lines = schedule_coverage_lines(league, data, now)
     lines.extend(result_coverage_lines(data, now))
+    lines.extend(recent_result_lines(data, now))
     lines.extend(cohort_coverage_lines(data, now))
     return lines
 

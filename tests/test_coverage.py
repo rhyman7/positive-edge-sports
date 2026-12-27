@@ -20,6 +20,7 @@ from season import (
     notebook_checks,
     notebook_outcomes,
     matchups,
+    recent_result_lines,
     result_coverage_lines,
     result_gaps,
     schedule_audit,
@@ -137,6 +138,14 @@ class RefreshCoverage(unittest.TestCase):
             "  Next six-hour check | 2026-12-13T12:00:00.000001+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 1 unverified",
             "    Missing entry, week mapping uncertain | 1 total | Week 0 (1)",
+            "  Weekly kickoffs in past 24h | starts 4 | verified 0, unverified finals 1, awaiting weekly finals 3",
+            "    2026-12-13T05:00:00+00:00 | Week 0 | Missing entry, week mapping uncertain 1",
+            "    2026-12-13T06:00:00+00:00 | Week 0 | need weekly only 0, both sources 1 | "
+            "overdue since 2026-12-13T12:00:00+00:00",
+            "    2026-12-13T06:00:00.000001+00:00 | Week 0 | need weekly only 1, both sources 0 | "
+            "check 2026-12-13T12:00:00.000001+00:00",
+            "    2026-12-13T12:00:00+00:00 | Week 0 | need weekly only 0, both sources 1 | "
+            "check 2026-12-13T18:00:00+00:00",
             "  Frozen cohort unavailable",
         ])
         data["weeklyListings"] = []
@@ -500,6 +509,79 @@ class RefreshCoverage(unittest.TestCase):
         self.assertFalse(any("Matched at " in s for s in coverage_lines("nfl", data, NOW)))
         self.assertEqual(coverage_lines("nfl", data, NOW)[0],
                          "NFL next 7 days | no timed weekly starts | 0 board only | board age over 24 hours")
+
+
+class RecentResults(unittest.TestCase):
+    def test_recent_groups_separate_weeks_and_keep_exact_instants(self):
+        tick = timedelta(microseconds=1)
+        rows = {
+            "old": dict(event(-24), week=1),
+            "edge": dict(event(-24), time=NOW - timedelta(days=1) + tick, week=1),
+            "late": dict(event(-6), week=1),
+            "also-late": dict(event(-6), week=1),
+            "second-week": dict(event(-6), week=2),
+            "early": dict(event(-6), time=NOW - timedelta(hours=6) + tick, week=1),
+            "now": dict(event(0), week=1),
+            "future": dict(event(0), time=NOW + tick, week=1),
+            "unknown": dict(event(None), week=1),
+        }
+        data = score_evidence(rows, {"late": "Score recorded", "early": "Reconstructed archive"})
+        expected = [
+            "  Weekly kickoffs in past 24h | starts 6 | verified 0, unverified finals 0, awaiting weekly finals 6",
+            "    2026-12-12T12:00:00.000001+00:00 | Week 1 | need weekly only 0, both sources 1 | "
+            "overdue since 2026-12-12T18:00:00.000001+00:00",
+            "    2026-12-13T06:00:00+00:00 | Week 1 | need weekly only 1, both sources 1 | "
+            "overdue since 2026-12-13T12:00:00+00:00",
+            "    2026-12-13T06:00:00+00:00 | Week 2 | need weekly only 0, both sources 1 | "
+            "overdue since 2026-12-13T12:00:00+00:00",
+            "    2026-12-13T06:00:00.000001+00:00 | Week 1 | need weekly only 0, both sources 1 | "
+            "check 2026-12-13T12:00:00.000001+00:00",
+            "    2026-12-13T12:00:00+00:00 | Week 1 | need weekly only 0, both sources 1 | "
+            "check 2026-12-13T18:00:00+00:00",
+        ]
+        self.assertEqual(recent_result_lines(data, NOW), expected)
+        data["weeklyV1"].reverse()
+        self.assertEqual(recent_result_lines(data, NOW), expected)
+        self.assertEqual(recent_result_lines(score_evidence({"old": rows["old"]}, {}), NOW), [])
+
+    def test_aging_out_keeps_the_season_warning(self):
+        rows = {"missing": dict(event(-24), week=1)}
+        data = score_evidence(rows, {"missing": "Score recorded"})
+        self.assertEqual(recent_result_lines(data, NOW), [])
+        self.assertIn("1 overdue | archive score only 1", result_coverage_lines(data, NOW)[0])
+
+    def test_private_labels_and_mismatched_evidence_cannot_enter_summary(self):
+        rows = {"pending": dict(event(-1), week=2), "final": dict(event(-8, [0, 7]), week=2)}
+        for key, value in [("archive", "private label"), ("time", NOW.isoformat()), ("overdue", True)]:
+            data = score_evidence(rows, {})
+            data["notebookChecks"]["pending"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                recent_result_lines(data, NOW)
+        for key, value in [("archive", "private label"), ("week", 1), ("away", "C")]:
+            data = score_evidence(rows, {})
+            data["audit"]["gaps"][0][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                recent_result_lines(data, NOW)
+
+    def test_score_arrival_stops_deadline_only_for_affected_game(self):
+        rows = {key: dict(event(-7), week=2) for key in ("private-id", "other")}
+        labels = {"private-id": "Score recorded"}
+        before = score_evidence(rows, labels)
+        self.assertIn("need weekly only 1, both sources 1", recent_result_lines(before, NOW)[1])
+        rows["private-id"]["score"] = [99, 88]
+        data = score_evidence(rows, labels)
+        next(gap for gap in data["audit"]["gaps"] if gap["final"])["reason"] = "Score conflict"
+        self.assertEqual(recent_result_lines(data, NOW)[1],
+                         "    2026-12-13T05:00:00+00:00 | Week 2 | Score conflict 1 | "
+                         "need weekly only 0, both sources 1 | overdue since 2026-12-13T11:00:00+00:00")
+        rows["other"]["score"] = [0, 0]
+        data = score_evidence(rows, {})
+        lines = recent_result_lines(data, NOW)
+        self.assertIn("unverified finals 2", lines[0])
+        self.assertIn("Missing entry, week mapping uncertain 2", lines[1])
+        self.assertNotIn("overdue", lines[1])
+        self.assertNotIn("private", str(lines))
+        self.assertNotIn("99", str(lines))
 
 
 class ResultCoverage(unittest.TestCase):
@@ -1008,6 +1090,14 @@ class TeamResults(unittest.TestCase):
 
     def validate(self, data):
         check_team_results(data, self.events, self.names, self.verified, self.checks, self.archive, NOW)
+
+    def test_recent_verification_includes_ties_and_unmapped_finals(self):
+        self.validate(self.data)
+        self.assertEqual(recent_result_lines(self.data, NOW), [
+            "  Weekly kickoffs in past 24h | starts 5 | verified 4, unverified finals 1, awaiting weekly finals 0",
+            "    2026-12-13T04:00:00+00:00 | Week 0 | 2 verified",
+            "    2026-12-13T04:00:00+00:00 | Week 2 | 2 verified | Score conflict 1",
+        ])
 
     def test_unmapped_confirmed_games_stay_out_of_both_views(self):
         self.data["weeklyV1"].reverse()

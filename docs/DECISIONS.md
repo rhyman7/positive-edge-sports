@@ -1103,3 +1103,7 @@ A basketball outage should leave football checks available. Require an explicit 
 ## Read the season index before weekly games · December 27, 2026
 
 A successful match count covers only the listed starts. Check the canonical filename for every indexed week before requesting weekly contents. Use the numeric filenames from the same Git tree to retain warnings for excluded files without reading their contents. Keep leading zeros in those warnings. Treat empty indexed NFL playoff rounds as present. Report internal numbering gaps separately and make no assumption about games in those weeks or beyond the index boundaries.
+
+## Follow recent weekly results by kickoff · December 27, 2026
+
+Several groups of games can share a weekly file while reaching six hours at different times. Group the past 24 hours of scheduled starts by exact UTC instant and week. Show the deadline only while at least one game in a group lacks a weekly final. Keep verified results, unverified finals and missing weekly scores distinct. The rolling view overlaps the season totals and leaves the original forecast sample and grading rules unchanged.

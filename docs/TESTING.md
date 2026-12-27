@@ -1244,3 +1244,9 @@ For a private comparison, use the same source revisions and UTC clock for `--che
 ## Weekly file coverage at refresh · December 27, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_coverage test_playoff_schedule`. Verify with synthetic Git responses that collection reads the index first, skips unlisted contents and stops before weekly reads if an indexed file is missing. A padded filename cannot replace the required canonical name. Compare both terminal modes and the saved inventory with an alias, an unlisted internal week, a numbering gap and an extra file beyond the last entry. Check that malformed names and inconsistent gap counts stop the review.
+
+## Recent football kickoffs · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage.RecentResults test_coverage.TeamResults test_coverage.RefreshCoverage`. Cover simultaneous games in different weeks, starts one microsecond apart, exact kickoff, six hours and 24 hours. Confirm an older missing result still appears in season warnings. Test archive-only evidence, a disputed weekly final alongside a missing score, unmapped verified results, ties, malformed evidence and redaction.
+
+For a private replay, compare the recent lines from `--check-football` and `--football-only --coverage` at the same instant and revisions. Count timed weekly starts independently and verify each remaining deadline is six hours after kickoff. Keep reports and source records out of the checkout.
