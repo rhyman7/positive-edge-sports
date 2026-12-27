@@ -313,12 +313,45 @@ class PrivateOutput(unittest.TestCase):
         panel = dict(size=1, graded=1, counts={}, audit=[game]) if frozen else None
         audit = dict(starts=[], withheld=0, onlyBoard=0, matched=0, hidden=0, expected=0, undated=0,
                      absent=0, end=(now + timedelta(days=7)).isoformat(),
-                     verified=1, overdue=0, gaps=[],
-                     inventory=dict(weeks=[dict(week=1, updated=updated)]))
+                     verified=1, overdue=0, gaps=[], weeklyCount=1, oldestPending=None,
+                     inventory=dict(weeks=[dict(week=1, updated=updated, games=1, verified=1,
+                                                missing=0, overdue=0, undated=0, unverified=0,
+                                                lastStart=start)], nextStart=None, lastStart=start))
         return dict(season=2026, generated=updated, forward=panel, audit=audit,
-                    games=[], weeklyListings=[], undatedBoard=0,
+                    games=[], weeklyListings=[], undatedBoard=0, evaluation=dict(finals=1),
                     outcomes={"synthetic": [start, "Visitors", "Hosts", 7, 3]},
                     weeklyV1=[["synthetic", 1, "A", "B", start, [7, 3]]])
+
+    def test_swapped_week_totals_stop_both_refresh_modes_before_render(self):
+        now = forward.CUTOFF + timedelta(days=1)
+        first, second = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        start = second["weeklyV1"][0][4]
+        second["weeklyV1"].extend([["other", 2, "C", "D", start, [6, 6]],
+                                   ["third", 2, "E", "F", start, [2, 3]]])
+        second["audit"].update(weeklyCount=3, verified=3)
+        second["evaluation"]["finals"] = 3
+        weeks = second["audit"]["inventory"]["weeks"]
+        weeks.append(dict(weeks[0], week=2, games=2, verified=2))
+        with patch("season.datetime") as clock, patch("season.integrate", side_effect=[first, second]), patch(
+            "season.season_page", return_value=self.html
+        ):
+            clock.now.return_value = now
+            self.assertEqual(season.render_review(self.folder), self.html)
+        weeks[0]["week"], weeks[1]["week"] = 2, 1
+        for verbose in (False, True):
+            target = self.folder / f"swapped-{verbose}.html"
+            log = StringIO()
+            with self.subTest(verbose=verbose), patch("refresh.collect"), patch(
+                "season.datetime"
+            ) as clock, patch("season.integrate", side_effect=[first, second]), patch(
+                "season.season_page", return_value=self.html
+            ) as page, redirect_stdout(log):
+                clock.now.return_value = now
+                with self.assertRaisesRegex(refresh.SourceFormatError, "^Inconsistent football review$"):
+                    refresh.run_refresh(target, True, coverage=verbose)
+                page.assert_not_called()
+                self.assertFalse(target.exists())
+                self.assertEqual(log.getvalue(), "")
 
     def test_inconsistent_second_league_stops_both_refresh_modes_before_render(self):
         now = forward.CUTOFF + timedelta(days=1)
@@ -474,7 +507,9 @@ class PrivateOutput(unittest.TestCase):
 
     def test_summary_is_opt_in_and_uses_the_original_build_clock(self):
         summary = []
-        fixture = dict(season=2026, forward=None)
+        fixture = self.football_snapshot(forward.CUTOFF, frozen=False)
+        clock_mock = self.enterContext(patch("season.datetime"))
+        clock_mock.now.return_value = forward.CUTOFF
         with patch("season.integrate", return_value=fixture) as integrate, patch(
             "season.season_page", return_value=self.html
         ) as page, patch("season.coverage_lines", side_effect=[["first"], ["second"]] * 2) as lines:

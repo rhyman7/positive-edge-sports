@@ -108,6 +108,8 @@ def week_inventory(folder, manifest, events, verified, now):
     for number, count in sorted(indexed.items()):
         games = grouped[number]
         check(type(count) is int and count == len(games))
+        updated = games[0][1]["generated"]
+        check(all(e["generated"] == updated for _, e in games))
         times = [e["time"] for _, e in games if e["time"] is not None]
         starts.extend(times)
         confirmed = sum(gid in verified for gid, _ in games)
@@ -115,7 +117,7 @@ def week_inventory(folder, manifest, events, verified, now):
         rows.append(
             dict(
                 week=number,
-                updated=games[0][1]["generated"].isoformat(),
+                updated=updated.isoformat(),
                 lastStart=max(times).isoformat() if times else None,
                 games=count,
                 verified=confirmed,
@@ -831,6 +833,71 @@ def _coverage_weeks(audit):
     return weeks
 
 
+def check_week_inventory(league, data, now):
+    """Recount the private game index before showing file totals or date ranges."""
+    audit = data["audit"]
+    inventory = audit["inventory"]
+    check(isinstance(inventory["weeks"], list))
+    weeks = _coverage_weeks(audit)
+    if "pendingRounds" in inventory or "pendingUpdates" in inventory:
+        rounds, updates = inventory.get("pendingRounds"), inventory.get("pendingUpdates")
+        check(league == "nfl" and isinstance(rounds, list) and rounds and rounds == sorted(set(rounds)))
+        check(all(type(w) is int and w in NFL_PLAYOFF_WEEKS and w not in weeks for w in rounds))
+        check(isinstance(updates, dict) and updates.keys() == set(rounds))
+        check(all(type(w) is int and utc(clock) <= now for w, clock in updates.items()))
+
+    check(weeks or inventory.get("pendingRounds"))
+    check(all(file["updated"] <= now for file in weeks.values()))
+    counts = defaultdict(Counter)
+    starts = defaultdict(list)
+    pending = []
+    for _, week, _, _, kickoff, score in data["weeklyV1"]:
+        check(type(week) is int and week in weeks)
+        updated = weeks[week]["updated"]
+        row = counts[week]
+        row["games"] += 1
+        start = utc(kickoff) if kickoff is not None else None
+        if start is None:
+            check(score is None)
+            row["undated"] += 1
+        else:
+            starts[week].append(start)
+        if score is None:
+            row["missing"] += 1
+            if start is not None and now - start >= SCORE_DELAY:
+                row["overdue"] += 1
+                pending.append(start)
+        elif score == "unverified":
+            check(start < updated)
+            row["unverified"] += 1
+        else:
+            validate_weekly_final(score, start, updated, now)
+            row["verified"] += 1
+
+    def check_time(value, expected):
+        check(value is None if expected is None else utc(value) == expected)
+
+    def check_count(record, key, expected):
+        check(type(record[key]) is int and record[key] == expected)
+
+    check(counts.keys() == weeks.keys())
+    totals = Counter()
+    for week, file in weeks.items():
+        for key in ("games", "verified", "unverified", "missing", "overdue", "undated"):
+            check_count(file, key, counts[week][key])
+        check_time(file["lastStart"], max(starts[week], default=None))
+        totals.update(counts[week])
+
+    times = [t for group in starts.values() for t in group]
+    check_time(inventory["nextStart"], min((t for t in times if t > now), default=None))
+    check_time(inventory["lastStart"], max(times, default=None))
+    check_time(audit["oldestPending"], min(pending, default=None))
+    check_count(audit, "weeklyCount", totals["games"])
+    for key in ("verified", "overdue", "undated"):
+        check_count(audit, key, totals[key])
+    check_count(data["evaluation"], "finals", totals["verified"] + totals["unverified"])
+
+
 def _weekly_follow_up(waiting, now, inventory):
     """Group missing finals by urgency, weekly file timing and source needed."""
     phases = defaultdict(Counter)
@@ -1448,6 +1515,7 @@ def render_review(folder, *, coverage=None, require_forward=False):
     lines = []
     try:
         for league, data in snapshot.items():
+            check_week_inventory(league, data, now)
             lines.extend(coverage_lines(league, data, now))
         if all(panels):
             for league, data in snapshot.items():

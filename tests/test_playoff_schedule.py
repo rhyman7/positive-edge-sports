@@ -11,7 +11,9 @@ import unittest
 
 from build import season_page
 from preflight import inspect, inspect_season, manifest_weeks, utc
-from season import matchups, schedule_coverage_lines, schedules, week_inventory, weekly_index
+from season import (
+    check_week_inventory, matchups, schedule_coverage_lines, schedules, week_inventory, weekly_index,
+)
 
 
 class PlayoffSchedule(unittest.TestCase):
@@ -82,6 +84,29 @@ class PlayoffSchedule(unittest.TestCase):
         self.assertEqual(inventory["nextStart"], inventory["lastStart"])
         self.assertIn("  NFL playoff weeks awaiting listings | 19, 20, 21, 22",
                       schedule_coverage_lines("nfl", data, self.now))
+
+    def test_pending_file_clocks_reconcile_before_render(self):
+        data = self.snapshot()
+        check_week_inventory("nfl", data, self.now)
+        inventory = data["audit"]["inventory"]
+        current = self.now.isoformat()
+        future = (self.now + timedelta(microseconds=1)).isoformat()
+        with self.assertRaises(ValueError):
+            check_week_inventory("cfb", data, self.now)
+        del inventory["pendingUpdates"]
+        with self.assertRaises(ValueError):
+            check_week_inventory("nfl", data, self.now)
+        for rounds, updates in [
+            ([19], {}), ([19], {20: current}), ([19], {19: future}), ([19], {19: "bad"}),
+            ([19, 19], {19: current}), ([18], {18: current}), ([23], {23: current}),
+        ]:
+            with self.subTest(rounds=rounds, updates=updates), self.assertRaises(ValueError):
+                inventory.update(pendingRounds=rounds, pendingUpdates=updates)
+                check_week_inventory("nfl", data, self.now)
+        inventory["weeks"][0]["week"] = data["weeklyV1"][0][1] = 19
+        inventory.update(pendingRounds=[19], pendingUpdates={19: current})
+        with self.assertRaises(ValueError):
+            check_week_inventory("nfl", data, self.now)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js unavailable")
     def test_private_page_compares_pending_files_without_adding_games(self):

@@ -1174,3 +1174,9 @@ In Performance, expand Probability coverage. Check that the timing table totals 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness`. Cover a board time earlier than the weekly listing, absent and untimed weekly IDs, and conflicting copies of a rejected entry. Test simultaneous kickoffs with different UTC offsets, the fall clock change and the exact 24-hour limits for board age and the upcoming window.
 
 For a keyboard check, open Excluded board games in Data health. Choose Next excluded kickoff, search for an event in a later group and verify zero matches. Clear the search and check tied starts. At kickoff the next group should advance while the original rows remain under Kickoff reached. Open an exclusion from Matchups and confirm focus returns to the search field with the timing filter reset.
+
+## Weekly file reconciliation · December 27, 2026
+
+Run the coverage, playoff schedule and refresh suites. Swap counts between completed weeks in the second league while keeping season totals fixed. Both refresh modes must stop before rendering, saving or printing. Confirm the same inputs pass before the swap.
+
+Include a verified tie, an unverified final, an untimed week, the build instant and the next microsecond. Check the six-hour boundary and one microsecond before it. Reject changed ranges, boolean counts, extra or missing weeks, conflicting generation times, a final at its file time and missing, future or overlapping NFL playoff file clocks. Compare valid private league data, coverage lines and HTML with the parent at one fixed clock.

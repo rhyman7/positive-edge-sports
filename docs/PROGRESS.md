@@ -2292,3 +2292,11 @@ The 2:55 a.m. Eastern replay had no excluded board entries. Synthetic tests cove
 All five unverified frozen college games have now crossed six hours. Three need matching weekly finals and two need both sources. Two NFL games outside the cohort also need both sources. Recheck weekly files and archives for agreement before grading. The next scheduled frozen six-hour check is December 28 at 11 p.m. Eastern. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and prior outcomes are unchanged.
 
 The build and 388 tests passed, including public-file checks. Node verified the timing filters and focus reset. Chromium was unavailable for browser testing.
+
+## Reconcile weekly football files before saving · December 27, 2026
+
+Both private refresh modes now recount games and result categories by week, check the next and latest kickoffs and oldest overdue start, and validate empty NFL playoff file timestamps. A synthetic swap between two completed weeks previously passed with unchanged season totals. Both modes now reject it before rendering or printing.
+
+At 3:50 a.m. Eastern, all 19 college starts and 12 of 13 NFL starts matched in the seven-day window. The Week 17 schedule-only game remains. Recheck it on the next board update. The weekly files and archives still need to agree for five overdue frozen college games. Three need weekly finals and two need both sources. Two overdue NFL games outside the cohort need both sources. The next scheduled frozen six-hour check is December 28 at 11 p.m. Eastern.
+
+The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and earlier outcomes stayed intact. At the same clock, both leagues’ data, coverage lines and private HTML matched the parent. The build and 393 tests passed, including public-file checks. The Chromium executable was unavailable.

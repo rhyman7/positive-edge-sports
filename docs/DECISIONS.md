@@ -1043,3 +1043,9 @@ Count only scored games after all existing exclusions. Group by elapsed time fro
 A rejected board entry can precede its weekly listing, lack a weekly time or fall outside the seven-day window. Use its own clock for the next excluded kickoff and the rolling 24-hour count. Keep the existing weekly clock for withheld games. The same event can appear in both views, so their totals cannot be added.
 
 Check that the rejection reason agrees across both views. For a schedule conflict, verify that the board time and team order shown alongside the weekly start match the excluded entry. Reject inconsistencies before rendering. Neither the clock nor a rejected entry can confirm a game or result.
+
+## Recount weekly files before saving · December 27, 2026
+
+Swapping two weeks’ counts can leave the season totals intact. Use the private game index to check each week separately before either refresh mode renders a page. Include completed weeks and starts outside the seven-day window. Count a reported final without archive agreement as unverified. Keep overdue games within the missing-score total.
+
+A file with games has one generation time. Every reported final requires a later file time than kickoff. Empty NFL playoff files need their own timestamps and cannot also have listed games. Check the next and latest timed starts and the oldest overdue kickoff at the same instant used to build the review.

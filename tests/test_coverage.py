@@ -7,12 +7,14 @@ from pathlib import Path
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from evaluation import ArchiveEntry, ArchiveWeeks
 from preflight import SourceFormatError, inspect, utc
 from season import (
     adjacent_starts,
     check_team_results,
+    check_week_inventory,
     coverage_lines,
     football_history,
     notebook_checks,
@@ -1298,6 +1300,61 @@ class WeekInventory(unittest.TestCase):
         self.assertEqual(row["overdue"], 1)
         self.assertEqual(row["updated"], NOW.isoformat())
         self.assertNotIn("score", row)
+
+    def review(self):
+        audit = schedule_audit(self.events, [], set(), NOW, {})
+        audit.update(inventory=self.report(), weeklyCount=len(self.events), verified=1)
+        return dict(audit=audit, weeklyV1=weekly_index(self.events, {"a"}),
+                    evaluation=dict(finals=sum(e["score"] is not None for e in self.events.values())))
+
+    def test_inventory_recounts_missing_finals_and_exact_kickoff_boundaries(self):
+        tick = timedelta(microseconds=1)
+        self.events.update({
+            "final": dict(event(-7, [3, 0]), week=1),
+            "due": dict(event(-6), week=1),
+            "early": dict(event(-6), week=1, time=NOW - timedelta(hours=6) + tick),
+            "now": dict(event(0), week=1),
+            "next": dict(event(0), week=1, time=NOW + tick),
+            "tbd": dict(event(None), week=1),
+        })
+        self.manifest["weeks"][1]["games"] = 7
+        data = self.review()
+        audit = data["audit"]
+        inventory = audit["inventory"]
+        week = inventory["weeks"][0]
+        self.assertEqual(inventory["nextStart"], (NOW + tick).isoformat())
+        self.assertEqual(audit["oldestPending"], event(-6)["time"].isoformat())
+        self.assertEqual((week["missing"], week["overdue"], week["undated"]), (5, 1, 1))
+        check_week_inventory("cfb", data, NOW)
+        for record, changes in [
+            (week, dict(games=6, verified=True, missing=4, overdue=2, undated=0, unverified=0,
+                        lastStart=NOW.isoformat(), updated=event(-7)["time"].isoformat())),
+            (audit, dict(weeklyCount=9, verified=0, undated=True, overdue=0, oldestPending=None)),
+            (inventory, dict(nextStart=NOW.isoformat(), lastStart=week["lastStart"])),
+            (data["evaluation"], dict(finals=1)),
+        ]:
+            for key, value in changes.items():
+                with self.subTest(key=key), patch.dict(record, {key: value}), self.assertRaises(ValueError):
+                    check_week_inventory("cfb", data, NOW)
+
+    def test_inventory_checks_completed_weeks_and_untimed_files(self):
+        self.events["b"]["time"] = None
+        data = self.review()
+        check_week_inventory("nfl", data, NOW)
+        first, last = data["audit"]["inventory"]["weeks"]
+        for weeks in ([first], [last], [first, last, last], [first, last, dict(last, week=5)],
+                      [dict(first, updated=first["lastStart"]), last],
+                      [first, dict(last, updated=event(1)["time"].isoformat())],
+                      [first, dict(last, lastStart=first["lastStart"])]):
+            with self.assertRaises(ValueError):
+                data["audit"]["inventory"]["weeks"] = weeks
+                check_week_inventory("nfl", data, NOW)
+
+    def test_one_file_cannot_have_two_generation_times(self):
+        self.events["other"] = dict(event(170), week=4, generated=NOW - timedelta(seconds=1))
+        self.manifest["weeks"][0]["games"] = 2
+        with self.assertRaises(ValueError):
+            self.report()
 
     def test_missing_indexed_file_rejected(self):
         (self.files / "1.json").unlink()
