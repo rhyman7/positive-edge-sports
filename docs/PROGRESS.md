@@ -2262,3 +2262,13 @@ At 10:52 p.m. Eastern, the page and report agreed on zero unmatched starts in th
 One Week 16 NFL game outside the cohort crossed six hours and needs both sources. Three frozen college games remain overdue. One needs a weekly final and two need both sources. Recheck the weekly files and archive for agreement. The next frozen six-hour check is December 26 at 11:30 p.m. Eastern.
 
 The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Exclusions, prior outcomes, aggregate scores and models are unchanged. The build and 379 tests passed, including public-file checks. Node exercised the filters and keyboard focus logic. The Chromium executable was unavailable for browser checks.
+
+## Reconcile weekly scores after a delay · December 26, 2026
+
+Football preflight now groups newly observed weekly finals by prior status, original and current week, file direction and file timing relative to kickoff. A moved game can appear in a newer file even when the destination week did not advance. The comparison checks both timestamps and reconciles counts before printing.
+
+In a historical replay, an independent count matched all six arrivals from previously overdue listings across the two leagues. At 11:50 p.m. Eastern, replaying the unchanged revisions from the 10:52 p.m. check produced no new weekly scores. The private page, coverage and previous comparison fields matched the parent at the same clock. All 19 college starts and 12 of 13 NFL starts matched. Recheck the Week 17 schedule-only game on the next board update.
+
+Four frozen college games are now overdue. One needs a weekly final and three need both sources. One NFL game outside the cohort also needs both sources. Check for weekly and archive agreement on refresh. The next frozen six-hour check is December 27 at 1:30 a.m. Eastern. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and prior outcomes are unchanged.
+
+The build and 381 tests passed, including public-file checks. Chromium was unavailable for browser testing.

@@ -695,10 +695,10 @@ def _score_change(before, after):
     return "same_winner"
 
 
-def _compare_finals(previous, current, now):
+def _compare_finals(previous, then, current, now, previous_times):
     """Keep losses visible even when other scores arrive in the same refresh."""
     shared, previous_only, current_only = Counter(), Counter(), Counter()
-    withdrawals = defaultdict(Counter)
+    arrivals, withdrawals = defaultdict(Counter), defaultdict(Counter)
     review_weeks = set()
     older = 0
     for gid in sorted(previous.keys() | current.keys()):
@@ -727,8 +727,15 @@ def _compare_finals(previous, current, now):
             if after:
                 reason = issue or _added_score(old, new)
                 current_only[reason] += 1
-                if reason == "new_weekly_score":
-                    continue
+                if not issue:
+                    # A newly observed final can be in an older file. Keep the
+                    # previous wait separate from the timestamp of that file.
+                    direction = _file_direction(old["generated"], new["generated"])
+                    destination = _week_file_direction(previous_times, new["week"], new["generated"])
+                    key = old["week"], new["week"], _listing_state(old, then), direction, destination
+                    arrivals[key][score_file_timing(new["time"], new["generated"])] += 1
+                    if reason == "new_weekly_score":
+                        continue
         for event in (old, new):
             if event is not None:
                 review_weeks.add(event["week"])
@@ -738,12 +745,54 @@ def _compare_finals(previous, current, now):
         current=shared.total() + current_only.total(),
         shared=dict(shared), previous_only=dict(previous_only), current_only=dict(current_only),
         older_shared_file=older, review_weeks=sorted(review_weeks),
+        arrivals=[
+            dict(previous_week=prior, week=week, previous_state=state, file_time=direction,
+                 destination_file_time=destination, first_six_hours=counts["first_six_hours"],
+                 six_hours_or_later=counts["six_hours_or_later"])
+            for (prior, week, state, direction, destination), counts in sorted(arrivals.items())
+        ],
         withdrawals=[
             dict(previous_week=prior, week=week, file_time=direction,
                  first_six_hours=counts["first_six_hours"], overdue=counts["overdue"])
             for (prior, week, direction), counts in sorted(withdrawals.items())
         ],
     )
+
+
+def _check_score_arrivals(report, previous_times, current_times):
+    """Tie newly observed scores to prior queues without counting revised matchups."""
+    finals = report["final_changes"]
+    reasons = ("new_weekly_score", "score_without_newer_file")
+    expected = Counter()
+    for state, queue in (("first_six_hours", "previous_early"), ("overdue", "previous_overdue")):
+        for row in report[queue]["weeks"]:
+            for reason in reasons:
+                expected[row["week"], state, reason] += row["changes"].get(reason, 0)
+
+    observed, boundary, totals = Counter(), Counter(), Counter()
+    for row in finals["arrivals"]:
+        count = row["first_six_hours"] + row["six_hours_or_later"]
+        state = row["previous_state"]
+        prior, week = row["previous_week"], row["week"]
+        if (
+            prior not in previous_times or week not in current_times
+            or row["file_time"] != _file_direction(previous_times[prior], current_times[week])
+            or row["destination_file_time"] != _week_file_direction(previous_times, week, current_times[week])
+        ):
+            raise SourceFormatError("Inconsistent weekly score file times")
+        reason = "new_weekly_score" if row["file_time"] == "newer" else "score_without_newer_file"
+        totals[reason] += count
+        if state == "upcoming_7d":
+            boundary[row["file_time"]] += count
+        elif state != "later":
+            observed[prior, state, reason] += count
+
+    scheduled = report["schedule_7d"]["boundary_file_times"].get("new_weekly_score", {})
+    if (
+        observed != expected or boundary != Counter(scheduled)
+        or any(totals[key] != finals["current_only"].get(key, 0) for key in reasons)
+    ):
+        raise SourceFormatError("Incomplete weekly score arrivals")
 
 
 def _new_listings(previous, previous_times, current, now):
@@ -928,8 +977,9 @@ def _compare_seasons(league, season, current, now, previous, current_rounds, cur
         current_overdue=_current_overdue(earlier, then, current, now, previous_times, current_times),
         schedule_7d=_compare_schedule(earlier, then, current, now),
         previous_outside_7d=_compare_outside_window(earlier, then, current, now, previous_times),
-        final_changes=_compare_finals(earlier, current, now),
+        final_changes=_compare_finals(earlier, then, current, now, previous_times),
     )
+    _check_score_arrivals(report, previous_times, current_times)
     if league == "NFL":
         report["playoff_round_changes"] = _playoff_round_changes(prior_rounds, current_rounds)
     # Count each game at the earlier clock only. A later game can now

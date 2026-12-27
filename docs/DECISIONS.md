@@ -1025,3 +1025,9 @@ Checking the denominator and each reported winner can miss a substituted event o
 A weekly start can be visible as a schedule-only card or hidden from Matchups. Board-only games lack a weekly listing and stay outside the weekly denominator. Use the weekly kickoff for withheld games and the board kickoff only for board-only games. Keep rejected board entries in the separate exclusions review.
 
 Find the earliest unmatched instant across the whole seven-day snapshot before applying table filters. Include every game tied at that instant. A filtered view can then show zero rows without silently promoting a later game. Move the 24-hour cutoff with elapsed time, including through daylight saving changes. At kickoff remove a game from the upcoming choices and leave it in the original audit. Only a new build can establish a match or verify a result.
+
+## Separate earlier score delays from weekly file timing · December 26, 2026
+
+When comparing seasons, count an arrival only if the earlier listing lacked a score and the current weekly final matches its ID, team codes and kickoff with no known mapping change. Group by original and destination weeks, prior status and both file comparisons. A score can appear in an older or unchanged file. Keep the review warnings for these cases.
+
+The earlier check determines how long the game had been waiting. The current file timestamp determines the timing bucket for the newly observed score. These are different clocks. Reconcile the groups against the earlier queues, seven-day transitions and current additions before printing. Keep archive checks and grading independent.

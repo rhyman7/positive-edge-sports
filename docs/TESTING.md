@@ -1156,3 +1156,9 @@ In both refresh modes, replace an ID in all derived views while keeping the coun
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness` from the repository root with Node available. Synthetic cases cover unsorted rows, simultaneous starts with different offsets, an earlier matched game, a hidden weekly game, a board-only game, the exact 24-hour boundary and one microsecond later. The page tests also cross the fall clock change, combine event search and age filters, restore focus after a card visit and clear the filter after kickoff.
 
 For a browser check, open Data health in a private review with unmatched games. Select **Next unmatched kickoff** with the keyboard. Confirm every visible row shares the displayed UTC time. Open an available card and return. Check the selection and focus, then clear filters and verify the original row count. The coverage report and page should agree at the same build clock.
+
+## Weekly scores observed after a missing result
+
+Run `python -m unittest discover -s tests -p test_rechecks.py`. In the synthetic comparisons check the six-hour boundary independently at the previous review and at current file generation. Cover equal, regressing and advancing timestamps, games moving into existing and new weeks, later starts, ties, revised team mappings and changed kickoffs. Confirm that omitted or misclassified arrivals and incorrect file directions stop the comparison.
+
+With two local snapshots compare `final_changes.arrivals` against the earlier unscored listings and current weekly finals by original week, current week and prior status. Expect empty arrivals when only the review clock advances. A newly observed weekly score still needs independent archive agreement.
