@@ -115,7 +115,9 @@ Use `final_changes.arrivals` to follow games that previously lacked a weekly sco
 
 Compare `file_time` with `destination_file_time`. The first compares the two files listing the game. The second compares the current week with its own earlier file, which matters if the game moved. A value of `new_week` means there was no earlier file for that week. The counts `first_six_hours` and `six_hours_or_later` describe when the current file was generated relative to kickoff. They cannot establish when a score first appeared. Check archive agreement before using a result.
 
-If a weekly score disappears, use `final_changes.withdrawals` to find the original and current week. Check `file_time` for an older, unchanged or newer weekly timestamp. Start with `overdue` games and use the current week's recheck queue for games in `first_six_hours`. These games already count toward current gaps. A missing listing or a changed matchup needs a separate identity check.
+If a weekly score disappears, use `final_changes.withdrawals` to find the original and current week. Compare `file_time` with `destination_file_time` as you would for an added score. Check `file_timing` before interpreting the change. A file from before kickoff can explain why a score disappeared. It cannot establish that the original score was corrected.
+
+Start with `overdue` games and use the current week's recheck queue for games in `first_six_hours`. These games already count toward current gaps. A missing listing or a changed matchup needs a separate identity check.
 
 Append the weekly file path for a [single-week check](docs/TESTING.md). The report separates games in the first six hours from overdue scores, even when the file is recent. A weekly final still needs matching archive evidence before grading.
 

@@ -783,6 +783,14 @@ class Rechecks(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Incomplete weekly score arrivals"):
                     compare()
 
+        # Keep all prior queue counts while swapping which files were late.
+        first, second, third = finals["arrivals"]
+        rows = [first, dict(second, first_six_hours=1, six_hours_or_later=0),
+                dict(third, first_six_hours=0, six_hours_or_later=1)]
+        with patch("preflight._compare_finals", return_value=dict(finals, arrivals=rows)):
+            with self.assertRaisesRegex(ValueError, "weekly score arrivals"):
+                compare()
+
     def test_arrival_from_beyond_earlier_window_in_a_new_week(self):
         hour = timedelta(hours=1)
         self.add(1, 190 * hour, [-hour])
@@ -829,8 +837,8 @@ class Rechecks(unittest.TestCase):
                                         tie_removed=1, tie_score_changed=1))],
             arrivals=[dict(previous_week=0, week=0, previous_state="overdue", file_time="newer",
                            destination_file_time="newer", first_six_hours=0, six_hours_or_later=1)],
-            withdrawals=[dict(previous_week=0, week=0, file_time="newer",
-                              first_six_hours=0, overdue=1)],
+            withdrawals=[dict(previous_week=0, week=0, file_time="newer", destination_file_time="newer",
+                              first_six_hours=0, overdue=1, file_timing={"six_hours_or_later": 1})],
         ))
         self.assertEqual(report["weekly_finals"], 7)
         self.assertEqual(report["overdue"], 1)
@@ -952,6 +960,85 @@ class Rechecks(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "weekly score revisions"):
                 inspect_season("NFL", self.manifest, self.folder, self.now, previous=previous)
 
+    def test_withdrawal_file_timing_is_independent_of_current_delay(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(2, hour, [-3 * hour + tick, -3 * hour, -9 * hour + tick, -9 * hour])
+        path = self.folder / "weeks/2.json"
+        week = json.loads(path.read_text())
+        for game in week["weekGames"]:
+            game["completed"] = True
+            game["away"]["score"], game["home"]["score"] = 0, 7
+        path.write_text(json.dumps(week))
+        previous = self.save_previous()
+        week["generatedAt"] = (self.now - 3 * hour).isoformat()
+        for game in week["weekGames"]:
+            game["completed"] = False
+            game["away"]["score"] = game["home"]["score"] = None
+        path.write_text(json.dumps(week))
+        report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+        self.assertEqual(report["final_changes"]["withdrawals"], [dict(
+            previous_week=2, week=2, file_time="older", destination_file_time="older",
+            first_six_hours=2, overdue=2,
+            file_timing=dict(before_kickoff=1, at_kickoff=1, first_six_hours=1, six_hours_or_later=1),
+        )])
+        self.assertEqual(report["current_overdue"]["counts"], {"withdrawn": 2})
+
+        # A balanced summary must also match the independently read files.
+        for change in (dict(current=1, current_only={"changed_matchup": 1}),
+                       dict(previous=3), dict(current_only={"changed_mapping": 1})):
+            finals = dict(report["final_changes"], **change)
+            with patch("preflight._compare_finals", return_value=finals):
+                with self.assertRaisesRegex(ValueError, "weekly final totals"):
+                    inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+
+    def test_moved_withdrawal_tracks_destination_clock_and_preserves_wait_groups(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 4 * hour, [-6 * hour, -6 * hour + tick])
+        self.add(1, 2 * hour, [hour])
+        origin, destination = [self.folder / f"weeks/{n}.json" for n in (0, 1)]
+        old = json.loads(origin.read_text())
+        for game in old["weekGames"]:
+            game["completed"] = True
+            game["away"]["score"], game["home"]["score"] = 7, 3
+        origin.write_text(json.dumps(old))
+        previous = self.save_previous()
+        new = json.loads(destination.read_text())
+        for game in old["weekGames"]:
+            game.update(week=1, completed=False, status="STATUS_IN_PROGRESS")
+            new["weekGames"].append(game)
+        self.manifest["weeks"] = [dict(week=1, games=3, ids=[g["id"] for g in new["weekGames"]])]
+        origin.unlink()
+
+        def compare():
+            return inspect_season("CFB", self.manifest, self.folder, self.now,
+                                  previous=previous)["final_changes"]
+
+        for delta, direction in ((tick, "newer"), (-tick, "older"), (timedelta(), "unchanged")):
+            new["generatedAt"] = (self.now - 2 * hour + delta).astimezone(timezone(-hour)).isoformat()
+            destination.write_text(json.dumps(new))
+            finals = compare()
+            self.assertEqual(finals["withdrawals"], [dict(
+                previous_week=0, week=1, file_time="newer", destination_file_time=direction,
+                first_six_hours=1, overdue=1, file_timing={"first_six_hours": 2},
+            )])
+
+        row, = finals["withdrawals"]
+        for change in (
+            dict(withdrawals=[]), dict(withdrawals=[row, row]), dict(review_weeks=[1]),
+            dict(previous_only={"withdrawn": 1}),
+            dict(withdrawals=[dict(row, file_time="unchanged")]),
+            dict(withdrawals=[dict(row, destination_file_time="newer")]),
+            dict(withdrawals=[dict(row, first_six_hours=True)]),
+            dict(withdrawals=[dict(row, file_timing={"before_kickoff": 2})]),
+            dict(withdrawals=[dict(row, previous_week=False)]),
+            dict(withdrawals=[dict(row, first_six_hours=0, overdue=2)]),
+        ):
+            with patch("preflight._compare_finals", return_value=dict(finals, **change)):
+                with self.assertRaisesRegex(ValueError, "weekly score withdrawals"):
+                    compare()
+
     def test_withdrawals_follow_current_week_and_exact_six_hour_boundary(self):
         hour = timedelta(hours=1)
         tick = timedelta(microseconds=1)
@@ -983,7 +1070,8 @@ class Rechecks(unittest.TestCase):
                 self.assertEqual(finals["previous_only"], dict(
                     withdrawn=2, changed_matchup=1, changed_mapping=1))
                 self.assertEqual(finals["withdrawals"], [
-                    dict(previous_week=3, week=1, file_time=direction, first_six_hours=1, overdue=1),
+                    dict(previous_week=3, week=1, file_time=direction, destination_file_time="new_week",
+                         first_six_hours=1, overdue=1, file_timing={"first_six_hours": 2}),
                 ])
                 self.assertEqual(finals["review_weeks"], [1, 3])
                 self.assertEqual(report["overdue"], 3)
@@ -1011,7 +1099,8 @@ class Rechecks(unittest.TestCase):
         finals = report["final_changes"]
         self.assertEqual(finals["previous_only"], dict(withdrawn=1, missing_listing=1))
         self.assertEqual(finals["withdrawals"], [
-            dict(previous_week=1, week=1, file_time="older", first_six_hours=0, overdue=1),
+            dict(previous_week=1, week=1, file_time="older", destination_file_time="older",
+                 first_six_hours=0, overdue=1, file_timing={"before_kickoff": 1}),
         ])
         self.assertEqual(report["overdue"], 2)
 
@@ -1066,7 +1155,8 @@ class Rechecks(unittest.TestCase):
         changes = compare(1)
         self.assertEqual(changes["previous_only"], {"withdrawn": 1})
         self.assertEqual(changes["withdrawals"], [
-            dict(previous_week=1, week=1, file_time="newer", first_six_hours=1, overdue=0),
+            dict(previous_week=1, week=1, file_time="newer", destination_file_time="newer",
+                 first_six_hours=1, overdue=0, file_timing={"first_six_hours": 1}),
         ])
 
     def test_prior_early_window_excludes_new_starts_and_keeps_original_week(self):

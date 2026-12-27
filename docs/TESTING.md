@@ -1204,3 +1204,9 @@ With Chromium, run the season browser test on a private review. Combine Weekly f
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k overdue_file`. Check week zero, hidden games, board-only starts, the inclusive seven-day endpoint, and two files with the same timestamp. Only kickoffs strictly past the 24-hour file limit count as affected. Corrupt a listing timestamp and a gap ID separately and confirm the shortcut disappears.
 
 With Chromium run `python tests/context_browser.py`. From Overdue scores by week, use Enter to review upcoming starts. Check the weekly filter receives focus, the count and rows update at kickoff, and the return button restores focus even as the last game starts. Confirm grades and notebook storage stay unchanged.
+
+## Score changes and weekly file timing · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_rechecks`. For a moved withdrawal, advance the game’s listing timestamp while the destination file is unchanged or older than its own prior copy. Check a new destination week separately. Use synthetic kickoffs at and one microsecond either side of the file and six-hour boundaries. Keep the review clock fixed.
+
+Swap arrival timing between earlier wait groups without changing the totals. Drop or duplicate a withdrawal, remove a review week, alter one file direction and misstate a delay count. Each inconsistent comparison must fail. A controlled reverse replay of two weekly snapshots tests a rollback only. Keep it separate from the chronological result.

@@ -1071,3 +1071,9 @@ Use the week in the validated listing even when an event ID suggests another wee
 One weekly update can affect both missing finals and upcoming kickoffs. Show the overlap by validated week, even when multiple files share an update time. Include hidden weekly starts because a schedule correction can affect their visibility. Use the weekly clock alone for this check.
 
 Keep the seven-day window fixed to the build. Remove elapsed starts from the shortcut on the device clock while preserving the original overdue counts. Keep the button focusable when the last start passes so the return path still works. Suppress the shortcut if the schedule, file inventory or result evidence cannot be reconciled.
+
+## Distinguish a withdrawn score from an older file · December 27, 2026
+
+An exact matchup can lose its reported final when it moves to another week or an older file reappears. Compare the destination update against both the prior listing and the destination week’s own history. Show whether the file predates kickoff separately from how long the game has been waiting at review time. Keep every withdrawal flagged for review regardless of file age.
+
+Recount arrivals and withdrawals from the individual listings by week pair and timing. Check the two season totals independently. An arrival can offset a withdrawal, and swapping two timing groups can preserve both totals. Neither transition authorizes a forecast grade.

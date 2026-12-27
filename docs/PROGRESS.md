@@ -2340,3 +2340,13 @@ At 7:58 a.m. Eastern, the board matched 13 of 13 NFL and 19 of 19 college starts
 Recheck the college Week 20 and NFL Week 16 files when they update. If unchanged, those files would exceed 24 hours at all 19 and 10 respective kickoffs in the window. Reconcile any finals against the archives before grading. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and adverse results are unchanged.
 
 The replay matched the parent’s league data and previous coverage lines. The build and 400 tests passed, including public-file checks. Node verified the generated review and synthetic navigation. Chromium was unavailable for browser checks.
+
+## Reconcile score arrivals and withdrawals by weekly file · December 27, 2026
+
+Preflight now compares a withdrawn score’s current file against both the previous listing and the destination week’s earlier file. It separates the file’s timing relative to kickoff from the wait at review time. Independent counts by week pair and timing catch missing or misplaced transitions even when season totals balance.
+
+Comparing the December 25 and 27 NFL snapshots found 225 unchanged weekly score candidates, three arrivals and no withdrawals. A separate simulated rollback flagged all three as withdrawals from a file that predated kickoff. The existing comparison fields and football review matched the parent.
+
+At 8:54 a.m. Eastern, all 13 NFL and 19 college starts in the seven-day window matched. All five overdue frozen college games now have archive scores, as do two overdue NFL games outside the cohort. Recheck college Week 20 and NFL Week 16 when the weekly files update. Require matching weekly finals before grading. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and adverse results are unchanged.
+
+The build and 402 tests passed, including public-file checks. Chromium was unavailable for browser testing.
