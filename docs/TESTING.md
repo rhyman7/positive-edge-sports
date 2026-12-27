@@ -1240,3 +1240,7 @@ With Chromium, open Performance and select Next frozen kickoff. Check keyboard f
 Run `python -m unittest discover -s tests -p test_refresh.py`. Synthetic tests cover repository selection, basketball failure during a full refresh, original exclusions, malformed revisions, pinned replay, missing or changed frozen evidence and agreement between saved and terminal summaries. Conflicting output options must stop before collection. A failure in the second league must suppress both summaries.
 
 For a private comparison, use the same source revisions and UTC clock for `--check-football` and `--football-only --coverage`. Compare the coverage lines after the source counts, omitting the check timestamp and saved path. Only the second command should create a page. Keep all files and logs outside the checkout.
+
+## Weekly file coverage at refresh · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_coverage test_playoff_schedule`. Verify with synthetic Git responses that collection reads the index first, skips unlisted contents and stops before weekly reads if an indexed file is missing. A padded filename cannot replace the required canonical name. Compare both terminal modes and the saved inventory with an alias, an unlisted internal week, a numbering gap and an extra file beyond the last entry. Check that malformed names and inconsistent gap counts stop the review.

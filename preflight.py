@@ -266,6 +266,13 @@ def week_files(folder, indexed):
         for path in (folder / "weeks").iterdir()
         if re.fullmatch(r"[0-9]{1,2}\.json", path.name) and path.is_file()
     }
+    return week_file_coverage(indexed, files)
+
+
+def week_file_coverage(indexed, files):
+    """Compare canonical index entries with local or remote numeric stems."""
+    if not all(isinstance(s, str) and re.fullmatch(r"[0-9]{1,2}", s) for s in files):
+        raise ValueError("Invalid weekly filename")
     expected = {str(n) for n in indexed}
     if not expected <= files:
         raise ValueError("Missing weekly file")

@@ -1099,3 +1099,7 @@ A weekly file can still be within its age limit after the board has expired. Sho
 ## Independent football refresh · December 27, 2026
 
 A basketball outage should leave football checks available. Require an explicit choice to omit basketball so a failed full refresh cannot silently produce a smaller review. Both football commands share the same source allowlist, build clock and reconciliation checks as the full review. The terminal check skips page generation and waits for temporary file cleanup before printing coverage. A successful run establishes internal consistency. It cannot establish that a source is complete or up to date.
+
+## Read the season index before weekly games · December 27, 2026
+
+A successful match count covers only the listed starts. Check the canonical filename for every indexed week before requesting weekly contents. Use the numeric filenames from the same Git tree to retain warnings for excluded files without reading their contents. Keep leading zeros in those warnings. Treat empty indexed NFL playoff rounds as present. Report internal numbering gaps separately and make no assumption about games in those weeks or beyond the index boundaries.

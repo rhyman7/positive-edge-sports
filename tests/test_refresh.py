@@ -1,6 +1,7 @@
 """Offline refresh failure cases. No provider files or network access."""
 
 from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
 from datetime import timedelta
 from hashlib import sha256
 from io import StringIO
@@ -169,6 +170,45 @@ class PrivateOutput(unittest.TestCase):
                 season.schedules(self.folder, "nfl", manifest, None)
             read.assert_not_called()
 
+    def test_collection_reads_only_indexed_weeks_and_preserves_names(self):
+        revision = "b" * 40
+        reads = []
+        paths = ["data/season.json", "data/weeks/01.json", "data/weeks/2.json",
+                 "data/weeks/1.json", "data/weeks/4.json", "data/weeks/private.json"]
+
+        def source(cache, operation, *args):
+            if operation == "rev-parse":
+                return revision.encode()
+            if operation == "ls-tree":
+                return "\n".join(paths).encode()
+            if operation == "show":
+                path = args[0].split(":")[1]
+                reads.append(path)
+                if path == "data/season.json":
+                    return b'{"season":2026,"weeks":[{"week":1,"games":1},{"week":4,"games":1}]}'
+                if path not in ("data/weeks/1.json", "data/weeks/4.json"):
+                    self.fail("Read unlisted file")
+            return b""
+
+        with patch.dict(refresh.SOURCES, {"nfl": revision}, clear=True), patch(
+            "refresh.git", side_effect=source
+        ), redirect_stdout(StringIO()):
+            names = refresh.collect(self.folder, True)
+            self.assertEqual(names["nfl"], {"1", "01", "2", "4"})
+            self.assertEqual(reads[0], "data/season.json")
+            self.assertCountEqual(reads[1:], ["data/weeks/1.json", "data/weeks/4.json"])
+            self.assertFalse((self.folder / "nfl/data/weeks/2.json").exists())
+            paths.remove("data/weeks/1.json")
+            reads.clear()
+            with self.assertRaisesRegex(ValueError, "Missing weekly file"):
+                refresh.collect(self.folder / "missing", True)
+            self.assertEqual(reads, ["data/season.json"])
+            paths.remove("data/season.json")
+            reads.clear()
+            with self.assertRaisesRegex(refresh.SourceFormatError, "Missing football season index"):
+                refresh.collect(self.folder / "no-index", True)
+            self.assertEqual(reads, [])
+
     def test_partial_week_fetch_never_reaches_renderer(self):
         revision = "a" * 40
         read_paths = []
@@ -183,7 +223,7 @@ class PrivateOutput(unittest.TestCase):
                 read_paths.append(args[2])
                 if args[2].endswith("/1.json"):
                     raise subprocess.CalledProcessError(128, args, stderr=b"early EOF")
-                return b"{}"
+                return b'{"season":2026,"weeks":[{"week":1,"games":1}]}'
             return b""
 
         with patch.dict(refresh.SOURCES, {"nfl": revision}, clear=True), patch(
@@ -213,13 +253,15 @@ class PrivateOutput(unittest.TestCase):
                 return revision.encode()
             if op == "ls-tree":
                 if cache.name == "nfl":
-                    return b"data/season.json"
+                    return b"data/season.json\ndata/weeks/1.json"
                 return b"docs/data.json" if current is None else path.encode()
             if op == "show":
                 spec, = args
                 calls.append(spec)
                 if spec == revision + ":data/season.json":
-                    return b'{"season":2026}'
+                    return b'{"season":2026,"weeks":[{"week":1,"games":1}]}'
+                if spec == revision + ":data/weeks/1.json":
+                    return b"{}"
                 if spec == revision + ":docs/data.json":
                     return b"{}"
                 if spec == revision + ":" + path:
@@ -291,7 +333,7 @@ class PrivateOutput(unittest.TestCase):
                 return dict(season=2026, forward=panel)
 
             log = StringIO()
-            with self.subTest(missing=missing), patch("refresh.collect"), patch(
+            with self.subTest(missing=missing), patch("refresh.collect", return_value=None), patch(
                 "season.datetime"
             ) as clock, patch("season.integrate", side_effect=integrate), patch(
                 "season.season_page", return_value=self.html
@@ -314,13 +356,40 @@ class PrivateOutput(unittest.TestCase):
         audit = dict(starts=[], withheld=0, onlyBoard=0, matched=0, hidden=0, expected=0, undated=0,
                      absent=0, end=(now + timedelta(days=7)).isoformat(),
                      verified=1, overdue=0, gaps=[], weeklyCount=1, oldestPending=None,
-                     inventory=dict(weeks=[dict(week=1, updated=updated, games=1, verified=1,
+                     inventory=dict(unlisted=[], gaps=[], weeks=[dict(week=1, updated=updated, games=1, verified=1,
                                                 missing=0, overdue=0, undated=0, unverified=0,
                                                 lastStart=start)], nextStart=None, lastStart=start))
         return dict(season=2026, generated=updated, forward=panel, audit=audit,
                     games=[], weeklyListings=[], undatedBoard=0, evaluation=dict(finals=1),
                     outcomes={"synthetic": [start, "Visitors", "Hosts", 7, 3]},
                     weeklyV1=[["synthetic", 1, "A", "B", start, [7, 3]]])
+
+    def test_remote_week_gaps_survive_check_and_saved_review(self):
+        now = forward.CUTOFF
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        inventory = cfb["audit"]["inventory"]
+        inventory["weeks"].append(dict(inventory["weeks"][0], week=4))
+        inventory["gaps"] = [2, 3]
+        cfb["audit"].update(weeklyCount=2, verified=2)
+        cfb["evaluation"]["finals"] = 2
+        cfb["outcomes"]["second"] = cfb["outcomes"]["synthetic"]
+        cfb["weeklyV1"].append(["second", 4, *cfb["weeklyV1"][0][2:]])
+        names = {"cfb": {"1", "01", "02", "4", "9"}, "nfl": {"1"}}
+        lines = []
+        with patch("season.datetime") as clock, patch(
+            "season.integrate", side_effect=[deepcopy(nfl), deepcopy(cfb), nfl, cfb]
+        ), patch("season.season_page", return_value=self.html) as page:
+            clock.now.return_value = now
+            with patch("refresh.collect", return_value=names), redirect_stdout(StringIO()) as log:
+                refresh.main(["--check-football", "--pinned"])
+            page.assert_not_called()
+            season.render_review(self.folder, coverage=lines, week_names=names)
+            self.assertEqual(log.getvalue().splitlines()[1:], lines)
+        rendered = page.call_args.args[0]["cfb"]["audit"]["inventory"]
+        self.assertEqual(rendered["unlisted"], ["01", "02", "9"])
+        self.assertEqual(rendered["gaps"], [3])
+        self.assertIn("  Outside season index | 01.json, 02.json, 9.json | excluded", lines)
+        self.assertEqual(lines.count("  No index entry or file | week 3 | games unknown"), 1)
 
     def test_swapped_week_totals_stop_both_refresh_modes_before_render(self):
         now = forward.CUTOFF + timedelta(days=1)
@@ -341,7 +410,7 @@ class PrivateOutput(unittest.TestCase):
         for verbose in (False, True):
             target = self.folder / f"swapped-{verbose}.html"
             log = StringIO()
-            with self.subTest(verbose=verbose), patch("refresh.collect"), patch(
+            with self.subTest(verbose=verbose), patch("refresh.collect", return_value=None), patch(
                 "season.datetime"
             ) as clock, patch("season.integrate", side_effect=[first, second]), patch(
                 "season.season_page", return_value=self.html
@@ -370,7 +439,7 @@ class PrivateOutput(unittest.TestCase):
             for verbose in (False, True):
                 log = StringIO()
                 target = self.folder / f"{change}-{verbose}.html"
-                with self.subTest(change=change, verbose=verbose), patch("refresh.collect"), patch(
+                with self.subTest(change=change, verbose=verbose), patch("refresh.collect", return_value=None), patch(
                     "season.datetime"
                 ) as clock, patch("season.integrate", side_effect=[first, second]), patch(
                     "season.season_page", return_value=self.html
@@ -440,11 +509,11 @@ class PrivateOutput(unittest.TestCase):
             if op == "ls-tree":
                 if cache.name == "fb-value-board":
                     return b"data/forecast_log/known_bad.csv"
-                return b"data/season.json"
+                return b"data/season.json\ndata/weeks/1.json"
             if op == "show":
                 if args[0].endswith(".csv"):
                     return b"league,at,reason\nnfl,2026-10-10 12:30,flagged\n"
-                return b'{"season":2026}'
+                return b'{"season":2026,"weeks":[{"week":1,"games":1,"ids":["100"]}]}'
             return b""
 
         with patch("refresh.git", side_effect=source), redirect_stdout(StringIO()):
@@ -498,7 +567,8 @@ class PrivateOutput(unittest.TestCase):
 
     def test_only_pinned_check_accepts_missing_2026_pair(self):
         fixture = self.football_snapshot(forward.CUTOFF, frozen=False)
-        with patch("refresh.collect") as collect, patch("season.datetime") as clock, patch(
+        names = {"nfl": {"1"}, "cfb": {"1"}}
+        with patch("refresh.collect", return_value=names) as collect, patch("season.datetime") as clock, patch(
             "season.integrate", return_value=fixture
         ), redirect_stdout(StringIO()) as log:
             clock.now.return_value = forward.CUTOFF
@@ -579,7 +649,7 @@ class PrivateOutput(unittest.TestCase):
         ), patch("season.season_page", return_value=self.html):
             clock.now.return_value = forward.CUTOFF + timedelta(days=1)
             self.assertEqual(season.render_review(self.folder), self.html)
-            with patch("refresh.collect"):
+            with patch("refresh.collect", return_value=None):
                 refresh.run_refresh(self.output, True)
             self.assertEqual(self.output.read_text(), self.html)
             (self.folder / "forward").mkdir()
@@ -593,7 +663,7 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(season.render_review(self.folder), self.html)
 
     def test_coverage_prints_only_after_successful_save(self):
-        def render(folder, *, coverage, require_forward):
+        def render(folder, *, coverage, require_forward, week_names):
             self.assertTrue(require_forward)
             coverage.extend(["NFL summary", "CFB summary"])
             return self.html
@@ -628,7 +698,7 @@ class PrivateOutput(unittest.TestCase):
         ])
 
     def test_clean_up_inputs_before_final_write(self):
-        def render(folder, *, coverage, require_forward):
+        def render(folder, *, coverage, require_forward, week_names):
             self.assertFalse(require_forward)
             self.assertIsNone(coverage)
             self.assertFalse(self.output.exists())

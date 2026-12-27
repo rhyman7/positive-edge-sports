@@ -2398,3 +2398,11 @@ Use `python refresh.py --check-football` for an aggregate schedule and score che
 At 2:47 p.m. Eastern, four of 15 upcoming NFL starts matched the board. The other 11 were schedule only. All 19 upcoming college starts matched. Six NFL games awaited weekly finals and none were overdue in either league. Recheck the NFL weekly file at 7 p.m. Eastern on December 27. Refresh both college sources before the next frozen kickoff at 5 p.m. Eastern on December 28.
 
 The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged. Replaying GitHub files locally at the same clock reproduced all 43 coverage lines in both modes and the parent football page byte for byte. The build and 413 tests passed, including public-file checks. The replay substituted local reads for Git transport. Chromium was unavailable for browser checks.
+
+## Weekly file coverage in football checks · December 27, 2026
+
+The refresh now checks the season index against the Git tree before reading weekly games. It skips unlisted file contents, preserves their names in Data health and reports them separately from numbering gaps in both terminal modes. Missing required files stop collection.
+
+At 3:54 p.m. Eastern, all 19 upcoming college starts matched, but the college index and weekly files skipped numbers 16 through 19. This does not establish missing games. Four of 15 upcoming NFL starts matched. The other 11 were Week 17 schedule listings. Six NFL games awaited both sources and none were overdue. Recheck Week 16 and the archive by 7 p.m. Eastern on December 27. Refresh the college board and Week 20 file before December 28 at 5 p.m. Eastern.
+
+The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models or adverse evidence changed. A fixed-clock replay of GitHub files with local transport preserved all 43 previous coverage lines and the exact private page. Only the college numbering warning was added to the summary. The build and 416 tests passed, including public-file checks. The Chromium executable was unavailable.

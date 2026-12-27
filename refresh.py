@@ -15,7 +15,7 @@ import time
 
 from evaluation import flagged_builds
 from forward import CUTOFF, REVISION
-from preflight import SourceFormatError, source_json
+from preflight import SourceFormatError, manifest_weeks, source_json, week_file_coverage
 from season import OutputPathError, football_review, render_review, review_path, write_review
 
 SOURCES = {
@@ -90,6 +90,7 @@ def check_original_exclusions(cache, board):
 
 def collect(tmp, pinned, *, football_only=False):
     refs = {}
+    week_names = {}
     for repo, revision in SOURCES.items():
         if football_only and repo not in ("nfl", "cfb", "fb-value-board"):
             continue
@@ -124,8 +125,23 @@ def collect(tmp, pinned, *, football_only=False):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(git(cache, "show", sha + ":" + path))
 
+        if repo in ("nfl", "cfb"):
+            # Keep unlisted names for coverage, but never request their blobs.
+            index = "data/season.json"
+            if index not in selected:
+                raise SourceFormatError("Missing football season index")
+            materialize(index)
+            indexed = manifest_weeks(repo.upper(), source_json((tmp / repo / index).read_bytes()))
+            files = {Path(p).stem for p in selected if p.startswith("data/weeks/")}
+            week_file_coverage(indexed, files)
+            week_names[repo] = files
+            allowed = {f"data/weeks/{n}.json" for n in indexed}
+            selected = [p for p in selected if not p.startswith("data/weeks/") or p in allowed]
+            remaining = [p for p in selected if p != index]
+        else:
+            remaining = selected
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(materialize, selected))
+            list(pool.map(materialize, remaining))
         if repo == "fb-value-board" and not pinned:
             if sha != REVISION:
                 git(
@@ -150,13 +166,14 @@ def collect(tmp, pinned, *, football_only=False):
                 )
         print(repo, len(selected), "input files", sha[:10], flush=True)
     (tmp / "revisions.json").write_text(json.dumps(refs))
+    return week_names
 
 
 def check_football(pinned):
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        collect(inputs, pinned, football_only=True)
-        _, now, lines = football_review(inputs, require_forward=not pinned)
+        week_names = collect(inputs, pinned, football_only=True)
+        _, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names)
     label = "Pinned football coverage" if pinned else "Football coverage"
     print(f"{label} at {now.isoformat()}")
     print(*lines, sep="\n")
@@ -167,10 +184,11 @@ def run_refresh(output, pinned, *, coverage=False, football_only=False):
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        collect(inputs, pinned, football_only=football_only)
+        week_names = collect(inputs, pinned, football_only=football_only)
         lines = []
         html = render_review(
-            inputs, coverage=lines if coverage else None, require_forward=not pinned
+            inputs, coverage=lines if coverage else None, require_forward=not pinned,
+            week_names=week_names,
         )
     write_review(output, html)
     if lines:

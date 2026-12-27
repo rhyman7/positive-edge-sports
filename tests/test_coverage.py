@@ -1373,6 +1373,15 @@ class WeekInventory(unittest.TestCase):
         self.assertEqual(result["weeks"][1]["undated"], 1)
         self.assertIsNone(result["weeks"][1]["lastStart"])
 
+    def test_file_warnings_reject_untrusted_or_inconsistent_numbers(self):
+        for names, gaps in [(["1"], [2, 3]), (["2", "2"], [3]), (["02"], [2, 3]),
+                            (["private"], [2, 3]), (["２"], [3]), (["100"], [2, 3]),
+                            ([], [2, 3, 5]), ([], [2.0, 3]), ([], [])]:
+            data = self.review()
+            data["audit"]["inventory"].update(unlisted=names, gaps=gaps)
+            with self.subTest(names=names, gaps=gaps), self.assertRaises(ValueError):
+                check_week_inventory("cfb", data, NOW)
+
     def test_weekly_counts_and_age(self):
         self.manifest["weeks"][1]["games"] = 4
         for key, hours, score in [("u", -7, [1, 0]), ("v", -6, None), ("w", -5, None)]:

@@ -23,7 +23,7 @@ from preflight import (
     FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCHEDULE_WINDOW, SCORE_DELAY, SourceFormatError,
     checked_weeks, in_window, overdue, pending_nfl_round, resolved_codes, score_file_timing,
     source_json, utc, valid_college_id, valid_weekly_pair, validate_weekly_final, week_files,
-    window_entry_24h,
+    week_file_coverage, window_entry_24h,
 )
 
 SIDES = ("away", "home")
@@ -874,7 +874,13 @@ def check_week_inventory(league, data, now):
         check(isinstance(updates, dict) and updates.keys() == set(rounds))
         check(all(type(w) is int and utc(clock) <= now for w, clock in updates.items()))
 
-    check(weeks or inventory.get("pendingRounds"))
+    indexed = set(weeks).union(inventory.get("pendingRounds", []))
+    check(indexed)
+    names, gaps = inventory["unlisted"], inventory["gaps"]
+    check(isinstance(names, list) and isinstance(gaps, list))
+    check(all(type(n) is int for n in gaps))
+    files = {str(n) for n in indexed}.union(names)
+    check((names, gaps) == week_file_coverage(indexed, files))
     check(all(file["updated"] <= now for file in weeks.values()))
     counts = defaultdict(Counter)
     starts = defaultdict(list)
@@ -924,6 +930,7 @@ def check_week_inventory(league, data, now):
     for key in ("verified", "overdue", "undated"):
         check_count(audit, key, totals[key])
     check_count(data["evaluation"], "finals", totals["verified"] + totals["unverified"])
+    return indexed
 
 
 def _weekly_follow_up(waiting, now, inventory):
@@ -1558,6 +1565,16 @@ def schedule_coverage_lines(league, data, now):
               if audit["expected"] else "no timed weekly starts")
     lines = [f'{league.upper()} next 7 days | {window} | {audit["onlyBoard"]} board only | '
              f'board age {board_age}']
+    index = audit.get("inventory", {})
+    if index.get("unlisted"):
+        check(all(re.fullmatch(r"[0-9]{1,2}", name) for name in index["unlisted"]))
+        excluded = ", ".join(name + ".json" for name in index["unlisted"])
+        lines.append(f"  Outside season index | {excluded} | excluded")
+    if index.get("gaps"):
+        check(all(type(n) is int and 0 <= n <= 99 for n in index["gaps"]))
+        noun = "week" if len(index["gaps"]) == 1 else "weeks"
+        missing = ", ".join(map(str, index["gaps"]))
+        lines.append(f"  No index entry or file | {noun} {missing} | games unknown")
     for week, counts in sorted(weeks.items()):
         lines.append(
             f'  Week {week} | {counts["matched"]} matched, {counts["schedule"]} schedule only, '
@@ -1616,7 +1633,7 @@ def coverage_lines(league, data, now):
     return lines
 
 
-def football_review(folder, *, require_forward=False):
+def football_review(folder, *, require_forward=False, week_names=None):
     """Validate both football leagues together at one instant."""
     now = datetime.now(timezone.utc)
     snapshot = {l: integrate(folder, l, now) for l in ("nfl", "cfb")}
@@ -1633,7 +1650,15 @@ def football_review(folder, *, require_forward=False):
     lines = []
     try:
         for league, data in snapshot.items():
-            check_week_inventory(league, data, now)
+            indexed = check_week_inventory(league, data, now)
+            if week_names is not None:
+                # Only indexed weeks were downloaded. Restore the excluded
+                # filenames from the same revision before either summary.
+                inventory = data["audit"]["inventory"]
+                check(not inventory["unlisted"])
+                inventory["unlisted"], inventory["gaps"] = week_file_coverage(
+                    indexed, week_names[league]
+                )
             lines.extend(coverage_lines(league, data, now))
         if all(panels):
             for league, data in snapshot.items():
@@ -1643,8 +1668,8 @@ def football_review(folder, *, require_forward=False):
     return snapshot, now, lines
 
 
-def render_review(folder, *, coverage=None, require_forward=False):
-    snapshot, now, lines = football_review(folder, require_forward=require_forward)
+def render_review(folder, *, coverage=None, require_forward=False, week_names=None):
+    snapshot, now, lines = football_review(folder, require_forward=require_forward, week_names=week_names)
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"
         if path.exists():

@@ -25,6 +25,8 @@ To save a football review when basketball data is unavailable, use `--football-o
 
 The summary shows how many weekly starts match the board over the next seven days. Look at each week for schedule-only cards, hidden games and files that need refreshing. Board-only cards are listed separately.
 
+Check **Outside season index** and **No index entry or file** even when every listed start matches. The first warning lists weekly files the refresh skips. The second shows numbers between indexed weeks for which neither an entry nor a file exists. A numbering gap alone cannot tell you whether games were scheduled. A missing required file stops the refresh, even if a similarly named file exists. Check the season index and weekly filenames at the same revision.
+
 Use **Matched at build** and **Matched at kickoff if unchanged** to see how many matches have two recent files. A game with two stale files counts once under **both**. These lines cover only weekly starts matched to the board in the seven-day window. Matching teams and kickoff do not guarantee fresh data.
 
 Read **Unmatched file age** for the full seven-day window. Each line groups starts by when the file reaches its 24-hour limit. Check files already over the limit first, then those that will cross it before kickoff without an update. Check the weekly file for schedule-only and hidden starts. Check the board for board-only starts.
