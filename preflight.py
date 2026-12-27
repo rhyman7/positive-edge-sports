@@ -699,6 +699,7 @@ def _compare_finals(previous, then, current, now, previous_times):
     """Keep losses visible even when other scores arrive in the same refresh."""
     shared, previous_only, current_only = Counter(), Counter(), Counter()
     arrivals, withdrawals = defaultdict(Counter), defaultdict(Counter)
+    revisions = defaultdict(Counter)
     review_weeks = set()
     older = 0
     for gid in sorted(previous.keys() | current.keys()):
@@ -711,9 +712,15 @@ def _compare_finals(previous, then, current, now, previous_times):
         if before and after and not issue:
             change = _score_change(old["score"], new["score"])
             shared[change] += 1
-            if new["generated"] < old["generated"]:
+            direction = _file_direction(old["generated"], new["generated"])
+            if direction == "older":
                 older += 1
-            elif change == "unchanged":
+            if change != "unchanged":
+                # A game can move to a file newer than its former listing
+                # even if the destination week's own clock did not advance.
+                destination = _week_file_direction(previous_times, new["week"], new["generated"])
+                revisions[old["week"], new["week"], direction, destination][change] += 1
+            elif direction != "older":
                 continue
         else:
             if before:
@@ -745,6 +752,11 @@ def _compare_finals(previous, then, current, now, previous_times):
         current=shared.total() + current_only.total(),
         shared=dict(shared), previous_only=dict(previous_only), current_only=dict(current_only),
         older_shared_file=older, review_weeks=sorted(review_weeks),
+        revisions=[
+            dict(previous_week=prior, week=week, file_time=direction,
+                 destination_file_time=destination, counts=dict(counts))
+            for (prior, week, direction, destination), counts in sorted(revisions.items())
+        ],
         arrivals=[
             dict(previous_week=prior, week=week, previous_state=state, file_time=direction,
                  destination_file_time=destination, first_six_hours=counts["first_six_hours"],
@@ -757,6 +769,38 @@ def _compare_finals(previous, then, current, now, previous_times):
             for (prior, week, direction), counts in sorted(withdrawals.items())
         ],
     )
+
+
+def _check_score_revisions(finals, previous, current, previous_times, current_times):
+    """Recount changes by week pair so a swap cannot hide behind season totals."""
+    expected = defaultdict(Counter)
+    for gid in previous.keys() & current.keys():
+        old, new = previous[gid], current[gid]
+        if old["score"] is None or new["score"] is None or old["score"] == new["score"]:
+            continue
+        if not _match_issue(old, new):
+            reason = _score_change(old["score"], new["score"])
+            expected[old["week"], new["week"]][reason] += 1
+
+    flagged = set(finals["review_weeks"])
+    observed = Counter()
+    for row in finals["revisions"]:
+        prior, week = row["previous_week"], row["week"]
+        counts = row["counts"]
+        if (
+            type(prior) is not int or type(week) is not int
+            or prior not in flagged or week not in flagged
+            or not isinstance(counts, dict) or counts != expected.get((prior, week))
+            or prior not in previous_times or week not in current_times
+            or row["file_time"] != _file_direction(previous_times[prior], current_times[week])
+            or row["destination_file_time"] != _week_file_direction(previous_times, week, current_times[week])
+            or any(type(n) is not int or n <= 0 for n in counts.values())
+        ):
+            raise SourceFormatError("Inconsistent weekly score revisions")
+        del expected[prior, week]
+        observed.update(counts)
+    if expected or dict(observed) != {k: n for k, n in finals["shared"].items() if k != "unchanged"}:
+        raise SourceFormatError("Incomplete weekly score revisions")
 
 
 def _check_score_arrivals(report, previous_times, current_times):
@@ -979,6 +1023,7 @@ def _compare_seasons(league, season, current, now, previous, current_rounds, cur
         previous_outside_7d=_compare_outside_window(earlier, then, current, now, previous_times),
         final_changes=_compare_finals(earlier, then, current, now, previous_times),
     )
+    _check_score_revisions(report["final_changes"], earlier, current, previous_times, current_times)
     _check_score_arrivals(report, previous_times, current_times)
     if league == "NFL":
         report["playoff_round_changes"] = _playoff_round_changes(prior_rounds, current_rounds)

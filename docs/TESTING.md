@@ -1180,3 +1180,9 @@ For a keyboard check, open Excluded board games in Data health. Choose Next excl
 Run the coverage, playoff schedule and refresh suites. Swap counts between completed weeks in the second league while keeping season totals fixed. Both refresh modes must stop before rendering, saving or printing. Confirm the same inputs pass before the swap.
 
 Include a verified tie, an unverified final, an untimed week, the build instant and the next microsecond. Check the six-hour boundary and one microsecond before it. Reject changed ranges, boolean counts, extra or missing weeks, conflicting generation times, a final at its file time and missing, future or overlapping NFL playoff file clocks. Compare valid private league data, coverage lines and HTML with the parent at one fixed clock.
+
+## Weekly score revisions · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_rechecks test_preflight test_playoff_schedule test_forward`. In synthetic comparisons, cover all five change categories, a replacement ID, changed team mapping, revised kickoff, score withdrawal and simultaneous arrival. For a moved final, keep the earlier listing older while shifting the destination clock one microsecond in either direction. Include equivalent UTC offsets and a new destination week.
+
+Swap the change categories between two NFL weeks while preserving clocks and totals. The comparison must reject the swap, missing or duplicated groups, omitted review weeks and false timestamp directions. Check the CLI still requests review for a reversal with an unchanged timestamp and prints no raw scores, IDs, names or paths. For unchanged snapshots expect an empty revisions list.

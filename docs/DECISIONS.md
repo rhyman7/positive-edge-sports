@@ -1049,3 +1049,9 @@ Check that the rejection reason agrees across both views. For a schedule conflic
 Swapping two weeks’ counts can leave the season totals intact. Use the private game index to check each week separately before either refresh mode renders a page. Include completed weeks and starts outside the seven-day window. Count a reported final without archive agreement as unverified. Keep overdue games within the missing-score total.
 
 A file with games has one generation time. Every reported final requires a later file time than kickoff. Empty NFL playoff files need their own timestamps and cannot also have listed games. Check the next and latest timed starts and the oldest overdue kickoff at the same instant used to build the review.
+
+## Locate revisions to weekly football scores · December 27, 2026
+
+A season count of reversed winners can hide which files need attention. Group changed weekly scores by the original and current week. Compare the current file to both earlier files because a move can hide a revision under an unchanged destination timestamp. A newer file still requires review.
+
+Recount revisions from matching weekly events before returning the comparison. Reject a mismatch even if the total number of each change type is correct across the season. Keep the report aggregate and separate from archive verification and forecast grading.

@@ -615,6 +615,8 @@ With `--recheck --compare`, `final_changes` reconciles every weekly final candid
 - `previous_only` includes `withdrawn` for an exact matchup without a current weekly final, even before six hours, and `missing_listing` for an absent ID.
 - `current_only` includes `new_listing` for a previously absent ID. For an exact matchup gaining a score, distinguish `new_weekly_score` from `score_without_newer_file` by whether the timestamp advanced.
 - Each side can include `changed_mapping`, `changed_matchup` or `unresolved_codes`. Count only sides with a weekly final candidate. Never compare their scores.
+- `revisions` groups changed scores by `previous_week` and `week`, sorted in that order. Each row’s `counts` splits games by change category. Across rows each category must match `shared` excluding `unchanged`. Both weeks require review. Arrivals and withdrawals stay separate.
+- For a revision, `file_time` compares the current file with the earlier file listing the game. `destination_file_time` compares the current file with the earlier copy of that same week. Each can be `older`, `unchanged` or `newer`. Only the destination can be `new_week`. These comparisons do not establish when a source changed a score.
 - `older_shared_file` counts shared games with a regressing timestamp, including unchanged scores. This overlaps the shared counts.
 - `review_weeks` lists distinct affected week numbers from both files in ascending order. Changes, withdrawals, unmatched finals, older shared files or added scores without a newer file trigger review and a nonzero exit. Other preflight warnings still apply.
 

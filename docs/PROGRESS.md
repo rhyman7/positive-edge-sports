@@ -2300,3 +2300,13 @@ Both private refresh modes now recount games and result categories by week, chec
 At 3:50 a.m. Eastern, all 19 college starts and 12 of 13 NFL starts matched in the seven-day window. The Week 17 schedule-only game remains. Recheck it on the next board update. The weekly files and archives still need to agree for five overdue frozen college games. Three need weekly finals and two need both sources. Two overdue NFL games outside the cohort need both sources. The next scheduled frozen six-hour check is December 28 at 11 p.m. Eastern.
 
 The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and earlier outcomes stayed intact. At the same clock, both leagues’ data, coverage lines and private HTML matched the parent. The build and 393 tests passed, including public-file checks. The Chromium executable was unavailable.
+
+## Trace weekly score revisions to both files · December 27, 2026
+
+The local football comparison now groups revisions by original and current week. It distinguishes winner reversals, same-winner changes and three kinds of tie changes. Each group compares the current timestamp with the earlier listing and the earlier copy of the destination week. A second count rejects misplaced revisions even when season totals balance.
+
+Compared December 25 and 26 weekly sources using 72 GitHub files checked against their blob hashes. The 1,147 comparable weekly final candidates had no score revisions. Three newly observed NFL candidates stayed separate. All existing comparison fields matched the parent. A separate synthetic replay checked 10,000 pairs, including 5,550 revisions, against independent outcome categories.
+
+The December 27 check still found five overdue college games and two overdue NFL games. Recheck the weekly files against the archives when the sources advance, and check the Week 17 schedule-only game on the next board update. No forecast was graded here. The original 67-game cohort, exclusions, adverse results and models are unchanged.
+
+The build and 395 tests passed, including public-file safety checks. Chromium was unavailable for browser testing.

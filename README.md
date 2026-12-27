@@ -105,6 +105,8 @@ When an untimed game gains a kickoff, check `previous_outside_7d.assigned_times`
 
 Check `final_changes.review_weeks` even when the count of weekly finals stays flat. A new score can offset a withdrawal. For flagged weeks, compare both files and verify any revised result against the original archive before using it. `shared` separates score changes that keep the winner from reversals and changes involving ties. This report compares weekly candidates only.
 
+Use `final_changes.revisions` to find the weeks behind a winner reversal, a tie change or a score change that kept the same winner. Check rows where `file_time` or `destination_file_time` is `unchanged` or `older` first. If a game moved from Week 4 to Week 5, the new listing can be newer than Week 4’s file even when Week 5’s timestamp stayed the same. Compare both weeks and check archive agreement before drawing conclusions.
+
 Use `final_changes.arrivals` to follow games that previously lacked a weekly score. Start with `previous_state` set to `overdue`. Other groups were within six hours of kickoff after starting (`first_six_hours`), scheduled in the next seven days (`upcoming_7d`) or scheduled farther out (`later`). New IDs and changed matchups stay separate.
 
 Compare `file_time` with `destination_file_time`. The first compares the two files listing the game. The second compares the current week with its own earlier file, which matters if the game moved. A value of `new_week` means there was no earlier file for that week. The counts `first_six_hours` and `six_hours_or_later` describe when the current file was generated relative to kickoff. They cannot establish when a score first appeared. Check archive agreement before using a result.

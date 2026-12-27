@@ -824,6 +824,9 @@ class Rechecks(unittest.TestCase):
             shared=dict(unchanged=1, winner_reversed=1, same_winner=1, became_tie=1,
                         tie_removed=1, tie_score_changed=1),
             previous_only=dict(withdrawn=1), current_only=dict(new_weekly_score=1),
+            revisions=[dict(previous_week=0, week=0, file_time="newer", destination_file_time="newer",
+                            counts=dict(winner_reversed=1, same_winner=1, became_tie=1,
+                                        tie_removed=1, tie_score_changed=1))],
             arrivals=[dict(previous_week=0, week=0, previous_state="overdue", file_time="newer",
                            destination_file_time="newer", first_six_hours=0, six_hours_or_later=1)],
             withdrawals=[dict(previous_week=0, week=0, file_time="newer",
@@ -856,11 +859,98 @@ class Rechecks(unittest.TestCase):
         path.rename(self.folder / "weeks/2.json").write_text(json.dumps(week))
         report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
         self.assertEqual(report["final_changes"], dict(
-            previous=5, current=5, older_shared_file=1, review_weeks=[2, 4], withdrawals=[], arrivals=[],
+            previous=5, current=5, older_shared_file=1, review_weeks=[2, 4], withdrawals=[], arrivals=[], revisions=[],
             shared=dict(unchanged=1),
             previous_only=dict(missing_listing=1, changed_matchup=2, unresolved_codes=1),
             current_only=dict(new_listing=1, changed_matchup=2, unresolved_codes=1),
         ))
+
+    def test_moved_score_revisions_keep_both_file_clocks_and_exclude_new_identities(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(4, 5 * hour, [-10 * hour] * 5)
+        self.add(2, 2 * hour, [hour])
+        origin, destination = [self.folder / f"weeks/{n}.json" for n in (4, 2)]
+        week = json.loads(origin.read_text())
+        for game in week["weekGames"]:
+            game.update(completed=True)
+            game["away"]["score"], game["home"]["score"] = 3, 7
+        origin.write_text(json.dumps(week))
+        previous = self.save_previous()
+        moved = week["weekGames"]
+        for game in moved:
+            game.update(week=2)
+            game["away"]["score"] = 10
+        moved[2]["away"]["score"] = 7
+        moved[3]["away"]["key"] = "Other"
+        moved[4]["start"] = (self.now - 10 * hour + tick).isoformat()
+        new = json.loads(destination.read_text())
+        new["weekGames"].extend(moved)
+        self.manifest["weeks"] = [dict(week=2, games=6, ids=[g["id"] for g in new["weekGames"]])]
+        origin.unlink()
+
+        def compare():
+            return inspect_season("CFB", self.manifest, self.folder, self.now,
+                                  previous=previous)["final_changes"]
+
+        for delta, direction in ((tick, "newer"), (-tick, "older"), (timedelta(), "unchanged")):
+            new["generatedAt"] = (self.now - 2 * hour + delta).astimezone(timezone(-hour)).isoformat()
+            destination.write_text(json.dumps(new))
+            finals = compare()
+            self.assertEqual(finals["review_weeks"], [2, 4])
+            self.assertEqual(finals["previous_only"], dict(changed_mapping=1, changed_matchup=1))
+            self.assertEqual(finals["revisions"], [dict(
+                previous_week=4, week=2, file_time="newer", destination_file_time=direction,
+                counts=dict(winner_reversed=2, became_tie=1),
+            )])
+        row, = finals["revisions"]
+        for changes in (dict(revisions=[]), dict(review_weeks=[2]), dict(revisions=[row, row]),
+                        dict(revisions=[dict(row, file_time="older")]),
+                        dict(revisions=[dict(row, destination_file_time="newer")]),
+                        dict(revisions=[dict(row, counts=dict(same_winner=2, became_tie=1))])):
+            with patch("preflight._compare_finals", return_value=dict(finals, **changes)):
+                with self.assertRaisesRegex(ValueError, "weekly score revisions"):
+                    compare()
+
+        # A newly indexed week has no earlier destination timestamp.
+        new["week"] = 3
+        for game in new["weekGames"]:
+            game["week"] = 3
+        self.manifest["weeks"][0]["week"] = 3
+        destination.rename(self.folder / "weeks/3.json").write_text(json.dumps(new))
+        self.assertEqual(compare()["revisions"], [dict(row, week=3, destination_file_time="new_week")])
+
+    def test_nfl_score_revisions_distinguish_older_and_unchanged_files(self):
+        hour = timedelta(hours=1)
+        for number in (2, 1):
+            self.manifest["weeks"].append(dict(week=number, games=1))
+            game = dict(id=f"2026_{number:02d}_AA_BB", away="Visitors", home="Hosts",
+                        awayScore=0, homeScore=3, start=(self.now - 10 * hour).isoformat())
+            week = dict(season=2026, week=number, schedule=dict(week=number, games=[game]),
+                        generatedAt=(self.now - 2 * hour).isoformat())
+            (self.folder / f"weeks/{number}.json").write_text(json.dumps(week))
+        previous = self.save_previous()
+        for number in (2, 1):
+            path = self.folder / f"weeks/{number}.json"
+            week = json.loads(path.read_text())
+            week["schedule"]["games"][0]["awayScore"] = number * 2
+            if number == 1:
+                week["generatedAt"] = (self.now - 2 * hour - timedelta(microseconds=1)).isoformat()
+            path.write_text(json.dumps(week))
+        finals = inspect_season("NFL", self.manifest, self.folder, self.now,
+                                previous=previous)["final_changes"]
+        self.assertEqual(finals["older_shared_file"], 1)
+        self.assertEqual(finals["revisions"], [
+            dict(previous_week=n, week=n, file_time=clock, destination_file_time=clock,
+                 counts={change: 1})
+            for n, clock, change in [(1, "older", "same_winner"), (2, "unchanged", "winner_reversed")]
+        ])
+        # A week swap preserves both season totals and every timestamp.
+        first, second = finals["revisions"]
+        first["counts"], second["counts"] = second["counts"], first["counts"]
+        with patch("preflight._compare_finals", return_value=finals):
+            with self.assertRaisesRegex(ValueError, "weekly score revisions"):
+                inspect_season("NFL", self.manifest, self.folder, self.now, previous=previous)
 
     def test_withdrawals_follow_current_week_and_exact_six_hour_boundary(self):
         hour = timedelta(hours=1)
@@ -962,7 +1052,12 @@ class Rechecks(unittest.TestCase):
 
         self.assertEqual(compare(0)["review_weeks"], [])
         game["away"]["score"] = 30
-        self.assertEqual(compare(1)["shared"], {"winner_reversed": 1})
+        changed = compare(1)
+        self.assertEqual(changed["shared"], {"winner_reversed": 1})
+        self.assertEqual(changed["revisions"], [dict(
+            previous_week=1, week=1, file_time="unchanged", destination_file_time="unchanged",
+            counts={"winner_reversed": 1},
+        )])
         game["away"]["score"] = 13
         week["generatedAt"] = (self.now - 3 * hour).isoformat()
         self.assertEqual(compare(1)["older_shared_file"], 1)
