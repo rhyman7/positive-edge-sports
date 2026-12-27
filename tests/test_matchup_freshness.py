@@ -186,6 +186,96 @@ Date.now = () => Date.parse("2026-11-03T12:00Z");
 assert.equal(kickoffAgeOptions(cards), before);
 """)
 
+    def test_unmatched_kickoffs_advance_across_dst_without_changing_the_audit(self):
+        self.run_script(r"""
+const row = {away:"A",home:"B",hidden:false,status:"Absent",reason:"Schedule only",
+  time:"2026-11-01T12:00:00.000001Z",weeklyAt:data.built};
+const starts = [
+  {...row,time:"2026-11-01T12:00:00.000002Z",hidden:true},
+  {...row,status:"Shown",time:"2026-10-31T14:00Z"},
+  row,
+  {...row,status:"Withheld",hidden:true},
+  {...row,status:"Board only",time:"2026-11-01T07:00:00.000001-05:00",weeklyAt:null},
+].map((r,i)=>({...r,id:String(i+1)}));
+d.games = [];
+d.audit = {starts, matched:1, hidden:2};
+const before = JSON.stringify(d);
+assert.match(startTable(d.audit), /id="startPriority" aria-describedby="startPriorityHelp"/);
+assert.doesNotMatch(startTable({starts:[starts[1]],matched:1}), /startPriority/);
+const rows = starts.map(()=>({hidden:false,contains(el){return el===this;}}));
+const priority = {value:"next",options:["","upcoming","next","day"].map(value=>({value})),
+  focus(){document.activeElement=this;}};
+const fields = {startPriority:priority,startPriorityHelp:{},startQuery:{value:""},startDate:{value:""},
+  startStatus:{value:""},startFreshness:{value:""},startCount:{},onlyMissing:{checked:false}};
+document.getElementById = id=>fields[id];
+document.querySelectorAll = () => rows;
+const shown = (now=built) => {
+  filterStarts(["recent","recent","recent","recent","unlisted"],now);
+  return rows.flatMap((tr,i)=>tr.hidden ? [] : [i]);
+};
+assert.deepEqual(shown(),[2,3,4]);
+assert.match(fields.startPriorityHelp.textContent,/7:00 AM ET.*12:00:00.000001 UTC/);
+assert.match(fields.startPriorityHelp.textContent,/1 schedule only, 1 hidden, 1 board only/);
+assert.match(priority.options[1].textContent,/[(]4[)]/);
+priority.value="day";
+assert.deepEqual(shown(),[2,3,4]);
+assert.deepEqual(shown(preciseInstant("2026-10-31T12:00:00.000002Z")),[0,2,3,4]);
+fields.onlyMissing.checked=true;
+assert.deepEqual(shown(),[3]);
+fields.onlyMissing.checked=false;
+fields.startQuery.value="Event 5";
+assert.deepEqual(shown(),[4]);
+fields.startFreshness.value="recent";
+assert.deepEqual(shown(),[]);
+fields.startFreshness.value=fields.startQuery.value="";
+priority.value="next";
+document.activeElement=rows[2];
+assert.deepEqual(shown(preciseInstant(row.time)),[0]);
+assert.equal(document.activeElement,priority);
+assert.deepEqual(shown(preciseInstant(starts[0].time)),[]);
+assert.match(fields.startPriorityHelp.textContent,/No upcoming unmatched/);
+assert.equal(priority.value,"next");
+priority.value="";
+assert.deepEqual(shown(preciseInstant(starts[0].time)),[0,1,2,3,4]);
+assert.equal(JSON.stringify(d),before);
+""")
+
+    def test_unmatched_filter_returns_from_card_and_clears_after_kickoff(self):
+        self.run_script("""
+d.games = [{...game,matched:false,weeklyAt:null,codes:["A","B"]}];
+d.audit = {starts:[{...d.games[0],hidden:false,status:"Board only"}],expected:0};
+let now = built;
+const tr = {hidden:false,contains:()=>false};
+const link = {closest:()=>tr,focus(){document.activeElement=this;}};
+const scroll = {querySelector:()=>link,scrollTo(){}};
+const fields = {scheduleStarts:{querySelector:()=>scroll},startPriorityHelp:{},
+  startPriority:{id:"startPriority",value:"next",options:[{value:"next"}]},
+  startQuery:{value:"Event ONE"},startDate:{value:""},startStatus:{value:""},
+  startFreshness:{value:"",options:[]},startCount:{},match:{scrollIntoView(){}},
+  weeklyAge:{classList:{toggle(){}}}};
+for (const field of Object.values(fields)) field.focus = ()=>document.activeElement=field;
+document.getElementById = id=>fields[id];
+document.querySelectorAll = selector=>selector==="#scheduleStarts tbody tr"?[tr]:[];
+reviewClock = ()=>now;
+configure = ()=>{fields.startPriority.value="";};
+handlers.change({target:fields.startPriority});
+assert.equal(fields.startPriority.options[0].textContent,"Next unmatched kickoff (1)");
+openStart(0);
+returnToStarts();
+assert.equal(fields.startPriority.value,"next");
+assert.equal(document.activeElement,link);
+openStart(0);
+now = preciseInstant(game.time);
+returnToStarts();
+assert.equal(fields.startPriority.value,"next");
+assert.equal(document.activeElement,fields.startPriority);
+assert.equal(tr.hidden,true);
+showStarts();
+assert.equal(fields.startPriority.value,"");
+assert.equal(tr.hidden,false);
+assert.equal(document.activeElement,fields.startQuery);
+""")
+
     def test_matched_sources_split_at_build_and_kickoff_without_device_drift(self):
         self.run_script(r"""
 const row = {away:"A", home:"B", hidden:false, status:"Shown", reason:"Teams and kickoff agree",

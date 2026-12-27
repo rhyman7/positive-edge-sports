@@ -2252,3 +2252,13 @@ The 9:49 p.m. Eastern replay matched the parent page and coverage at the same cl
 Three college games were overdue, including one newly past six hours. One needs a weekly final and two need both sources. Require agreement before grading. The next frozen six-hour check is December 26 at 11:30 p.m. Eastern. All 19 college starts and 12 of 13 NFL starts matched in the seven-day window. Recheck the same schedule-only NFL listing on the next board update.
 
 The build and 376 tests passed, including public-file checks. Chromium was unavailable for browser testing.
+
+## Find the next unmatched football kickoffs · December 26, 2026
+
+The private coverage report and Data health now identify the next unmatched kickoff and count unmatched starts in the next 24 hours. The page can filter all remaining gaps, the next group or the next 24 hours. Tied kickoffs advance together. Schedule-only, hidden and board-only games remain distinct.
+
+At 10:52 p.m. Eastern, the page and report agreed on zero unmatched starts in the next 24 hours. The seven-day window still had 12 of 13 NFL and all 19 college starts matched. Recheck the same Week 17 schedule-only listing on the next board refresh. The parent and revised builds had identical league data and prior coverage lines at the same clock.
+
+One Week 16 NFL game outside the cohort crossed six hours and needs both sources. Three frozen college games remain overdue. One needs a weekly final and two need both sources. Recheck the weekly files and archive for agreement. The next frozen six-hour check is December 26 at 11:30 p.m. Eastern.
+
+The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Exclusions, prior outcomes, aggregate scores and models are unchanged. The build and 379 tests passed, including public-file checks. Node exercised the filters and keyboard focus logic. The Chromium executable was unavailable for browser checks.

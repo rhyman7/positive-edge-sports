@@ -1019,3 +1019,9 @@ Keep changed listings separate even when the event ID survives. The weekly revie
 ## Check the original roster and paired scores before rendering · December 26, 2026
 
 Checking the denominator and each reported winner can miss a substituted event or metrics retained after a result was withdrawn. Reopen the digest-checked files after both football reviews pass coverage checks. Compare the entire original roster, including every exclusion, then independently check all three probability summaries from the verified weekly index. Reject disagreement before rendering or emitting coverage. Keep the original scoring path and its full precision. No new per-game probabilities or score records enter the report.
+
+## Group unmatched football starts by kickoff · December 26, 2026
+
+A weekly start can be visible as a schedule-only card or hidden from Matchups. Board-only games lack a weekly listing and stay outside the weekly denominator. Use the weekly kickoff for withheld games and the board kickoff only for board-only games. Keep rejected board entries in the separate exclusions review.
+
+Find the earliest unmatched instant across the whole seven-day snapshot before applying table filters. Include every game tied at that instant. A filtered view can then show zero rows without silently promoting a later game. Move the 24-hour cutoff with elapsed time, including through daylight saving changes. At kickoff remove a game from the upcoming choices and leave it in the original audit. Only a new build can establish a match or verify a result.

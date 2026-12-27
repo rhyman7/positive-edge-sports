@@ -112,6 +112,8 @@ class RefreshCoverage(unittest.TestCase):
             "  Schedule freshness | Week 1 | already stale | 2 starts affected",
             "  Schedule freshness | Board | 24-hour limit 2026-12-13T12:00:00+00:00 | 2 starts affected",
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
+            "  Next unmatched kickoff | 2026-12-13T13:00:00+00:00 | schedule only 0, hidden 1, board only 0",
+            "  Unmatched kickoffs in next 24 hours | schedule only 0, hidden 2, board only 1",
             "  7-day window entries in next 24 hours | Week 3 | first 2026-12-13T13:00:00+00:00 | "
             "0 of 1 matched now, 0 excluded | stale at entry if unchanged | weekly 0, matched board 0",
             "  Untimed across season | weekly 1, board 2",
@@ -178,6 +180,30 @@ class RefreshCoverage(unittest.TestCase):
         data.update(forward=None, generated=(NOW - timedelta(hours=21)).isoformat(),
                     weeklyListings=[], undatedBoard=0)
         return data
+
+    def test_unmatched_kickoffs_group_ties_and_include_the_24_hour_boundary(self):
+        self.assertFalse(any("unmatched kickoff" in line.lower()
+                             for line in schedule_coverage_lines("nfl", self.schedule_data(), NOW)))
+        rows = {
+            "MATCH": dict(event(1), week=1),
+            "LIST": dict(event(24), week=1),
+            "HIDE": dict(event(24), week=1),
+            "AFTER": dict(event(24), week=1, time=NOW + timedelta(days=1, microseconds=1)),
+        }
+        games = [game("MATCH", 1), game("BOARD", 24, matched=False)]
+        games[1]["time"] = "2026-12-14T07:00:00-05:00"
+        data = score_evidence(rows, {})
+        data["audit"].update(schedule_audit(rows, games, {"MATCH", "BOARD"}, NOW,
+                                            {"HIDE": "unresolved", "AFTER": "unresolved"}))
+        data["audit"]["starts"].reverse()
+        data.update(games=games, generated=NOW.isoformat(), undatedBoard=0,
+                    weeklyListings=[dict(id="LIST", time=rows["LIST"]["time"].isoformat(),
+                                         weeklyAt=NOW.isoformat(), codes=["A", "B"], scheduleOnly=True)])
+        lines = schedule_coverage_lines("cfb", data, NOW)
+        self.assertEqual([line for line in lines if "unmatched kickoff" in line.lower()], [
+            "  Next unmatched kickoff | 2026-12-14T12:00:00+00:00 | schedule only 1, hidden 1, board only 1",
+            "  Unmatched kickoffs in next 24 hours | schedule only 1, hidden 1, board only 1",
+        ])
 
     def test_visible_matchups_reconcile_by_identity_not_totals(self):
         for change in ("duplicate", "missing", "codes", "kickoff", "clock", "wrong source",

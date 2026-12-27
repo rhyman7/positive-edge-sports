@@ -1252,6 +1252,24 @@ def _matched_age_lines(matches, board, now):
     return lines
 
 
+def _unmatched_start_lines(gaps, now):
+    """Keep board-only games separate from weekly starts, including at tied kickoffs."""
+    if not gaps:
+        return
+    first = min(gaps)
+    day = Counter()
+    for start, counts in gaps.items():
+        if start <= now + timedelta(hours=24):
+            day.update(counts)
+
+    def breakdown(counts):
+        return (f'schedule only {counts["Absent"]}, hidden {counts["hidden"]}, '
+                f'board only {counts["Board only"]}')
+
+    yield f"  Next unmatched kickoff | {first.isoformat()} | {breakdown(gaps[first])}"
+    yield f"  Unmatched kickoffs in next 24 hours | {breakdown(day)}"
+
+
 def _untimed_lines(untimed, total, inventory, now):
     """Review weekly files separately from timed starts and board entries."""
     check(type(total) is int and sum(untimed.values()) == total)
@@ -1300,6 +1318,7 @@ def schedule_coverage_lines(league, data, now):
     deadlines = Counter()
     statuses = Counter()
     matches = []
+    gaps = defaultdict(Counter)
     visible_reasons = {
         "Shown": "Teams and kickoff agree",
         "Absent": "Schedule only",
@@ -1324,6 +1343,8 @@ def schedule_coverage_lines(league, data, now):
             check(row["weeklyAt"] == card["weeklyAt"])
             if status == "Board only":
                 check(all(row[key] == card[key] for key in ("codes", "away", "home")))
+        if row["status"] != "Shown":
+            gaps[start]["hidden" if row["hidden"] else row["status"]] += 1
         if row["status"] in ("Shown", "Board only") and start - board > FILE_LIMIT:
             deadlines[board + FILE_LIMIT, None] += 1
         if row["status"] == "Board only":
@@ -1371,6 +1392,7 @@ def schedule_coverage_lines(league, data, now):
         count = deadlines[limit, week]
         noun = "start" if count == 1 else "starts"
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
+    lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))
     pending = audit.get("inventory", {}).get("pendingRounds")
     if pending:

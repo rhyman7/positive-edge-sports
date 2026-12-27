@@ -1150,3 +1150,9 @@ In the weekly browser suite, combine the follow-up and frozen matchup controls w
 Run `python -m unittest discover -s tests -p test_forward.py` and the refresh suite. Reorder simultaneous starts and include opposite winners, probabilities of zero and one, a tie, a moved start, an absent listing and an overdue game. Check stale results after withdrawal, source swaps, altered roster identities, wrong bins and boolean fields equal to numeric values.
 
 In both refresh modes, replace an ID in all derived views while keeping the counts and winner fixed. Also change or remove the second source after loading. Require a generic rejection without rendering, saving a page or printing a partial summary. On approved private inputs, compare the page and coverage with the parent at a fixed clock. Swap the first and last source summaries in memory and require rejection for each league.
+
+## Unmatched kickoffs in the seven-day review
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness` from the repository root with Node available. Synthetic cases cover unsorted rows, simultaneous starts with different offsets, an earlier matched game, a hidden weekly game, a board-only game, the exact 24-hour boundary and one microsecond later. The page tests also cross the fall clock change, combine event search and age filters, restore focus after a card visit and clear the filter after kickoff.
+
+For a browser check, open Data health in a private review with unmatched games. Select **Next unmatched kickoff** with the keyboard. Confirm every visible row shares the displayed UTC time. Open an available card and return. Check the selection and focus, then clear filters and verify the original row count. The coverage report and page should agree at the same build clock.

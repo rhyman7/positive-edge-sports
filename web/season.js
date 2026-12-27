@@ -1403,6 +1403,53 @@ function updateStartAges(now = reviewClock()) {
   return olderWindow;
 }
 
+const priorityLabels = {
+  "": "All starts",
+  upcoming: "All upcoming unmatched",
+  next: "Next unmatched kickoff",
+  day: "Unmatched in next 24 hours",
+};
+
+function unmatchedStart(row) {
+  return ["Absent", "Withheld", "Board only"].includes(row.status);
+}
+
+// Compare the entire build window before applying search or visibility filters.
+// The weekly time governs a withheld start, even when the board differs.
+function unmatchedStarts(starts, now) {
+  const through = preciseInstant(now, 24);
+  const groups = { upcoming: new Set(), next: new Set(), day: new Set() };
+  let first;
+  starts.forEach((row, i) => {
+    if (!unmatchedStart(row)) return;
+    const at = preciseInstant(row.time);
+    if (!at || at <= now) return;
+    groups.upcoming.add(i);
+    if (at <= through) groups.day.add(i);
+    if (!first || at < first) {
+      first = at;
+      groups.next.clear();
+    }
+    if (at === first) groups.next.add(i);
+  });
+  let hidden = 0;
+  let board = 0;
+  for (const i of groups.next) {
+    if (starts[i].hidden) hidden++;
+    else if (starts[i].status === "Board only") board++;
+  }
+  const schedule = groups.next.size - hidden - board;
+  const summary = first
+    ? `Next unmatched kickoff · ${stamp(first)} (${bookUTC(first)}) · ${schedule} schedule only, ${hidden} hidden, ${board} board only. ${groups.day.size} unmatched in the next 24 hours.`
+    : "No upcoming unmatched kickoffs remain in this build window.";
+  return { groups, summary };
+}
+
+function startFilterFocus() {
+  const priority = $("startPriority");
+  (priority?.value ? priority : $("startFreshness")).focus();
+}
+
 function filterStarts(ages, now) {
   const upcoming = $("startUpcoming")?.value;
   const freshness = $("startFreshness");
@@ -1414,12 +1461,24 @@ function filterStarts(ages, now) {
   const missing = $("onlyMissing")?.checked;
   let count = 0;
   const starts = d.audit.starts;
+  const priority = $("startPriority");
+  let selectedStarts;
+  if (priority) {
+    const { groups, summary } = unmatchedStarts(starts, now);
+    setTiming($("startPriorityHelp"), summary);
+    for (const option of priority.options) {
+      const key = option.value;
+      if (key) setTiming(option, `${priorityLabels[key]} (${groups[key].size})`);
+    }
+    selectedStarts = groups[priority.value];
+  }
   const { revisions, conflicts, matchedAges } = scheduleGroups.get(starts) || {};
   // Keep the original indexes so age and kickoff labels stay linked.
   document.querySelectorAll("#scheduleStarts tbody tr").forEach((tr, i) => {
     const row = starts[i];
     const { names, codes } = startTeams(row);
     const hide = Boolean(
+      (selectedStarts && !selectedStarts.has(i)) ||
       (freshness.value && ages[i] !== freshness.value) ||
       (upcoming &&
         (tr.querySelector("[data-weekly-age]").dataset.windowWeek !==
@@ -1446,7 +1505,7 @@ function filterStarts(ages, now) {
               .includes(q),
           )),
     );
-    if (hide && tr.contains(document.activeElement)) freshness.focus();
+    if (hide && tr.contains(document.activeElement)) startFilterFocus();
     if (tr.hidden !== hide) tr.hidden = hide;
     if (!hide) count++;
   });
@@ -1494,6 +1553,7 @@ function openStart(index) {
     search: $("startQuery").value,
     date: $("startDate").value,
     status: $("startStatus").value,
+    priority: $("startPriority")?.value,
     freshness: $("startFreshness").value,
     frozen: $("startFrozen")?.value,
     upcoming: $("startUpcoming")?.value,
@@ -1516,13 +1576,13 @@ function returnToStarts() {
   scroll.scrollTo(previous.left, previous.top);
   const link = scroll.querySelector(`[data-open-start="${previous.index}"]`);
   if (link && !link.closest("tr").hidden) link.focus();
-  else $("startFreshness").focus();
+  else startFilterFocus();
 }
 
 function showStarts(
   search = "",
   date = "",
-  { status = "", freshness = "", frozen = "", upcoming = "" } = {},
+  { status = "", freshness = "", frozen = "", upcoming = "", priority = "" } = {},
 ) {
   $("scheduleStarts").open = true;
   $("startQuery").value = search;
@@ -1532,6 +1592,7 @@ function showStarts(
     dates.add(new Option(dateText(date) + " · No starts in window", date));
   dates.value = date;
   $("startStatus").value = status;
+  if ($("startPriority")) $("startPriority").value = priority;
   $("startFreshness").value = freshness;
   if ($("startFrozen")) $("startFrozen").value = frozen;
   if ($("startUpcoming")) $("startUpcoming").value = upcoming;
@@ -1733,8 +1794,10 @@ function startTable({ starts, hidden, matched }) {
   const frozen = frozenStarts(starts);
   const conflicts = starts.map((row, i) => boardConflict(row, weeks[i]));
   const ages = matchedSourceAges(starts, matched);
+  const hasGaps = starts.some(unmatchedStart);
   scheduleGroups.set(starts, { ...frozen, conflicts, matchedAges: ages.groups });
-  return `${ages.summary}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
+  return `${ages.summary}${hasGaps ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
+    ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games. Counts use the entire build window before filters. The next kickoff and 24-hour list update with the device clock.</p>" : ""}
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. Age counts include all starts in this window. A recent file cannot guarantee a correct kickoff.</p>
     ${
       frozen
@@ -1749,6 +1812,7 @@ function startTable({ starts, hidden, matched }) {
     <label>Team name, code or event ID<input type="search" id="startQuery"></label>
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
     <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}${ages.choices}</select></label>
+    ${hasGaps ? `<label class="startGroupFilter">Unmatched kickoffs<select id="startPriority" aria-describedby="startPriorityHelp">${options(Object.entries(priorityLabels))}</select></label>` : ""}
     ${frozen ? `<label class="startGroupFilter">Frozen matchup in schedule<select id="startFrozen" aria-describedby="startFrozenHelp">${options(frozen.choices)}</select></label>` : ""}
     ${choices.length ? `<label>Weekly kickoffs<select id="startUpcoming">${options([["", "All starts"], ...choices.map((w) => [w, "Week " + w + " · upcoming"])])}</select></label>` : ""}
     <label>Weekly file age<select id="startFreshness">${options(Object.entries(startAgeLabels))}</select></label>
@@ -2995,7 +3059,7 @@ function showReview(dialog, button) {
       else if (button.closest("#bookRows tr[hidden]") && $("bookRefresh"))
         $("bookRefresh").focus();
       else if (button.closest("#scheduleStarts tr[hidden]"))
-        $("startFreshness").focus();
+        startFilterFocus();
       else button.focus({ preventScroll: true });
     },
     { once: true },
@@ -5233,6 +5297,7 @@ document.addEventListener("change", (e) => {
     [
       "onlyMissing",
       "startStatus",
+      "startPriority",
       "startDate",
       "startFreshness",
       "startUpcoming",

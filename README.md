@@ -23,6 +23,10 @@ For a quick football coverage check on Windows, run `py -3 refresh.py --coverage
 
 Use **Matched at build** and **Matched at kickoff if unchanged** to see how many matches have two recent files. A game with two stale files counts once under **both**. These lines cover only weekly starts matched to the board in the seven-day window. Matching teams and kickoff do not guarantee fresh data.
 
+Look for **Next unmatched kickoff** in the coverage report. It groups games at the same instant and separates schedule-only cards, hidden weekly starts and board-only games. The next line counts those categories across the next 24 hours, including the boundary. Both lines use the build clock.
+
+In **Data health**, open the scheduled starts table and use **Unmatched kickoffs** to see the next group, the next 24 hours or all remaining unmatched games. The choices update with the device clock within the original seven days. Other filters narrow the rows after the page finds the next kickoff. Clear filters to review the whole window again, including elapsed starts.
+
 Check **7-day window entries in next 24 hours** even when every current start matches. These games kick off more than seven and at most eight days after the build. Each week shows the first time a game will enter the window in UTC, how many already match the board and how many have an excluded board entry. The remaining starts have no matching or excluded timed future board card. The weekly age count covers every entering start. The board age count covers only matches. Both assume the files stay unchanged until each game enters. Refresh before relying on those listings.
 
 If **Excluded board games** appears, open **Data health → Excluded board games** in the private review. The summary groups rejected games by board kickoff, then shows where the same IDs appear on the weekly schedule. Check this even when all weekly starts match. A board game may have no weekly listing. Games marked **hidden in weekly window** already count toward the weekly hidden total.
