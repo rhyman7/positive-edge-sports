@@ -1138,3 +1138,9 @@ On private inputs, compare the current weekly counts with overdue gaps in the se
 Run `python -m unittest discover -s tests -p test_schedule_evidence.py`. Compare visible and unavailable losses with a gain, a changed weekly kickoff and a game entering the window. Check the 24-hour boundary to the microsecond. Combine exact ID lookup with coverage, weekly age, timestamp and frozen matchup filters. A filtered jump should focus the first control hiding the event. Repeat with the keyboard in the weekly browser suite.
 
 Keep the weekly game fixed and change only the withheld board kickoff beyond the window by one microsecond. Expect a board revision with both times, zero gains and zero losses. Try different opponents, escaped markup, repeated IDs and missing or inconsistent exclusion evidence. Never infer a revision from one schedule alone.
+
+## Follow-up after a football score delay
+
+Run `python -m unittest discover -s tests -p test_schedule_evidence.py`. Keep one game overdue while its archive score disappears and another while a score appears. Check invalid and conflicting scores, a withdrawn weekly score, a verified tie, missing evidence, a changed kickoff by one microsecond, and new and missing listings. A legacy review without archive checks must trigger neither archive change warning.
+
+In the weekly browser suite, combine the follow-up and frozen matchup controls with exact event ID lookup. Use the keyboard to return to the control hiding the game. Verify that an excluded tie and a revised matchup have no grade action. In a private comparison, check the current follow-up groups against the frozen audit and confirm that filtering leaves both snapshots unchanged.

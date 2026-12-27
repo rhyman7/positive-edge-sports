@@ -2121,6 +2121,22 @@ function verifiedDelay(id, game, roster, grades) {
   return ["Frozen grade", gradeButton(row, grades)];
 }
 
+// A late weekly final can end a delay without resolving the result.
+// Never carry evidence across a changed or unidentified weekly matchup.
+function delayEvidence(reason, archive, final) {
+  if (reason === "Verified result") return "Result verified";
+  if (reason === "Unverified score") {
+    if (!final?.final || final.archive !== archive)
+      return "Evidence unavailable";
+    return evidenceLabels[gapEvidence(final)];
+  }
+  if (["Still overdue", "Crossed six hours", "Score withdrawn"].includes(reason))
+    return archive
+      ? evidenceLabels[gapEvidence({ final: false, archive })]
+      : "Evidence unavailable";
+  return "Review listing";
+}
+
 function showDelays(lookup, earlierReview, currentReview, roster, grades) {
   const { games: before, weeks: oldWeeks } = earlierReview;
   const { games: after, weeks: newWeeks } = currentReview;
@@ -2132,12 +2148,15 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
   const delayTimes = new Map();
   const directions = new Map();
   const earlierArchives = new Map();
+  const followUp = new Map();
+  const frozen = new Map();
   let earlier = 0,
     current = 0,
     crossed = 0,
     persistent = 0,
     verified = 0,
     archiveChanges = 0,
+    archiveLosses = 0,
     flaggedFinals = 0,
     graded = 0;
   for (const id of new Set([...before.keys(), ...after.keys()])) {
@@ -2147,17 +2166,19 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
     if (a?.overdue) earlier++;
     if (b?.overdue) current++;
     const reason = delayReason(a, b);
-    let earlierCell = weeklyCell(a),
-      currentCell = weeklyCell(b);
+    const currentArchive = currentReview.labels?.get(id);
+    const final = currentReview.finals.get(id);
+    const next = delayEvidence(reason, currentArchive, final);
+    followUp.set(id, next);
+    const comparable = a && b && sameListing(a, b) && !unresolvedTeams(a.away, a.home);
+    if (roster.size && comparable)
+      frozen.set(id, scoreGroups[frozenGroup(roster, id, b)]);
+    let earlierCell = weeklyCell(a, !comparable),
+      currentCell = weeklyCell(b, !comparable);
     let report = reportChange(a, b, oldWeeks, newWeeks);
     // Compare clocks and archive checks only for the same earlier delay.
     // Neither a changed clock nor an archive score establishes a final.
-    if (
-      a?.overdue &&
-      b &&
-      sameListing(a, b) &&
-      !unresolvedTeams(a.away, a.home)
-    ) {
+    if (comparable && a.overdue) {
       const label = earlierReview.labels?.get(id);
       earlierCell += archiveCell(label);
       if (label) earlierArchives.set(id, label);
@@ -2170,11 +2191,19 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
         if (
           label &&
           label !== "Score recorded" &&
-          currentReview.labels?.get(id) === "Score recorded"
+          currentArchive === "Score recorded"
         ) {
           archiveChanges++;
           currentCell +=
             '<br><span class="warning">Archive now has a score. Check for a matching weekly final.</span>';
+        } else if (
+          label === "Score recorded" &&
+          currentArchive &&
+          currentArchive !== "Score recorded"
+        ) {
+          archiveLosses++;
+          currentCell +=
+            '<br><span class="warning">The archive no longer shows a score for this matchup.</span>';
         }
       } else if (direction === "Same" || direction === "Older") {
         flaggedFinals++;
@@ -2187,7 +2216,8 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
       verified++;
       if (grades.has(id)) graded++;
       subgroups.set(id, reason + " · " + group);
-      currentCell += "<br>" + group + evidence;
+      if (group !== frozen.get(id)) currentCell += "<br>" + group;
+      currentCell += evidence;
       report = kickoffReport(
         a.start,
         oldWeeks.get(a.week),
@@ -2195,16 +2225,15 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
         report,
       );
     } else if (reason === "Unverified score") {
-      const gap = currentReview.finals.get(id);
-      subgroups.set(id, reason + " · " + gap.reason);
-      currentCell += verificationDetails(gap);
-      if (!gap.final) currentCell += archiveCell(currentReview.labels?.get(id));
+      subgroups.set(id, reason + " · " + final.reason);
+      currentCell += verificationDetails(final);
+      if (!final.final) currentCell += archiveCell(currentArchive);
       report = kickoffReport(
         a.start,
         oldWeeks.get(a.week),
         newWeeks.get(b.week),
         report,
-        gap.final ? gapButton(id) : "",
+        final.final ? gapButton(id) : "",
       );
     } else if (
       reason === "Crossed six hours" ||
@@ -2223,9 +2252,8 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
       // A withdrawn unverified final had a gap but was not overdue.
       if (a.result === "unverified")
         earlierCell += archiveCell(earlierReview.labels?.get(id));
-      const label = currentReview.labels?.get(id);
-      currentCell += archiveCell(label);
-      if (label) archives.set(id, label);
+      currentCell += archiveCell(currentArchive);
+      if (currentArchive) archives.set(id, currentArchive);
       report += " · Current file · " + phase;
       let group;
       if (reason === "Crossed six hours") {
@@ -2248,7 +2276,15 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
       const action = roster?.get(id)?.row.overdue ? gapButton(id) : "";
       report = kickoffReport(a.start, prior, latest, report, action);
     }
-    rows.push([esc(id), reason, earlierCell, currentCell, report]);
+    const membership = frozen.get(id);
+    rows.push([
+      esc(id),
+      reason,
+      earlierCell,
+      currentCell,
+      report,
+      next + (membership ? "<br>" + membership : ""),
+    ]);
   }
   if (!rows.length) return;
   const recovery = verified
@@ -2262,16 +2298,41 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
       (archiveChanges
         ? ` · New archive scores awaiting weekly finals · ${archiveChanges}`
         : "") +
+      (archiveLosses
+        ? ` · Archive scores no longer shown while overdue · ${archiveLosses}`
+        : "") +
       (flaggedFinals
         ? ` · Late finals without a newer weekly timestamp · ${flaggedFinals}`
         : ""),
-    "Choose Verified result to check a late final against the original forecast. Choose Same or Older to investigate a final that arrived without a newer weekly timestamp. Open a timestamp to compare weekly files. Earlier archive status follows unchanged overdue games even after a final arrives. Current timing and archive filters cover games still missing a score, including withdrawals. Under Score withdrawn, check the earlier exclusion or choose Previously verified. Under Unverified score, expand the current reason to see what still needs checking. An archive score alone cannot verify a result.",
+    "Follow-up uses the current review. A weekly final can end a delay before the archive confirms it. Choose “Scores disagree” for conflicting usable scores. Choose “Review listing” for new, missing, revised or unresolved games. Only unchanged weekly matchups can be compared to the current frozen roster here. An exact matchup alone does not establish a grade. Choose Same or Older to investigate a late final without a newer weekly timestamp. Current timing and archive filters cover games still missing a score, including withdrawals.",
     "Filter overdue games by reason",
     "Delay review",
     rows,
     {
+      columns: ["Weekly report time", "Follow-up"],
       subgroups,
       extraFilters: [
+        {
+          id: "delayEvidence",
+          label: "Follow-up for overdue games and late finals",
+          all: "All follow-up",
+          name: "follow-up",
+          values: followUp,
+          order: [
+            ...Object.values(evidenceLabels),
+            "Review listing",
+            "Evidence unavailable",
+            "Result verified",
+          ],
+        },
+        frozen.size && {
+          id: "delayFrozen",
+          label: "Frozen matchup for overdue games and late finals",
+          all: "All matchups",
+          name: "frozen matchup",
+          values: frozen,
+          order: [scoreGroups.exact, scoreGroups.revised, scoreGroups.outside],
+        },
         earlierArchives.size && {
           id: "delayEarlierArchive",
           label: "Earlier archive status for overdue games",

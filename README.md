@@ -340,6 +340,10 @@ When either file has overdue games, open **Overdue at build time**. Choose **Cro
 
 Open the timestamp in the last column to compare kickoff and both file times in UTC. Even a newer weekly file can predate kickoff. **Review gap** opens the current evidence when the overdue game also matches an unverified frozen forecast. Crossing the threshold alone cannot confirm a result.
 
+Use **Follow-up for overdue games and late finals** to find what still needs checking in the current review. **Weekly final needed** means the archive has a score. **Both sources needed** means the weekly score is missing and the archive has no usable score for this game. If a weekly final arrived, choose **Archive confirmation needed** for missing, incomplete or invalid archive evidence. **Scores disagree** requires two usable but conflicting scores.
+
+Choose **Review listing** for new, missing, revised or unresolved games. **Evidence unavailable** means the comparison cannot establish the next score check from the supplied records. For unchanged weekly matchups, use **Frozen matchup for overdue games and late finals** to find the original games when the current roster is available. A verified result can still be an excluded tie or belong to a different matchup.
+
 Use **Current archive status for overdue games** with **Crossed six hours**, **Still overdue** or **Score withdrawn**. Choose **Score recorded** to find games waiting for a weekly final despite a score in the archive. Combine it with **Before kickoff** to locate weekly files that predate the game. **No score** means the archive check found no score. **Status unavailable** means the review lacks the archive check. Games overdue in both reviews and withdrawn unverified scores show both archive checks.
 
 Choose **Score withdrawn** when a previously listed final is missing and the game is now overdue. Narrow by the earlier exclusion reason or choose **Previously verified**. Open the timestamp to check for an older weekly file. A missing score alone cannot establish a correction. **Review gap** opens current evidence for a matching frozen game.
@@ -347,6 +351,8 @@ Choose **Score withdrawn** when a previously listed final is missing and the gam
 Use **Earlier archive status for overdue games** to follow a missing score across reviews. For example, choose **Score recorded** to find games that already had an archive score while the weekly final was missing. Clear the current timing and archive filters to include games that have since received a final.
 
 If the summary shows **New archive scores awaiting weekly finals**, choose **Still overdue** and set the current archive status to **Score recorded**. Look for the reminder to check for a matching weekly final. The archive can update while the weekly file still predates kickoff.
+
+To find games that lost archive evidence while still overdue, choose **Still overdue**, **Score recorded** under earlier archive status and **Both sources needed** under follow-up. A missing archive check in an older review cannot establish a loss of evidence.
 
 Use **Weekly timestamp for earlier delays** to check the same games after the weekly file changes. Combine **Same** or **Older** with **Verified result** or **Unverified score** to isolate finals that appeared without a newer timestamp. **Time unknown** means a file time was unavailable. Timing warnings leave the verification and grading rules unchanged.
 

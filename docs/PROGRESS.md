@@ -2232,3 +2232,13 @@ Preflight and the season review agreed on two overdue college games. The continu
 The original 67 games comprise 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. The frozen digests and original exclusion checks passed. Previously graded outcomes were unchanged. No model or grading rule changed. The generated comparison left both league snapshots unchanged.
 
 The build and 372 tests passed, including public-file checks, simulated keyboard focus through exact ID lookup and conflicting board times beyond seven days. Chromium was unavailable for browser testing.
+
+## Follow overdue games through late finals · December 26, 2026
+
+The weekly comparison now shows whether an overdue game still needs a weekly final, archive confirmation, both sources or a correction to conflicting scores. Filter by the current frozen matchup for unchanged weekly listings. A separate warning identifies an archive score no longer shown while a game remains overdue. Changed or unresolved listings require review before comparing results.
+
+At 8:58 p.m. Eastern the preflight and generated review agreed on two college games still overdue since 8 p.m. Both matched the frozen roster. Each filter opened the correct group of one game with a link to current evidence and no grade action. One needs a weekly final and the other needs both sources. The comparison left the snapshots unchanged. The next frozen six-hour check is December 26 at 9:30 p.m. Eastern.
+
+The seven-day window had 19 of 19 college starts and 12 of 13 NFL starts matched. The same NFL listing remained schedule only outside the sample. Recheck it on the next board update. The original 67 games remained 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Frozen digests, original exclusions and prior aggregate results checked out. No model or grading changes.
+
+The build and 373 tests passed, including public-file checks. Chromium was unavailable, so the new browser interactions still need an end-to-end run.

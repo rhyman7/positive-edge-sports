@@ -2382,6 +2382,18 @@ def compare_delay_archives(t, sport):
     summary = t.locator("#delayChanges > summary")
     summary.press("Enter")
     assert "New archive scores awaiting weekly finals · 1" in summary.inner_text()
+    assert "Archive scores no longer shown while overdue · 1" in summary.inner_text()
+    follow = t.get_by_role("combobox", name="Follow-up for overdue games and late finals")
+    follow.select_option(label="Both sources needed · 2")
+    assert t.locator("#delayRows tbody th").all_inner_texts() == [ids[1], ids[3]]
+    assert "archive no longer shows a score" in t.inner_text("#delayRows")
+    t.fill("#eventLookup", ids[0])
+    t.get_by_role("button", name="Overdue games (filtered)", exact=True).press("Enter")
+    expect(follow).to_be_focused()
+    follow.select_option("Weekly final needed")
+    assert t.locator("#delayRows tbody th").all_inner_texts() == ids[:1]
+    t.locator("#clearEvent").press("Enter")
+    follow.select_option("")
     assert t.inner_text("#delayRows").count("Check for a matching weekly final") == 1
     assert t.evaluate('gapFollowUp({final:false, archive:"Score recorded"}).includes("archive alone")')
     archive = t.get_by_role("combobox", name="Current archive status for overdue games")
@@ -2494,6 +2506,15 @@ def compare_verified_delays(t, sport):
     control.select_option(label="Verified result · 7")
     assert shown.all_inner_texts() == ids[:7]
     assert panel.locator("[data-grade-event]").count() == 2
+    t.select_option("#delayEvidence", "Result verified")
+    t.select_option("#delayFrozen", "Exact matchup")
+    assert shown.all_inner_texts() == [ids[0], ids[1], ids[2], ids[5]]
+    assert panel.locator("[data-grade-event]").count() == 2
+    t.select_option("#delayFrozen", "Revised matchup")
+    assert shown.all_inner_texts() == ids[3:5]
+    assert not panel.locator("[data-grade-event]").count()
+    t.select_option("#delayEvidence", "")
+    t.select_option("#delayFrozen", "")
     direction = t.get_by_role("combobox", name="Weekly timestamp for earlier delays")
     assert "Late finals without a newer weekly timestamp · 2" in t.inner_text("#delayChanges > summary")
     assert panel.inner_text().count("Final without a newer weekly timestamp") == 2
@@ -2617,6 +2638,13 @@ def compare_late_finals(t, sport):
     panel = t.locator("#delayRows")
     shown = panel.locator("tbody th")
     control.select_option(label="Unverified score · 5")
+    t.select_option("#delayEvidence", "Archive confirmation needed")
+    assert shown.all_inner_texts() == [ids[0], ids[2], ids[3]]
+    t.select_option("#delayEvidence", "Scores disagree")
+    assert shown.all_inner_texts() == [ids[1]]
+    t.select_option("#delayEvidence", "Evidence unavailable")
+    assert shown.all_inner_texts() == [ids[4]]
+    t.select_option("#delayEvidence", "")
     assert shown.all_inner_texts() == ids[:5]
     assert "Late finals without a newer weekly timestamp · 1" in summary.inner_text()
     assert "New archive scores" not in summary.inner_text()

@@ -278,3 +278,95 @@ assert.equal(diff.changeFiles.filters()[0].values.size,0);
 previous.audit.excludedBoard.push(conflict);
 assert.doesNotMatch(compare().entered[0][2],/Earlier board/);
 """)
+
+    def test_delayed_finals_follow_current_evidence_without_carrying_a_grade(self):
+        self.run_script("""
+const built = "2026-12-15T12:00:00+00:00";
+const earlierBuild = "2026-12-15T09:00:00+00:00";
+function review(at, events) {
+  const weeklyV1 = [], gaps = [], notebookChecks = {};
+  let verified = 0, unverified = 0, overdue = 0;
+  for (const [key, score, label, kickoff=time, reason] of events) {
+    weeklyV1.push([key,1,"A","B",kickoff,score]);
+    if (Array.isArray(score)) {
+      verified++;
+      continue;
+    }
+    const final = score === "unverified";
+    if (final) unverified++;
+    else overdue++;
+    notebookChecks[key] = {time:kickoff,updated:at,archive:label,overdue:!final};
+    gaps.push({id:key,week:1,away:"A",home:"B",time:kickoff,updated:at,archive:label,
+      final,reason:reason ?? unverifiedReasons.get(label)});
+  }
+  const games = weeklyV1.length;
+  const weeks = [{week:1,updated:at,games,missing:overdue,overdue,verified,unverified}];
+  return {weeklyV1,notebookChecks,evaluation:{finals:verified+unverified},
+    audit:{weeklyCount:games,verified,overdue,gaps:gaps.reverse(),inventory:{weeks}}};
+}
+const old = review(earlierBuild,[
+  ["1",null,"No score"],["10",null,"Score recorded"],["2",null,"No score"],
+  ["3",null,"No entry"],["4",null,"Score recorded"],["5",null,"No entry"],
+  ["6",null,"Score recorded"],["7",null,"No score"],["8",[7,0]],["9",null,"No score"]
+]);
+const current = review(built,[
+  ["1",null,"Score recorded"],["10",null,"Invalid score"],
+  ["2","unverified","Score recorded"],["3","unverified","Invalid score"],
+  ["4",[0,0]],["5","unverified","No entry",time,"<img src=x>"],
+  ["6",null,"No score",start],["8",null,"No score"],["9","unverified","No score"],
+  ["11",null,"Score recorded"]
+]);
+const saved = JSON.stringify([old,current]);
+const prior = scheduleSnapshot(old,reviewTime(earlierBuild));
+const latest = scheduleSnapshot(current,reviewTime(built));
+const original = {time,away:"A",home:"B"};
+const roster = new Map([["1",{row:original}],["2",{row:{...original,time:start}}],
+  ["4",{row:{...original,status:"Tie"}}],["6",{row:original}]]);
+const controls = {};
+document.getElementById = key => controls[key] ??= {value:"",id:key};
+let markup, render, blocker;
+const lookup = {output:{insertAdjacentHTML(_,html){markup=html;}},
+  register(prefix,rows,filters,show,hiddenBy){
+    assert.equal(prefix,"delay");
+    render=(key)=>show(key?rows.filter(r=>r[0]===key):rows);
+    blocker=hiddenBy;
+  }};
+showDelays(lookup,prior,latest,roster,new Map());
+assert.equal(render(),11);
+assert.match(markup,/New archive scores awaiting weekly finals · 1/);
+assert.match(markup,/Archive scores no longer shown while overdue · 1/);
+assert.match(markup,/Archive confirmation needed · 2/);
+assert.match(markup,/Review listing · 3/);
+assert.match(markup,/Exact matchup · 2/);
+assert.doesNotMatch(controls.delayRows.innerHTML,/<img|data-grade-event/);
+for (const [key, expected] of Object.entries({
+  1:"Weekly final needed",10:"Both sources needed",2:"Scores disagree",
+  3:"Archive confirmation needed",4:"Result verified",5:"Evidence unavailable",
+  6:"Review listing",7:"Review listing",8:"Both sources needed",
+  9:"Archive confirmation needed",11:"Review listing"
+})) {
+  controls.delayEvidence.value=expected;
+  assert.equal(render(key),1,key);
+  if (key==="10") assert.match(controls.delayRows.innerHTML,/archive no longer shows/);
+  if (key==="4") assert.match(controls.delayRows.innerHTML,/Excluded tie/);
+  if (key==="6") {
+    assert.match(controls.delayRows.innerHTML,/000001 UTC/);
+    assert.doesNotMatch(controls.delayRows.innerHTML,/archive no longer shows|Revised matchup/);
+  }
+}
+controls.delayEvidence.value="Scores disagree";
+controls.delayFrozen.value="Exact matchup";
+assert.equal(render("1"),0);
+assert.equal(blocker().id,"delayEvidence");
+assert.equal(render("2"),0);
+assert.equal(blocker().id,"delayFrozen");
+controls.delayFrozen.value="Revised matchup";
+assert.equal(render(),1);
+assert.match(controls.delayRows.innerHTML,/recorded scores disagree/);
+assert.equal(JSON.stringify([old,current]),saved);
+delete current.audit.gaps;
+delete current.notebookChecks;
+showDelays(lookup,prior,scheduleSnapshot(current,reviewTime(built)),new Map(),new Map());
+assert.doesNotMatch(markup,/delayFrozen|Archive scores no longer shown|New archive scores/);
+assert.match(markup,/Evidence unavailable · 7/);
+""")
