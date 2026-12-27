@@ -740,6 +740,8 @@ When the original panel has unverified games, `--coverage` assigns each one to e
 
 These counts describe evidence needed. The separate unverified line describes timing and weekly availability for the same games. Neither line includes changed matchups, pending games, ties or grades. Reaching six hours changes urgency only.
 
+Each `Frozen file` line groups these same games by their current validated weekly listing. The file is within 24 hours through the exact limit measured at build. Overdue counts only missing weekly finals at least six hours past kickoff. It overlaps the evidence categories. Games with no weekly listing have no assigned week, file age or overdue count. Summing each evidence category across files and missing listings reproduces the frozen total for that category.
+
 ## Matchup refresh deadlines
 
 For the selected football matchup, each source reaches its limit 24 elapsed hours after its update. A matched card uses both the board and weekly clocks. A board-only card uses the board clock and a schedule-only card uses the weekly clock. Show a reminder when the review clock is at or before the limit and kickoff is strictly after it. The review clock is the later of build time and device time. At kickoff the elapsed-start label takes precedence.

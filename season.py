@@ -1028,7 +1028,9 @@ def _check_frozen_result(row, now, weekly, gaps, inventory):
 
 def _frozen_follow_up(data, now, unresolved, weekly, gaps, inventory):
     """Reconcile the original matchups with the private review's result evidence."""
-    states, needs = Counter(), Counter()
+    states = Counter()
+    by_week = defaultdict(Counter)
+    overdue_by_week = Counter()
     for row in unresolved:
         gid = row["id"]
         start = utc(row["time"])
@@ -1038,7 +1040,7 @@ def _frozen_follow_up(data, now, unresolved, weekly, gaps, inventory):
             check(row["weeklyAt"] is None and row["reason"] == "No weekly listing")
             check(not row["overdue"] and gid not in gaps and gid not in data["notebookChecks"])
             states["missing"] += 1
-            needs["weekly" if recorded else "both"] += 1
+            by_week[None]["weekly" if recorded else "both"] += 1
             continue
 
         _, week, away, home, kickoff, score = weekly[gid]
@@ -1047,7 +1049,7 @@ def _frozen_follow_up(data, now, unresolved, weekly, gaps, inventory):
         final = score == "unverified"
         late = not final and now - start >= SCORE_DELAY
         updated = utc(row["weeklyAt"])
-        check(week in inventory and updated == inventory[week]["updated"] <= now)
+        check(type(week) is int and week in inventory and updated == inventory[week]["updated"] <= now)
         evidence = data["notebookChecks"].get(gid)
         check(row["overdue"] is late and evidence is not None)
         check(evidence["overdue"] is late and evidence["updated"] == row["weeklyAt"])
@@ -1064,19 +1066,38 @@ def _frozen_follow_up(data, now, unresolved, weekly, gaps, inventory):
             if recorded:
                 check(row["reason"] == "Score conflict")
             states["final"] += 1
-            needs["conflict" if recorded else "archive"] += 1
+            by_week[week]["conflict" if recorded else "archive"] += 1
         else:
             check(row["reason"] == missing_score_reason(dict(time=start, generated=updated)))
             states["late" if late else "early"] += 1
-            needs["weekly" if recorded else "both"] += 1
+            by_week[week]["weekly" if recorded else "both"] += 1
+            if late:
+                overdue_by_week[week] += 1
 
+    needs = Counter()
+    for counts in by_week.values():
+        needs.update(counts)
     check(states.total() == needs.total() == len(unresolved))
-    return [
+
+    def breakdown(counts):
+        return (f'weekly only {counts["weekly"]}, archive only {counts["archive"]}, '
+                f'both sources {counts["both"]}, scores disagree {counts["conflict"]}')
+
+    lines = [
         f'    Unverified | {states["missing"]} missing listing, {states["early"]} under 6 hours, '
         f'{states["late"]} overdue, {states["final"]} awaiting archive agreement',
-        f'    Frozen follow-up | need weekly only {needs["weekly"]}, archive only {needs["archive"]}, '
-        f'both sources {needs["both"]}, scores disagree {needs["conflict"]}',
+        f'    Frozen follow-up | need {breakdown(needs)}',
     ]
+    # A missing listing has no weekly file. Never infer one from the event ID.
+    missing = by_week.pop(None, None)
+    for week, counts in sorted(by_week.items()):
+        age = "over 24h" if now - inventory[week]["updated"] > FILE_LIMIT else "within 24h"
+        lines.append(f"    Frozen file | Week {week} | {age} at build | "
+                     f"{overdue_by_week[week]} overdue | {breakdown(counts)}")
+    if missing:
+        lines.append(f'    Frozen file | no weekly listing | weekly only {missing["weekly"]}, '
+                     f'both sources {missing["both"]}')
+    return lines
 
 
 def _frozen_schedule_lines(rows, now, weekly, gaps, inventory):

@@ -4347,7 +4347,6 @@ function resultEvidence(roster, unresolved) {
     const entry = roster.get(row.id);
     if (entry?.row !== row || !archiveLabels.has(row.archive)) return new Map();
     const event = entry.event;
-    const recorded = row.archive === "Score recorded";
     if (!event) {
       if (row.reason !== "No weekly listing") return new Map();
     } else if (event.result === "unverified") {
@@ -4356,39 +4355,68 @@ function resultEvidence(roster, unresolved) {
         row.reason !== unverifiedReasons.get(row.archive)
       )
         return new Map();
-      groups.set(row.id, recorded ? "conflict" : "archive");
-      continue;
     } else if (
       event.result !== null ||
       row.reason !== bookMissingReason(row.weeklyAt, preciseInstant(row.time)) ||
       !(row.overdue ? linkedGap(row.id) : auditEarly.has(row.id))
     )
       return new Map();
-    groups.set(row.id, recorded ? "weekly" : "both");
+    const source = gapEvidence({
+      final: event?.result === "unverified",
+      archive: row.archive,
+      reason: row.reason,
+    });
+    groups.set(row.id, { source, week: event?.week ?? null, row });
   }
   return groups;
 }
 
 function evidenceChoices() {
   const counts = new Map();
-  for (const key of auditEvidence.values())
-    counts.set(key, (counts.get(key) || 0) + 1);
+  for (const { source } of auditEvidence.values())
+    counts.set(source, (counts.get(source) || 0) + 1);
   return Object.entries(evidenceLabels)
     .filter(([key]) => counts.has(key))
     .map(([key, label]) => [key, `${label} (${counts.get(key)})`]);
 }
 
+function auditWeekFilter() {
+  const weeks = new Map();
+  let missing = 0;
+  for (const { week, row } of auditEvidence.values()) {
+    if (week === null) {
+      missing++;
+      continue;
+    }
+    const counts = weeks.get(week) || { total: 0, overdue: 0 };
+    counts.total++;
+    if (row.overdue) counts.overdue++;
+    weeks.set(week, counts);
+  }
+  if (!weeks.size) return "";
+  const choices = [...weeks].sort(([a], [b]) => a - b).map(([week, counts]) =>
+    [week, `Week ${week} (${counts.total}) · ${counts.overdue} overdue`]);
+  if (missing) choices.push(["missing", `No weekly listing (${missing})`]);
+  return `<label>Weekly file for unverified games<select id="auditWeek">${options([["", "All games"], ...choices])}</select></label>`;
+}
+
 function auditWeeklyUpdate(row, planned) {
   if (!row.weeklyAt) return "No listing";
-  const limit = auditFileLimits.get(row.id);
-  if (limit)
-    return `${stamp(row.weeklyAt)}<span data-file-plan="${esc(row.id)}" ${planned.has(row.id) ? "" : "hidden"}><br>Reaches 24 hours · ${bookUTC(limit)}<br>Kickoff · ${bookUTC(row.time)}</span>`;
+  const plannedLimit = auditFileLimits.get(row.id);
+  if (plannedLimit)
+    return `${stamp(row.weeklyAt)}<span data-file-plan="${esc(row.id)}" ${planned.has(row.id) ? "" : "hidden"}><br>Reaches 24 hours · ${bookUTC(plannedLimit)}<br>Kickoff · ${bookUTC(row.time)}</span>`;
   if (row.status !== "Unverified") return stamp(row.weeklyAt);
   const timing = unverifiedTiming(row);
   if (timing === "Timing unavailable") return timing;
-  return `${stamp(row.weeklyAt)}<details class="gapTiming" data-audit-file="${esc(row.id)}"><summary>File · ${timing}</summary>
+  const evidence = auditEvidence.get(row.id);
+  const limit = preciseInstant(row.weeklyAt, 24);
+  const linked = evidence?.row === row && evidence.week !== null && limit;
+  const age = limit < preciseInstant(data.built) ? "Over" : "Within";
+  const file = linked ? `<br>Week ${evidence.week} · ${age} 24h at build` : "";
+  return `${stamp(row.weeklyAt)}${file}<details class="gapTiming" data-audit-file="${esc(row.id)}"><summary>File · ${timing}</summary>
     <p>Scheduled kickoff<br>${bookUTC(row.time)}</p>
     <p>Weekly file<br>${bookUTC(row.weeklyAt)}</p>
+    ${linked ? `<p>24-hour limit<br>${bookUTC(limit)}</p>` : ""}
     <p>Review built<br>${bookUTC(data.built)}</p></details>`;
 }
 
@@ -4570,6 +4598,7 @@ function scheduleMatches(row, query) {
 function auditFilter(checks = refreshAuditChecks(reviewClock())) {
   const filter = $("auditFilter").value;
   const evidence = $("auditEvidence")?.value;
+  const week = $("auditWeek")?.value;
   const timing = $("auditTiming")?.value;
   const reason = $("auditReason").value;
   const archive = $("auditArchive").value;
@@ -4598,15 +4627,18 @@ function auditFilter(checks = refreshAuditChecks(reviewClock())) {
     if (filter === "overdue") return row.overdue;
     return !filter || row.status === filter;
   }
-  const rows = matches.filter(
-    (r) =>
+  const rows = matches.filter((r) => {
+    const entry = auditEvidence.get(r.id);
+    if (evidence && entry?.source !== evidence) return false;
+    if (week && (!entry || String(entry.week ?? "missing") !== week)) return false;
+    return (
       matchesStatus(r) &&
-      (!evidence || auditEvidence.get(r.id) === evidence) &&
       (!timing || unverifiedTiming(r) === timing) &&
       (!reason || r.reason === reason) &&
       (!archive || r.archive === archive) &&
-      (!outcome || (r.outcome || "Unconfirmed") === outcome),
-  );
+      (!outcome || (r.outcome || "Unconfirmed") === outcome)
+    );
+  });
   if (filter === "scoreDay")
     rows.sort((a, b) =>
       auditScoreTimes.get(a.id).localeCompare(auditScoreTimes.get(b.id)),
@@ -4718,6 +4750,7 @@ function forwardPanel(f) {
     <label>Filter by status<select id="auditFilter">${options([["", "All games"], ...statuses])}</select></label>
     ${choices.length ? `<label>Result checks for unverified games<select id="auditEvidence">${options([["", "All games"], ...choices])}</select></label>` : ""}
     <label>Filter by reason<select id="auditReason">${options([["", "All reasons"], ...Array.from(reasons, ([r, n]) => [r, r + " (" + n + ")"])])}</select></label>
+    ${auditWeekFilter()}
     ${auditTimingFilter(unresolved)}
     ${archiveFilter("auditArchive", f.audit)}
     <button type="button" id="clearAuditFilters" aria-controls="auditRows" aria-describedby="auditCount">Clear forecast filters and keep search</button>
@@ -5449,6 +5482,7 @@ document.addEventListener("change", (e) => {
       "auditArchive",
       "auditOutcome",
       "auditTiming",
+      "auditWeek",
       "auditEvidence",
     ].includes(e.target.id)
   )

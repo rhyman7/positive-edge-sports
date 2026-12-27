@@ -2320,3 +2320,13 @@ At 5:55 a.m. Eastern, all 19 college starts and 12 of 13 NFL starts matched. The
 The replay matched the parent’s league data and all existing coverage lines. The 67-game cohort remains 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and earlier outcomes are unchanged.
 
 The build and 396 tests passed, including public-file checks. Node verified the generated review and synthetic filter cases. Chromium was unavailable, so the browser interaction check remains open.
+
+## Find unverified forecasts by weekly file · December 27, 2026
+
+The private refresh summary now groups unverified forecasts by weekly file and shows file age, overdue counts and the evidence each group needs. In Performance, combine the weekly file with result checks or an exact event search. Missing listings stay separate.
+
+At 6:57 a.m. Eastern, the Week 20 college file was within 24 hours but predated kickoff for all five overdue frozen games. Three need weekly finals and two need both sources. Recheck Week 20 and the matching archives for agreement. Both overdue NFL games outside the sample still need both sources. Recheck the unmatched NFL Week 17 listing when the board or schedule changes.
+
+The replay matched the parent’s league data and all previous coverage lines. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and adverse results are unchanged.
+
+The build and 398 tests passed, including public-file checks. Node verified the generated review and the synthetic browser fixture’s weekly filter. Chromium was unavailable, so keyboard and layout checks remain open.

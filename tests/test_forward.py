@@ -79,6 +79,8 @@ class ForwardTests(unittest.TestCase):
             "    Schedule changed | 0 kickoff only, 1 teams only, 0 both",
             "    Unverified | 1 missing listing, 1 under 6 hours, 1 overdue, 1 awaiting archive agreement",
             "    Frozen follow-up | need weekly only 1, archive only 1, both sources 2, scores disagree 0",
+            "    Frozen file | Week 0 | within 24h at build | 1 overdue | weekly only 1, archive only 1, both sources 1, scores disagree 0",
+            "    Frozen file | no weekly listing | weekly only 0, both sources 1",
             "    Next frozen score check | 2026-12-15T05:00:00+00:00 | 1 due, 0 with weekly file over 24h if unchanged",
             "    Later frozen score check within 24h | 2026-12-15T06:00:00+00:00 | 1 due, 0 with weekly file over 24h if unchanged",
         ])
@@ -294,11 +296,40 @@ class ForwardTests(unittest.TestCase):
         self.data["slate"]["games"] = [dict(self.game, id=gid) for gid in archive]
         checks = dict.fromkeys(("conflict", "invalid"), "Score conflict")
         data = self.coverage(events, set(), checks, archive)
-        self.assertEqual(cohort_coverage_lines(data, self.now)[-1],
-                         "    Frozen follow-up | need weekly only 1, archive only 1, both sources 0, scores disagree 1")
+        self.assertEqual(cohort_coverage_lines(data, self.now)[2:], [
+            "    Frozen follow-up | need weekly only 1, archive only 1, both sources 0, scores disagree 1",
+            "    Frozen file | Week 0 | within 24h at build | 0 overdue | weekly only 0, archive only 1, both sources 0, scores disagree 1",
+            "    Frozen file | no weekly listing | weekly only 1, both sources 0",
+        ])
         self.assertEqual(data["forward"]["graded"], 0)
         self.assertTrue(all(row["outcome"] is None for row in data["forward"]["audit"]))
         data["audit"]["gaps"][0]["archive"] = "No entry"
+        with self.assertRaises(ValueError):
+            cohort_coverage_lines(data, self.now)
+
+    def test_unverified_file_groups_use_the_current_week_and_exact_build_age(self):
+        limit = self.now - timedelta(hours=24)
+        older = limit - timedelta(microseconds=1)
+        events = {
+            "old": dict(self.event, score=None, generated=older),
+            "recent": dict(self.event, score=None, generated=limit),
+            "other": dict(self.event, score=None, generated=limit),
+            "outside": dict(self.event, score=None, generated=older),
+            "moved": dict(self.event, score=None, generated=older, codes=["H", "V"]),
+        }
+        self.data["slate"]["games"] = [
+            dict(self.game, id=k) for k in ("recent", "missing", "other", "old", "moved")
+        ]
+        archive = {"old": ArchiveEntry("Score recorded", utc(self.start), "V", "H")}
+        data = self.coverage(events, set(), {}, archive)
+        groups = [s for s in cohort_coverage_lines(data, self.now) if "Frozen file" in s]
+        self.assertEqual(groups, [
+            "    Frozen file | Week 0 | over 24h at build | 1 overdue | weekly only 1, archive only 0, both sources 0, scores disagree 0",
+            "    Frozen file | Week 1 | within 24h at build | 2 overdue | weekly only 0, archive only 0, both sources 2, scores disagree 0",
+            "    Frozen file | no weekly listing | weekly only 0, both sources 1",
+        ])
+        self.assertEqual(data["forward"]["graded"], 0)
+        next(r for r in data["weeklyV1"] if r[0] == "old")[1] = False
         with self.assertRaises(ValueError):
             cohort_coverage_lines(data, self.now)
 

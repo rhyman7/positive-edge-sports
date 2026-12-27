@@ -49,6 +49,8 @@ Use **Pending games by weekly file age** to check the entire original forecast c
 
 Under **Frozen follow-up**, check which source the original unverified games still need. If scores disagree, compare both records before relying on either one. The four counts add up to the unverified total within the frozen cohort. They overlap the season checks.
 
+Use the **Frozen file** lines to decide which weekly files to recheck. Each line shows file age at build, overdue games and the evidence needed for that week. Games without a weekly listing appear separately.
+
 Open **Data health** to investigate individual games. **Season weekly finals** covers reported scores, while **Frozen cohort** tracks the original prospective sample separately. The summary uses the saved review's inputs and build time. It makes no extra data requests.
 
 If a refresh reports **Inconsistent football review**, keep the last valid review and check its date. The build compares each unverified listing, notebook explanation and result gap with the weekly schedule and archive evidence. A missing score alone is allowed. An unsupported result, a mismatched listing or inconsistent evidence stops the build. Do not enter a score to clear the check.
@@ -407,6 +409,8 @@ To plan ahead, choose **Pending · Recheck before kickoff** when available. This
 At exactly 24 hours a file is still recent. Once it passes that mark, the game moves from the advance list into **Pending · File over 24h**. The forecast stays pending until a new review checks the evidence.
 
 In **Performance**, use **Unverified games at build time** to see which original forecasts need a weekly final, archive confirmation or both. **Scores disagree** requires two usable scores for the same game. An invalid archive score still needs archive confirmation. Each group opens the forecast review and keeps your search. Use **Result checks for unverified games** inside the review to combine the group with other filters, including overdue status. Missing or inconsistent evidence can prevent the breakdown from appearing.
+
+Choose **Weekly file for unverified games** to narrow the review to one file. The menu counts all unverified games in each file before search and filtering. Open **File** in a row to compare kickoff, the file timestamp, its 24-hour limit and the review build time in UTC. A recent file can still predate kickoff.
 
 For unverified games, choose **Weekly file timing for unverified games** to see which updates came before, at or after kickoff. **No weekly listing** identifies missing games. Under **Weekly update**, open the file timing to compare the scheduled kickoff, file update and review build in UTC. A file from kickoff or earlier cannot verify a final. A later update still needs a matching score in the original archive.
 

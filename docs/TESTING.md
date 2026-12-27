@@ -1192,3 +1192,9 @@ Swap the change categories between two NFL weeks while preserving clocks and tot
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness`. Mix schedule-only, hidden and board-only games at the same instant. Test exactly 24 hours at build and kickoff and one microsecond beyond each limit. Move only the board clock and confirm the weekly groups stay fixed. Check that a missing weekly clock cannot inherit the board age.
 
 With Chromium, run `python tests/context_browser.py`. In Data health, combine Expires before kickoff with No weekly listing, then check recent weekly files and hidden starts. Clear the filters. Check keyboard return from a card while Next unmatched kickoff is active, including when kickoff passes while away.
+
+## Frozen results by weekly file · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_forward test_matchup_freshness`. Check week zero, missing listings, scores in conflict, an invalid archive score, and files at and one microsecond past 24 hours. Confirm changed matchups and games outside the cohort do not enter the file counts. Inconsistent weekly evidence must suppress the menu.
+
+With Chromium, run the season browser test on a private review. Combine Weekly final needed with Week 1 and No weekly listing in turn. Choose Archive confirmation needed with Enter and verify the file filter clears. Check that clearing the filters keeps an exact event search.

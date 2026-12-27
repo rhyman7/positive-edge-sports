@@ -1061,3 +1061,7 @@ Recount revisions from matching weekly events before returning the comparison. R
 A recent board update cannot refresh a conflicting weekly listing. Use the weekly timestamp and kickoff for all hidden and schedule-only starts. Use the board timestamp and kickoff for board-only starts. Continue to review rejected board entries separately. File age never resolves an identity conflict.
 
 Keep these age groups fixed to the original build, like the matched groups. Use the existing Board status menu so a researcher can combine a projected age with rolling kickoff filters, current weekly file age and search.
+
+## Group frozen result checks by weekly file · December 27, 2026
+
+Use the week in the validated listing even when an event ID suggests another week. Keep games without a listing together so a reviewer can look for them without guessing a file. Use the file timestamp at build for the 24-hour check and the original kickoff for the six-hour score check. A fresh file can still omit an overdue final. Neither clock establishes a result.

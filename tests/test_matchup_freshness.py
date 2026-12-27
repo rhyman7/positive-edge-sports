@@ -518,6 +518,62 @@ const visible = () => rows().filter(item=>!item.hidden).map(item=>reminderRows.g
 const tick = time => updateScoreChecks(preciseInstant("2026-10-31T"+time+"Z"));
 """ + checks)
 
+    def test_frozen_week_filter_preserves_evidence_search_and_file_age(self):
+        self.run_script(r"""
+{
+league = "cfb";
+data.built = "2026-10-31T12:00:00.000001+00:00";
+const time = "2026-10-31T05:00:00+00:00", cutoff = "2026-10-29T12:00:00+00:00";
+const audit = [], gaps = [], weeks = [], weeklyV1 = [], notebookChecks = {};
+for (const [week,updated] of [[8,"2026-10-30T12:00:00+00:00"],[0,"2026-10-30T12:00:00.000001+00:00"]]) {
+  weeks.push({week,updated,games:2,missing:2,verified:0,unverified:0,overdue:2});
+  for (const archive of ["Score recorded","No score"]) {
+    const id = String(audit.length+1), reason = "Weekly file predates kickoff";
+    weeklyV1.push([id,week,"A","B",time,null]);
+    gaps.push({id,week,time,away:"A",home:"B",updated,reason,archive,final:false});
+    notebookChecks[id] = {time,updated,overdue:true,archive,reason};
+    audit.push({id,time,away:"A",home:"B",weeklyAt:updated,archive,reason,
+      overdue:true,status:"Unverified",outcome:null});
+  }
+}
+audit.push({...audit[0],id:"10",weeklyAt:null,overdue:false,reason:"No weekly listing"});
+Object.assign(d,{weeklyV1,notebookChecks,evaluation:{finals:0},
+  audit:{weeklyCount:4,verified:0,overdue:4,gaps,inventory:{weeks}},
+  forward:{audit,cutoff,generated:cutoff,snapshotDigest:"a".repeat(64),size:5,
+    counts:{Unverified:5},graded:0}});
+const before = JSON.stringify(d);
+const html = forwardPanel(d.forward);
+assert.match(html,/id="auditWeek"/);
+assert.match(html,/Week 0 [(]2[)] · 2 overdue.*Week 8 [(]2[)] · 2 overdue.*No weekly listing [(]1[)]/);
+const fields = {auditWeek:{id:"auditWeek",value:"0"},auditEvidence:{value:"weekly"},
+  auditFilter:{value:""},auditReason:{value:""},auditTiming:{value:""},auditArchive:{value:""},
+  auditOutcome:{value:""},auditQuery:{value:""},auditCount:{},auditRows:{}};
+document.getElementById = id => fields[id];
+function shown(week) {
+  fields.auditWeek.value=week;
+  handlers.change({target:fields.auditWeek});
+  return [...fields.auditRows.innerHTML.matchAll(/Event ([0-9]+)</g)].map(m=>m[1]);
+}
+assert.deepEqual(shown("0"),["3"]);
+assert.match(fields.auditRows.innerHTML,/Week 0 · Within 24h at build/);
+assert.match(fields.auditRows.innerHTML,/2026-10-31 12:00:00[.]000001 UTC/);
+assert.deepEqual(shown("8"),["1"]);
+assert.match(fields.auditRows.innerHTML,/Week 8 · Over 24h at build/);
+assert.deepEqual(shown("missing"),["10"]);
+assert.doesNotMatch(fields.auditRows.innerHTML,/24-hour limit/);
+fields.auditQuery.value = "Event 10";
+assert.deepEqual(shown("8"),[]);
+assert.match(fields.auditCount.textContent,/hidden by filters/);
+fields.auditQuery.value = fields.auditEvidence.value = "";
+Date.now = () => Date.parse("2026-11-03T12:00Z");
+assert.deepEqual(shown("0"),["3","4"]);
+assert.equal(forwardPanel(d.forward),html);
+assert.equal(JSON.stringify(d),before);
+d.audit.gaps[0].week=0;
+assert.doesNotMatch(forwardPanel(d.forward),/id="auditWeek"|id="auditEvidence"/);
+}
+""")
+
     def test_next_frozen_score_check_advances_even_when_count_is_unchanged(self):
         self.run_script(r"""
 const roster = new Map();

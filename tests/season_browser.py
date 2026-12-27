@@ -1220,9 +1220,16 @@ def check_result_sources(t):
         for code in codes:
             assert "Event 2026_01_" + code + "_B" in t.inner_text("#auditRows")
     groups.select_option("weekly")
+    files = t.locator("#auditWeek")
+    files.select_option("1")
+    assert rows.count() == 1 and "2026_01_E_B" in rows.inner_text()
+    assert "Week 1 · Within 24h at build" in rows.inner_text()
+    files.select_option("missing")
+    assert rows.count() == 1 and "2026_01_H_B" in rows.inner_text()
     t.select_option("#auditTiming", "No weekly listing")
     assert rows.count() == 1 and "2026_01_H_B" in rows.inner_text()
     summary.locator('[data-evidence="archive"]').press("Enter")
+    assert files.input_value() == ""
     t.select_option("#auditReason", "Score conflict")
     assert rows.count() == 1 and "Invalid score" in rows.inner_text()
     summary.locator('[data-evidence="both"]').press("Enter")
@@ -1250,7 +1257,7 @@ def check_result_sources(t):
         "d.forward.audit[5].time=d.forward.audit[0].time",
     ):
         t.evaluate("()=>{d=JSON.parse(sourceFixture)[0];" + change + ";render()}")
-        assert not groups.count() and not summary.count(), change
+        assert not groups.count() and not files.count() and not summary.count(), change
     t.evaluate("""()=>{d=savedSources.d;data.built=savedSources.built;
       Date.now=savedSources.clock;render()}""")
 
