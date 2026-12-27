@@ -246,6 +246,12 @@ All grade changes includes New grade, Grade withdrawn and Winner reversed. Each 
 
 Search matches literal text from the event ID, change type, frozen and weekly team codes, status, reason, archive label and validated outcome in either review. Matching ignores case and surrounding spaces. Event followed by a space and an ID requires the full ID. Raw scores and rendered markup are excluded from the search fields.
 
+## Frozen games moved between weekly files
+
+Count each frozen ID once when both weekly listings match the original kickoff and ordered, resolved team codes but the week numbers differ. This group overlaps the grade totals. Same-week corrections and warnings exclude these moves. Only two verified results can establish a score correction. A changed tie stays excluded.
+
+Compare the current weekly timestamp separately with the earlier event’s timestamp and the destination week’s earlier inventory timestamp, at microsecond precision. Flag either comparison that stayed equal or went backward. A week absent from the earlier inventory differs from an earlier review with no inventory. Neither supplies a timestamp.
+
 ## Previously overdue frozen games
 
 Membership uses the earlier frozen audit after matching the two original rosters and checking each review against its own weekly index. A game must have been listed under its original event ID with the original ordered teams and kickoff, without a weekly final at least six hours after that kickoff. The device clock has no effect. The denominator includes unchanged games.

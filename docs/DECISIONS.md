@@ -1081,3 +1081,7 @@ Recount arrivals and withdrawals from the individual listings by week pair and t
 ## Follow previously overdue frozen games · December 27, 2026
 
 Start with the earlier review’s validated overdue games. A comparison limited to changed games would drop persistent delays. A comparison limited to current delays would lose new grades, ties, revised matchups and missing listings. Keep the full earlier group and its filters separate from the main changes. Use the current review for evidence links and derive dispositions from validated weekly results and schedules. Never infer a grade from an earlier archive label.
+
+## Compare frozen games across week moves · December 27, 2026
+
+A file reassignment can hide a score correction when the winner stays the same. Display moves separately in Performance so the weekly comparison retains its same-file rule. Require the frozen identity in both reviews, keep changed kickoffs excluded and link only to current evidence. Compare both available clocks independently. File timing alone cannot verify a score.

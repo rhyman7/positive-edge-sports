@@ -1216,3 +1216,9 @@ Swap arrival timing between earlier wait groups without changing the totals. Dro
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k follow_earlier`. Compare kickoffs exactly six hours and one microsecond short of six hours before the earlier build. Cover all six current statuses, unchanged delays, a moved week, missing archive labels and an inconsistent earlier delay flag. Keep imported reason text and raw scores out of the new panel.
 
 With Chromium, run `python tests/weekly_browser.py /path/to/private-review.html`. In Performance, combine current status and earlier archive evidence with exact event search. Clear filters with Enter and check search focus, main comparison totals, unchanged notebook data and viewport width.
+
+## Frozen games moved between weekly files · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k frozen_week_moves`. Check a destination file that advanced past the earlier listing but trails its own prior timestamp by a microsecond. Test equal timestamps, an absent week, a legacy review without an inventory and inconsistent clocks. Include score changes with unchanged winners, reversals, ties, new and lost grades, unchanged scores, unresolved teams and a revised kickoff.
+
+With Chromium, run `python tests/weekly_browser.py /path/to/private-review.html`. Expand the moved game by keyboard, check that the same-week warning stays separate, then compare another review and confirm the old group clears.

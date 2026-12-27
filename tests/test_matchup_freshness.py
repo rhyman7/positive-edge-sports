@@ -518,6 +518,87 @@ const visible = () => rows().filter(item=>!item.hidden).map(item=>reminderRows.g
 const tick = time => updateScoreChecks(preciseInstant("2026-10-31T"+time+"Z"));
 """ + checks)
 
+    def test_frozen_week_moves_keep_both_clocks_and_score_evidence(self):
+        self.run_script(r"""
+{
+league = "cfb";
+data.built = "2026-10-31T12:00:00+00:00";
+const earlier = "2026-10-31T10:00:00+00:00";
+const cutoff = "2026-10-30T12:00:00+00:00", time = "2026-10-31T07:00:00+00:00";
+const source = "2026-10-31T08:00:00+00:00", destination = "2026-10-31T09:00:00+00:00";
+const later = "2026-10-31T09:00:00.000001+00:00";
+function sample(current) {
+  const weeklyV1 = [], audit = [], counts = {}, weeks = new Map();
+  let graded = 0, verified = 0, finals = 0;
+  const prior = [[31,14],[7,3],null,[3,7],[0,0],"unverified",[3,7],null,null,[7,0]];
+  const now = [[34,14],[3,7],[7,0],null,[3,3],null,[3,7],"unverified",null,[7,0]];
+  (current ? now : prior).forEach((score,i)=>{
+    const id = String(i), changed = current && i===8;
+    const week = i===9 ? 1 : current ? i+1 : 0;
+    const updated = week===0 ? source : week===1 && !current ? later : destination;
+    const away = i===7 ? "TBA" : "A"+id;
+    weeklyV1.push([id,week,away,"B",changed?later:time,score]);
+    const status = changed ? "Schedule changed" : !Array.isArray(score) ? "Unverified" :
+      score[0]===score[1] ? "Tie" : "Graded";
+    if (status==="Graded") graded++;
+    else counts[status]=(counts[status]||0)+1;
+    audit.push({id,time,away,home:"B",status,reason:"<img src=x>",weeklyAt:updated,overdue:false});
+    if (!weeks.has(week)) weeks.set(week,{week,updated,games:0,verified:0,unverified:0,missing:0});
+    const file = weeks.get(week);
+    file.games++;
+    if (score!==null) finals++;
+    if (Array.isArray(score)) { file.verified++; verified++; }
+    else if (score===null) file.missing++;
+    else file.unverified++;
+  });
+  return {season:2026,weeklyV1,audit:{weeklyCount:weeklyV1.length,verified,inventory:{weeks:[...weeks.values()]}},
+    evaluation:{finals},forward:{audit,counts,graded,size:audit.length,
+      cutoff,generated:cutoff,snapshotDigest:"a".repeat(64)}};
+}
+const previous = sample(false);
+previous.forward.audit.reverse();
+d = sample(true);
+auditGrades.set("0",{row:d.forward.audit[0]});
+auditGrades.set("1",{row:previous.forward.audit.find(r=>r.id==="1")});
+const original = JSON.stringify([previous,d]);
+const status = {}, output = {insertAdjacentHTML(where,html){this.html=html;}};
+showFrozenChanges = showPendingFiles = showFrozenFiles = ()=>{};
+const compare = ()=>compareFrozen(previous,earlier,status,output);
+compare();
+assert.match(status.textContent,/Games moved between weekly files · 7/);
+assert.match(status.textContent,/New grades 1 · Withdrawn 1 · Reversed winners 1/);
+assert.doesNotMatch(status.textContent,/Weekly result warnings|Score changes with the same winner/);
+assert.match(output.html,/Event 0 · Week 0 → Week 1 · Away win · Away score changed/);
+assert.match(output.html,/Newer than the earlier listing/);
+assert.match(output.html,/Older than the earlier Week 1 file/);
+assert.match(output.html,/09:00:00.000001 UTC/);
+assert.match(output.html,/Check both weekly files/);
+assert.match(output.html,/data-grade-event="0"/);
+assert.doesNotMatch(output.html,/data-grade-event="1"/);
+assert.match(output.html,/Weekly · No score/);
+assert.match(output.html,/Weekly · Unverified final/);
+for (const label of ["Winner reversed","New grade","Grade withdrawn","Tie score changed",
+                     "Unverified final removed","Verified score unchanged","No earlier Week 2 listing"])
+  assert.ok(output.html.includes(label),label);
+assert.doesNotMatch(output.html,/Event [789]|<img|31,14|34,14/);
+assert.equal(JSON.stringify([previous,d]),original);
+previous.audit.inventory.weeks[1].updated=destination;
+previous.forward.audit[0].weeklyAt=destination;
+compare();
+assert.match(output.html,/Same timestamp as the earlier Week 1 file/);
+previous.audit.inventory.weeks[1].updated=source;
+assert.throws(compare);
+previous.forward.audit[0].weeklyAt=source;
+compare();
+assert.match(output.html,/Newer than the earlier Week 1 file/);
+assert.doesNotMatch(output.html,/Check both weekly files/);
+delete previous.audit.inventory;
+compare();
+assert.match(output.html,/Earlier weekly inventory unavailable/);
+assert.doesNotMatch(output.html,/No earlier Week 2 listing/);
+}
+""")
+
     def test_follow_earlier_overdue_forecasts_including_unchanged_games(self):
         self.run_script(r"""
 {

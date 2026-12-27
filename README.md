@@ -464,6 +464,8 @@ In a current private football review, open Performance → Compare frozen grades
 
 Choose **All grade changes** to isolate new grades, withdrawals and reversed winners. Choose a single change type for a narrower view. Search both reviews by team code, outcome, reason or event ID. For an exact ID, type **Event** followed by a space and the full ID. Graded rows show which side won in each review. The summary always covers the full comparison. **Clear comparison filters** restores every changed game.
 
+Open **Frozen games moved between weekly files** to check an event that kept its teams and kickoff but changed weeks. Expand it to see whether the winner, score or grade changed. A file can be newer than the old listing and still be older than the earlier copy of its own week. Check both files if either timestamp failed to advance.
+
 Open **Previously overdue** to follow the frozen games that lacked weekly finals six hours or more after kickoff in the earlier review. The list includes games still waiting, even when nothing else changed. Choose **New grade** under **Current status of earlier delays** to see which games now count. Combine it with **Score recorded** under **Earlier archive evidence** to find games that already had archive scores. The same new grades appear in the main comparison.
 
 Search by team code or enter **Event** and the full ID. Expand a game for both file times and archive checks. When available, use **Grade evidence**, **Review gap** or **Compare schedules** to inspect the current record. Clearing these filters leaves the main comparison unchanged.

@@ -2360,3 +2360,13 @@ Between the 8:54 and 10:00 a.m. Eastern reviews, all five overdue college foreca
 The seven-day window matched 13 of 13 NFL and 19 of 19 college starts. Two overdue NFL games outside the cohort still have only archive scores. Recheck Week 16 when its weekly file advances and require agreement before treating those results as verified.
 
 The build and 403 tests passed, including public-file checks. The current league data and coverage matched the parent. Node verified all five evidence links and exact event searches across both private reviews. Chromium was unavailable for the browser interaction and layout checks.
+
+## Track frozen games across weekly files · December 27, 2026
+
+Performance now shows games that kept their original ID, ordered teams and kickoff but moved weeks. The comparison identifies score changes even when the winner stays the same. It checks the current file against the earlier listing and the destination week’s previous timestamp. These moves stay separate from same-week warnings and do not change grades.
+
+Between the 10:51 and 10:53 a.m. Eastern checks, both overdue NFL Week 16 games gained weekly finals that agreed with the archive. Both were outside the frozen sample. All 228 previous NFL weekly finals were unchanged. Neither league had an overdue weekly score at the second check. Seven-day coverage matched 13 of 13 NFL and 19 of 19 college starts.
+
+The original 67 games still comprise 52 graded, 13 pending, one excluded tie and one changed kickoff. No frozen game moved weeks in these reviews. Models, exclusions and adverse evidence are unchanged. Recheck the college Week 20 file before the next frozen kickoff at 5 p.m. Eastern on December 28. Its current timestamp will be over 24 hours old by then.
+
+The build and 404 tests passed, including public-file checks. Synthetic tests covered week moves and timestamp rollbacks. Node compared both private reviews across all 67 games. Current data and coverage matched the parent. Chromium was unavailable for keyboard and viewport testing.

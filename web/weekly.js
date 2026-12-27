@@ -3071,18 +3071,20 @@ function frozenMap(
 const finalAdded = "Unverified final added";
 const finalRemoved = "Unverified final removed";
 
-// Both weekly rows must match the frozen game and each other. An ID can
-// still appear in both reviews after a move or a change of opponents.
+// frozenMap checks each listing against its original matchup. compareFrozen
+// also checks the two original matchups against each other before this step.
+function exactFrozenPair(a, b) {
+  return (
+    a.event &&
+    b.event &&
+    a.row.status !== "Schedule changed" &&
+    b.row.status !== "Schedule changed" &&
+    !unresolvedTeams(b.event.away, b.event.home)
+  );
+}
+
 function frozenFileTimes(a, b) {
-  if (
-    a.row.status === "Schedule changed" ||
-    b.row.status === "Schedule changed" ||
-    !a.event ||
-    !b.event ||
-    !sameListing(a.event, b.event) ||
-    unresolvedTeams(b.event.away, b.event.home)
-  )
-    return null;
+  if (!exactFrozenPair(a, b) || a.event.week !== b.event.week) return null;
   const clock = ({ weeklyAt }) => ({
     updated: reviewTime(weeklyAt),
     updatedText: weeklyAt,
@@ -3603,12 +3605,76 @@ function showPriorDelays(output, delays) {
   show();
 }
 
+// The frozen event ID, teams and kickoff must agree in both reviews. A
+// week move is evidence about file placement, never a same-file update.
+function movedResult(a, b) {
+  if (a.row.status !== b.row.status || a.outcome !== b.outcome)
+    return frozenChange(a, b);
+  if (a.row.status === "Graded")
+    return sameWinnerChange(a, b) || "Verified score unchanged";
+  if (a.row.status === "Tie")
+    return a.event.result[0] === b.event.result[0]
+      ? "Tie score unchanged"
+      : "Tie score changed";
+  if (a.row.status === "Pending") return "Still pending";
+  return frozenWeeklyEvidence(a, b).label;
+}
+
+function showFrozenMoves(output, moves, inventory) {
+  if (!moves.length) return;
+  // weekCounts has validated the earlier inventory, including weeks
+  // without any frozen games. Legacy imports may have no inventory.
+  const previous = new Map(inventory?.weeks.map((w) => [w.week, w.updated]));
+  function compare(direction, label) {
+    return direction === "Same"
+      ? `Same timestamp as the earlier ${label}`
+      : `${direction} than the earlier ${label}`;
+  }
+  function state({ row, event, outcome }) {
+    const weekly = weeklyStatus(row, event);
+    return [
+      row.status,
+      row.status === "Graded" && outcome,
+      weekly,
+      row.overdue && "Score overdue",
+    ].filter(Boolean).map(esc).join(" · ");
+  }
+  const entries = moves.map(({ id, a, b }) => {
+    const week = b.event.week;
+    const current = reviewTime(b.row.weeklyAt);
+    const destination = previous.get(week);
+    const listingClock = fileDirection(reviewTime(a.row.weeklyAt), current);
+    const weekClock = destination && fileDirection(reviewTime(destination), current);
+    const check = listingClock !== "Newer" || (weekClock && weekClock !== "Newer");
+    const baseline = destination
+      ? compare(weekClock, `Week ${week} file`) + " · " + reviewUTC(destination)
+      : inventory
+        ? `No earlier Week ${week} listing`
+        : "Earlier weekly inventory unavailable";
+    return `<li><details class="gapTiming">
+      <summary>${schedulePair(b.row.away, b.row.home)} · Event ${esc(id)} · Week ${a.event.week} → Week ${week} · ${movedResult(a, b)}</summary>
+      <p>Frozen kickoff · ${reviewUTC(b.row.time)}</p>
+      <p>Earlier · ${state(a)} · Week ${a.event.week} · ${reviewUTC(a.row.weeklyAt)}<br>Current · ${state(b)} · Week ${week} · ${reviewUTC(b.row.weeklyAt)}</p>
+      <p>Current timestamp · ${compare(listingClock, "listing")}<br>${baseline}
+        ${check ? "<br><strong>Check both weekly files before relying on this update.</strong>" : ""}
+        ${gradeButton(b.row) || gapButton(id)}</p>
+    </details></li>`;
+  });
+  output.insertAdjacentHTML(
+    "beforeend",
+    `<details id="frozenMoves"><summary>Frozen games moved between weekly files · ${moves.length}</summary>
+      <p>Each event kept its teams and kickoff. Compare the current file with the earlier listing and the earlier copy of the destination week. A move alone does not change a grade. Grade changes also appear in the audit totals.</p>
+      <ol>${entries.join("")}</ol></details>`,
+  );
+}
+
 function compareFrozen(earlier, earlierTime, status, output) {
   const before = frozenMap(earlier, league, reviewTime(earlierTime), d.forward);
   const built = reviewTime(data.built);
   const after = frozenMap(d, league, built, d.forward);
   const pending = [];
   const delays = [];
+  const moves = [];
   const indexed =
     earlier.audit.inventory &&
     d.audit.inventory &&
@@ -3624,6 +3690,8 @@ function compareFrozen(earlier, earlierTime, status, output) {
     if (!a || ["time", "away", "home"].some((k) => a.row[k] !== b.row[k]))
       throw Error();
     if (a.row.overdue) delays.push({ id, a, b });
+    if (exactFrozenPair(a, b) && a.event.week !== b.event.week)
+      moves.push({ id, a, b });
     if (!a.row.weeklyAt && b.row.weeklyAt) added++;
     if (a.row.weeklyAt && !b.row.weeklyAt) removed++;
     // File clocks can move in either direction without a disposition change.
@@ -3704,6 +3772,8 @@ function compareFrozen(earlier, earlierTime, status, output) {
   if (warnings.length)
     status.textContent += ` Weekly result warnings ${warnings.length} · Check file timestamps.`;
   if (changes.length) showFrozenChanges(output, changes, counts);
+  if (moves.length) status.textContent += ` Games moved between weekly files · ${moves.length}.`;
+  showFrozenMoves(output, moves, earlier.audit.inventory);
   showPriorDelays(output, delays);
   showFrozenFiles(output, corrections, {
     section: "frozenCorrections",

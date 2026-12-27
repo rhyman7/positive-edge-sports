@@ -3917,6 +3917,15 @@ def compare_panel(t):
     assert not corrections.count()
     assert warnings.locator("li").count() == 1
     assert "Event 0" in warnings.text_content()
+    moves = t.locator("#frozenMoves")
+    moves.locator(":scope > summary").press("Enter")
+    assert moves.locator("li").count() == 1
+    moves.locator("li summary").press("Enter")
+    assert "Event 1 · Week 1 → Week 2 · Away win · Away score changed" in moves.inner_text()
+    assert "Earlier weekly inventory unavailable" in moves.inner_text()
+    assert "Same timestamp as the earlier listing" in moves.inner_text()
+    assert not moves.locator("button").count()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
 
     # Final additions and removals can also accompany grade changes.
     first = frozen_snapshot([None, [7, 3]])
@@ -3925,6 +3934,7 @@ def compare_panel(t):
         sample["forward"]["audit"][index].update(overdue=True, reason="No score")
     install_current(later)
     upload(first, "2 of 2 games changed")
+    assert not moves.count()
     assert "New grades 1 · Withdrawn 1 · Reversed winners 0" in t.inner_text(
         "#panelStatus"
     )
