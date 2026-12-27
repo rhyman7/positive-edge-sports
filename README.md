@@ -177,6 +177,8 @@ For a missing football card, **Review board exclusion** opens the board entry an
 
 In football **Matchups**, choose **Schedule source** to find games listed by both sources, **Schedule only** games missing from the board or **Board only** games without a weekly listing. Counts cover all available cards before search and date filters. When a filter hides an exact event, use the offered button to clear just the conflicting filters.
 
+If **Check event IDs** appears, a board-only listing shares the ordered team codes and kickoff of a weekly listing under a different ID. Open **Data health → Possible duplicate listings** to compare the IDs, weeks and file times. Search Matchups for each full event ID separately. A weekly listing can be hidden or outside the seven-day window. Verify the schedules before counting these as separate games.
+
 On a schedule-only card, choose **Check coverage for this game** to inspect the exact weekly listing in Data health. The link requires a unique matching coverage row. If the match cannot be confirmed, use **Check coverage** to inspect the full schedule. A weekly listing alone supplies no game forecast or estimate editor.
 
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.

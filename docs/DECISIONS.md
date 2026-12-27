@@ -1085,3 +1085,9 @@ Start with the earlier review’s validated overdue games. A comparison limited 
 ## Compare frozen games across week moves · December 27, 2026
 
 A file reassignment can hide a score correction when the winner stays the same. Display moves separately in Performance so the weekly comparison retains its same-file rule. Require the frozen identity in both reviews, keep changed kickoffs excluded and link only to current evidence. Compare both available clocks independently. File timing alone cannot verify a score.
+
+## Keep schedule overlaps separate by event ID · December 27, 2026
+
+The college board can list a game without its weekly ID. If another ID has the same ordered codes and kickoff, warn on both cards even when a filter hides one. Include hidden and later weekly starts in Data health. Group the IDs by exact kickoff and ordered codes to avoid multiplying the count when several IDs coincide.
+
+The evidence cannot distinguish a duplicate listing from a code ambiguity or reassignment. Preserve every listing, source clock and exclusion. Never use the overlap to join scores, transfer a note or change a forecast.

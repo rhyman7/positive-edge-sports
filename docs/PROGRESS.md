@@ -2370,3 +2370,13 @@ Between the 10:51 and 10:53 a.m. Eastern checks, both overdue NFL Week 16 games 
 The original 67 games still comprise 52 graded, 13 pending, one excluded tie and one changed kickoff. No frozen game moved weeks in these reviews. Models, exclusions and adverse evidence are unchanged. Recheck the college Week 20 file before the next frozen kickoff at 5 p.m. Eastern on December 28. Its current timestamp will be over 24 hours old by then.
 
 The build and 404 tests passed, including public-file checks. Synthetic tests covered week moves and timestamp rollbacks. Node compared both private reviews across all 67 games. Current data and coverage matched the parent. Chromium was unavailable for keyboard and viewport testing.
+
+## Flag possible duplicate college listings · December 27, 2026
+
+Matchups warns when a board-only card and a weekly listing have different event IDs but identical ordered team codes and kickoff. Data health shows the IDs and file times, including hidden and later weekly starts. The build checks the groups against the weekly index before saving. No listings, grades or notes are combined.
+
+At 11:53 a.m. Eastern, seven-day coverage matched 13 of 13 NFL and 19 of 19 college starts. Neither league had an overdue score or a detected ID overlap. The 67 frozen games still include 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged.
+
+The build and 406 tests passed, including public-file checks. Synthetic cases exercised overlaps and filters. Current league data and coverage matched the parent. Chromium was unavailable and the browser download returned HTTP 403, so keyboard and layout checks remain open.
+
+The next frozen kickoff is December 28 at 5 p.m. Eastern. Recheck the college Week 20 file and board before then. Both will exceed 24 hours at kickoff without updates.

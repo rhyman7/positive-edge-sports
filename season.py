@@ -542,8 +542,30 @@ def weekly_listings(events, board_ids, names, teams, now):
     return sorted(rows, key=lambda row: utc(row["time"])), blocked
 
 
+def _id_overlaps(games, weekly):
+    """Flag coincident listings without equating event IDs or pairing results."""
+    board = defaultdict(list)
+    for game in games:
+        if not game["matched"] and resolved_codes(*game["codes"]):
+            board[utc(game["time"]), *game["codes"]].append(game["id"])
+    if not board:
+        return []
+    candidates = defaultdict(list)
+    for gid, kickoff, away, home in weekly:
+        if kickoff is None or not resolved_codes(away, home):
+            continue
+        key = kickoff, away, home
+        if key in board:
+            candidates[key].append(gid)
+    return [
+        dict(time=start.isoformat(), away=away, home=home,
+             board=sorted(board[start, away, home]), weekly=sorted(ids))
+        for (start, away, home), ids in sorted(candidates.items())
+    ]
+
+
 def schedule_audit(events, games, board_ids, now, blocked):
-    """Compare only the next seven days of known weekly starts with the visible slate."""
+    """Count seven days of coverage and flag ID overlaps across the full slate."""
     end = now + SCHEDULE_WINDOW
     visible = {g["id"] for g in games}
     starts = []
@@ -589,7 +611,7 @@ def schedule_audit(events, games, board_ids, now, blocked):
             )
     counts = Counter(row["status"] for row in starts)
     pending = [e["time"] for e in events.values() if overdue(e, now)]
-    return dict(
+    audit = dict(
         end=end.isoformat(),
         starts=sorted(starts, key=lambda row: utc(row["time"])),
         hidden=sum(r["hidden"] for r in starts),
@@ -602,6 +624,12 @@ def schedule_audit(events, games, board_ids, now, blocked):
         overdue=len(pending),
         oldestPending=min(pending).isoformat() if pending else None,
     )
+    overlaps = _id_overlaps(games, (
+        (gid, event["time"], *event["codes"]) for gid, event in events.items()
+    ))
+    if overlaps:
+        audit["idOverlaps"] = overlaps
+    return audit
 
 
 def board_event_id(league, game):
@@ -1514,6 +1542,19 @@ def schedule_coverage_lines(league, data, now):
                 f"{starts} {noun} in window | {affected} over 24h at kickoff if unchanged"
             )
     lines.extend(_matched_age_lines(matches, board, now))
+    overlaps = _id_overlaps(data["games"], (
+        (gid, utc(start) if start is not None else None, away, home)
+        for gid, _, away, home, start, _ in weekly.values()
+    ))
+    check(audit.get("idOverlaps", []) == overlaps)
+    for label, inside in (("next 7 days", True), ("later", False)):
+        groups = [g for g in overlaps if (utc(g["time"]) <= end) == inside]
+        if groups:
+            lines.append(
+                f"  Possible ID overlap | {label} | groups {len(groups)}, "
+                f"board-only IDs {sum(len(g['board']) for g in groups)}, "
+                f"weekly IDs {sum(len(g['weekly']) for g in groups)}"
+            )
     lines.extend(_excluded_board_lines(data, now, end, board))
     # The same start can need both sources. Keep the two counts independent.
     for limit, week in sorted(deadlines, key=lambda k: (k[0], -1 if k[1] is None else k[1])):

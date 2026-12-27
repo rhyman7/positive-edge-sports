@@ -217,7 +217,7 @@ function profile(t) {
     "%</b></div>"
   );
 }
-function details(g) {
+function details(g, overlap) {
   const id = key(g),
     saved = Object.hasOwn(notes, id);
   const original = notes[id];
@@ -242,6 +242,7 @@ function details(g) {
   return `<article id="match" tabindex="-1">
     <div class="row"><small>${stamp(g.time)}${g.neutral ? " · Neutral site" : ""}</small><button id="save" aria-pressed="${saved}">${saved ? "★ Saved" : "☆ Save"}</button></div>
     <small id="matchTiming" role="status" class="warning" data-timing="${esc(g.id)}"></small>
+    ${idOverlapWarning(overlap)}
     ${football && g.matched ? matchScoreButton : ""}
     <div class="versus">${pairing.map((t) => `<div><strong>${name(t)}</strong><p>${rank(t)} · ${metrics[0]} ${display(d.teams[t][0], 0)}</p></div>`).join("<em>vs</em>")}</div>
     ${evidence(g)}
@@ -3485,6 +3486,42 @@ function showExcluded(query) {
   $("excludedQuery").focus();
 }
 
+// These groups come only from the current build. They identify schedule
+// similarities, never a join key for results, forecasts or notebook entries.
+function eventList(ids) {
+  return ids.map((id) => "Event " + esc(id)).join(", ");
+}
+
+function idOverlapWarning(group) {
+  if (!group) return "";
+  return `<p class="warning idOverlapWarning">Same team codes and kickoff under different event IDs. Verify the listing before using it.<br>
+    Board only · ${eventList(group.board)}<br>Weekly · ${eventList(group.weekly)}</p>`;
+}
+
+function idOverlapPanel() {
+  const groups = d.audit?.idOverlaps;
+  if (!groups?.length) return "";
+  const weeks = new Map(d.weeklyV1.map(([id, week]) => [id, week]));
+  const updates = new Map(d.audit.inventory.weeks.map((w) => [w.week, w.updated]));
+  function weekly(id) {
+    const week = weeks.get(id);
+    return `Event ${esc(id)} · Week ${esc(week)}<br>Updated ${reviewUTC(updates.get(week))}`;
+  }
+  return `<details id="idOverlaps">
+    <summary class="warning">Possible duplicate listings · ${groups.length}</summary>
+    <p>Each group shares the same team codes in the same order and the same kickoff. Check the source files before counting separate games. Coverage, grades and notes stay separate by ID.</p>
+    <p>Includes later kickoffs and weekly listings unavailable in Matchups. Board updated ${reviewUTC(d.generated)}.</p>
+    ${table(
+      ["Teams and kickoff", "Board only", "Weekly schedule"],
+      groups.map((group) => [
+        schedulePair(group.away, group.home) + "<br>" + exactKickoff(group.time),
+        eventList(group.board),
+        group.weekly.map(weekly).join("<br>"),
+      ]),
+      "Different event IDs with the same teams and kickoff",
+    )}</details>`;
+}
+
 function scheduleSummary() {
   const a = d.audit;
   if (!a) return "";
@@ -3571,13 +3608,14 @@ function weeklyCoverageRow(g) {
 const matchScoreButton =
   '<button type="button" id="matchScore" hidden>Review score check in Data health</button>';
 
-function weeklyDetails(g) {
+function weeklyDetails(g, overlap) {
   return `<article id="match" tabindex="-1">
     <small>${stamp(g.time)}</small>
     <h2>${name(g.away)} vs ${name(g.home)}</h2>
     <p id="matchTiming" role="status" class="warning" data-timing="${esc(g.id)}"></p>
+    ${idOverlapWarning(overlap)}
     ${matchScoreButton}
-    <p>Weekly schedule updated ${stamp(g.weeklyAt)}. This game is missing from the board. Confirm the kickoff before using it.</p>
+    <p>Weekly schedule updated ${stamp(g.weeklyAt)}. This event ID is missing from the board. Confirm the kickoff before using it.</p>
     <p>No game forecast, weather, injury report or paper estimate is available here. You can compare the teams’ past results in the Research lab.</p>
     ${adjacentStarts(g.id, g.away, g.home)}
     <button id="weeklyLab">Compare team histories</button>
@@ -3587,7 +3625,7 @@ function weeklyDetails(g) {
   </article>`;
 }
 
-function matchupButton(r) {
+function matchupButton(r, overlap) {
   const teams = [r.away, r.home]
     .map(
       (t) =>
@@ -3596,7 +3634,7 @@ function matchupButton(r) {
     .join("");
   const saved = !r.scheduleOnly && Object.hasOwn(notes, key(r));
   return `<button ${r.scheduleOnly ? "data-weekly-game" : "data-game"}="${esc(r.id)}" aria-pressed="${selected === r.id}"><span>${stamp(r.time)} ${saved ? "★" : ""}</span>
-    <span class="warning" data-timing="${esc(r.id)}"></span>${teams}</button>`;
+    <span class="warning" data-timing="${esc(r.id)}"></span>${overlap ? `<span class="warning">Event ${esc(r.id)} · Check event IDs</span>` : ""}${teams}</button>`;
 }
 
 // The weekly listing can explain a missing card, but never authorizes one.
@@ -3739,8 +3777,13 @@ function board() {
     return '<article><h2>No matching games</h2><p>Check the date, league and team filters. The notebook shows saved games on this snapshot.</p><button data-page="Board">All games</button></article>';
   const g = shown.find((g) => g.id === selected) || shown[0];
   selected = g.id;
-  return `<div class="grid"><aside><div class="row"><h2>${league.toUpperCase()}</h2><small>${shown.length} GAME${shown.length === 1 ? "" : "S"}</small></div><div class="list">
-    ${shown.map(matchupButton).join("")}</div></aside>${g.scheduleOnly ? weeklyDetails(g) : details(g)}</div>`;
+  const overlaps = new Map();
+  for (const group of d.audit?.idOverlaps || [])
+    for (const id of [...group.board, ...group.weekly]) overlaps.set(id, group);
+  const unit = shown.some((row) => overlaps.has(row.id)) ? "LISTING" : "GAME";
+  const overlap = overlaps.get(g.id);
+  return `<div class="grid"><aside><div class="row"><h2>${league.toUpperCase()}</h2><small>${shown.length} ${unit}${shown.length === 1 ? "" : "S"}</small></div><div class="list">
+    ${shown.map((row) => matchupButton(row, overlaps.get(row.id))).join("")}</div></aside>${g.scheduleOnly ? weeklyDetails(g, overlap) : details(g, overlap)}</div>`;
 }
 function rankings() {
   const field = Number($("sort").value),
@@ -5041,6 +5084,7 @@ function health() {
   return `<article><small>STATIC SNAPSHOT · ${stamp(data.built)}</small><h2>Source coverage</h2>
     <p>${d.games.length} board games at build time${d.weeklyListings?.length ? " · " + d.weeklyListings.length + " additional schedule-only listings" : ""} · ${Object.keys(d.teams).length} rated teams · ${d.conflicts} excluded schedule entries.</p>
     <h3>Schedule · ${stamp(d.generated)}</h3><p>${football ? "Football board matched against weekly dashboard files when available. " + d.games.filter((g) => g.matched).length + " games confirmed in both. The college postseason may be board-only. " + d.unresolved + " weekly games lacked one or more team keys." : "Basketball dashboard built from hoopR schedule and team boxes. Only games with rated teams and verified times are included."}</p>
+    ${idOverlapPanel()}
     ${excludedBoardPanel()}
     ${scheduleSummary()}
     <h3>Ratings · ${stamp(d.ratedAt)}</h3><p>${coverage()}. ${method()}</p>

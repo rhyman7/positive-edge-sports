@@ -22,6 +22,10 @@ For two complementary outcomes, decimal price d implies 1/d. Positive American p
 
 The seven-day interval starts strictly after the build instant and includes the endpoint 168 hours later. Compare timed weekly games without scores to displayed games by event ID. Count weekly events absent from the timed board separately from entries withheld after failed checks. Board-only games have no corroborating weekly record and never enter the weekly denominator. An empty weekly window cannot establish complete coverage. Report undated inputs separately.
 
+When a board-only card shares its kickoff and both ordered team codes with weekly listings, `audit.idOverlaps` groups their distinct IDs by UTC instant and exact codes. The optional field covers all future board cards, including later kickoffs. A weekly ID can be hidden, schedule only or already matched to its own board card. Missing or unresolved codes cannot form groups. Matching codes alone do not confirm team identity.
+
+The build recomputes groups from the weekly index and visible board cards. Coverage reports group counts and separate ID counts inside and beyond seven days. Each ID counts once per source, regardless of how many other IDs share that start. These counts never replace the weekly denominator or supply a result.
+
 Across the weekly season, flag unscored events at least six hours past kickoff. This operational threshold detects possible delays, not finality. The page does not grade a delayed game or assume a score. Weekly files and the board have separate 24-hour age warnings. Start labels update locally every 30 seconds and on visibility changes. The coverage window remains anchored to the build, even if the file is reopened later.
 
 ## Weekly comparison v1

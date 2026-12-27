@@ -304,8 +304,13 @@ progress {
 [data-timing]:empty {
   display: none;
 }
-.list .warning[data-timing] {
+.list .warning {
   color: #ffd18a;
+}
+#idOverlaps td,
+.list .warning,
+.idOverlapWarning {
+  overflow-wrap: anywhere;
 }
 #laterRows [data-later-start]:not(:empty) {
   display: block;

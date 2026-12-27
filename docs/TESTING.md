@@ -1222,3 +1222,9 @@ With Chromium, run `python tests/weekly_browser.py /path/to/private-review.html`
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k frozen_week_moves`. Check a destination file that advanced past the earlier listing but trails its own prior timestamp by a microsecond. Test equal timestamps, an absent week, a legacy review without an inventory and inconsistent clocks. Include score changes with unchanged winners, reversals, ties, new and lost grades, unchanged scores, unresolved teams and a revised kickoff.
 
 With Chromium, run `python tests/weekly_browser.py /path/to/private-review.html`. Expand the moved game by keyboard, check that the same-week warning stays separate, then compare another review and confirm the old group clears.
+
+## Board and weekly listings with different IDs · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness`. Check multiple board and weekly IDs at the seven-day boundary, an equivalent offset, a one-microsecond difference, reversed teams, missing times, hidden rows and later starts. Drop a group or substitute another weekly ID and require the coverage check to fail.
+
+In a synthetic college review, search Matchups for each ID and switch schedule sources. Both cards should retain the warning and the full list of IDs. The weekly card must have no estimate editor. In Data health, expand Possible duplicate listings by keyboard and check file times and table scrolling at 360, 768 and 1280 pixels.

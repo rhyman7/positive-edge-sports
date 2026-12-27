@@ -426,6 +426,60 @@ d.generated = older;
 assert.match(startTable(d.audit), /0 of 4 matches had both files/);
 """)
 
+    def test_different_ids_at_one_kickoff_stay_separate_through_filters(self):
+        self.run_script(r"""
+{
+league="cfb";
+const fields={search:{value:""}, date:{value:""}, scheduleSource:{value:""}, kickoffAge:{value:""}};
+document.getElementById=id=>fields[id];
+metrics=Array(12).fill("Metric");
+d.teams={Alpha:Array(12).fill(1),Beta:Array(12).fill(2)};
+d.history={Alpha:[],Beta:[]};
+d.ratedAt=d.generated;
+d.plays=0;
+const card={...game,id:"10",matched:false,weeklyAt:null,codes:["A","B"]};
+d.games=[card,{...card,id:"11",time:"2026-11-01T12:00:00.000001Z"}];
+d.weeklyListings=[{...game,id:"1",matched:false,scheduleOnly:true,codes:card.codes}];
+d.weeklyV1=[["1",0,"A","B",game.time,null],["2",3,"A","B",game.time,null]];
+d.audit={starts:[],inventory:{weeks:[{week:0,updated:"2026-10-31T10:00:00+00:00"},
+  {week:3,updated:"2026-10-31T10:00:00.000001+00:00"}]},
+  idOverlaps:[{time:game.time,away:"A",home:"B",board:["10"],weekly:["1","2"]}]};
+const original=JSON.stringify([d,notes]);
+const panel=idOverlapPanel();
+assert.match(panel,/Possible duplicate listings · 1/);
+assert.match(panel,/Event 1 · Week 0/);
+assert.match(panel,/Event 2 · Week 3/);
+assert.match(panel,/10:00:00.000001 UTC/);
+assert.match(panel,/Event 10/);
+assert.doesNotMatch(panel,/Event 11/);
+const all=board();
+assert.match(all,/3 LISTINGS/);
+assert.equal(all.match(/Check event IDs/g).length,2);
+assert.match(all,/Event 1 · Check event IDs/);
+assert.match(all,/Event 10 · Check event IDs/);
+fields.scheduleSource.value="board";
+fields.search.value="Event 10";
+const single=board();
+assert.match(single,/Board only · Event 10/);
+assert.match(single,/Weekly · Event 1, Event 2/);
+assert.doesNotMatch(single,/data-weekly-game/);
+fields.scheduleSource.value="weekly";
+fields.search.value="Event 1";
+const weekly=board();
+assert.match(weekly,/Board only · Event 10/);
+assert.doesNotMatch(weekly,/id="save"|id="write"/);
+assert.equal(selected,"1");
+fields.scheduleSource.value="";
+fields.search.value="Event 11";
+assert.doesNotMatch(board(),/Check event IDs|Board only · Event 10/);
+assert.equal(JSON.stringify([d,notes]),original);
+d.audit.idOverlaps[0].away="<img>";
+assert.doesNotMatch(idOverlapPanel(),/<img>/);
+delete d.audit.idOverlaps;
+assert.equal(idOverlapPanel(),"");
+}
+""")
+
     def test_kickoff_age_intersects_search_date_and_source(self):
         self.run_script("""
 const fields = {search:{value:""}, date:{value:""}, scheduleSource:{value:""},

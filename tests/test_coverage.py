@@ -113,6 +113,7 @@ class RefreshCoverage(unittest.TestCase):
             "  Week 2 | 0 matched, 1 schedule only, 0 hidden | stale at build 0, expiring before kickoff 1",
             "  Matched at build | both within 24h 1 | over 24h · weekly only 0, board only 0, both 0",
             "  Matched at kickoff if unchanged | both within 24h 0 | over 24h · weekly only 0, board only 1, both 0",
+            "  Possible ID overlap | next 7 days | groups 1, board-only IDs 1, weekly IDs 1",
             "  Excluded board games | next 7 days 1 | hidden in weekly window 1",
             "  Next excluded board kickoff | 2026-12-13T14:00:00+00:00 | 1 at that time | "
             "1 in next 24 hours | board over 24h at next kickoff if unchanged",
@@ -141,6 +142,46 @@ class RefreshCoverage(unittest.TestCase):
         data["weeklyListings"] = []
         with self.assertRaises(ValueError):
             coverage_lines("cfb", data, NOW)
+
+    def test_board_only_overlap_requires_ordered_codes_and_exact_kickoff(self):
+        tick = timedelta(microseconds=1)
+        rows = {
+            "1": dict(event(168), week=0),
+            "2": dict(event(168), week=1),
+            "3": dict(event(168), week=1, codes=["B", "A"]),
+            "4": dict(event(168), week=1, time=event(168)["time"] + tick),
+            "5": dict(event(169), week=1),
+            "6": dict(event(None), week=1),
+        }
+        games = [game("1", 168), game("8", 168, False), game("7", 168, False),
+                 game("9", 169, False)]
+        games[1]["time"] = "2026-12-20T07:00:00-05:00"
+        data = score_evidence(rows, {})
+        audit = schedule_audit(rows, games, {"1", "7", "8", "9"}, NOW,
+                               {"2": "Missing weekly team key", "3": "Other"})
+        data["audit"].update(audit)
+        data.update(games=games, generated=NOW.isoformat(), weeklyListings=[], undatedBoard=0)
+        original = deepcopy(data)
+        lines = schedule_coverage_lines("cfb", data, NOW)
+        self.assertEqual([line for line in lines if "ID overlap" in line], [
+            "  Possible ID overlap | next 7 days | groups 1, board-only IDs 2, weekly IDs 2",
+            "  Possible ID overlap | later | groups 1, board-only IDs 1, weekly IDs 1",
+        ])
+        self.assertEqual((audit["matched"], audit["expected"], audit["onlyBoard"]), (1, 3, 2))
+        first, second = audit["idOverlaps"]
+        self.assertEqual(first, dict(time=game("1", 168)["time"], away="A", home="B",
+                                     board=["7", "8"], weekly=["1", "2"]))
+        self.assertEqual(second["weekly"], ["5"])
+        self.assertEqual(original, data)
+        for field, wrong in (("weekly", ["1", "3"]), ("board", ["8", "8"]),
+                             ("time", second["time"]), ("home", "X")):
+            bad = deepcopy(data)
+            bad["audit"]["idOverlaps"][0][field] = wrong
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                schedule_coverage_lines("cfb", bad, NOW)
+        del data["audit"]["idOverlaps"]
+        with self.assertRaises(ValueError):
+            schedule_coverage_lines("cfb", data, NOW)
 
     def test_overdue_files_at_risk_include_hidden_weekly_starts_only(self):
         tick = timedelta(microseconds=1)
@@ -2141,6 +2182,9 @@ class MatchupReasons(unittest.TestCase):
             "cfb", board, events, self.names, self.teams, NOW
         )
         self.assertEqual([g["id"] for g in games], ["45"])
+        self.assertEqual(audit["idOverlaps"], [
+            dict(time=self.game["kickoff"], away="A", home="B", board=["45"], weekly=["42"])
+        ])
         starts = {r["id"]: r for r in audit["starts"]}
         self.assertEqual(set(starts), {"42", "43", "44", "45"})
         self.assertEqual(starts["42"]["away"], "A")
