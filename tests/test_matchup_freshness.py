@@ -518,6 +518,83 @@ const visible = () => rows().filter(item=>!item.hidden).map(item=>reminderRows.g
 const tick = time => updateScoreChecks(preciseInstant("2026-10-31T"+time+"Z"));
 """ + checks)
 
+    def test_follow_earlier_overdue_forecasts_including_unchanged_games(self):
+        self.run_script(r"""
+{
+league = "cfb";
+data.built = "2026-10-31T12:00:00+00:00";
+const earlier = "2026-10-31T10:00:00+00:00", cutoff = "2026-10-30T12:00:00+00:00";
+const kickoff = "2026-10-31T04:00:00+00:00", tick = "2026-10-31T04:00:00.000001+00:00";
+function sample(current) {
+  const audit = [], weeklyV1 = [], counts = {};
+  let graded = 0, verified = 0;
+  for (const id of ["1","10","2","3","4","5","6"]) {
+    const time = id==="6" ? tick : kickoff;
+    const missing = current && id==="4", changed = current && id==="3";
+    const result = current ? ({"1":[3,7],"2":[7,7],"3":[7,3],"5":"unverified","6":[3,7]}[id] ?? null) : null;
+    if (!missing) weeklyV1.push([id,current && id==="1"?1:0,"A","B",changed?tick:time,result]);
+    if (Array.isArray(result)) verified++;
+    const status = current ? ({"1":"Graded","2":"Tie","3":"Schedule changed","6":"Graded"}[id] || "Unverified") : "Unverified";
+    if (status==="Graded") graded++;
+    else counts[status]=(counts[status]||0)+1;
+    audit.push({id,time,away:"A",home:"B",status,reason:current?"Scores agree":"<img src=x>",
+      archive:id==="10"?"No score":id==="4"?undefined:"Score recorded",
+      weeklyAt:missing?null:current?data.built:earlier,
+      overdue:current?id==="10":id!=="6"});
+  }
+  return {season:2026,weeklyV1,audit:{weeklyCount:weeklyV1.length,verified},
+    evaluation:{finals:current?5:0},forward:{audit,counts,graded,size:audit.length,
+      cutoff,generated:cutoff,snapshotDigest:"a".repeat(64)}};
+}
+const previous = sample(false);
+d = sample(true);
+const original = JSON.stringify([previous,d]);
+const fields = {};
+for (const key of ["priorDelayResult","priorDelayArchive","priorDelayQuery","priorDelayCount","clearPriorDelay"])
+  fields[key]={value:"",addEventListener(k,f){this[k]=f;},focus(){document.activeElement=this;}};
+const items = Array.from({length:6},()=>({}));
+fields.priorDelays={querySelectorAll:()=>items};
+document.getElementById = id=>fields[id];
+const output={insertAdjacentHTML(where,html){this.html=html;}};
+showFrozenChanges = showPendingFiles = showFrozenFiles = ()=>{};
+const compare=()=>compareFrozen(previous,earlier,{},output);
+compare();
+assert.match(output.html,/Previously overdue · 6 games · 1 new grade/);
+for(const label of ["Still overdue","Excluded tie","Schedule changed","Weekly listing missing","Unverified final"])
+  assert.ok(output.html.includes(label));
+assert.match(output.html,/Week 0.*Week 1/s);
+// The grade in a different week, changed schedule and missing game have no comparable clocks.
+assert.equal(output.html.match(/Newer weekly timestamp/g).length,3);
+assert.match(output.html,/Status unavailable/);
+assert.doesNotMatch(output.html,/<img|Event 6\b|7,3/);
+const visible=()=>items.flatMap((item,i)=>item.hidden?[]:[i]);
+assert.deepEqual(visible(),[0,1,2,3,4,5]);
+fields.priorDelayResult.value="New grade";
+fields.priorDelayResult.change();
+assert.deepEqual(visible(),[0]);
+fields.priorDelayQuery.value="Event 10";
+fields.priorDelayQuery.input();
+assert.match(fields.priorDelayCount.textContent,/hidden by filters/);
+fields.priorDelayResult.value="";
+fields.priorDelayArchive.value="No score";
+fields.priorDelayArchive.change();
+assert.deepEqual(visible(),[1]);
+fields.clearPriorDelay.click();
+assert.equal(document.activeElement,fields.priorDelayQuery);
+assert.deepEqual(visible(),[0,1,2,3,4,5]);
+assert.equal(JSON.stringify([previous,d]),original);
+previous.forward.audit[6].overdue=true;
+assert.throws(compare);
+previous.forward.audit[6].overdue=false;
+d=structuredClone(previous);
+d.forward.audit[6].overdue=true;
+d.forward.audit.forEach(r=>r.weeklyAt=data.built);
+compare();
+assert.match(output.html,/Previously overdue · 6 games · 0 new grades/);
+assert.match(output.html,/Still overdue · 6/);
+}
+""")
+
     def test_frozen_week_filter_preserves_evidence_search_and_file_age(self):
         self.run_script(r"""
 {

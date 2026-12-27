@@ -246,6 +246,12 @@ All grade changes includes New grade, Grade withdrawn and Winner reversed. Each 
 
 Search matches literal text from the event ID, change type, frozen and weekly team codes, status, reason, archive label and validated outcome in either review. Matching ignores case and surrounding spaces. Event followed by a space and an ID requires the full ID. Raw scores and rendered markup are excluded from the search fields.
 
+## Previously overdue frozen games
+
+Membership uses the earlier frozen audit after matching the two original rosters and checking each review against its own weekly index. A game must have been listed under its original event ID with the original ordered teams and kickoff, without a weekly final at least six hours after that kickoff. The device clock has no effect. The denominator includes unchanged games.
+
+Each member appears once under New grade, Excluded tie, Schedule changed, Weekly listing missing, Unverified final or Still overdue. A changed matchup takes precedence over any score on the revised listing. Timestamp direction requires the same week, known ordered teams and kickoff. A move between weeks can still retain the original matchup. Archive labels refer to the frozen game. Status unavailable means the earlier review omitted that field. These counts overlap the main change table and never alter grading.
+
 ## Notebook timestamp precision
 
 The pes-notes-1 format is unchanged. The importer checks edited, start and forecastAt when supplied. It requires edited. Use a four-digit calendar year, month and day, T, hours and minutes, optional seconds with up to nine fractional digits, and Z or a signed HH:MM offset. Calendar rollovers and zone-free values are invalid. Original timestamp strings remain in storage and exports.

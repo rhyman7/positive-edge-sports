@@ -3221,7 +3221,7 @@ function sameWinnerChange(a, b) {
 function matchesFrozenFile({ id, event }, query, exact) {
   if (exact) return id.toLowerCase() === exact;
   return [id, event.away, event.home].some((value) =>
-    value.toLowerCase().includes(query),
+    value?.toLowerCase().includes(query),
   );
 }
 
@@ -3511,11 +3511,104 @@ function showPendingFiles(output, files) {
   filter();
 }
 
+// Follow the earlier queue, including games with no change at all. Both
+// frozen maps have already checked membership, score status and delay flags.
+function priorDelayResult({ row, event }) {
+  if (!event) return "Weekly listing missing";
+  if (row.status === "Schedule changed") return "Schedule changed";
+  if (row.status === "Graded") return "New grade";
+  if (row.status === "Tie") return "Excluded tie";
+  if (event.result === "unverified") return "Unverified final";
+  if (row.overdue) return "Still overdue";
+  throw Error(); // An unchanged overdue start cannot become early again.
+}
+
+function showPriorDelays(output, delays) {
+  if (!delays.length) return;
+  const results = new Map();
+  const archives = new Map();
+  let graded = 0;
+  function file({ row, event }) {
+    if (!event) return "No weekly listing";
+    return `Week ${event.week} · ${reviewUTC(row.weeklyAt)}`;
+  }
+  const entries = delays.map(({ id, a, b }) => {
+    const result = priorDelayResult(b);
+    const archive = a.row.archive ?? "Status unavailable";
+    results.set(id, result);
+    archives.set(id, archive);
+    if (result === "New grade") graded++;
+    const action = gradeButton(b.row) || gapButton(id) || scheduleButton(b.row);
+    const winner = b.row.status === "Graded" ? " · " + esc(b.outcome) : "";
+    const direction = frozenFileTimes(a, b)?.direction;
+    const current = b.row.status === "Schedule changed"
+      ? `<br>Revised listing · ${schedulePair(b.event.away, b.event.home)}<br>${exactKickoff(b.event.start)}`
+      : "";
+    return `<li><details class="gapTiming">
+      <summary>${schedulePair(a.row.away, a.row.home)} · Event ${esc(id)} · ${result}${winner}</summary>
+      <p>Frozen kickoff<br>${reviewUTC(a.row.time)}</p>
+      <p>Earlier file · ${file(a)}<br>Earlier archive · ${esc(archive)}</p>
+      <p>Current file · ${file(b)}${current}${direction ? "<br>" + direction + " weekly timestamp" : ""}<br>Current archive for the frozen game · ${esc(b.row.archive ?? "Status unavailable")}${action}</p>
+    </details></li>`;
+  });
+  const filter = (id, label, all, values) =>
+    reviewFilter({ id, label, all, values, order: [...new Set(values.values())] });
+  output.insertAdjacentHTML(
+    "beforeend",
+    `<details id="priorDelays">
+      <summary>Previously overdue · ${delays.length} game${delays.length === 1 ? "" : "s"} · ${graded} new grade${graded === 1 ? "" : "s"}</summary>
+      <p>These frozen games lacked a weekly final at least six hours after kickoff in the earlier review. Each appears once here, including unchanged games. New grades also appear in the changes above. An archive score alone cannot confirm a result. Compare timestamps only for the same week, teams and kickoff.</p>
+      <div class="startFilters">
+        <label>Frozen team code or event ID<input type="search" id="priorDelayQuery" maxlength="120" aria-describedby="priorDelayHelp"></label>
+        ${filter("priorDelayResult", "Current status of earlier delays", "All current statuses", results)}
+        ${filter("priorDelayArchive", "Earlier archive evidence", "All earlier archive statuses", archives)}
+        <button type="button" id="clearPriorDelay">Clear earlier delay filters</button>
+      </div>
+      <p id="priorDelayHelp">For an exact match, enter Event followed by a space and the full ID.</p>
+      <p role="status" id="priorDelayCount"></p><ol>${entries.join("")}</ol>
+    </details>`,
+  );
+  const query = $("priorDelayQuery");
+  const result = $("priorDelayResult");
+  const archive = $("priorDelayArchive");
+  const items = $("priorDelays").querySelectorAll("li");
+  function show() {
+    const q = query.value.trim().toLowerCase();
+    const exact = exactEventId(q);
+    let visible = 0;
+    items.forEach((item, i) => {
+      const { id, a } = delays[i];
+      item.hidden = Boolean(
+        (result.value && results.get(id) !== result.value) ||
+        (archive.value && archives.get(id) !== archive.value) ||
+        (q && !matchesFrozenFile({ id, event: a.event }, q, exact)),
+      );
+      if (!item.hidden) visible++;
+    });
+    let message = `${visible} of ${delays.length} previously overdue game${delays.length === 1 ? "" : "s"} shown`;
+    if (!visible && exact)
+      message += delays.some(({ id }) => id.toLowerCase() === exact)
+        ? " · This event is hidden by filters."
+        : " · This ID was outside the earlier overdue group.";
+    setTiming($("priorDelayCount"), message);
+  }
+  query.addEventListener("input", show);
+  result.addEventListener("change", show);
+  archive.addEventListener("change", show);
+  $("clearPriorDelay").addEventListener("click", () => {
+    query.value = result.value = archive.value = "";
+    show();
+    query.focus();
+  });
+  show();
+}
+
 function compareFrozen(earlier, earlierTime, status, output) {
   const before = frozenMap(earlier, league, reviewTime(earlierTime), d.forward);
   const built = reviewTime(data.built);
   const after = frozenMap(d, league, built, d.forward);
   const pending = [];
+  const delays = [];
   const indexed =
     earlier.audit.inventory &&
     d.audit.inventory &&
@@ -3530,6 +3623,7 @@ function compareFrozen(earlier, earlierTime, status, output) {
     const a = before.get(id);
     if (!a || ["time", "away", "home"].some((k) => a.row[k] !== b.row[k]))
       throw Error();
+    if (a.row.overdue) delays.push({ id, a, b });
     if (!a.row.weeklyAt && b.row.weeklyAt) added++;
     if (a.row.weeklyAt && !b.row.weeklyAt) removed++;
     // File clocks can move in either direction without a disposition change.
@@ -3610,6 +3704,7 @@ function compareFrozen(earlier, earlierTime, status, output) {
   if (warnings.length)
     status.textContent += ` Weekly result warnings ${warnings.length} · Check file timestamps.`;
   if (changes.length) showFrozenChanges(output, changes, counts);
+  showPriorDelays(output, delays);
   showFrozenFiles(output, corrections, {
     section: "frozenCorrections",
     title: "Score changes with the same winner",

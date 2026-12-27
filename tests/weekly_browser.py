@@ -4221,6 +4221,22 @@ def compare_panel(t):
     upload(prior, "9 of 9 games changed")
     summary = t.inner_text("#panelStatus")
     assert "New grades 7 · Withdrawn 1 · Reversed winners 1" in summary
+    delayed = t.locator("#priorDelays")
+    delayed.locator(":scope > summary").press("Enter")
+    assert "Previously overdue · 1 game · 1 new grade" in delayed.inner_text()
+    delayed.locator("#priorDelayResult").select_option("New grade")
+    delayed.locator("#priorDelayArchive").select_option("Status unavailable")
+    delayed_query = delayed.locator("#priorDelayQuery")
+    delayed_query.fill("Event 5")
+    assert "Event 5" in delayed.locator("li:visible").inner_text()
+    delayed_query.fill("Event 1")
+    assert "outside the earlier overdue group" in delayed.inner_text()
+    delayed.locator("#clearPriorDelay").press("Enter")
+    expect(delayed_query).to_be_focused()
+    assert delayed.locator("li:visible").count() == 1
+    assert t.inner_text("#panelStatus") == summary
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    delayed.locator(":scope > summary").press("Enter")
     select.select_option("New grade")
     assert rows.count() == 7
     assert select.locator('optgroup[label="Earlier evidence for new grades"] option').count() == 6

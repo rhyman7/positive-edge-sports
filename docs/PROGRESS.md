@@ -2350,3 +2350,13 @@ Comparing the December 25 and 27 NFL snapshots found 225 unchanged weekly score 
 At 8:54 a.m. Eastern, all 13 NFL and 19 college starts in the seven-day window matched. All five overdue frozen college games now have archive scores, as do two overdue NFL games outside the cohort. Recheck college Week 20 and NFL Week 16 when the weekly files update. Require matching weekly finals before grading. The original 67 games remain 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Models, exclusions and adverse results are unchanged.
 
 The build and 402 tests passed, including public-file checks. Chromium was unavailable for browser testing.
+
+## Follow previously overdue frozen forecasts · December 27, 2026
+
+Performance now follows every frozen game that was overdue in the earlier review, including games still waiting. Filter by current status and earlier archive evidence, search by event ID and open the current evidence when available. The comparison leaves the original grades and notebook untouched.
+
+Between the 8:54 and 10:00 a.m. Eastern reviews, all five overdue college forecasts gained matching weekly finals and archive confirmations. The original 67 games now comprise 52 graded, 13 pending, one excluded tie and one changed kickoff. No other grade or winner changed. Models, exclusions and adverse evidence are unchanged.
+
+The seven-day window matched 13 of 13 NFL and 19 of 19 college starts. Two overdue NFL games outside the cohort still have only archive scores. Recheck Week 16 when its weekly file advances and require agreement before treating those results as verified.
+
+The build and 403 tests passed, including public-file checks. The current league data and coverage matched the parent. Node verified all five evidence links and exact event searches across both private reviews. Chromium was unavailable for the browser interaction and layout checks.

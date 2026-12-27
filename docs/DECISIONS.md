@@ -1077,3 +1077,7 @@ Keep the seven-day window fixed to the build. Remove elapsed starts from the sho
 An exact matchup can lose its reported final when it moves to another week or an older file reappears. Compare the destination update against both the prior listing and the destination week’s own history. Show whether the file predates kickoff separately from how long the game has been waiting at review time. Keep every withdrawal flagged for review regardless of file age.
 
 Recount arrivals and withdrawals from the individual listings by week pair and timing. Check the two season totals independently. An arrival can offset a withdrawal, and swapping two timing groups can preserve both totals. Neither transition authorizes a forecast grade.
+
+## Follow previously overdue frozen games · December 27, 2026
+
+Start with the earlier review’s validated overdue games. A comparison limited to changed games would drop persistent delays. A comparison limited to current delays would lose new grades, ties, revised matchups and missing listings. Keep the full earlier group and its filters separate from the main changes. Use the current review for evidence links and derive dispositions from validated weekly results and schedules. Never infer a grade from an earlier archive label.
