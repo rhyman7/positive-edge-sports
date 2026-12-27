@@ -1,7 +1,7 @@
 """Synthetic reconciliation cases for the seven-day schedule and result lag."""
 
 from copy import deepcopy
-from datetime import timedelta
+from datetime import timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 import json
@@ -95,7 +95,9 @@ class RefreshCoverage(unittest.TestCase):
             "STARTED": "No score", "EARLY": "Score recorded",
             "OVERDUE": "Ambiguous event identity",
         })
-        audit.update(weeklyCount=len(rows), excludedBoard=[dict(id="CONFLICT", time=game("CONFLICT", 2)["time"])])
+        audit.update(weeklyCount=len(rows), excludedBoard=[
+            dict(id="CONFLICT", time=game("CONFLICT", 2)["time"], away="A", home="B", reason="other")
+        ])
         data["audit"].update(audit)
         data.update(forward=None, games=games, conflicts=1, generated=(NOW - timedelta(days=1)).isoformat(),
                     weeklyListings=[dict(id="FALLBACK", time=rows["FALLBACK"]["time"].isoformat(),
@@ -109,6 +111,8 @@ class RefreshCoverage(unittest.TestCase):
             "  Matched at build | both within 24h 1 | over 24h · weekly only 0, board only 0, both 0",
             "  Matched at kickoff if unchanged | both within 24h 0 | over 24h · weekly only 0, board only 1, both 0",
             "  Excluded board games | next 7 days 1 | hidden in weekly window 1",
+            "  Next excluded board kickoff | 2026-12-13T14:00:00+00:00 | 1 at that time | "
+            "1 in next 24 hours | board over 24h at next kickoff if unchanged",
             "  Schedule freshness | Week 1 | already stale | 2 starts affected",
             "  Schedule freshness | Board | 24-hour limit 2026-12-13T12:00:00+00:00 | 2 starts affected",
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
@@ -1852,6 +1856,49 @@ class MatchupReasons(unittest.TestCase):
                       lines)
         for token in ("PENDING", "EDGE", "MISSING", "Visitors", "Hosts"):
             self.assertNotIn(token, "\n".join(lines))
+
+    def test_excluded_board_deadline_keeps_board_clock_and_ignores_weekly_order(self):
+        data = self.exclusion_snapshot()
+        excluded = data["audit"]["excludedBoard"]
+        # Board entries for a past, pending and later weekly listing.
+        first = NOW + timedelta(hours=2)
+        for row in excluded:
+            if row["id"] == "PAST":
+                row["time"] = first.astimezone(timezone(timedelta(hours=-5))).isoformat()
+            elif row["id"] == "LATE":
+                row["time"] = first.isoformat()
+            elif row["id"] == "PENDING":
+                row["time"] = (NOW + timedelta(hours=24)).isoformat()
+            elif row["id"] == "MISSING":
+                row["time"] = (NOW + timedelta(hours=24, microseconds=1)).isoformat()
+        excluded.reverse()
+        data["generated"] = (first - timedelta(hours=24)).isoformat()
+        lines = schedule_coverage_lines("nfl", data, NOW)
+        self.assertIn("  Next excluded board kickoff | 2026-12-13T14:00:00+00:00 | 2 at that time | "
+                      "3 in next 24 hours | board within 24h at next kickoff if unchanged", lines)
+        self.assertIn("  Next unmatched kickoff | 2026-12-20T12:00:00+00:00 | "
+                      "schedule only 0, hidden 1, board only 0", lines)
+        data["generated"] = (first - timedelta(hours=24, microseconds=1)).isoformat()
+        self.assertIn("board over 24h at next kickoff if unchanged",
+                      " ".join(schedule_coverage_lines("nfl", data, NOW)))
+
+    def test_deadline_reconciles_with_board_copy_on_withheld_weekly_start(self):
+        data = self.exclusion_snapshot()
+        row = next(r for r in data["audit"]["excludedBoard"] if r["id"] == "EDGE")
+        weekly = next(r for r in data["audit"]["starts"] if r["id"] == "EDGE")
+        row["time"] = weekly["boardMatchup"]["time"] = (NOW + timedelta(minutes=30)).isoformat()
+        lines = schedule_coverage_lines("nfl", data, NOW)
+        self.assertTrue(any("Next excluded board kickoff | 2026-12-13T12:30:00" in s for s in lines))
+        self.assertTrue(any("Next unmatched kickoff | 2026-12-20T12:00:00" in s for s in lines))
+        for key, value in (("time", weekly["time"]), ("away", "X"), ("reason", "Other")):
+            original = row[key]
+            row[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                schedule_coverage_lines("nfl", data, NOW)
+            row[key] = original
+        del weekly["boardMatchup"]
+        with self.assertRaises(ValueError):
+            schedule_coverage_lines("nfl", data, NOW)
 
     def test_exclusions_surface_even_when_all_weekly_starts_match(self):
         self.events["ONE"]["week"] = 1

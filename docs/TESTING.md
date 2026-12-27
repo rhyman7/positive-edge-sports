@@ -1168,3 +1168,9 @@ With two local snapshots compare `final_changes.arrivals` against the earlier un
 Run `python -m unittest discover -s tests -p test_evaluation.py` with Node available. Synthetic tests cover exact one-, six- and 24-hour boundaries, equivalent offsets, reversed log order, backfills, flagged minutes, entries after the freeze and a one-microsecond schedule change. Keep ties and excluded games out of timing counts. Confirm that a later schedule mismatch leaves the original scoring sample and metrics intact.
 
 In Performance, expand Probability coverage. Check that the timing table totals the scored games and has a labeled, keyboard-focusable scroll region. Missing timing data in an older review should leave the existing coverage table intact. Invalid or inconsistent counts should display a warning without interpolating supplied labels or values.
+
+## Excluded board kickoffs
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness`. Cover a board time earlier than the weekly listing, absent and untimed weekly IDs, and conflicting copies of a rejected entry. Test simultaneous kickoffs with different UTC offsets, the fall clock change and the exact 24-hour limits for board age and the upcoming window.
+
+For a keyboard check, open Excluded board games in Data health. Choose Next excluded kickoff, search for an event in a later group and verify zero matches. Clear the search and check tied starts. At kickoff the next group should advance while the original rows remain under Kickoff reached. Open an exclusion from Matchups and confirm focus returns to the search field with the timing filter reset.

@@ -1037,3 +1037,9 @@ The earlier check determines how long the game had been waiting. The current fil
 The retrospective comparison already requires a matching live entry by the recorded freeze. A later entry for the same game ID can carry another kickoff or team order. Retain the original eligibility rule and show how often the last eligible entry by the freeze differs. Separate matches in the freeze minute from earlier matches. A minute label cannot establish the order of actions within that minute.
 
 Count only scored games after all existing exclusions. Group by elapsed time from freeze to verified kickoff. Keep individual timestamps, identities and forecast values out of this table. The original prospective cohort and point forecast cutoffs use their existing independent checks.
+
+## Track excluded board times separately · December 27, 2026
+
+A rejected board entry can precede its weekly listing, lack a weekly time or fall outside the seven-day window. Use its own clock for the next excluded kickoff and the rolling 24-hour count. Keep the existing weekly clock for withheld games. The same event can appear in both views, so their totals cannot be added.
+
+Check that the rejection reason agrees across both views. For a schedule conflict, verify that the board time and team order shown alongside the weekly start match the excluded entry. Reject inconsistencies before rendering. Neither the clock nor a rejected entry can confirm a game or result.

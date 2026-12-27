@@ -1300,6 +1300,7 @@ function updateTimes() {
   if ($("bookRefresh")) updateBookRefresh(now);
   if ($("pendingRecheck") || $("auditScoreChecks")) updateAuditChecks(now);
   if (!d.audit) return;
+  if ($("excludedTiming")) filterExcluded(now);
   if ($("resultGaps")?.open) {
     filterGaps({ clockTick: true, now });
     const weeks = $("overdueWeeks");
@@ -1414,16 +1415,19 @@ function unmatchedStart(row) {
   return ["Absent", "Withheld", "Board only"].includes(row.status);
 }
 
-// Compare the entire build window before applying search or visibility filters.
-// The weekly time governs a withheld start, even when the board differs.
-function unmatchedStarts(starts, now) {
+// Select ties across the entire source list before applying any search filters.
+function kickoffGroups(starts, now, include) {
   const through = preciseInstant(now, 24);
-  const groups = { upcoming: new Set(), next: new Set(), day: new Set() };
+  const groups = { upcoming: new Set(), next: new Set(), day: new Set(), passed: new Set() };
   let first;
   starts.forEach((row, i) => {
-    if (!unmatchedStart(row)) return;
+    if (include && !include(row)) return;
     const at = preciseInstant(row.time);
-    if (!at || at <= now) return;
+    if (!at) return;
+    if (at <= now) {
+      groups.passed.add(i);
+      return;
+    }
     groups.upcoming.add(i);
     if (at <= through) groups.day.add(i);
     if (!first || at < first) {
@@ -1432,6 +1436,20 @@ function unmatchedStarts(starts, now) {
     }
     if (at === first) groups.next.add(i);
   });
+  return { first, groups };
+}
+
+function updateKickoffOptions(select, labels, groups) {
+  for (const option of select.options) {
+    const key = option.value;
+    if (key) setTiming(option, `${labels[key]} (${groups[key].size})`);
+  }
+  return groups[select.value];
+}
+
+// The weekly time governs a withheld start, even when the board differs.
+function unmatchedStarts(starts, now) {
+  const { first, groups } = kickoffGroups(starts, now, unmatchedStart);
   let hidden = 0;
   let board = 0;
   for (const i of groups.next) {
@@ -1466,11 +1484,7 @@ function filterStarts(ages, now) {
   if (priority) {
     const { groups, summary } = unmatchedStarts(starts, now);
     setTiming($("startPriorityHelp"), summary);
-    for (const option of priority.options) {
-      const key = option.value;
-      if (key) setTiming(option, `${priorityLabels[key]} (${groups[key].size})`);
-    }
-    selectedStarts = groups[priority.value];
+    selectedStarts = updateKickoffOptions(priority, priorityLabels, groups);
   }
   const { revisions, conflicts, matchedAges } = scheduleGroups.get(starts) || {};
   // Keep the original indexes so age and kickoff labels stay linked.
@@ -3275,6 +3289,14 @@ function excludedEntries() {
   return rows;
 }
 
+const excludedTimingLabels = {
+  "": "All exclusions",
+  upcoming: "Upcoming",
+  next: "Next excluded kickoff",
+  day: "Next 24 hours",
+  passed: "Kickoff reached",
+};
+
 function excludedBoardPanel() {
   const rows = excludedEntries();
   if (!rows.length) return "";
@@ -3294,12 +3316,15 @@ function excludedBoardPanel() {
     return `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>
       ${exactKickoff(game.start)}${updated ? "<br>Updated " + stamp(updated) : ""}`;
   }
-  return `<details id="excludedBoard"><summary>Excluded board games · ${rows.length}</summary>
+  return `<p id="excludedNext" role="status"></p>
+    <details id="excludedBoard"><summary>Excluded board games · ${rows.length}</summary>
     <p>Matchups left out these games scheduled after the build. Compare the board with the weekly listing for the same event ID, away team first. The reason shows the first failed check. This list can overlap seven-day coverage.</p>
     <div class="startFilters">
       <label>Board team code, event ID or reason<input type="search" id="excludedQuery"></label>
-      <button id="clearExcluded">Clear search</button>
+      <label>Excluded board kickoff<select id="excludedTiming" aria-describedby="excludedNext">${options(Object.entries(excludedTimingLabels))}</select></label>
+      <button id="clearExcluded">Clear filters</button>
     </div>
+    <p>Timing counts use all excluded board times before search. They update with the device clock. A weekly listing can have a different kickoff or none at all.</p>
     <p id="excludedCount" role="status">${rows.length} of ${rows.length} exclusions shown</p>
     ${table(
       ["Event ID", "Reason", "Board at build", "Weekly schedule"],
@@ -3313,21 +3338,32 @@ function excludedBoardPanel() {
     )}</details>`;
 }
 
-function filterExcluded() {
+function filterExcluded(now = reviewClock()) {
   const q = $("excludedQuery").value.trim().toLowerCase();
   const exact = exactEventId(q);
   const rows = excludedEntries();
+  const { first, groups } = kickoffGroups(rows, now);
+  const selectedRows = updateKickoffOptions($("excludedTiming"), excludedTimingLabels, groups);
+  const age = first && stale(d.generated, 24, first) ? "over" : "at most";
+  setTiming(
+    $("excludedNext"),
+    first
+      ? `Next excluded board kickoff · ${stamp(first)} (${bookUTC(first)}) · ${groups.next.size} at that time · ${groups.day.size} in the next 24 hours. The board would be ${age} 24 hours old at that kickoff without an update.`
+      : "No upcoming excluded board kickoffs remain in this review.",
+  );
   let count = 0;
   document.querySelectorAll("#excludedBoard tbody tr").forEach((tr, i) => {
     const { id, away, home, reason } = rows[i];
-    tr.hidden = exact
-      ? id.toLowerCase() !== exact
-      : ![id, away, home, reason].some((term) =>
+    const matches = exact
+      ? id.toLowerCase() === exact
+      : [id, away, home, reason].some((term) =>
           (term || "").toLowerCase().includes(q),
         );
-    if (!tr.hidden) count++;
+    const hide = !matches || Boolean(selectedRows && !selectedRows.has(i));
+    if (tr.hidden !== hide) tr.hidden = hide;
+    if (!hide) count++;
   });
-  $("excludedCount").textContent = `${count} of ${rows.length} exclusions shown`;
+  setTiming($("excludedCount"), `${count} of ${rows.length} exclusions shown`);
 }
 
 function showExcluded(query) {
@@ -3337,6 +3373,7 @@ function showExcluded(query) {
   }
   $("excludedBoard").open = true;
   $("excludedQuery").value = query;
+  $("excludedTiming").value = "";
   filterExcluded();
   $("excludedQuery").focus();
 }
@@ -5287,6 +5324,7 @@ document.addEventListener(
   (e) => {
     if (!e.target.open || !e.target.isConnected) return;
     if (e.target.id === "scheduleStarts") updateStartAges();
+    if (e.target.id === "excludedBoard") filterExcluded();
     if (e.target.id === "pendingStarts") filterListings("pending");
     if (e.target.id === "laterStarts") filterListings("later");
     if (e.target.id === "resultGaps") filterGaps();
@@ -5327,6 +5365,7 @@ document.addEventListener("change", (e) => {
     )
       return filterScoreChecks(prefix);
   }
+  if (e.target.id === "excludedTiming") return filterExcluded();
   if (e.target.id === "pendingWeek") return filterListings("pending");
   if (["laterTiming", "laterFreshness", "pendingFreshness"].includes(e.target.id))
     return updateTimes();

@@ -1132,7 +1132,7 @@ def cohort_coverage_lines(data, now):
     return lines
 
 
-def _excluded_board_lines(data, now, end):
+def _excluded_board_lines(data, now, end, board):
     """Group rejected board starts by their own clock and the weekly ID's status."""
     audit = data["audit"]
     rows = audit.get("excludedBoard", [])
@@ -1143,11 +1143,12 @@ def _excluded_board_lines(data, now, end):
     weekly = {gid: kickoff for gid, _, _, _, kickoff, _ in data["weeklyV1"]}
     check(len(weekly) == len(data["weeklyV1"]) == audit["weeklyCount"])
     visible = {game["id"] for game in data["games"]}
-    withheld = {row["id"] for row in audit["starts"]
+    withheld = {row["id"]: row for row in audit["starts"]
                 if row["status"] == "Withheld" and row["hidden"]}
     check(len(withheld) == audit["withheld"])
     seen = set()
     groups = {"next 7 days": Counter(), "later": Counter()}
+    starts = Counter()
     for row in rows:
         gid = row["id"]
         start = utc(row["time"])
@@ -1162,10 +1163,19 @@ def _excluded_board_lines(data, now, end):
         elif kickoff > end:
             state = "weekly kickoff beyond 7 days"
         else:
-            check(gid in withheld)
-            withheld.remove(gid)
+            listing = withheld.pop(gid, None)
+            check(listing is not None and row["reason"] == listing["reason"])
+            # Both panels must describe the same rejected board entry, even
+            # when its time falls outside the weekly coverage window.
+            if row["reason"] in ("Kickoffs differ", "Teams or order differ"):
+                check(listing.get("boardMatchup") == {k: row[k] for k in ("time", "away", "home")})
+                check((row["reason"] == "Kickoffs differ") == (start != kickoff))
+                check(start != kickoff or (row["away"], row["home"]) != (listing["away"], listing["home"]))
+            else:
+                check("boardMatchup" not in listing)
             state = "hidden in weekly window"
         groups["next 7 days" if start <= end else "later"][state] += 1
+        starts[start] += 1
     check(not withheld)
 
     lines = []
@@ -1175,6 +1185,15 @@ def _excluded_board_lines(data, now, end):
         if counts:
             detail = ", ".join(f"{state} {counts[state]}" for state in order if counts[state])
             lines.append(f"  Excluded board games | {window} {counts.total()} | {detail}")
+    # A rejected board time can precede the weekly kickoff or lack a weekly ID.
+    first = min(starts)
+    through = now + timedelta(hours=24)
+    upcoming = sum(count for start, count in starts.items() if start <= through)
+    age = "over 24h" if first - board > FILE_LIMIT else "within 24h"
+    lines.append(
+        f"  Next excluded board kickoff | {first.isoformat()} | {starts[first]} at that time | "
+        f"{upcoming} in next 24 hours | board {age} at next kickoff if unchanged"
+    )
     return lines
 
 
@@ -1384,7 +1403,7 @@ def schedule_coverage_lines(league, data, now):
             f'expiring before kickoff {counts["expiring"]}'
         )
     lines.extend(_matched_age_lines(matches, board, now))
-    lines.extend(_excluded_board_lines(data, now, end))
+    lines.extend(_excluded_board_lines(data, now, end, board))
     # The same start can need both sources. Keep the two counts independent.
     for limit, week in sorted(deadlines, key=lambda k: (k[0], -1 if k[1] is None else k[1])):
         source = "Board" if week is None else f"Week {week}"

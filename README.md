@@ -31,6 +31,10 @@ Check **7-day window entries in next 24 hours** even when every current start ma
 
 If **Excluded board games** appears, open **Data health → Excluded board games** in the private review. The summary groups rejected games by board kickoff, then shows where the same IDs appear on the weekly schedule. Check this even when all weekly starts match. A board game may have no weekly listing. Games marked **hidden in weekly window** already count toward the weekly hidden total.
 
+Check **Next excluded board kickoff** even if there are no unmatched weekly starts. A rejected board entry can show an earlier kickoff than the weekly listing. The report gives the earliest excluded board time, the number of games at that instant, the count in the next 24 hours and whether the board would be over 24 hours old at that kickoff without an update. These counts can overlap the weekly audit.
+
+In **Data health → Excluded board games**, use **Excluded board kickoff** to review all upcoming entries, the next group, the next 24 hours or kickoffs already reached. The device clock advances these groups. Search narrows the selected group. **Clear filters** restores all entries from the build. Reaching the scheduled time tells you to check a new review for schedule changes or results.
+
 Under **Awaiting weekly finals**, check the oldest starts first. Each week shows whether its file was generated before, at or after kickoff. **Need weekly only** means a matching archive score is available. **Both sources** means the archive also lacks a usable score for that matchup. A recent file can still predate kickoff. Check for a newer weekly file and confirm agreement before grading.
 
 Under **Team histories and notebook**, check how many verified football finals map to two distinct rated teams. If any are missing, the summary lists their weeks and counts. Check those weeks for missing team keys, ambiguous codes or teams outside the ratings. These finals retain their verification status but stay out of team logs and notebook scoring. A mapped result still requires a matching saved matchup and an eligible estimate for personal scoring.

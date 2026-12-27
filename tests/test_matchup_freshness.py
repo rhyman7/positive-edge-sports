@@ -186,6 +186,61 @@ Date.now = () => Date.parse("2026-11-03T12:00Z");
 assert.equal(kickoffAgeOptions(cards), before);
 """)
 
+    def test_excluded_board_uses_its_own_clock_before_search_and_keeps_elapsed_rows(self):
+        self.run_script(r"""
+const first = "2026-11-01T11:00:00.000001Z";
+const end = "2026-11-01T12:00:00.000001Z";
+const times = ["2026-11-01T12:00:00.000002Z",first,end,"2026-11-01T06:00:00.000001-05:00"];
+const excludedBoard = times.map((time,i)=>({time,id:String(i+1),away:"A",home:"B",
+  reason:i===2?"Opponent pending":"Kickoffs differ"}));
+d.conflicts = 4;
+d.audit = {excludedBoard};
+d.weeklyV1 = [["2",1,"A","B","2026-11-09T12:00:00Z",null]];
+const before = JSON.stringify(d);
+assert.match(excludedBoardPanel(),/id="excludedTiming" aria-describedby="excludedNext"/);
+const timing = {id:"excludedTiming",value:"next",
+  options:["","upcoming","next","day","passed"].map(value=>({value}))};
+const searchBox = {value:"",focus(){document.activeElement=this;}};
+const fields = {excludedTiming:timing,excludedNext:{},excludedBoard:{},excludedCount:{},excludedQuery:searchBox};
+const rows = times.map(()=>({hidden:false}));
+document.getElementById = id=>fields[id];
+document.querySelectorAll = selector=>selector==="#excludedBoard tbody tr"?rows:[];
+page="Health";
+let clock=built;
+reviewClock=()=>clock;
+const shown = () => {
+  handlers.change({target:timing});
+  return rows.flatMap((row,i)=>row.hidden?[]:[i]);
+};
+assert.deepEqual(shown(),[1,3]);
+assert.match(fields.excludedNext.textContent,/6:00 AM ET.*11:00:00.000001 UTC.*2 at that time.*3 in the next 24 hours/);
+assert.match(fields.excludedNext.textContent,/at most 24 hours/);
+searchBox.value="Event 3";
+assert.deepEqual(shown(),[]);
+timing.value="day";
+assert.deepEqual(shown(),[2]);
+searchBox.value="kickoffs differ";
+assert.deepEqual(shown(),[1,3]);
+clock=preciseInstant("2026-10-31T12:00:00.000002Z");
+assert.deepEqual(shown(),[0,1,3]);
+searchBox.value="";
+timing.value="next";
+clock=preciseInstant(first);
+assert.deepEqual(shown(),[2]);
+assert.match(fields.excludedNext.textContent,/over 24 hours/);
+clock=preciseInstant(times[0]);
+assert.deepEqual(shown(),[]);
+assert.match(fields.excludedNext.textContent,/No upcoming excluded/);
+timing.value="passed";
+assert.deepEqual(shown(),[0,1,2,3]);
+assert.match(timing.options[4].textContent,/[(]4[)]/);
+showExcluded("Event 1");
+assert.equal(timing.value,"");
+assert.equal(document.activeElement,searchBox);
+assert.equal(fields.excludedCount.textContent,"1 of 4 exclusions shown");
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_unmatched_kickoffs_advance_across_dst_without_changing_the_audit(self):
         self.run_script(r"""
 const row = {away:"A",home:"B",hidden:false,status:"Absent",reason:"Schedule only",
