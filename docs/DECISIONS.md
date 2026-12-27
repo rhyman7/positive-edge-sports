@@ -1003,3 +1003,9 @@ An unresolved team blocks notebook grading. Its result gap still needs the origi
 ## Explain current overdue games by destination week · December 26, 2026
 
 An unchanged count can hide a score arriving for one game as another reaches six hours. Keep the original-week follow-up and independently classify the current overdue listings. Require compatible team identities and the same kickoff before carrying forward an earlier score status. Compare the current week’s clock with its own prior file. Reconcile the breakdown against current weekly totals and existing transitions, including withdrawals and newly assigned kickoffs. Continue to require review for any overdue game.
+
+## Follow lost board matches across reviews · December 26, 2026
+
+A weekly game can lose its board match while retaining a schedule-only card. Count visible and unavailable losses separately. Use the weekly event ID, week, ordered teams and kickoff to define the overlap. Keep new window entries separate and derive frozen membership only from the current validated roster. A newer board timestamp says nothing about the age of that week's file.
+
+A second change to a conflicting board kickoff can leave the exclusion reason unchanged. Compare timed exclusions across the entire board, since the conflicting kickoff can lie beyond seven days. Require agreement with the window reason and any recorded board matchup. Missing or inconsistent evidence cannot establish a revision. A board revision changes neither the weekly event count nor grading.

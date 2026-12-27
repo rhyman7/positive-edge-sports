@@ -1274,6 +1274,19 @@ def compare_board(t):
     assert "Kickoffs differ" in t.inner_text("#boardRows")
     t.fill("#eventLookup", "1")
     assert t.locator("#boardRows tbody th").all_inner_texts() == ["1"]
+    assert "1 schedule only, 1 unavailable" in status
+    assert "Same board timestamp" in t.inner_text("#boardChanges summary")
+    assert not t.locator("#boardFrozen").count()
+    t.select_option("#boardFilter", "Board match lost")
+    t.select_option("#boardDirection", "Same")
+    t.select_option("#boardAge", "Still within 24 hours")
+    t.select_option("#boardCoverage", "Withheld")
+    assert "hidden by current coverage" in t.inner_text("#boardCount")
+    t.get_by_role("button", name="Board coverage (filtered)", exact=True).press("Enter")
+    expect(t.locator("#boardCoverage")).to_be_focused()
+    t.select_option("#boardCoverage", "Schedule only")
+    assert t.locator("#boardRows tbody th").all_inner_texts() == ["1"]
+    t.select_option("#boardCoverage", "")
     t.fill("#eventLookup", "8")
     t.get_by_role("button", name="Entering the window").press("Enter")
     expect(t.locator("#entryRows .scroll")).to_be_focused()

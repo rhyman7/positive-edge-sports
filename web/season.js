@@ -2745,7 +2745,8 @@ function laterBoardGames(listings) {
     const weekly = weeklyMap(d, league, built);
     const weeks = weekCounts(d, weekly, built);
     const board = boardWindow(d, weekly, weeks, built);
-    index = laterBoardIndex(d, weekly, weeks, built, board);
+    const timed = timedBoardIndex(d, weekly, built, board);
+    index = laterBoardIndex(timed, weekly, weeks, board);
     if (!index) throw Error();
   } catch {
     controls.textContent = "Board coverage unavailable. Weekly listings are still shown.";

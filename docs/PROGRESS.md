@@ -2220,3 +2220,15 @@ The 6:53 p.m. Eastern replay against the 6 p.m. review matched the overdue count
 All 19 college starts and 12 of 13 NFL starts in the seven-day window matched the board. One previously matched Week 17 NFL listing remained visible as schedule only, outside the frozen sample. Recheck that listing on the next board refresh and require weekly and archive agreement for the overdue college game. The next frozen six-hour check is December 26 at 8 p.m. Eastern.
 
 The build and 369 tests passed, including public-file checks and synthetic cases with equal totals but different overdue games. Chromium remained unavailable.
+
+## Trace lost and withheld football board matches · December 26, 2026
+
+The private comparison now separates losses that remain visible as schedule only from games unavailable in Matchups. Filter changes by current coverage, weekly file age, timestamp direction and frozen matchup. Two consistent exclusions can show a revised board kickoff or opponent even when the reason stayed the same. Games entering the window remain separate.
+
+At 8 p.m. Eastern the private replay against the 6 p.m. review showed 12 of 13 NFL starts and 19 of 19 college starts matched in the next seven days. All matches had both files within 24 hours. The Week 17 NFL loss remained visible as schedule only, outside the frozen sample. The board timestamp advanced while the weekly timestamp stayed the same. Recheck on the next board refresh.
+
+Preflight and the season review agreed on two overdue college games. The continuing gap needs a matching weekly final. The game that just reached six hours still needs both sources. Require weekly and archive agreement before grading. The next frozen six-hour check is December 26 at 9:30 p.m. Eastern.
+
+The original 67 games comprise 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. The frozen digests and original exclusion checks passed. Previously graded outcomes were unchanged. No model or grading rule changed. The generated comparison left both league snapshots unchanged.
+
+The build and 372 tests passed, including public-file checks, simulated keyboard focus through exact ID lookup and conflicting board times beyond seven days. Chromium was unavailable for browser testing.

@@ -116,3 +116,165 @@ for (const mutate of [
 }
 assert.ok(evidence());
 """)
+
+    def test_board_losses_keep_file_clocks_and_frozen_identity_separate(self):
+        self.run_script(r"""
+const kickoff = "2026-12-16T12:00:00+00:00";
+const next = "2026-12-21T12:00:00.000001+00:00";
+const shown = {status:"Shown", hidden:false, reason:"Teams and kickoff agree"};
+const absent = {status:"Absent", hidden:false, reason:"Schedule only"};
+const withheld = {status:"Withheld", hidden:true, reason:"<img src=x>"};
+const hidden = {status:"Absent", hidden:true, reason:"No team mapping"};
+const games = new Map(["1","10","2","3","4","5","6"].map(key =>
+  [key, {week:key==="2"?2:1, away:"A", home:"B", start:key==="6"?next:kickoff}]));
+const week = updatedText => ({updatedText, updated:reviewTime(updatedText)});
+const prior = {built:reviewTime(time), games:new Map(games),
+  weeks:new Map([[1,week(time)], [2,week(time)]]),
+  board:{end:reviewTime(next)-1, rows:new Map([
+    ["1",shown],["10",shown],["2",absent],["3",shown],["4",shown],["5",shown]])}};
+const current = {built:reviewTime("2026-12-15T12:00:00.000001+00:00"), games,
+  weeks:new Map([[1,week(time)], [2,week(updated)]]),
+  board:{end:reviewTime("2026-12-22T12:00:00.000001+00:00"), rows:new Map([
+    ["1",absent],["10",withheld],["2",shown],["3",hidden],["4",shown],
+    ["5",absent],["6",absent]])}};
+prior.games.set("5", {...games.get("5"), start:"2026-12-16T12:00:00.000001+00:00"});
+const original = {time:kickoff,away:"A",home:"B"};
+const roster = new Map([["1",{row:original}],["10",{row:{...original,time:prior.games.get("5").start}}],
+  ["6",{row:{...original,time:next}}]]);
+const diff = boardDiff(prior,current,roster);
+assert.match(diff.summary,/Board matches lost · 3. Gained · 1/);
+assert.match(diff.summary,/1 schedule only, 2 unavailable/);
+assert.deepEqual(diff.rows.map(r=>r[0]),["1","10","2","3"]);
+assert.deepEqual(diff.entered.map(r=>r[0]),["6"]);
+assert.match(diff.entryFiles.summary(),/Exact frozen matchups · 1/);
+assert.match(diff.rows[0][2],/12:00:00Z.*Within 24 hours/);
+assert.match(diff.rows[0][3],/12:00:00Z.*Over 24 hours/);
+assert.match(diff.rows[1].at(-1),/Revised matchup.*Kickoff changed.*000001 UTC/s);
+assert.match(diff.rows[1][3],/&lt;img/);
+assert.match(diff.rows[2].at(-1),/Outside sample/);
+let markup, focused, jump;
+const controls = {};
+function element(key) {
+  return {id:key,value:"",addEventListener(event,handler){this[event]=handler;},
+    replaceChildren(){jump=null;this.childElementCount=0;},
+    append(button){jump=button;this.childElementCount=1;},
+    closest(){return null;},querySelector(){return element("table");},
+    focus(){focused=key;}};
+}
+document.getElementById = key => controls[key] ??= element(key);
+document.createElement = element;
+const lookup = scheduleLookup({insertAdjacentHTML(_,html){markup=html;}});
+showBoardChanges(lookup,diff,"Newer board timestamp");
+assert.match(markup,/Newer board timestamp · Exact frozen matchups · 1 \(1 over 24 hours\)/);
+assert.match(markup,/Schedule only · 1/);
+assert.match(markup,/Absent and hidden · 1/);
+assert.equal(controls.boardCount.textContent,"4 of 4 games");
+assert.doesNotMatch(controls.boardRows.innerHTML,/<img/);
+controls.boardFilter.value="Board match lost";
+controls.boardAge.value="Now over 24 hours";
+controls.boardDirection.value="Same";
+controls.boardDirection.change();
+assert.equal(controls.boardCount.textContent,"3 of 4 games");
+controls.boardCoverage.value="Schedule only";
+controls.boardCoverage.change();
+assert.equal(controls.boardCount.textContent,"1 of 4 games");
+controls.eventLookup.value="Event 10";
+controls.eventLookup.input();
+assert.equal(jump.textContent,"Board coverage (filtered)");
+jump.click();
+assert.equal(focused,"boardCoverage");
+controls.boardCoverage.value="Withheld";
+controls.boardCoverage.change();
+controls.boardFrozen.value="Exact matchup";
+controls.boardFrozen.change();
+jump.click();
+assert.equal(focused,"boardFrozen");
+controls.boardFrozen.value="Revised matchup";
+controls.boardFrozen.change();
+assert.equal(jump.textContent,"Board coverage");
+jump.click();
+assert.equal(focused,"table");
+assert.match(controls.boardRows.innerHTML,/Kickoff changed/);
+showBoardChanges(lookup,boardDiff(prior,current,null),"Board times unavailable");
+assert.doesNotMatch(markup,/boardFrozen|Exact frozen/);
+assert.match(markup,/Board times unavailable/);
+""")
+
+    def test_withheld_board_changes_require_two_consistent_exclusions(self):
+        self.run_script("""
+const weekly = "2026-12-16T11:00:00+00:00";
+const boardTime = "2026-12-23T10:00:00+00:00";
+const later = "2026-12-23T10:00:00.000001+00:00";
+function snapshot(current, boardStart, away="A") {
+  const reason = boardStart===weekly ? "Teams or order differ" : "Kickoffs differ";
+  const boardMatchup = {time:boardStart,away,home:"B"};
+  const starts = [{id,away:"A",home:"B",time:weekly,weeklyAt:time,
+    status:"Withheld",hidden:true,reason,boardMatchup}];
+  const end = current ? "2026-12-22T12:00:00+00:00" : "2026-12-21T12:00:00+00:00";
+  const weeks = [{week:1,updated:time,games:1,missing:1,verified:0,unverified:0}];
+  return {season:2026,weeklyV1:[[id,1,"A","B",weekly,null]],evaluation:{finals:0},
+    games:[],weeklyListings:[],conflicts:1,generated:time,
+    audit:{starts,end,weeklyCount:1,verified:0,expected:1,matched:0,absent:0,withheld:1,
+      onlyBoard:0,hidden:1,inventory:{weeks},excludedBoard:[{id,reason,...boardMatchup}]}};
+}
+const earlier = snapshot(false,boardTime);
+function compare(before,after) {
+  return boardDiff(scheduleSnapshot(before,reviewTime(time)),
+    scheduleSnapshot(after,reviewTime("2026-12-15T12:00:00+00:00")), null);
+}
+const diff = compare(earlier,snapshot(true,later));
+assert.equal(diff.rows.length,1);
+assert.equal(diff.rows[0][1],"Withheld matchup changed");
+assert.match(diff.rows[0][2],/2026-12-23 10:00:00 UTC/);
+assert.match(diff.rows[0][3],/10:00:00.000001 UTC/);
+assert.equal(diff.coverage.get(id),"Withheld");
+assert.match(diff.summary,/Board matches lost · 0. Gained · 0/);
+assert.equal(compare(earlier,snapshot(true,boardTime)).rows.length,0);
+const teams = compare(snapshot(false,weekly,"C"),snapshot(true,weekly,"<img>"));
+assert.equal(teams.rows[0][1],"Withheld matchup changed");
+assert.match(teams.rows[0][3],/&lt;img&gt;/);
+for (const corrupt of [
+  s => delete s.audit.excludedBoard,
+  s => s.audit.excludedBoard[0].time = "bad",
+  s => s.audit.excludedBoard[0].id = "2",
+  s => s.audit.excludedBoard[0].reason = "Other reason",
+  s => s.audit.starts[0].boardMatchup.time = weekly,
+  s => {s.conflicts++;s.audit.excludedBoard.push(s.audit.excludedBoard[0]);},
+  s => s.audit.starts[0].boardMatchup.away = s.audit.excludedBoard[0].away = "TBD",
+]) {
+  const after = snapshot(true,later);
+  corrupt(after);
+  assert.equal(compare(earlier,after).rows.length,0,String(corrupt));
+}
+""")
+
+    def test_earlier_withheld_board_entry_stays_out_of_shared_losses(self):
+        self.run_script("""
+const kickoff = "2026-12-21T12:00:00.000001+00:00";
+const conflict = {id,away:"A",home:"B",reason:"Kickoffs differ",
+  time:"2026-12-20T12:00:00+00:00"};
+const game = {id,time:kickoff,away:"A",home:"B",weeklyAt:time};
+const weeks = [{week:1,updated:time,games:1,missing:1,verified:0,unverified:0}];
+const previous = {season:2026,weeklyV1:[[id,1,"A","B",kickoff,null]],
+  evaluation:{finals:0},games:[],weeklyListings:[],conflicts:1,generated:time,
+  audit:{starts:[],end:"2026-12-21T12:00:00+00:00",weeklyCount:1,verified:0,
+    expected:0,matched:0,absent:0,withheld:0,onlyBoard:0,hidden:0,
+    inventory:{weeks},excludedBoard:[conflict]}};
+const current = {...previous,conflicts:0,
+  weeklyListings:[{...game,codes:["A","B"],scheduleOnly:true}],
+  audit:{...previous.audit,expected:1,absent:1,excludedBoard:[],
+    end:"2026-12-22T12:00:00+00:00",
+    starts:[{...game,status:"Absent",hidden:false,reason:"Schedule only"}]}};
+function compare() {
+  return boardDiff(scheduleSnapshot(previous,reviewTime(time)),
+    scheduleSnapshot(current,reviewTime("2026-12-15T12:00:00+00:00")),null);
+}
+const diff = compare();
+assert.equal(diff.rows.length,0);
+assert.equal(diff.entered.length,1);
+assert.match(diff.entered[0][2],/Earlier board · Withheld · Kickoffs differ.*2026-12-20/);
+assert.equal(diff.entryFiles.filters()[0].values.get(id),"Still within 24 hours");
+assert.equal(diff.changeFiles.filters()[0].values.size,0);
+previous.audit.excludedBoard.push(conflict);
+assert.doesNotMatch(compare().entered[0][2],/Earlier board/);
+""")

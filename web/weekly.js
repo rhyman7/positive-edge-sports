@@ -752,7 +752,7 @@ function boardWindow(snapshot, games, weeks, built) {
 
 // A later weekly kickoff can conflict with an earlier board time. Index
 // every upcoming entry before joining by event ID, regardless of window.
-function laterBoardIndex(snapshot, weekly, weeks, built, coverage) {
+function timedBoardIndex(snapshot, weekly, built, coverage) {
   if (!coverage) return null;
   const excluded = snapshot.audit.excludedBoard;
   if (
@@ -784,6 +784,12 @@ function laterBoardIndex(snapshot, weekly, weeks, built, coverage) {
       return null;
     withheld.set(row.id, row);
   }
+  return { cards, withheld };
+}
+
+function laterBoardIndex(timed, weekly, weeks, coverage) {
+  if (!timed) return null;
+  const { cards, withheld } = timed;
   const index = new Map();
   for (const [id, { week, start, away, home }] of weekly) {
     if (!start || reviewTime(start) <= coverage.end) continue;
@@ -1060,35 +1066,93 @@ function showWeeklyAges(lookup, prior, current, scope, roster) {
             "Still no upcoming entry",
           ],
         },
-        includeCoverage && {
-          id: "sharedAgeCoverage",
-          label: "Current coverage for upcoming games",
-          all: "Any current coverage",
-          name: "current coverage",
-          values: coverage,
-          order: [
-            "Board match",
-            "Schedule only",
-            "Withheld",
-            "Absent and hidden",
-          ],
-        },
+        includeCoverage &&
+          coverageFilter("sharedAgeCoverage", "upcoming games", coverage),
         frozen.filter,
       ],
     },
   );
 }
 
+function coverageFilter(id, group, values) {
+  return {
+    id,
+    label: "Current coverage for " + group,
+    all: "Any current coverage",
+    name: "current coverage",
+    values,
+    order: ["Board match", "Schedule only", "Withheld", "Absent and hidden"],
+  };
+}
+
+// Keep the two windows independent, including counts and missing timestamps.
+function boardFileFilters(roster, prefix, group) {
+  const frozen = freshnessMatchups(roster, prefix, group);
+  const ages = new Map();
+  const directions = new Map();
+  return {
+    describe(id, game, before, after) {
+      const direction = fileDirection(before.time, after.time);
+      if (direction) directions.set(id, direction);
+      ages.set(
+        id,
+        direction ? fileAgeChange(before.old, after.old) : "File times unavailable",
+      );
+      return frozen.describe(id, game, after.old);
+    },
+    summary: frozen.summary,
+    filters: () => [
+      {
+        id: prefix + "Age",
+        label: "Weekly file age for " + group,
+        all: "Any file age",
+        name: "file age",
+        values: ages,
+        order: [
+          "Now over 24 hours",
+          "Still over 24 hours",
+          "Now within 24 hours",
+          "Still within 24 hours",
+          "File times unavailable",
+        ],
+      },
+      directionFilter(prefix, group, directions),
+      frozen.filter,
+    ],
+  };
+}
+
+// A withheld board kickoff can move again without changing the reason.
+// Use the independently indexed exclusion only when the window agrees.
+function withheldMatchup(board, row) {
+  if (row?.status !== "Withheld") return null;
+  const entry = board.withheld?.get(row.id);
+  if (!entry || entry.reason !== row.reason || unresolvedTeams(entry.away, entry.home))
+    return null;
+  const extra = row.boardMatchup;
+  if (
+    extra !== undefined &&
+    (!extra || ["away", "home", "time"].some((key) => extra[key] !== entry[key]))
+  )
+    return null;
+  const moved = reviewTime(entry.time) !== reviewTime(row.time);
+  if (moved !== (row.reason === "Kickoffs differ")) return null;
+  const differentTeams = row.away !== entry.away || row.home !== entry.home;
+  if (!moved && differentTeams !== (row.reason === "Teams or order differ"))
+    return null;
+  return entry;
+}
+
 function boardDiff(prior, current, roster) {
-  const entryFrozen = freshnessMatchups(
+  const entryFiles = boardFileFilters(
     roster,
     "entry",
     "games entering the window",
   );
+  const changeFiles = boardFileFilters(roster, "board", "board changes");
   const rows = [];
   const entered = [];
-  const entryAges = new Map();
-  const entryDirections = new Map();
+  const coverage = new Map();
   const unavailable = new Map();
   if (!prior.board || !current.board)
     return {
@@ -1098,8 +1162,12 @@ function boardDiff(prior, current, roster) {
     };
   let shared = 0,
     lost = 0,
+    lostVisible = 0,
     gained = 0;
-  const cell = (row) => esc(row.status) + "<br>" + esc(row.reason);
+  const cell = (row, exclusion) =>
+    exclusion
+      ? laterBoardCell({ status: row.status, exclusion })
+      : esc(row.status) + "<br>" + esc(row.reason);
   const file = (review, week) =>
     sourceTime(review.weeks.get(week), "updatedText", review.built);
   for (const [id, b] of current.board.rows) {
@@ -1115,48 +1183,54 @@ function boardDiff(prior, current, roster) {
     // Both audits validated every weekly start in their respective windows.
     // A later kickoff can already have a board card outside the earlier audit.
     const entry = reviewTime(game.start) > prior.board.end;
+    const oldBoard = withheldMatchup(prior.board, a);
+    const newBoard = withheldMatchup(current.board, b);
+    const revised =
+      oldBoard &&
+      newBoard &&
+      (oldBoard.away !== newBoard.away ||
+        oldBoard.home !== newBoard.home ||
+        reviewTime(oldBoard.time) !== reviewTime(newBoard.time));
     if (!entry) {
       shared++;
       if (
         a.status === b.status &&
         a.hidden === b.hidden &&
-        a.reason === b.reason
+        a.reason === b.reason &&
+        !revised
       )
         continue;
     }
+    const before = file(prior, game.week);
+    const after = file(current, game.week);
+    const files = entry ? entryFiles : changeFiles;
+    const frozenLabel = files.describe(id, game, before, after);
+    const label = boardCoverageLabel(b);
+    if (!entry) coverage.set(id, label);
     let change;
-    let frozenLabel = "";
-    let earlierCell,
-      currentCell = cell(b);
+    let earlierCell =
+      (entry ? "Outside earlier window" : cell(a, oldBoard)) + "<br>" + before.cell;
     if (entry) {
-      const before = file(prior, game.week);
-      const after = file(current, game.week);
-      frozenLabel = entryFrozen.describe(id, game, after.old);
-      const direction = fileDirection(before.time, after.time);
-      if (direction) {
-        entryDirections.set(id, direction);
-        entryAges.set(id, fileAgeChange(before.old, after.old));
-      } else entryAges.set(id, "File times unavailable");
-      earlierCell = "Outside earlier window<br>" + before.cell;
       if (prior.later)
         earlierCell += "<br>Earlier board · " + laterBoardCell(prior.later.get(id));
-      currentCell += "<br>" + after.cell;
       if (b.hidden) unavailable.set(id, "Unavailable in Matchups");
-      change = boardCoverageLabel(b);
+      change = label;
     } else if (a.status === "Shown") {
       change = "Board match lost";
       lost++;
+      if (!b.hidden) lostVisible++;
     } else if (b.status === "Shown") {
       change = "Board match gained";
       gained++;
     } else if (a.hidden !== b.hidden)
       change = b.hidden ? "Schedule only removed" : "Schedule only added";
-    else change = "Exclusion changed";
+    else change = revised ? "Withheld matchup changed" : "Exclusion changed";
     (entry ? entered : rows).push([
       esc(id),
       change,
-      entry ? earlierCell : cell(a),
-      currentCell,
+      earlierCell,
+      cell(b, newBoard) + "<br>" + after.cell,
+      ...(entry ? [] : [label]),
       reportChange(earlier, game, prior.weeks, current.weeks),
       `Week ${game.week} · ${schedulePair(game.away, game.home)}<br>${exactKickoff(game.start)}` +
         frozenLabel,
@@ -1168,15 +1242,38 @@ function boardDiff(prior, current, roster) {
       : shared
         ? `Seven-day overlap · ${shared} unchanged weekly ${shared === 1 ? "matchup" : "matchups"}. Board matches lost · ${lost}. Gained · ${gained}.`
         : "No unchanged weekly matchups to compare in the seven-day overlap.";
+  const visibility = lost
+    ? ` Lost matches in Matchups · ${lostVisible} schedule only, ${lost - lostVisible} unavailable.`
+    : "";
   return {
     rows,
     entered,
-    entryFrozen,
-    entryAges,
-    entryDirections,
+    entryFiles,
+    changeFiles,
+    coverage,
     unavailable,
-    summary: overlap + ` Entered the seven-day window · ${entered.length}.`,
+    summary: overlap + visibility + ` Entered the seven-day window · ${entered.length}.`,
   };
+}
+
+function showBoardChanges(lookup, board, boardClock) {
+  if (!board.rows.length) return;
+  showReviewRows(
+    lookup,
+    "board",
+    `Review board coverage changes · ${board.rows.length} · ${boardClock}${board.changeFiles.summary()}`,
+    "Only weekly games in both seven-day windows with the same event ID, week, ordered team codes and kickoff qualify. Pending opponents and board-only games are excluded. Schedule-only games remain in Matchups. Withheld and hidden games are unavailable. A withheld matchup change compares the two board schedules for the same weekly game. Earlier and Current show weekly file times in UTC and ages at each build. Board changes do not confirm cancellations or change weekly event counts or grades.",
+    "Filter board coverage changes",
+    "Board change",
+    board.rows,
+    {
+      columns: ["Current coverage", "Weekly report time", "Weekly matchup"],
+      extraFilters: [
+        coverageFilter("boardCoverage", "board changes", board.coverage),
+        ...board.changeFiles.filters(),
+      ],
+    },
+  );
 }
 
 function scheduleSnapshot(snapshot, built) {
@@ -1187,7 +1284,9 @@ function scheduleSnapshot(snapshot, built) {
   // Optional historical evidence must never block weekly file comparisons.
   let later = null;
   try {
-    later = laterBoardIndex(snapshot, games, weeks, built, board);
+    const timed = timedBoardIndex(snapshot, games, built, board);
+    if (timed) board.withheld = timed.withheld;
+    later = laterBoardIndex(timed, games, weeks, board);
   } catch {
     later = null;
   }
@@ -2542,25 +2641,15 @@ function compareSchedule(earlier, earlierTime, status, output) {
   if (roster)
     output.insertAdjacentHTML(
       "beforeend",
-      "<p>In the file age and window entry tables, an exact frozen matchup has the original event ID, teams in order and kickoff. A revised matchup has the same ID but different teams, team order or kickoff. Age counts use the weekly file at the current build. These checks cannot change a grade.</p>",
+      "<p>In the file age, board change and window entry tables, an exact frozen matchup has the original event ID, teams in order and kickoff. A revised matchup has the same ID but different teams, team order or kickoff. Age counts use the weekly file at the current build. These checks cannot change a grade.</p>",
     );
   const lookup = scheduleLookup(output);
-  if (board.rows.length)
-    showReviewRows(
-      lookup,
-      "board",
-      `Review board coverage changes · ${board.rows.length}`,
-      "Only weekly games in both seven-day windows with the same event ID, week, ordered team codes and kickoff qualify. Pending opponents and board-only games are excluded. A lost board match may still appear in Matchups as schedule only. These changes do not add to the weekly event count.",
-      "Filter board coverage changes",
-      "Board change",
-      board.rows,
-      { columns: ["Weekly report time", "Weekly matchup"] },
-    );
+  showBoardChanges(lookup, board, boardClock);
   if (board.entered.length)
     showReviewRows(
       lookup,
       "entry",
-      `Review games entering the seven-day window · ${board.entered.length}${board.entryFrozen.summary()}`,
+      `Review games entering the seven-day window · ${board.entered.length}${board.entryFiles.summary()}`,
       `These weekly games start after the earlier window ended at ${bookUTC(earlier.audit.end)}. Both reviews list the same event ID, week, ordered team codes and kickoff. A game could already have appeared on the earlier board. Entering the window does not count as a new listing or a board gain. Schedule-only games appear in Matchups. Hidden and withheld games do not. Earlier and Current show weekly file times in UTC and ages at each build.`,
       "Filter by current coverage",
       "Current coverage",
@@ -2568,28 +2657,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       {
         columns: ["Weekly report time", "Weekly matchup"],
         subgroups: board.unavailable,
-        extraFilters: [
-          {
-            id: "entryAge",
-            label: "Weekly file age for games entering the window",
-            all: "Any file age",
-            name: "file age",
-            values: board.entryAges,
-            order: [
-              "Now over 24 hours",
-              "Still over 24 hours",
-              "Now within 24 hours",
-              "Still within 24 hours",
-              "File times unavailable",
-            ],
-          },
-          directionFilter(
-            "entry",
-            "games entering the window",
-            board.entryDirections,
-          ),
-          board.entryFrozen.filter,
-        ],
+        extraFilters: board.entryFiles.filters(),
       },
     );
   showWeeklyAges(lookup, prior, current, "shared", roster);

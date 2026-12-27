@@ -1132,3 +1132,9 @@ For a private replay, compare normalized snapshots and coverage lines to the par
 Run the recheck suite. Replace a previously overdue game with another at exactly six hours and verify the CLI still requests review. Cover an unchanged total, a missing earlier kickoff, a withdrawn final, changed team keys, a moved week, a replacement ID and a long interval spanning the seven-day boundary. Swap origins between two weeks while preserving both totals and require rejection. Check the output for source names, IDs, paths, timestamps and scores.
 
 On private inputs, compare the current weekly counts with overdue gaps in the season review and match repeated listings to the earlier evidence. Remove only the new comparison section and check the rest against the parent at the same clocks.
+
+## Board changes inside both seven-day windows
+
+Run `python -m unittest discover -s tests -p test_schedule_evidence.py`. Compare visible and unavailable losses with a gain, a changed weekly kickoff and a game entering the window. Check the 24-hour boundary to the microsecond. Combine exact ID lookup with coverage, weekly age, timestamp and frozen matchup filters. A filtered jump should focus the first control hiding the event. Repeat with the keyboard in the weekly browser suite.
+
+Keep the weekly game fixed and change only the withheld board kickoff beyond the window by one microsecond. Expect a board revision with both times, zero gains and zero losses. Try different opponents, escaped markup, repeated IDs and missing or inconsistent exclusion evidence. Never infer a revision from one schedule alone.
