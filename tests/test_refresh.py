@@ -120,7 +120,7 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), b"earlier")
 
     def test_duplicate_source_fields_fail_before_writing_a_review(self):
-        def collect(inputs, pinned):
+        def collect(inputs, pinned, *, football_only=False):
             folder = inputs / "nfl/data"
             folder.mkdir(parents=True)
             (folder / "season.json").write_text(
@@ -427,11 +427,108 @@ class PrivateOutput(unittest.TestCase):
             snapshots[league] = data
         return snapshots
 
-    def test_frozen_summary_or_source_change_stops_both_refresh_modes(self):
+    def test_football_collection_skips_only_basketball(self):
+        repos = []
+
+        def source(cache, op, *args):
+            if op == "init":
+                repos.append(cache.name)
+                if cache.name in ("nba", "cbb"):
+                    raise refresh.SourceError("Basketball unavailable")
+            if op == "rev-parse":
+                return refresh.SOURCES[cache.name].encode()
+            if op == "ls-tree":
+                if cache.name == "fb-value-board":
+                    return b"data/forecast_log/known_bad.csv"
+                return b"data/season.json"
+            if op == "show":
+                if args[0].endswith(".csv"):
+                    return b"league,at,reason\nnfl,2026-10-10 12:30,flagged\n"
+                return b'{"season":2026}'
+            return b""
+
+        with patch("refresh.git", side_effect=source), redirect_stdout(StringIO()):
+            for pinned in (True, False):
+                repos.clear()
+                folder = self.folder / str(pinned)
+                with patch("refresh.check_original_exclusions", wraps=refresh.check_original_exclusions) as check:
+                    refresh.collect(folder, pinned, football_only=True)
+                self.assertEqual(repos, ["nfl", "cfb", "fb-value-board"])
+                self.assertEqual(set(json.loads((folder / "revisions.json").read_text())), set(repos))
+                self.assertEqual(check.call_count, int(not pinned))
+                for league in ("nfl", "cfb"):
+                    self.assertEqual((folder / "forward" / (league + ".json")).exists(), not pinned)
+            with self.assertRaises(refresh.SourceError):
+                refresh.run_refresh(self.output, False)
+            self.assertFalse(self.output.exists())
+
+    def test_football_check_matches_saved_coverage_without_rendering(self):
+        now = forward.CUTOFF + timedelta(days=1)
+        snapshots = {}
+        folders = []
+
+        def collect(folder, pinned, *, football_only):
+            self.assertTrue(football_only)
+            self.assertFalse(pinned)
+            folders.append(folder)
+            snapshots.update(self.frozen_pair(folder, now))
+
+        with patch("refresh.collect", side_effect=collect), patch("season.datetime") as clock, patch(
+            "season.integrate", side_effect=lambda folder, league, t: snapshots[league]
+        ), patch("season.season_page", return_value=self.html) as page:
+            clock.now.return_value = now
+            check, saved = StringIO(), StringIO()
+            with redirect_stdout(check), patch("refresh.review_path") as destination, patch(
+                "refresh.write_review"
+            ) as write:
+                refresh.main(["--check-football"])
+            destination.assert_not_called()
+            write.assert_not_called()
+            page.assert_not_called()
+            self.assertFalse(folders[0].exists())
+            lines = check.getvalue().splitlines()
+            self.assertIn(now.isoformat(), lines[0])
+            self.assertNotIn("synthetic", check.getvalue())
+            for league in ("NFL", "CFB"):
+                self.assertTrue(any(line.startswith(league) for line in lines))
+            with redirect_stdout(saved):
+                refresh.main(["--football-only", "--coverage", "--output", str(self.output)])
+            self.assertEqual(saved.getvalue().splitlines()[:-1], lines[1:])
+            self.assertEqual(self.output.read_text(), self.html)
+
+    def test_only_pinned_check_accepts_missing_2026_pair(self):
+        fixture = self.football_snapshot(forward.CUTOFF, frozen=False)
+        with patch("refresh.collect") as collect, patch("season.datetime") as clock, patch(
+            "season.integrate", return_value=fixture
+        ), redirect_stdout(StringIO()) as log:
+            clock.now.return_value = forward.CUTOFF
+            with self.assertRaisesRegex(SystemExit, "Incomplete frozen cohort"):
+                refresh.main(["--check-football"])
+            self.assertEqual(log.getvalue(), "")
+            refresh.main(["--check-football", "--pinned"])
+            self.assertTrue(collect.call_args.args[1])
+            self.assertTrue(collect.call_args.kwargs["football_only"])
+            self.assertTrue(log.getvalue().startswith("Pinned football coverage"))
+
+    def test_check_rejects_malformed_revision_before_printing_it(self):
+        with patch("refresh.git", return_value=b"private fixture"), redirect_stdout(StringIO()) as log:
+            with self.assertRaisesRegex(SystemExit, "Refresh rejected"):
+                refresh.main(["--check-football"])
+            self.assertEqual(log.getvalue(), "")
+
+    def test_check_rejects_save_options_before_collection(self):
+        for args in (["--output", str(self.output)], ["--football-only"]):
+            with patch("refresh.collect") as collect, redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as caught:
+                    refresh.main(["--check-football", *args])
+                self.assertEqual(caught.exception.code, 2)
+                collect.assert_not_called()
+
+    def test_frozen_summary_or_source_change_stops_all_refresh_modes(self):
         now = forward.CUTOFF + timedelta(days=1)
         snapshots = {}
 
-        def collect(folder, pinned):
+        def collect(folder, pinned, *, football_only=False):
             snapshots.update(self.frozen_pair(folder, now))
 
         def integrate(folder, league, clock):
@@ -451,16 +548,22 @@ class PrivateOutput(unittest.TestCase):
             return data
 
         for change in ("loss", "replacement", "removed", "changed"):
-            for verbose in (False, True):
+            for mode in ("save", "coverage", "check", "football-only"):
                 log = StringIO()
-                with self.subTest(change=change, verbose=verbose), patch(
+                with self.subTest(change=change, mode=mode), patch(
                     "refresh.collect", side_effect=collect
                 ), patch("season.datetime") as clock, patch(
                     "season.integrate", side_effect=integrate
                 ), patch("season.season_page") as page, redirect_stdout(log):
                     clock.now.return_value = now
                     with self.assertRaisesRegex(refresh.SourceFormatError, "^Inconsistent football review$"):
-                        refresh.run_refresh(self.output, False, coverage=verbose)
+                        if mode == "check":
+                            refresh.check_football(False)
+                        else:
+                            refresh.run_refresh(
+                                self.output, False, coverage=mode == "coverage",
+                                football_only=mode == "football-only",
+                            )
                     page.assert_not_called()
                     self.assertFalse(self.output.exists())
                     self.assertEqual(log.getvalue(), "")

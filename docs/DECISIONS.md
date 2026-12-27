@@ -1095,3 +1095,7 @@ The evidence cannot distinguish a duplicate listing from a code ambiguity or rea
 ## Check both schedules at the next frozen kickoff · December 27, 2026
 
 A weekly file can still be within its age limit after the board has expired. Show each clock separately and count missing listings apart from old files. Retain all simultaneous starts before applying search filters. Advance the group on the exact kickoff instant, even when the next group has the same number of games. Keep weekly reminders available when the board cannot be validated. No date or file age can establish a result.
+
+## Independent football refresh · December 27, 2026
+
+A basketball outage should leave football checks available. Require an explicit choice to omit basketball so a failed full refresh cannot silently produce a smaller review. Both football commands share the same source allowlist, build clock and reconciliation checks as the full review. The terminal check skips page generation and waits for temporary file cleanup before printing coverage. A successful run establishes internal consistency. It cannot establish that a source is complete or up to date.

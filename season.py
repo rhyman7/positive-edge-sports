@@ -1616,7 +1616,8 @@ def coverage_lines(league, data, now):
     return lines
 
 
-def render_review(folder, *, coverage=None, require_forward=False):
+def football_review(folder, *, require_forward=False):
+    """Validate both football leagues together at one instant."""
     now = datetime.now(timezone.utc)
     snapshot = {l: integrate(folder, l, now) for l in ("nfl", "cfb")}
     # load_review checks each digest and size. Reject a partial pair before
@@ -1639,6 +1640,11 @@ def render_review(folder, *, coverage=None, require_forward=False):
                 check_frozen_panel(folder / "forward" / (league + ".json"), league, data, now)
     except (KeyError, TypeError, ValueError, IndexError, OverflowError, OSError):
         raise SourceFormatError("Inconsistent football review") from None
+    return snapshot, now, lines
+
+
+def render_review(folder, *, coverage=None, require_forward=False):
+    snapshot, now, lines = football_review(folder, require_forward=require_forward)
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"
         if path.exists():

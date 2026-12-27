@@ -19,7 +19,11 @@ On macOS or Linux run `python3 refresh.py`. The builder reads five public reposi
 
 Every private refresh checks the football schedule, missing results and frozen forecasts before creating the page. If you see **Inconsistent football review**, keep the previous review. Check for duplicate matchup IDs, swapped teams and conflicting kickoff or file times across the schedule and board, including later games. Compare each week’s game and score counts with its listings, even when the season totals match. Check the next and latest kickoffs, the oldest overdue game and the timestamps on empty NFL playoff files. Check result evidence for both leagues. For a frozen review, confirm both original files are intact. The refresh rechecks the complete roster and each source’s scores against the pinned forecasts and verified weekly results before saving. The `--coverage` option controls whether the summary is printed after a successful save.
 
-For a quick football coverage check on Windows, run `py -3 refresh.py --coverage`. On macOS or Linux, use `python3 refresh.py --coverage`. After saving the private review, the terminal shows how many weekly starts match the board over the next seven days. Look at each week for schedule-only cards, hidden games and files that need refreshing. Board-only cards are listed separately.
+To check football without saving a page, run `py -3 refresh.py --check-football` on Windows or `python3 refresh.py --check-football` on macOS or Linux. This reads the NFL, CFB and football board repositories, checks both leagues and prints aggregate coverage after removing the temporary files. The timestamp is in UTC. A successful check can still show unmatched starts, old files or missing scores.
+
+To save a football review when basketball data is unavailable, use `--football-only --coverage` instead of `--check-football`. The default refresh still requires all five repositories. Use `--coverage` alone to print the same football summary after saving the full review. Reserve `--pinned` for historical replay.
+
+The summary shows how many weekly starts match the board over the next seven days. Look at each week for schedule-only cards, hidden games and files that need refreshing. Board-only cards are listed separately.
 
 Use **Matched at build** and **Matched at kickoff if unchanged** to see how many matches have two recent files. A game with two stale files counts once under **both**. These lines cover only weekly starts matched to the board in the seven-day window. Matching teams and kickoff do not guarantee fresh data.
 

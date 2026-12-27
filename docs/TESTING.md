@@ -1234,3 +1234,9 @@ In a synthetic college review, search Matchups for each ID and switch schedule s
 Run `PYTHONPATH=tests python -m unittest test_forward test_matchup_freshness -k next_pregame`. Cover equal-size groups a microsecond apart, a file exactly 24 hours old at kickoff, missing weekly evidence, a schedule-only card, a board-only card, revised teams or kickoff, starts beyond seven days and a malformed board. Verify that search leaves the full group count unchanged and that grades and notes stay fixed.
 
 With Chromium, open Performance and select Next frozen kickoff. Check keyboard focus and horizontal scrolling at 360, 768 and 1280 pixels. Advance through the last kickoff and confirm that no earlier game remains in the filter.
+
+## Football refresh without basketball · December 27, 2026
+
+Run `python -m unittest discover -s tests -p test_refresh.py`. Synthetic tests cover repository selection, basketball failure during a full refresh, original exclusions, malformed revisions, pinned replay, missing or changed frozen evidence and agreement between saved and terminal summaries. Conflicting output options must stop before collection. A failure in the second league must suppress both summaries.
+
+For a private comparison, use the same source revisions and UTC clock for `--check-football` and `--football-only --coverage`. Compare the coverage lines after the source counts, omitting the check timestamp and saved path. Only the second command should create a page. Keep all files and logs outside the checkout.

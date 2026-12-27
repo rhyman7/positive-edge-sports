@@ -16,7 +16,7 @@ import time
 from evaluation import flagged_builds
 from forward import CUTOFF, REVISION
 from preflight import SourceFormatError, source_json
-from season import OutputPathError, render_review, review_path, write_review
+from season import OutputPathError, football_review, render_review, review_path, write_review
 
 SOURCES = {
     "nfl": "d93f9bc82ee3285f35b589c724460bb55c765dac",
@@ -88,9 +88,11 @@ def check_original_exclusions(cache, board):
         raise SourceFormatError("Missing original forecast exclusion")
 
 
-def collect(tmp, pinned):
+def collect(tmp, pinned, *, football_only=False):
     refs = {}
     for repo, revision in SOURCES.items():
+        if football_only and repo not in ("nfl", "cfb", "fb-value-board"):
+            continue
         cache = tmp / "objects" / repo
         cache.mkdir(parents=True)
         git(cache, "init", "-q")
@@ -105,7 +107,7 @@ def collect(tmp, pinned):
             revision if pinned else "HEAD",
         )
         sha = git(cache, "rev-parse", "FETCH_HEAD").decode().strip()
-        if pinned and sha != revision:
+        if not re.fullmatch("[0-9a-f]{40}", sha) or (pinned and sha != revision):
             raise ValueError("Source revision mismatch")
         refs[repo] = sha
         pattern = PATTERNS[repo]
@@ -150,12 +152,22 @@ def collect(tmp, pinned):
     (tmp / "revisions.json").write_text(json.dumps(refs))
 
 
-def run_refresh(output, pinned, *, coverage=False):
+def check_football(pinned):
+    with tempfile.TemporaryDirectory() as folder:
+        inputs = Path(folder)
+        collect(inputs, pinned, football_only=True)
+        _, now, lines = football_review(inputs, require_forward=not pinned)
+    label = "Pinned football coverage" if pinned else "Football coverage"
+    print(f"{label} at {now.isoformat()}")
+    print(*lines, sep="\n")
+
+
+def run_refresh(output, pinned, *, coverage=False, football_only=False):
     output = review_path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        collect(inputs, pinned)
+        collect(inputs, pinned, football_only=football_only)
         lines = []
         html = render_review(
             inputs, coverage=lines if coverage else None, require_forward=not pinned
@@ -166,21 +178,36 @@ def run_refresh(output, pinned, *, coverage=False):
     return output
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--pinned", action="store_true", help="Use the reviewed commits"
     )
     parser.add_argument("--output", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--football-only", action="store_true", help="Save a review with NFL and CFB only"
+    )
+    mode.add_argument(
+        "--check-football", action="store_true",
+        help="Print NFL and CFB coverage without building or saving a page",
+    )
     parser.add_argument(
         "--coverage", action="store_true",
         help="Print schedule coverage, result gaps and frozen cohort counts after saving",
     )
-    args = parser.parse_args()
-    name = datetime.now(timezone.utc).strftime("Positive-Edge-%Y%m%d-%H%M%S.html")
+    args = parser.parse_args(argv)
+    if args.check_football and args.output is not None:
+        parser.error("--check-football cannot be used with --output")
     try:
+        if args.check_football:
+            check_football(args.pinned)
+            return
+        prefix = "Positive-Edge-Football" if args.football_only else "Positive-Edge"
+        name = datetime.now(timezone.utc).strftime(prefix + "-%Y%m%d-%H%M%S.html")
         output = run_refresh(
-            args.output or Path.home() / "PositiveEdge" / name, args.pinned, coverage=args.coverage
+            args.output or Path.home() / "PositiveEdge" / name, args.pinned,
+            coverage=args.coverage, football_only=args.football_only,
         )
     except SourceFormatError as exc:
         sys.exit(f"Refresh rejected. {exc}. Check the source revision and try again.")
@@ -202,3 +229,7 @@ if __name__ == "__main__":
     ):
         sys.exit("Refresh rejected. Check the source data and schedule coverage.")
     print("Private review saved to", output)
+
+
+if __name__ == "__main__":
+    main()

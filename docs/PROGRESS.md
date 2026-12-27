@@ -2390,3 +2390,11 @@ At 1:51 p.m. Eastern, all 15 upcoming NFL starts were visible. Four matched the 
 The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed. Recheck both college sources before December 28 at 5 p.m. Eastern. Both would exceed 24 hours at that kickoff without updates.
 
 The build and 408 tests passed, including public-file checks. Independent calculations matched the generated page for all 13 pending kickoffs, both file deadlines and exact ID searches. League data and existing coverage lines matched the parent. Chromium was unavailable for browser checks.
+
+## Football checks without basketball or a saved page · December 27, 2026
+
+Use `python refresh.py --check-football` for an aggregate schedule and score check or `python refresh.py --football-only --coverage` for a private football page. Both retain the original exclusions and validate both leagues before returning coverage. The default refresh still requires all five sources.
+
+At 2:47 p.m. Eastern, four of 15 upcoming NFL starts matched the board. The other 11 were schedule only. All 19 upcoming college starts matched. Six NFL games awaited weekly finals and none were overdue in either league. Recheck the NFL weekly file at 7 p.m. Eastern on December 27. Refresh both college sources before the next frozen kickoff at 5 p.m. Eastern on December 28.
+
+The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged. Replaying GitHub files locally at the same clock reproduced all 43 coverage lines in both modes and the parent football page byte for byte. The build and 413 tests passed, including public-file checks. The replay substituted local reads for Git transport. Chromium was unavailable for browser checks.
