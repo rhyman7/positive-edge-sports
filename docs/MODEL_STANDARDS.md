@@ -88,3 +88,9 @@ From the observation cutoff, the normal 2026 refresh requires both original pane
 Apply each cutoff to the kickoff in the live log. Check the selected entry against the verified kickoff and ordered teams before using any values. Count selected schedule mismatches once per stage under teams only, kickoff only or both. These categories partition the existing matchup exclusions.
 
 For included entries, measure elapsed UTC time from the selected log minute to the verified kickoff. Group lead times at 1, 6, 24 and 48 hours, including the lower boundary of each range. Only the last two groups can occur at the 24-hour cutoff. An entry selected at the one-hour cutoff with at least 24 hours of lead time must also be the selected 24-hour entry. Reconcile that count with reused entries. These groups describe the timing of recorded changes and impose no new eligibility limits.
+
+### Frozen forecast checks before saving
+
+After checking the weekly results and individual dispositions, the private build reads both original files again and verifies their digests. It matches every post-cutoff game to one audit row by event ID, ordered opponents and kickoff. A replacement game cannot fill a missing slot even if it has a verified score.
+
+The check rebuilds the paired sample from the original matchups and the verified weekly index, independently of the reported grade flags. It checks each source in order against the unrounded Brier score, log loss and five calibration groups, including group membership counts and the means of probabilities and outcomes. An empty sample must have no metrics. The check cannot change grades, restore withdrawn scores or establish forecast quality.

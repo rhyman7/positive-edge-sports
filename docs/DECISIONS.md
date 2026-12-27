@@ -1015,3 +1015,7 @@ A second change to a conflicting board kickoff can leave the exclusion reason un
 A weekly score can end a delay while the result still needs archive confirmation. Use the same evidence categories as Data health. Require the current archive check and a matching identified exclusion reason before classifying an unverified final. A malformed score cannot establish a disagreement. Report a lost archive score only for an unchanged overdue matchup with explicit checks in both reviews.
 
 Keep changed listings separate even when the event ID survives. The weekly reviews must agree on the week, kickoff and ordered opponents before comparing the current listing with the frozen roster. Roster membership and verification remain separate from grade eligibility.
+
+## Check the original roster and paired scores before rendering · December 26, 2026
+
+Checking the denominator and each reported winner can miss a substituted event or metrics retained after a result was withdrawn. Reopen the digest-checked files after both football reviews pass coverage checks. Compare the entire original roster, including every exclusion, then independently check all three probability summaries from the verified weekly index. Reject disagreement before rendering or emitting coverage. Keep the original scoring path and its full precision. No new per-game probabilities or score records enter the report.

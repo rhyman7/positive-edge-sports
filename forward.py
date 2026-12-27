@@ -1,7 +1,9 @@
 """First predeclared prospective review. All forecast values stay in local memory."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from hashlib import sha256
+from math import log
+from statistics import mean
 
 from evaluation import (
     archive_status,
@@ -131,14 +133,98 @@ def cohort_applies(season, now):
     return season == 2026 and now >= CUTOFF
 
 
-def load_review(path, league, events, verified, now, season, checks=None, archive=None):
-    if not cohort_applies(season, now) or not path.is_file():
-        return None
+def _frozen_snapshot(path, league):
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != DIGEST[league]:
         raise ValueError("Frozen snapshot has changed")
-    result = review(league, source_json(raw), events, verified, now, checks, archive)
+    return source_json(raw)
+
+
+def load_review(path, league, events, verified, now, season, checks=None, archive=None):
+    if not cohort_applies(season, now) or not path.is_file():
+        return None
+    original = _frozen_snapshot(path, league)
+    result = review(league, original, events, verified, now, checks, archive)
     if result["size"] != EXPECTED[league]:
         raise ValueError("Incomplete forward sample")
     result["snapshotDigest"] = DIGEST[league]
     return result
+
+
+def _require_match(condition):
+    if not condition:
+        raise SourceFormatError("Inconsistent frozen forecast review")
+
+
+def _check_summary(report, pairs):
+    """Reconcile one displayed source independently of the scoring accumulator."""
+    _require_match(isinstance(report, dict) and set(report) == {"brier", "loss", "bins"})
+    errors, losses = [], []
+    groups = defaultdict(list)
+    for probability, home_win in pairs:
+        _require_match(finite(probability) and 0 <= probability <= 1)
+        errors.append((probability - home_win) ** 2)
+        actual = probability if home_win else 1 - probability
+        losses.append(-log(max(actual, 1e-15)))
+        groups[min(4, int(5 * probability))].append((probability, home_win))
+    _require_match(finite(report["brier"]) and report["brier"] == mean(errors))
+    _require_match(finite(report["loss"]) and report["loss"] == mean(losses))
+    bins = report["bins"]
+    _require_match(isinstance(bins, list) and len(bins) == len(groups))
+    for bucket, row in zip(sorted(groups), bins, strict=True):
+        _require_match(isinstance(row, list) and len(row) == 4)
+        index, count, prediction, frequency = row
+        probabilities, outcomes = zip(*groups[bucket])
+        _require_match(type(index) is int and index == bucket)
+        _require_match(type(count) is int and count == len(outcomes))
+        _require_match(finite(prediction) and prediction == mean(probabilities))
+        _require_match(finite(frequency) and frequency == mean(outcomes))
+
+
+def check_frozen_panel(path, league, data, now):
+    """Rebuild the paired sample from the pinned roster and verified weekly index.
+
+    Run after the per-game coverage checks. Never use the panel's grade flags
+    to select outcomes or attach probabilities to the rendered audit.
+    """
+    panel = data["forward"]
+    original = _frozen_snapshot(path, league)
+    generated = stamp(original["meta"]["generated"])
+    _require_match(cohort_applies(data["season"], now) and generated <= CUTOFF)
+    _require_match(panel["snapshotDigest"] == DIGEST[league])
+    _require_match(panel["cutoff"] == CUTOFF.isoformat())
+    _require_match(panel["generated"] == generated.isoformat())
+    _require_match(type(panel["size"]) is int and panel["size"] == EXPECTED[league])
+    _require_match(isinstance(panel["counts"], dict))
+    _require_match(all(type(n) is int and n > 0 for n in panel["counts"].values()))
+
+    audit = {row["id"]: row for row in panel["audit"]}
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    _require_match(len(audit) == len(panel["audit"]) == panel["size"])
+    _require_match(len(weekly) == len(data["weeklyV1"]))
+    paired = []
+    for game in original["slate"]["games"]:
+        kickoff = utc(game["kickoff"])
+        if kickoff <= CUTOFF:
+            continue
+        gid = str(game["game_id"]) if league == "cfb" else game["id"]
+        row = audit.pop(gid, None)
+        matchup = [game["away"], game["home"], kickoff.isoformat()]
+        _require_match(row is not None and [row["away"], row["home"], row["time"]] == matchup)
+        listing = weekly.get(gid)
+        if listing is None or listing[2:5] != matchup or not valid_weekly_pair(listing[5]):
+            _require_match(row["status"] not in ("Graded", "Tie"))
+            continue
+        away, home = listing[5]
+        if away == home:
+            _require_match(row["status"] == "Tie")
+            continue
+        _require_match(row["status"] == "Graded")
+        paired.append((game["win"], int(home > away)))
+
+    _require_match(not audit and type(panel["graded"]) is int and panel["graded"] == len(paired))
+    sources = ("raw", "adj", "market") if paired else ()
+    results = panel["results"]
+    _require_match(isinstance(results, list) and len(results) == len(sources))
+    for key, report in zip(sources, results, strict=True):
+        _check_summary(report, ((win[key], outcome) for win, outcome in paired))

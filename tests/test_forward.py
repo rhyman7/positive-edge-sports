@@ -6,7 +6,7 @@ from datetime import timedelta
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from evaluation import ArchiveEntry, archive_entry
-from forward import DIGEST, EXPECTED, review, load_review
+from forward import CUTOFF, DIGEST, EXPECTED, check_frozen_panel, review, load_review
 from preflight import SourceFormatError, utc
 from season import cohort_coverage_lines, notebook_checks, result_gaps, weekly_index
 
@@ -577,6 +577,76 @@ class ForwardTests(unittest.TestCase):
             path.write_bytes(raw + b" ")
             with self.assertRaises(ValueError):
                 load_review(path, "nfl", {"A": self.event}, {"A"}, self.now, 2026)
+
+    def frozen_input(self, events, verified):
+        folder = self.enterContext(TemporaryDirectory())
+        path = Path(folder) / "frozen.json"
+        raw = json.dumps(self.data).encode()
+        path.write_bytes(raw)
+        self.enterContext(patch.dict(DIGEST, nfl=sha256(raw).hexdigest()))
+        count = sum(utc(g["kickoff"]) > CUTOFF for g in self.data["slate"]["games"])
+        self.enterContext(patch.dict(EXPECTED, nfl=count))
+        panel = load_review(path, "nfl", events, verified, self.now, 2026)
+        weekly = weekly_index({key: dict(event, week=1) for key, event in events.items()}, verified)
+        return path, dict(season=2026, forward=panel, weeklyV1=weekly)
+
+    def test_render_check_reconstructs_all_three_forecasts_by_original_id(self):
+        # Same kickoff, reordered input, opposite winners, shared bins and endpoints.
+        self.data["slate"]["games"] = [
+            dict(self.game, id="pre", kickoff=CUTOFF.isoformat()),
+            dict(self.game, id="B", win=dict(raw=1, adj=0.4, market=0)),
+            dict(self.game, id="A", win=dict(raw=0, adj=0.5, market=0.8)),
+            dict(self.game, id="tie"), dict(self.game, id="moved"),
+            dict(self.game, id="missing"), dict(self.game, id="late"),
+        ]
+        events = {"A": self.event, "B": dict(self.event, score=[7, 0]),
+                  "tie": dict(self.event, score=[0, 0]),
+                  "moved": dict(self.event, time=self.event["time"] + timedelta(microseconds=1)),
+                  "late": dict(self.event, score=None), "outside": self.event}
+        path, data = self.frozen_input(events, set(events) - {"late"})
+        panel = data["forward"]
+        panel["audit"].reverse()
+        self.assertEqual((panel["size"], panel["graded"]), (6, 2))
+        self.assertEqual(panel["results"][0]["brier"], 1)
+        saved = json.dumps(data)
+        check_frozen_panel(path, "nfl", data, self.now)
+        self.assertEqual(json.dumps(data), saved)
+        changes = [
+            (("results",), list(reversed(panel["results"]))),
+            (("results",), panel["results"][:2]),
+            (("results", 0, "brier"), True),
+            (("results", 1, "loss"), float("nan")),
+            (("results", 2, "loss"), 0),
+            (("results", 1, "bins"), []),
+            (("results", 0, "bins"), list(reversed(panel["results"][0]["bins"]))),
+            (("results", 0, "bins", 0, 1), True),
+            (("results", 1, "bins", 0, 2), 0.5),
+            (("results", 1, "bins", 0, 3), 1),
+            (("cutoff",), self.start),
+            (("generated",), self.start),
+            (("snapshotDigest",), "0" * 64),
+            (("audit", 0, "time"), self.now.isoformat()),
+            (("audit", 0, "away"), "other"),
+            (("audit", 0, "id"), "outside"),
+        ]
+        for fields, value in changes:
+            altered = json.loads(saved)
+            target = altered["forward"]
+            for key in fields[:-1]:
+                target = target[key]
+            target[fields[-1]] = value
+            with self.subTest(fields=fields, value=value), self.assertRaises(SourceFormatError):
+                check_frozen_panel(path, "nfl", altered, self.now)
+
+    def test_render_check_rejects_stale_metrics_after_score_withdrawal(self):
+        path, data = self.frozen_input({"A": self.event}, {"A"})
+        previous = data["forward"]["results"]
+        data["forward"] = load_review(path, "nfl", {"A": self.event}, set(), self.now, 2026)
+        data["weeklyV1"][0][-1] = "unverified"
+        check_frozen_panel(path, "nfl", data, self.now)
+        data["forward"]["results"] = previous
+        with self.assertRaises(SourceFormatError):
+            check_frozen_panel(path, "nfl", data, self.now)
 
     def test_corruption(self):
         with TemporaryDirectory() as tmp:

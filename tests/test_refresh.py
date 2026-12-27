@@ -2,7 +2,9 @@
 
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import timedelta
+from hashlib import sha256
 from io import StringIO
+import json
 from pathlib import Path
 import os
 import subprocess
@@ -370,16 +372,76 @@ class PrivateOutput(unittest.TestCase):
             fixture.update(self.football_snapshot(clock.now.return_value, frozen=False), season=2027)
             self.assertEqual(season.render_review(self.folder, require_forward=True), self.html)
 
+    def frozen_pair(self, folder, now):
+        """Use two tiny pinned sources for the full pre-render checks."""
+        inputs = folder / "forward"
+        inputs.mkdir(exist_ok=True)
+        snapshots = {}
+        for league in ("nfl", "cfb"):
+            data = self.football_snapshot(now)
+            panel = data["forward"]
+            game = dict(away="A", home="B", kickoff=panel["audit"][0]["time"],
+                        win=dict(raw=0, adj=0.5, market=1))
+            game["id" if league == "nfl" else "game_id"] = "synthetic"
+            raw = json.dumps(dict(meta=dict(season=2026, generated="2026-12-13 12:00 UTC"),
+                                  slate=dict(games=[game]))).encode()
+            digest = sha256(raw).hexdigest()
+            (inputs / (league + ".json")).write_bytes(raw)
+            self.enterContext(patch.dict(forward.DIGEST, {league: digest}))
+            self.enterContext(patch.dict(forward.EXPECTED, {league: 1}))
+            panel.update(snapshotDigest=digest, generated="2026-12-13T12:00:00+00:00",
+                         cutoff=forward.CUTOFF.isoformat(), results=forward.summarize([(0, 0, 0.5, 1)]))
+            snapshots[league] = data
+        return snapshots
+
+    def test_frozen_summary_or_source_change_stops_both_refresh_modes(self):
+        now = forward.CUTOFF + timedelta(days=1)
+        snapshots = {}
+
+        def collect(folder, pinned):
+            snapshots.update(self.frozen_pair(folder, now))
+
+        def integrate(folder, league, clock):
+            data = snapshots[league]
+            if league == "cfb":
+                if change == "loss":
+                    data["forward"]["results"][2]["loss"] = 0
+                elif change == "replacement":
+                    # All derived views agree, but the ID was never frozen.
+                    data["forward"]["audit"][0]["id"] = "replacement"
+                    data["weeklyV1"][0][0] = "replacement"
+                    data["outcomes"]["replacement"] = data["outcomes"].pop("synthetic")
+                elif change == "removed":
+                    (folder / "forward/cfb.json").unlink()
+                else:
+                    (folder / "forward/cfb.json").write_bytes(b"private fixture")
+            return data
+
+        for change in ("loss", "replacement", "removed", "changed"):
+            for verbose in (False, True):
+                log = StringIO()
+                with self.subTest(change=change, verbose=verbose), patch(
+                    "refresh.collect", side_effect=collect
+                ), patch("season.datetime") as clock, patch(
+                    "season.integrate", side_effect=integrate
+                ), patch("season.season_page") as page, redirect_stdout(log):
+                    clock.now.return_value = now
+                    with self.assertRaisesRegex(refresh.SourceFormatError, "^Inconsistent football review$"):
+                        refresh.run_refresh(self.output, False, coverage=verbose)
+                    page.assert_not_called()
+                    self.assertFalse(self.output.exists())
+                    self.assertEqual(log.getvalue(), "")
+
     def test_local_cohort_is_optional_only_as_a_complete_pair(self):
-        panels = set()
+        panels = {}
 
         def integrate(folder, league, now):
-            return self.football_snapshot(now, frozen=league in panels)
+            return panels.get(league) or self.football_snapshot(now, frozen=False)
 
         with patch("season.datetime") as clock, patch(
             "season.integrate", side_effect=integrate
         ), patch("season.season_page", return_value=self.html):
-            clock.now.return_value = forward.CUTOFF
+            clock.now.return_value = forward.CUTOFF + timedelta(days=1)
             self.assertEqual(season.render_review(self.folder), self.html)
             with patch("refresh.collect"):
                 refresh.run_refresh(self.output, True)
@@ -387,10 +449,11 @@ class PrivateOutput(unittest.TestCase):
             (self.folder / "forward").mkdir()
             with self.assertRaisesRegex(refresh.SourceFormatError, "^Incomplete frozen cohort$"):
                 season.render_review(self.folder)
-            panels.add("cfb")
+            pair = self.frozen_pair(self.folder, clock.now.return_value)
+            panels["cfb"] = pair["cfb"]
             with self.assertRaisesRegex(refresh.SourceFormatError, "^Incomplete frozen cohort$"):
                 season.render_review(self.folder)
-            panels.add("nfl")
+            panels["nfl"] = pair["nfl"]
             self.assertEqual(season.render_review(self.folder), self.html)
 
     def test_coverage_prints_only_after_successful_save(self):

@@ -2242,3 +2242,13 @@ At 8:58 p.m. Eastern the preflight and generated review agreed on two college ga
 The seven-day window had 19 of 19 college starts and 12 of 13 NFL starts matched. The same NFL listing remained schedule only outside the sample. Recheck it on the next board update. The original 67 games remained 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. Frozen digests, original exclusions and prior aggregate results checked out. No model or grading changes.
 
 The build and 373 tests passed, including public-file checks. Chromium was unavailable, so the new browser interactions still need an end-to-end run.
+
+## Recheck frozen scores against the original files · December 26, 2026
+
+Both private refresh modes now reopen the pinned files and check the entire original roster before rendering. The check rebuilds the paired sample from the verified weekly index and reconciles Brier scores, log loss and calibration bins for each source. A substituted game, a missing file or stale metrics after a score withdrawal stop the build.
+
+The 9:49 p.m. Eastern replay matched the parent page and coverage at the same clock. Swapping source summaries in memory stopped both modes before rendering for each league. The original 67 games remained 47 graded, 13 pending, five unverified, one excluded tie and one changed kickoff. The original exclusions, prior outcomes and aggregate scores were preserved. No model or grading rule changed.
+
+Three college games were overdue, including one newly past six hours. One needs a weekly final and two need both sources. Require agreement before grading. The next frozen six-hour check is December 26 at 11:30 p.m. Eastern. All 19 college starts and 12 of 13 NFL starts matched in the seven-day window. Recheck the same schedule-only NFL listing on the next board update.
+
+The build and 376 tests passed, including public-file checks. Chromium was unavailable for browser testing.

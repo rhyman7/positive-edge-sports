@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone, timedelta
 from basketball import basketball
-from forward import cohort_applies, load_review
+from forward import check_frozen_panel, cohort_applies, load_review
 from pathlib import Path
 
 from build import ROOT, season_page
@@ -1408,7 +1408,10 @@ def render_review(folder, *, coverage=None, require_forward=False):
     try:
         for league, data in snapshot.items():
             lines.extend(coverage_lines(league, data, now))
-    except (KeyError, TypeError, ValueError, IndexError, OverflowError):
+        if all(panels):
+            for league, data in snapshot.items():
+                check_frozen_panel(folder / "forward" / (league + ".json"), league, data, now)
+    except (KeyError, TypeError, ValueError, IndexError, OverflowError, OSError):
         raise SourceFormatError("Inconsistent football review") from None
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"

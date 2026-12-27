@@ -1144,3 +1144,9 @@ Keep the weekly game fixed and change only the withheld board kickoff beyond the
 Run `python -m unittest discover -s tests -p test_schedule_evidence.py`. Keep one game overdue while its archive score disappears and another while a score appears. Check invalid and conflicting scores, a withdrawn weekly score, a verified tie, missing evidence, a changed kickoff by one microsecond, and new and missing listings. A legacy review without archive checks must trigger neither archive change warning.
 
 In the weekly browser suite, combine the follow-up and frozen matchup controls with exact event ID lookup. Use the keyboard to return to the control hiding the game. Verify that an excluded tie and a revised matchup have no grade action. In a private comparison, check the current follow-up groups against the frozen audit and confirm that filtering leaves both snapshots unchanged.
+
+## Frozen membership and score reconciliation
+
+Run `python -m unittest discover -s tests -p test_forward.py` and the refresh suite. Reorder simultaneous starts and include opposite winners, probabilities of zero and one, a tie, a moved start, an absent listing and an overdue game. Check stale results after withdrawal, source swaps, altered roster identities, wrong bins and boolean fields equal to numeric values.
+
+In both refresh modes, replace an ID in all derived views while keeping the counts and winner fixed. Also change or remove the second source after loading. Require a generic rejection without rendering, saving a page or printing a partial summary. On approved private inputs, compare the page and coverage with the parent at a fixed clock. Swap the first and last source summaries in memory and require rejection for each league.
