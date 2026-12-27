@@ -2414,3 +2414,11 @@ Both terminal coverage modes now group the past 24 hours of weekly starts by exa
 At 4:50 p.m. Eastern the rolling window contained nine NFL starts and two college starts. One NFL and both college results were verified. Eight NFL games still needed both sources. Check Week 16 and the archive on December 27 at 7 p.m. Eastern for six games, then at 10:05 and 10:25 p.m. for one each. No weekly scores were overdue. Two of 16 upcoming NFL starts and all 19 college starts matched the board. The remaining 14 Week 17 starts were schedule only.
 
 The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models or adverse evidence changed. A local replay of GitHub files reproduced all 44 previous coverage lines and the exact private page. Both commands agreed on all 52 lines and independent weekly counts matched. The build and 421 tests passed, including public-file checks. Chromium was unavailable for browser testing.
+
+## Compare team histories without leaving a weekly listing · December 27, 2026
+
+Schedule-only football cards now offer Compare histories for exact weekly matches. The dialog shows verified meetings, common opponents and game logs. It preserves the selected game and filters, keeps kickoff and possible duplicate warnings visible and returns focus on close. Open Research lab remains available for custom filters.
+
+At 5:51 p.m. Eastern, the archive had scores for six NFL starts that still lacked Week 16 finals. Two later starts needed both sources. None were overdue. Check the weekly file for agreement by 7 p.m. Eastern on December 27, then recheck both sources at 10:05 and 10:25 p.m. All 19 upcoming college starts and two of 16 NFL starts matched the board. The other 14 NFL games had weekly listings only.
+
+The build and 422 tests passed, including public-file checks. A local JavaScript replay exercised all 14 schedule-only cards at all three sample sizes. League data and coverage matched the parent. Chromium was unavailable, so native keyboard behavior and layout remain unverified. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models or adverse evidence changed.

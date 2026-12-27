@@ -1250,3 +1250,9 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_coverage test_playoff
 Run `PYTHONPATH=tests python -m unittest test_coverage.RecentResults test_coverage.TeamResults test_coverage.RefreshCoverage`. Cover simultaneous games in different weeks, starts one microsecond apart, exact kickoff, six hours and 24 hours. Confirm an older missing result still appears in season warnings. Test archive-only evidence, a disputed weekly final alongside a missing score, unmapped verified results, ties, malformed evidence and redaction.
 
 For a private replay, compare the recent lines from `--check-football` and `--football-only --coverage` at the same instant and revisions. Count timed weekly starts independently and verify each remaining deadline is six hours after kickoff. Keep reports and source records out of the checkout.
+
+## Compare histories on schedule-only cards · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness test_common_opponents`. The synthetic interaction checks all three sample sizes, escaped opponent text, overlapping IDs, the kickoff warning, focus restoration and unchanged filters and notes. Check rejection of stale selections, mismatched times, codes, team order, duplicate listings and missing histories.
+
+With Chromium at 360, 768 and 1280 pixels, filter Matchups to a schedule-only game. Open Compare histories with Enter, change Games per team and review the common opponents table. Check scrolling and the Close button. Press Escape and verify focus returns to the same button with the game, date, source, age and search intact. Confirm Open Research lab still selects both teams.

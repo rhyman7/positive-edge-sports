@@ -354,7 +354,7 @@ function matchupTiming(g, now) {
 
 // The board can remain open past kickoff. Match against the full weekly
 // index because some cards start beyond the seven-day coverage window.
-function matchupScoreTime(g) {
+function weeklyMatchupEvent(g) {
   if (!football || !(g?.matched || g?.scheduleOnly)) return null;
   const check = d.notebookChecks?.[g.id];
   if (
@@ -378,7 +378,12 @@ function matchupScoreTime(g) {
     !sameBookTeams(event, g.codes)
   )
     return null;
-  return scoreCheckTime(event.start, event.result, preciseInstant(data.built));
+  return event;
+}
+
+function matchupScoreTime(g) {
+  const event = weeklyMatchupEvent(g);
+  return event && scoreCheckTime(event.start, event.result, preciseInstant(data.built));
 }
 
 function updateMatchupTiming(label, g, now) {
@@ -3108,10 +3113,25 @@ function canCompareListing(check, start) {
   );
 }
 
+function weeklyHistoryListing(card) {
+  if (!card?.scheduleOnly || !weeklyCoverageRow(card)) return;
+  const event = weeklyMatchupEvent(card);
+  if (!event || !canCompareListing(d.notebookChecks[card.id], event.start)) return;
+  return {
+    id: card.id,
+    week: event.week,
+    start: event.start,
+    check: d.notebookChecks[card.id],
+  };
+}
+
 function compareListing(button) {
-  const game = listingRows("later").find(
-    (r) => r.id === button.dataset.historyEvent,
-  );
+  const weeklyId = button.dataset.weeklyHistory;
+  const fromCard = weeklyId !== undefined;
+  if (fromCard && (page !== "Board" || selected !== weeklyId)) return;
+  const game = fromCard
+    ? weeklyHistoryListing(d.weeklyListings?.find((g) => g.id === weeklyId))
+    : listingRows("later").find((r) => r.id === button.dataset.historyEvent);
   if (!game || !canCompareListing(game.check, game.start)) return;
   const {
     id,
@@ -3130,10 +3150,13 @@ function compareListing(button) {
     <div class="row"><h2 id="historyTitle">${name(first)} vs ${name(second)}</h2>
     <button id="closeHistory" autofocus>Close</button></div>
     <small>Week ${week} · ${stamp(start)} · Event ${esc(id)}</small>
-    <span class="warning" data-later-start="${kickoff}"></span>
+    ${fromCard
+      ? `<p class="warning" role="status" data-timing="${esc(id)}"></p>
+        ${idOverlapWarning(d.audit.idOverlaps?.find((group) => group.weekly.includes(id)))}`
+      : `<span class="warning" data-later-start="${kickoff}"></span>`}
     <p>Weekly file updated ${stamp(d.audit.inventory.weeks[index].updated)} · <span data-file-age="${index}"></span></p>
     <p>Verified history as of ${stamp(data.built)}. Coverage can be incomplete. Past results do not predict this matchup.</p>
-    ${adjacentStarts(id, first, second)}
+    ${fromCard ? "" : adjacentStarts(id, first, second)}
     ${meetingHistory(first, second, cutoff)}
     ${commonOpponentHistory(first, second, cutoff)}
     <label>Games per team<select id="historySample">${options([
@@ -3616,9 +3639,12 @@ function weeklyDetails(g, overlap) {
     ${idOverlapWarning(overlap)}
     ${matchScoreButton}
     <p>Weekly schedule updated ${stamp(g.weeklyAt)}. This event ID is missing from the board. Confirm the kickoff before using it.</p>
-    <p>No game forecast, weather, injury report or paper estimate is available here. You can compare the teams’ past results in the Research lab.</p>
+    <p>No game forecast, weather, injury report or paper estimate is available here.</p>
     ${adjacentStarts(g.id, g.away, g.home)}
-    <button id="weeklyLab">Compare team histories</button>
+    ${weeklyHistoryListing(g)
+      ? `<button aria-haspopup="dialog" data-weekly-history="${esc(g.id)}">Compare histories</button>`
+      : ""}
+    <button id="weeklyLab">Open Research lab</button>
     ${weeklyCoverageRow(g)
       ? '<button id="weeklyCoverage">Check coverage for this game</button>'
       : '<button data-page="Health">Check coverage</button>'}
@@ -5346,7 +5372,8 @@ document.addEventListener("click", (e) => {
   if (x.gapEvent !== undefined) return reviewGap(b);
   if (x.bookSchedule !== undefined) return reviewBookSchedule(b);
   if (x.bookEvent !== undefined) return reviewNotebookEvidence(b);
-  if (x.historyEvent !== undefined) return compareListing(b);
+  if (x.historyEvent !== undefined || x.weeklyHistory !== undefined)
+    return compareListing(b);
   if (x.pendingWeek !== undefined)
     return openListings("pending", x.pendingWeek);
   if (x.olderWindow !== undefined)

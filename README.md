@@ -187,7 +187,9 @@ In football **Matchups**, choose **Schedule source** to find games listed by bot
 
 If **Check event IDs** appears, a board-only listing shares the ordered team codes and kickoff of a weekly listing under a different ID. Open **Data health → Possible duplicate listings** to compare the IDs, weeks and file times. Search Matchups for each full event ID separately. A weekly listing can be hidden or outside the seven-day window. Verify the schedules before counting these as separate games.
 
-On a schedule-only card, choose **Check coverage for this game** to inspect the exact weekly listing in Data health. The link requires a unique matching coverage row. If the match cannot be confirmed, use **Check coverage** to inspect the full schedule. A weekly listing alone supplies no game forecast or estimate editor.
+On a schedule-only football card, choose **Compare histories** to see verified meetings, common opponents and each team’s last five, last ten or full season of verified results. Close the comparison to keep the same game, search, date, source and file age filters. The comparison requires an exact weekly match. Choose **Open Research lab** for date and score filters.
+
+Choose **Check coverage for this game** to inspect the exact weekly listing in Data health. The link requires a unique matching coverage row. If the match cannot be confirmed, use **Check coverage** to inspect the full schedule. A weekly listing alone supplies no game forecast or estimate editor.
 
 In a private review, search Matchups by name, team code or event ID. Select **Check 7-day coverage** to keep your search and Eastern date while opening Data health. You can also open the scheduled starts table directly. Filter by board status or check **Show only starts missing from Matchups**. An absent board entry can still appear in Matchups as a schedule-only game. **Clear filters** restores all rows in the seven-day window.
 
@@ -532,4 +534,4 @@ For a game beyond seven days with two confirmed team mappings, select **Compare 
 
 In **Research lab**, choose two different football teams to see all verified meetings this season through the selected Eastern date. The minimum combined score applies to meetings and team logs. The sample size limits only the team logs. An empty table can reflect incomplete coverage.
 
-Expand **Verified common opponents** in a football matchup, the Research lab or a later game’s **Compare histories** dialog. Each column shows that team’s score first against the opponent in the row. The Research lab uses the selected Eastern date. Matchups and later listings use the build date. Games below the score minimum remain visible and drop out of the mean margin. Changing the sample size affects only the individual team logs.
+Expand **Verified common opponents** in a football matchup, the Research lab or the **Compare histories** dialog on schedule-only cards and later listings. Each column shows that team’s score first against the opponent in the row. The Research lab uses the selected Eastern date. Matchups and later listings use the build date. Games below the score minimum remain visible and drop out of the mean margin. Changing the sample size affects only the individual team logs.

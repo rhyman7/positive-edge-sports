@@ -1107,3 +1107,7 @@ A successful match count covers only the listed starts. Check the canonical file
 ## Follow recent weekly results by kickoff · December 27, 2026
 
 Several groups of games can share a weekly file while reaching six hours at different times. Group the past 24 hours of scheduled starts by exact UTC instant and week. Show the deadline only while at least one game in a group lacks a weekly final. Keep verified results, unverified finals and missing weekly scores distinct. The rolling view overlaps the season totals and leaves the original forecast sample and grading rules unchanged.
+
+## Keep the selected weekly matchup during research · December 27, 2026
+
+A game can have a usable weekly listing before it appears on the board. Reuse the history comparison from later listings when the selected card agrees with a unique weekly start, ordered team codes, team mapping, kickoff and weekly file time. Check the mapping again when the comparison opens. Keep nearby starts on the underlying card and repeat schedule and duplicate ID warnings inside the dialog. The comparison uses the same verified history and build date as the Research lab. It cannot supply a forecast or save an estimate.

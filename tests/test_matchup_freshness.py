@@ -1000,6 +1000,89 @@ selected = card.id;
 const due = preciseInstant(start, 6);
 """ + checks)
 
+    def test_schedule_only_history_keeps_selection_filters_and_focus(self):
+        self.run_card_score_script(r"""
+d.games = [];
+d.weeklyListings = [weekly];
+d.audit.starts = [{id:"10",time:start,weeklyAt:updated,away:"A",home:"B",
+  status:"Absent",hidden:false}];
+d.audit.idOverlaps = [{board:["100"],weekly:["10"]}];
+d.teams = {Alpha:[],Beta:[]};
+d.history = {
+  Alpha:[[updated,"Beta",3,7],...Array.from({length:10},()=>[updated,"<Other>",7,10])],
+  Beta:[[updated,"Alpha",7,3],[updated,"<Other>",10,10]]
+};
+fields.search = {value:"Event 10"};
+fields.date = {value:day(start)};
+fields.scheduleSource = {value:"weekly"};
+fields.kickoffAge = {value:"old"};
+const state = ()=>JSON.stringify([page,selected,query,notes,d,fields.search,fields.date,
+  fields.scheduleSource,fields.kickoffAge]);
+const before = state();
+const markup = weeklyDetails(weekly);
+assert.match(markup,/aria-haspopup="dialog" data-weekly-history="10"/);
+assert.match(markup,/id="weeklyLab"/);
+let close, change, opened = 0;
+const dialog = {
+  setAttribute(key,value){this[key]=value;},
+  querySelector(){return {addEventListener(){}};},
+  addEventListener(type,fn){if(type==="close")close=fn;},
+  showModal(){opened++;},remove(){this.removed=true;}
+};
+document.createElement = ()=>dialog;
+document.body = {append(){}};
+fields.historySample = {value:"5",addEventListener(type,fn){change=fn;}};
+fields.historyLogs = {};
+updateTimes = ()=>{};
+const trigger = {dataset:{weeklyHistory:"10"},hasAttribute:()=>false,closest:()=>null,
+  focus(){document.activeElement=this;}};
+const click = ()=>handlers.click({target:{closest:()=>trigger}});
+click();
+assert.equal(opened,1);
+assert.equal(dialog["aria-labelledby"],"historyTitle");
+assert.match(dialog.innerHTML,/Verified meetings this season · 1/);
+assert.match(dialog.innerHTML,/Verified common opponents · 1/);
+assert.match(dialog.innerHTML,/role="status" data-timing="10"/);
+const statusLabel = {id:""};
+updateMatchupTiming(statusLabel, weekly, built);
+assert.match(statusLabel.textContent,/Schedule only · Verify kickoff/);
+updateMatchupTiming(statusLabel, weekly, preciseInstant(start));
+assert.match(statusLabel.textContent,/Start time passed · result unknown/);
+assert.match(dialog.innerHTML,/different event IDs/);
+assert.doesNotMatch(dialog.innerHTML,/id="adjacentStarts"|<textarea|<input|<Other>/);
+assert.match(fields.historyLogs.innerHTML,/5 games ·/);
+fields.historySample.value = "10";
+change();
+assert.match(fields.historyLogs.innerHTML,/10 games ·/);
+fields.historySample.value = "season";
+change();
+assert.match(fields.historyLogs.innerHTML,/11 games ·/);
+assert.match(fields.historyLogs.innerHTML,/&lt;Other&gt;/);
+close();
+assert.ok(dialog.removed);
+assert.equal(document.activeElement,trigger);
+assert.equal(state(),before);
+selected = "101";
+click();
+selected = "10";
+const original = JSON.stringify(d);
+for(const mutate of [
+  ()=>d.audit.starts.push(d.audit.starts[0]),
+  ()=>d.games.push(card),
+  ()=>d.weeklyV1[0][2]="X",
+  ()=>d.weeklyV1[0][4]="2026-11-01T05:30:00+00:00",
+  ()=>d.notebookChecks["10"].pair.reverse(),
+  ()=>d.audit.inventory.weeks[0].updated=data.built,
+  ()=>delete d.history.Beta,
+]) {
+  d=JSON.parse(original);
+  mutate();
+  assert.doesNotMatch(weeklyDetails(d.weeklyListings[0]),/data-weekly-history/);
+  click();
+}
+assert.equal(opened,1);
+""")
+
     def test_elapsed_matchup_requires_exact_weekly_evidence(self):
         self.run_card_score_script("""
 const before = JSON.stringify(d);
