@@ -1151,3 +1151,7 @@ Reject a conflict before grading or printing totals. Neither file takes preceden
 ## One refresh per football file for the next day · December 28, 2026
 
 A newer file can meet the age limit for the first game and expire before a later game on the same day. Pair the first affected kickoff with the minimum file timestamp for the last affected kickoff in the next 24 hours. Keep game counts separate from file counts because a match can need both sources. Use the validated weekly listing for hidden starts and the board alone for board-only starts. A timestamp only measures freshness. Continue to require agreement before grading.
+
+## Simultaneous college assignments · December 28, 2026
+
+Separate event IDs can describe impossible simultaneous games for one school. Reject a repeated weekly team key at the same instant before evaluating either result. Keep the comparison local to one snapshot so the same listing can appear in consecutive reviews. A shared abbreviation or display label cannot establish a collision. Different kickoff times remain distinct even within one week.

@@ -10,7 +10,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from preflight import inspect_season, utc
+from preflight import SourceFormatError, inspect, inspect_season, utc
+from season import schedules
 
 
 class Rechecks(unittest.TestCase):
@@ -29,8 +30,8 @@ class Rechecks(unittest.TestCase):
                 id=str(10000 + 100 * week + i), week=week,
                 start=(self.now + delta).isoformat() if delta is not None else None,
                 timeTbd=delta is None, completed=False,
-                away=dict(key="A", abbr="A", name="Fixture visitors"),
-                home=dict(key="B", abbr="B", name="Fixture hosts"),
+                away=dict(key=f"A-{week}-{i}", abbr="A", name="Fixture visitors"),
+                home=dict(key=f"B-{week}-{i}", abbr="B", name="Fixture hosts"),
             ))
         self.manifest["weeks"].append(dict(
             week=week, games=len(games), ids=[game["id"] for game in games],
@@ -48,6 +49,84 @@ class Rechecks(unittest.TestCase):
         path = target / "season.json"
         path.write_text(json.dumps(self.manifest))
         return path, self.now - timedelta(hours=1)
+
+    def test_repeated_team_key_at_same_instant_in_one_week_rejects_both_finals(self):
+        hour = timedelta(hours=1)
+        self.add(0, hour, [-8 * hour, -8 * hour])
+        path = self.folder / "weeks/0.json"
+        week = json.loads(path.read_text())
+        first, other = week["weekGames"]
+        for game in (first, other):
+            game["completed"] = True
+            game["away"]["score"], game["home"]["score"] = 3, 10
+        # Same abbreviations and labels alone cannot identify a school.
+        self.assertEqual(inspect("CFB", self.manifest, week, self.now)["weekly_finals"], 2)
+        other["home"].update(key=first["away"]["key"], name="New label", abbr="C")
+        with self.assertRaisesRegex(SourceFormatError, "^Overlapping college kickoffs$"):
+            inspect("CFB", self.manifest, week, self.now)
+        path.write_text(json.dumps(week))
+        with self.assertRaisesRegex(SourceFormatError, "^Overlapping college kickoffs$"):
+            schedules(self.folder, "cfb", self.manifest, self.now)
+
+    def test_cross_week_collision_checks_each_snapshot_before_comparing(self):
+        hour = timedelta(hours=1)
+        for number in (0, 1):
+            self.add(number, 2 * hour, [hour])
+        path = self.folder / "weeks/1.json"
+        week = json.loads(path.read_text())
+        other, = week["weekGames"]
+        other["start"] = "2026-09-01T09:00:00-04:00"
+        first, = json.loads((self.folder / "weeks/0.json").read_text())["weekGames"]
+        other["home"].update(key=first["away"]["key"], abbr=None)
+        other["away"] = dict(key=None, name="TBD", abbr="TBD")
+        path.write_text(json.dumps(week))
+        for _ in range(2):
+            self.manifest["weeks"].reverse()
+            with self.assertRaisesRegex(SourceFormatError, "^Overlapping college kickoffs$"):
+                self.report()
+        previous = self.save_previous()
+        other["start"] = "2026-09-01T13:00:00.000001Z"
+        path.write_text(json.dumps(week))
+        self.assertEqual(self.report()["upcoming_7d"], 2)
+        with self.assertRaisesRegex(SourceFormatError, "^Overlapping college kickoffs$"):
+            inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+
+    def test_missing_keys_and_pending_times_do_not_assign_teams(self):
+        hour = timedelta(hours=1)
+        self.add(1, hour, [hour, hour, None])
+        path = self.folder / "weeks/1.json"
+        week = json.loads(path.read_text())
+        first, other, untimed = week["weekGames"]
+        for game in (first, other):
+            game["away"] = dict(key=None, name="TBD", abbr="TBD")
+        untimed["home"] = first["home"].copy()
+        untimed["start"] = first["start"]
+        report = inspect("CFB", self.manifest, week, self.now)
+        self.assertEqual((report["upcoming_7d"], report["unconfirmed"]), (2, 1))
+        for missing in (None, "", " TBA ", "tbd"):
+            first["home"]["key"] = other["home"]["key"] = missing
+            with self.subTest(key=missing):
+                self.assertEqual(inspect("CFB", self.manifest, week, self.now)["upcoming_7d"], 2)
+
+    def test_college_collision_cli_has_no_partial_summary_or_source_values(self):
+        self.now = datetime.now(timezone.utc)
+        hour = timedelta(hours=1)
+        self.add(1, hour, [hour, hour])
+        path = self.folder / "weeks/1.json"
+        week = json.loads(path.read_text())
+        first, other = week["weekGames"]
+        first["home"]["key"] = other["home"]["key"] = "Private fixture"
+        path.write_text(json.dumps(week))
+        manifest = self.folder / "season.json"
+        manifest.write_text(json.dumps(self.manifest))
+        for option in (path, "--recheck"):
+            result = subprocess.run(
+                [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                 "CFB", manifest, option], capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(result.stdout)
+            self.assertEqual(result.stderr.strip(), "Rejected weekly input. Overlapping college kickoffs.")
 
     def test_moved_final_needs_both_week_files_to_advance(self):
         self.now = datetime.now(timezone.utc)
@@ -697,6 +776,10 @@ class Rechecks(unittest.TestCase):
             game["away"]["score"], game["home"]["score"] = 0, 3
 
         finish(games[0])
+        # These starts are distinct. Use short keys to exercise an exact
+        # swap, a case change, added space and a restored mapping below.
+        for game in games[2:6]:
+            game["away"]["key"], game["home"]["key"] = "A", "B"
         games[5]["away"]["key"] = None
         path.write_text(json.dumps(week))
         previous = self.save_previous()

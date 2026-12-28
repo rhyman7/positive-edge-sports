@@ -1304,3 +1304,9 @@ Check that separate clubs can play simultaneously, a one-microsecond difference 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness test_refresh` with Node available. Reverse the start order, include simultaneous starts in separate weeks and test a file that ages out between games. Include the exact 24-hour boundary and one microsecond later. Check that a file dated exactly 24 hours before the last affected kickoff clears the reminder for that source.
 
 Compare **Refresh in next 24h** in both coverage commands with **Files to refresh in the next 24 hours** in Data health at the build instant. Check the order, counts, first affected kickoff and minimum update time. Hide matches using search, advance across a daylight saving change and pass each kickoff. Check that the list disappears when empty and that no focused control is removed. Verify narrow-screen wrapping and keyboard navigation in Chromium when available.
+
+## College kickoff collisions · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_rechecks test_preflight test_nfl_assignments test_coverage test_refresh`. Include two finals with different IDs, equivalent timestamps in different zones, a school changing sides, a pending opponent and a collision confined to an earlier snapshot. Check both manifest orders and single-week preflight. The error must omit identifiers, times, scores and partial summaries.
+
+Keep simultaneous games with distinct keys even when abbreviations and labels repeat. Confirm pending times and unknown keys create no collision, and a one-microsecond difference stays distinct. Compare both football coverage modes and the private page against the parent at the same GitHub revisions and instant.

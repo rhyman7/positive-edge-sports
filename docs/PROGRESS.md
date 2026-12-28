@@ -2488,3 +2488,11 @@ Both football coverage commands and Data health now show when to replace each af
 At 3:52 a.m. Eastern on December 28, all 16 listed NFL and 19 listed college starts in the next seven days matched. College weeks 16 through 19 remain absent from both the index and files. Recheck college Week 20 before 2 p.m. Eastern for two starts and NFL Week 16 before 8:15 p.m. for one. Week 16 still predates nine overdue starts with archive scores. Check for a newer file and require agreement before verification.
 
 The build and 454 tests passed, including public-file checks. At fixed GitHub revisions and time, the coverage commands agreed and the embedded league data and prior coverage lines were unchanged. An independent calculation matched the private page logic in Node across 143 league and clock combinations. Chromium was unavailable for native layout and keyboard checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
+
+## Reject simultaneous college football assignments · December 28, 2026
+
+Synthetic games reproduced one team appearing in two finals under different event IDs. Single-week checks, season comparisons and private refresh now reject the same team key at one confirmed instant, even across files or on opposite sides. Both refresh modes stopped before rendering, saving or printing partial coverage when tested with conflicting college weeks.
+
+At 4:48 a.m. Eastern on December 28, a replay of GitHub files matched all 16 listed NFL and 19 listed college starts in the next seven days. No college team key collision appeared. College weeks 16 through 19 still lack index entries and files. Recheck college Week 20 before 2 p.m. Eastern and NFL Week 16 before 8:15 p.m. Eastern. Nine overdue NFL games still need weekly confirmation of archive scores. Require agreement before grading.
+
+The build and 458 tests passed, including public-file checks. The private football page and coverage matched the parent byte for byte at fixed revisions and time. Chromium was unavailable for native browser checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed.

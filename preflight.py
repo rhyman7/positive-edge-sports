@@ -298,7 +298,8 @@ class _NFLAssignments:
         self.kickoffs = set()
         self.roster = None
 
-    def check_week(self, schedule, events):
+    def check_week(self, week, events):
+        schedule = week["schedule"]
         clubs = {}
 
         def assign(name, error, kickoff=None):
@@ -348,8 +349,34 @@ class _NFLAssignments:
                 raise SourceFormatError("Inconsistent NFL weekly roster")
 
 
+class _CollegeAssignments:
+    """Check only exact weekly team keys at confirmed instants in one snapshot."""
+
+    def __init__(self):
+        self.kickoffs = set()
+
+    def check_week(self, week, events):
+        for game in week["weekGames"]:
+            kickoff = events[game["id"]]["time"]
+            if kickoff is None:
+                continue
+            for side in ("away", "home"):
+                # A missing key leaves the other side independently checkable.
+                # School abbreviations and display names can be shared.
+                key = game[side]["key"]
+                if not key or key.strip().upper() in {"TBD", "TBA"}:
+                    continue
+                if (kickoff, key) in self.kickoffs:
+                    raise SourceFormatError("Overlapping college kickoffs")
+                self.kickoffs.add((kickoff, key))
+
+
+def _assignments(league):
+    return _NFLAssignments() if league == "NFL" else _CollegeAssignments()
+
+
 def checked_weeks(league, manifest, folder, now):
-    assignments = _NFLAssignments() if league == "NFL" else None
+    assignments = _assignments(league)
     for number, entry in manifest_weeks(league, manifest).items():
         week = source_json((folder / "weeks" / f"{number}.json").read_bytes())
         report, events = _inspect_entry(
@@ -1175,10 +1202,12 @@ def inspect_week(league, manifest, week, now):
     entry = manifest_weeks(league, manifest).get(week["week"])
     if entry is None:
         raise ValueError("Week missing from manifest")
-    return _inspect_entry(league, manifest["season"], entry, week, now)
+    return _inspect_entry(
+        league, manifest["season"], entry, week, now, assignments=_assignments(league)
+    )
 
 
-def _inspect_entry(league, season, entry, week, now, *, assignments=None):
+def _inspect_entry(league, season, entry, week, now, *, assignments):
     """Keep event details local to the builder. Only the report is printable."""
     number = entry["week"]
     if type(week["season"]) is not int or week["season"] != season:
@@ -1282,13 +1311,9 @@ def _inspect_entry(league, season, entry, week, now, *, assignments=None):
     if len(events) != entry["games"]:
         raise ValueError("Incomplete schedule")
     _check_week_dates(entry, events)
-    if college:
-        if set(entry["ids"]) != events.keys():
-            raise ValueError("Inconsistent college manifest IDs")
-    else:
-        if assignments is None:
-            assignments = _NFLAssignments()
-        assignments.check_week(schedule, events)
+    if college and set(entry["ids"]) != events.keys():
+        raise ValueError("Inconsistent college manifest IDs")
+    assignments.check_week(week, events)
     report = dict(
         unresolved_pairings=unresolved,
         events=len(events),

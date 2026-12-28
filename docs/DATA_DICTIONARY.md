@@ -182,6 +182,8 @@ The reason comes from the current final gap with the same ID, week, ordered team
 
 ## Weekly college team keys
 
+Within one college schedule snapshot, an exact team key may appear only once at a confirmed UTC kickoff, across both sides and all indexed weeks. Check each side independently. Skip missing keys, placeholder keys (TBD or TBA ignoring case and surrounding spaces) and pending times. Compare all other keys exactly, without merging names or abbreviations. The check runs after weekly field validation and adds no keys to the output.
+
 The private college audit can include `weeklyKeysV1`, one [event ID, status] row per weekly listing. The status is `present` for two supplied keys, `away`, `home` or `both` for the missing sides, or `pending` for a TBD opponent. This index omits the keys themselves. An absent index means availability is unknown. Reject incomplete or duplicate indexes and contradictions with reported missing sides, unresolved totals or resolved notebook matches.
 
 Compare only shared IDs with unchanged week, distinct known team codes in the same order and identical known kickoff. A side becoming missing counts as a loss of availability. A side becoming present counts as a restoration. A game can have both changes, or a separate verification change, and contributes once to the changed event total.

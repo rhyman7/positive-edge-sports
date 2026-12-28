@@ -12,6 +12,8 @@ NFL and college football checks compare confirmed starts with each week's publis
 
 If you see **Overlapping NFL kickoffs**, check whether the same club appears in two weekly files at the same instant. A moved game can have different IDs because the NFL ID includes the week. Compare the original and destination weeks from the same revision. Keep the previous review until the source resolves the conflict.
 
+If you see **Overlapping college kickoffs**, check for one school listed in two games at the same instant. Compare the team keys on both sides of each game and check for a rescheduled game left in another week. A missing opponent does not prevent checking the named school. Keep the last good review and wait for corrected weekly files before grading.
+
 On macOS or Linux run `python3 refresh.py`. The builder reads five public repository revisions, validates fields and writes a new standalone HTML file in the PositiveEdge folder under your home directory. Open it locally. A refresh takes multiple network requests. No subscription, account, GitHub write permissions or runtime network calls are needed. Check source terms before use. Keep the generated file outside public repositories and hosting.
 
 - Matchups, team rankings, adjusted statistics and context across NFL, CFB, NBA and men's college basketball
