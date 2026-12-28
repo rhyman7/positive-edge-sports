@@ -1358,3 +1358,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh -k since_board`. Supply sy
 ## Earlier starts missing from both schedules · December 28, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_coverage test_matchup_freshness`. Check the exclusive 24-hour lower boundary, exact kickoff, inclusive seven-day upper boundary, duplicate times and a later copy beyond the window in both input orders. Exercise leading-zero college IDs, untimed and out-of-window current listings, wrong seasons and invalid timestamps. A missing ID must trigger exit 3 once, with no identifiers in the terminal and no new result. Check overlap with frozen reminders and escaping in the private table.
+
+## First review of a football board commit · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh -k current_checkpoint`. Accept the commit minute at second zero with later kickoffs. Reject the next minute at second 59 even if the review clock is later. Exercise both logs, flagged backfills, inconsistent week keys, an unreadable commit clock and times outside the original cutoff and review bounds. Confirm rejection before rendering or saving and check that no row details appear. Run the full refresh tests for pinned replay, original exclusions, week changes and the optional second checkpoint.

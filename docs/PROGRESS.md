@@ -2580,3 +2580,11 @@ The build and 494 tests passed, including public-file checks. The two verified b
 At 5:57 p.m. Eastern on December 28, all 16 listed NFL and 17 listed college starts matched in the seven-day window. College weeks 16 through 19 still have no index entries or files. Two weekly finals were outstanding, neither overdue. Recheck at 8 p.m. and 11 p.m. Eastern. The 5 p.m. frozen start is unverified. The original 67 games remain 52 graded, 12 pending, one unverified, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
 
 For December 29, recheck the college Week 20 file before 2 p.m. Eastern and both that file and the board before 5:30 p.m. Eastern. Confirm weekly and archive agreement before grading.
+
+## Check current football forecasts before saving a checkpoint · December 28, 2026
+
+Current 2026 refreshes now reject forecast minutes after the board commit and inconsistent new game keys on first read. The board clock must fall between the original cutoff and the review. These checks run before coverage or page creation with or without `--since-board`. The original 67 games, models, exclusions, scoring and adverse evidence are unchanged.
+
+The build and 498 tests passed, including the public-file checks. Both logs and shared flags from December 28 at 6:41 p.m. Eastern passed comparison with the December 13 snapshot. All 14,316 current rows passed the timestamp and key checks. The comparison retained 38 college week-only ID changes without transferring grades. Source file hashes matched GitHub. Chromium was unavailable for the browser test.
+
+At 6:48 p.m. Eastern the college Week 20 file still lacked two weekly finals. Both starts followed the file update. Recheck at 8 p.m. and 11 p.m. Eastern and require archive agreement before grading. This was a single-week check. No new results were graded. Next, compare current board generation times by league with the previous review to catch older schedules in newer commits.

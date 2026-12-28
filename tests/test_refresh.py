@@ -250,7 +250,7 @@ class PrivateOutput(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def run_with_exclusions(self, original, current, *, pinned=False, before=None, after=None,
-                            since=None, prior_logs=None, prior_flags=b""):
+                            since=None, prior_logs=None, prior_flags=b"", current_seconds=7200):
         logs = {path: LOG_HEADER + ENTRY for path in LOG_PATHS.values()}
         originals = {**logs, **(before or {})}
         latest = {**logs, **(after or {})}
@@ -264,8 +264,10 @@ class PrivateOutput(unittest.TestCase):
                 return since.encode()
             if op == "show" and "--format=%ct" in args:
                 self.assertIn(args[-1], (since, revision))
-                hours = 1 if args[-1] == since else 2
-                return str(int((forward.CUTOFF + timedelta(hours=hours)).timestamp())).encode()
+                seconds = 3600 if args[-1] == since else current_seconds
+                if seconds is None:
+                    return b"private"
+                return str(int(forward.CUTOFF.timestamp()) + seconds).encode()
             if op == "rev-parse":
                 return revision.encode()
             if op == "ls-tree":
@@ -324,6 +326,42 @@ class PrivateOutput(unittest.TestCase):
         for name in logs:
             self.assertEqual(calls.count(forward.REVISION + ":" + name), int(not pinned))
 
+    def test_current_checkpoint_accepts_commit_minute_and_future_kickoff(self):
+        # Commit is exactly 16:07:00. A forecast may precede its game by days.
+        latest = ENTRY.replace(b"14:07", b"16:07 UTC")
+        after = {path: LOG_HEADER + ENTRY + latest for path in LOG_PATHS.values()}
+        with redirect_stdout(StringIO()):
+            self.run_with_exclusions(b"", b"", after=after, current_seconds=7184)
+
+    def test_current_checkpoint_rejects_later_minutes_even_before_review_clock(self):
+        # Commit is 16:07:59, review is 17:07:16. No new row may claim 16:08.
+        for league, path in LOG_PATHS.items():
+            for source, since in ((b"live", None), (b"backfill", "b" * 40)):
+                row = ENTRY.replace(b"14:07", b"16:08").replace(b"live", source)
+                flags = league.encode() + b",2026-12-13 16:08,private reason\n" if since else b""
+                with self.subTest(league=league, source=source), redirect_stdout(StringIO()) as out:
+                    with self.assertRaisesRegex(refresh.SourceFormatError, "^Forecast entry after board commit$"):
+                        self.run_with_exclusions(b"", flags, after={path: LOG_HEADER + ENTRY + row},
+                                                 current_seconds=7243, since=since)
+                    self.assertFalse(self.output.exists())
+                    self.assertNotRegex(out.getvalue(), "private|16:08|fb-value-board")
+
+    def test_current_checkpoint_rejects_inconsistent_new_game_keys(self):
+        for path in LOG_PATHS.values():
+            row = ENTRY.replace(b"14:07", b"16:07").replace(b",9,", b",8,")
+            with self.subTest(path=path), redirect_stdout(StringIO()):
+                with self.assertRaisesRegex(refresh.SourceFormatError, "Invalid new forecast identity"):
+                    self.run_with_exclusions(b"", b"", after={path: LOG_HEADER + ENTRY + row})
+                self.assertFalse(self.output.exists())
+
+    def test_current_checkpoint_rejects_clock_before_original_or_after_review(self):
+        for seconds, since in ((-1, None), (10801, None), (10801, "b" * 40), (None, "b" * 40)):
+            with self.subTest(seconds=seconds, since=since), redirect_stdout(StringIO()):
+                message = "Invalid board commit time" if seconds is None else "Invalid current board time"
+                with self.assertRaisesRegex(refresh.SourceFormatError, "^" + message + "$"):
+                    self.run_with_exclusions(b"", b"", current_seconds=seconds, since=since)
+                self.assertFalse(self.output.exists())
+
     def test_since_board_accepts_additions_and_compares_both_checkpoints(self):
         previous = "b" * 40
         old = ENTRY.replace(b"14:07", b"15:07")
@@ -371,7 +409,7 @@ class PrivateOutput(unittest.TestCase):
         for resolved, earlier, latest in (
             (current, start, start), (previous, start - 1, start),
             (previous, start + 1, start), (previous, "private", start),
-            (previous, start, "private"), (previous, 9999999999, 9999999999),
+            (previous, 9999999999, start),
         ):
             def source(cache, operation, *args):
                 if operation == "fetch":
@@ -384,7 +422,8 @@ class PrivateOutput(unittest.TestCase):
 
             with self.subTest(earlier=earlier, latest=latest), patch("refresh.git", side_effect=source):
                 with self.assertRaises(refresh.SourceFormatError) as error:
-                    refresh.check_previous_board(None, self.folder, previous, current)
+                    refresh.check_previous_board(None, self.folder, previous, current,
+                                                 current_time=datetime.fromtimestamp(latest, forward.CUTOFF.tzinfo))
                 self.assertNotIn("private", str(error.exception))
 
     def test_since_board_same_commit_still_checks_history_without_fetch(self):
@@ -393,10 +432,11 @@ class PrivateOutput(unittest.TestCase):
         with patch("refresh.git", return_value=stamp) as git, patch(
             "refresh.check_original_exclusions"
         ) as flags, patch("refresh.check_original_logs", return_value=0) as logs, redirect_stdout(StringIO()):
-            refresh.check_previous_board(None, self.folder, revision, revision)
+            refresh.check_previous_board(None, self.folder, revision, revision, current_time=forward.CUTOFF)
         self.assertTrue(all(c.args[1] == "show" for c in git.call_args_list))
         flags.assert_called_once_with(None, self.folder, revision=revision)
-        logs.assert_called_once_with(None, self.folder, revision=revision, cutoff=forward.CUTOFF)
+        logs.assert_called_once_with(None, self.folder, revision=revision, cutoff=forward.CUTOFF,
+                                     current_time=forward.CUTOFF)
 
     def test_since_board_requires_full_commit_and_current_mode(self):
         for args in (["--pinned", "--since-board", "a" * 40], ["--since-board", "HEAD"],
@@ -698,6 +738,8 @@ class PrivateOutput(unittest.TestCase):
                     return "\n".join(["data/forecast_log/known_bad.csv", *LOG_PATHS.values()]).encode()
                 return b"data/season.json\ndata/weeks/1.json"
             if op == "show":
+                if "--format=%ct" in args:
+                    return str(int(forward.CUTOFF.timestamp())).encode()
                 if args[0].endswith("_2026.csv"):
                     return LOG_HEADER + ENTRY
                 if args[0].endswith(".csv"):

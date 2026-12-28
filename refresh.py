@@ -91,16 +91,14 @@ def check_original_exclusions(cache, board, *, revision=REVISION):
         raise SourceFormatError("Missing original forecast exclusion")
 
 
-def _log_history(stream, cutoff, *, baseline=False):
+def _log_history(stream, cutoff, *, committed):
     """Keep all evidence through the comparison cutoff, including excluded rows."""
     required = {"season", "week", "game_id", "away", "home", "at", "kickoff", "source", *POINT_FIELDS}
     history = defaultdict(Counter)
     for row in forecast_rows(stream, required):
         row["at"] = stamp(row["at"])
-        if row["at"] > cutoff:
-            if baseline:
-                raise SourceFormatError("Forecast entry after checkpoint")
-            continue
+        if row["at"] > committed:
+            raise SourceFormatError("Forecast entry after board commit")
         week = row.pop("week")
         game = row.pop("game_id")
         if (
@@ -108,21 +106,27 @@ def _log_history(stream, cutoff, *, baseline=False):
             or not re.fullmatch(r"[0-9]{1,2}", week)
             or game != f'{CUTOFF.year}_{int(week):02d}_{row["away"]}_{row["home"]}'
         ):
+            if row["at"] > cutoff:
+                raise SourceFormatError("Invalid new forecast identity")
             raise SourceFormatError("Original forecast history changed")
+        # Validate new entries now so this revision can serve as the next
+        # checkpoint. Compare only the rows covered by the earlier clock.
+        if row["at"] > cutoff:
+            continue
         history[game][tuple(sorted(row.items()))] += 1
     return history
 
 
-def check_original_logs(cache, board, *, revision=REVISION, cutoff=CUTOFF):
+def check_original_logs(cache, board, *, current_time, revision=REVISION, cutoff=CUTOFF):
     """Compare whole game histories without using a renumbering as a scoring join."""
     renumbered = 0
     for league in ("nfl", "cfb"):
         path = f"data/forecast_log/{league}_{CUTOFF.year}.csv"
         raw = git(cache, "show", revision + ":" + path)
         try:
-            original = _log_history(StringIO(raw.decode("utf-8"), newline=""), cutoff, baseline=True)
+            original = _log_history(StringIO(raw.decode("utf-8"), newline=""), cutoff, committed=cutoff)
             with (board / path).open(encoding="utf-8", newline="") as stream:
-                current = _log_history(stream, cutoff)
+                current = _log_history(stream, cutoff, committed=current_time)
         except FileNotFoundError:
             raise SourceFormatError("Missing forecast history file") from None
         except UnicodeDecodeError:
@@ -148,7 +152,7 @@ def _board_time(cache, revision):
     return datetime.fromtimestamp(int(raw), timezone.utc)
 
 
-def check_previous_board(cache, board, previous, current):
+def check_previous_board(cache, board, previous, current, *, current_time):
     """Use the previous commit clock, including quiet minutes after its last entry."""
     if not re.fullmatch("[0-9a-f]{40}", previous):
         raise SourceFormatError("Invalid previous board revision")
@@ -157,11 +161,11 @@ def check_previous_board(cache, board, previous, current):
         if git(cache, "rev-parse", "FETCH_HEAD^{commit}").strip() != previous.encode():
             raise SourceFormatError("Unexpected previous board revision")
     cutoff = _board_time(cache, previous)
-    if not CUTOFF <= cutoff <= _board_time(cache, current) or cutoff > datetime.now(timezone.utc):
+    if not CUTOFF <= cutoff <= current_time:
         raise SourceFormatError("Invalid previous board time")
     try:
         check_original_exclusions(cache, board, revision=previous)
-        moved = check_original_logs(cache, board, revision=previous, cutoff=cutoff)
+        moved = check_original_logs(cache, board, current_time=current_time, revision=previous, cutoff=cutoff)
     except SourceFormatError as exc:
         raise SourceFormatError(f"Cannot verify previous board. {exc}") from None
     print(f"Forecast history checked through {cutoff.isoformat()} | previous board {previous} | "
@@ -236,14 +240,17 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
                     REVISION,
                 )
             if manifest["season"] == CUTOFF.year:
+                current_time = _board_time(cache, sha)
+                if not CUTOFF <= current_time <= datetime.now(timezone.utc):
+                    raise SourceFormatError("Invalid current board time")
                 check_original_exclusions(cache, tmp / repo)
-                renumbered = check_original_logs(cache, tmp / repo)
+                renumbered = check_original_logs(cache, tmp / repo, current_time=current_time)
                 if renumbered:
                     print(f"CFB forecast history | week-only ID changes {renumbered}", flush=True)
-            if since_board is not None:
-                if manifest["season"] != CUTOFF.year:
-                    raise SourceFormatError("Unsupported previous board season")
-                check_previous_board(cache, tmp / repo, since_board, sha)
+                if since_board is not None:
+                    check_previous_board(cache, tmp / repo, since_board, sha, current_time=current_time)
+            elif since_board is not None:
+                raise SourceFormatError("Unsupported previous board season")
             snapshots = {"forward": REVISION}
             if since_board is not None and since_board != sha:
                 snapshots["previous-board"] = since_board

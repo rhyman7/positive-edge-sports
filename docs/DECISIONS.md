@@ -1195,3 +1195,7 @@ Keep the December 13 checkpoint mandatory. Allow an additional full board commit
 ## Retain a warning when a board ID disappears · December 28, 2026
 
 When comparing distinct board commits, read both earlier slates from the same approved paths as the original forecast snapshots. Check for IDs absent from the entire current board and all indexed weeks, including untimed listings. Use the latest earlier kickoff to classify each missing ID once. Keep only the ID and relevant UTC times in the private warning. Never infer a replacement identity, add to weekly totals, restart a frozen result clock or transfer a grade. A comparison against a board that already lacks the ID cannot recover it.
+
+## Validate new football entries on first read · December 28, 2026
+
+A post-cutoff row could pass refresh yet fail when the same board became the next comparison point. Apply the same timestamp and game key checks to all current rows, including backfills and flagged entries. Compare row histories only through the applicable earlier cutoff. Use the current commit time once for both leagues and both comparisons. The commit bounds what a file can claim about its own contents. It cannot establish when a prediction first became available or rule out edits between snapshots.
