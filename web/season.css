@@ -101,6 +101,13 @@ article + article {
 article summary {
   font-weight: 600;
 }
+#recentResults ul {
+  padding-inline-start: 1.25rem;
+  overflow-wrap: anywhere;
+}
+#recentResults li + li {
+  margin-top: 12px;
+}
 .tableButton {
   padding: 3px;
   border: 0;

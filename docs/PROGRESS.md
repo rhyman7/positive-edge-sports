@@ -2432,3 +2432,11 @@ At 6:54 p.m. Eastern on December 27, all 19 upcoming college games matched. Refr
 Six NFL archive scores still lacked Week 16 confirmation. Recheck at 7 p.m. Eastern on December 27 and check both sources for the later games at 10:05 and 10:25 p.m. No score was overdue at review time. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
 
 The build and 425 tests passed, including public-file checks. Local replay of GitHub files produced identical summaries in both modes. Independent calculations agreed with the page filters across 35 starts at 49 league and clock combinations. The embedded league data matched the parent at fixed revisions and time. Chromium was unavailable for native keyboard and layout checks.
+
+## Recent football results in Data health · December 27, 2026
+
+The private review now groups the past 24 hours of weekly starts by exact kickoff and week. Expand a group for the weekly update, event IDs, verification status, archive evidence and any six-hour check. The list stays fixed at build time and omits score values.
+
+At 8 p.m. Eastern on December 27, all 16 upcoming NFL starts and all 19 college starts matched the board. The 14 previously schedule-only NFL games now had board matches. Six games had archive scores but were overdue for Week 16 finals. The weekly file still predated kickoff. Check for a newer file and require agreement before verification. Two later games needed both sources, with checks at 10:05 and 10:25 p.m. Eastern. Refresh college Week 20 before December 28 at 2 p.m. Eastern.
+
+The build and 427 tests passed, including public-file checks. In a local replay of GitHub files, the page matched the weekly index before and after a kickoff left the 24-hour window. At fixed revisions and time, the embedded data and terminal summary matched the parent. Chromium was unavailable for native keyboard and layout checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged.

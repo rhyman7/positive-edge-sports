@@ -1262,3 +1262,9 @@ With Chromium at 360, 768 and 1280 pixels, filter Matchups to a schedule-only ga
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness` with Node available. Include an earlier unaffected match, a fully matched window, tied starts with different sources, hidden weekly games and an isolated board time. Check the exact 24-hour age and lookahead boundaries, microsecond differences, a daylight saving transition and a search that hides the next group.
 
 In Data health, choose Next kickoff needing refresh under Kickoff priority. Compare the UTC instant and breakdown to the terminal summary at build time. Open a card and return by keyboard before and after kickoff. Focus should return to the link while it is visible and to the priority selector once the game leaves the group. Check Affected kickoffs in next 24h and Clear filters on narrow screens.
+
+## Recent weekly results in Data health · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k recent_results` with Node. Synthetic NFL and college schedules cover the exact kickoff, six-hour and 24-hour boundaries, games one microsecond apart, week zero, simultaneous weeks, a tie, a conflicting score, missing weekly and archive evidence and a fully verified group. Inconsistent IDs, file times or counts must suppress the breakdown.
+
+For private replay, compare each entry with the weekly index and compare the group totals and deadlines with `--check-football` at the same build time. Open the recent list and each kickoff by keyboard at 360, 768 and 1280 pixels. Check long codes and IDs for wrapping. Advance the device clock through a deadline. The reminders should advance and the recent list should stay fixed.

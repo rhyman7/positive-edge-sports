@@ -1115,3 +1115,7 @@ A game can have a usable weekly listing before it appears on the board. Reuse th
 ## Identify the first kickoff affected by file age · December 27, 2026
 
 The first file to reach 24 hours may cover a later game. Order affected starts by their scheduled kickoff and include every tie before applying search or date filters. Use the weekly clock for hidden and schedule-only games, the board for board-only games and both clocks for matches. Count a match once even when both files need refreshing. Exactly 24 hours is within the limit. Excluded board times stay in their separate review. The device clock advances the filters within the original window without changing source evidence or grades.
+
+## Keep recent result checks tied to the review time · December 27, 2026
+
+Group weekly starts by exact UTC kickoff and week in the private Data health view. A kickoff enters at its scheduled instant and leaves after exactly 24 hours. Validate the weekly inventory, gap identities and archive evidence before showing the breakdown. Keep all games in a group visible together, including verified ties and games outside the frozen sample. Show the six-hour deadline only for groups still awaiting weekly finals. Device reminders can advance independently. Neither an elapsed deadline nor an archive score alone verifies a final.

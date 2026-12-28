@@ -1273,6 +1273,99 @@ assert.equal(agePicker.value, "");
 assert.equal(JSON.stringify(d), before);
 """)
 
+    def test_recent_results_keep_verified_games_when_there_are_no_gaps(self):
+        self.run_script("""
+{
+league = "nfl";
+data.built = "2026-10-31T12:00:00+00:00";
+d.weeklyV1 = [["2026_01_A_B",1,"A","B","2026-10-30T12:00:00.000001+00:00",[0,7]]];
+d.audit = {weeklyCount:1,verified:1,overdue:0,undated:0,gaps:[],
+  inventory:{weeks:[{week:1,games:1,verified:1,unverified:0,missing:0,updated:data.built}]}};
+d.evaluation = {finals:1};
+d.notebookChecks = {};
+const html = resultSummary(d.audit);
+assert.match(html,/Weekly kickoffs in past 24h · 1 start</);
+assert.match(html,/Event 2026_01_A_B<br>Verified final/);
+assert.doesNotMatch(html,/Check from|Overdue since|id="resultGaps"/);
+data.built="2026-10-31T12:00:00.000001+00:00";
+assert.equal(recentResults(),"");
+}
+""")
+
+    def test_recent_results_group_by_week_and_instant_without_grading(self):
+        self.run_script(r"""
+{
+league = "cfb";
+data.built = "2026-10-31T12:00:00.000001+00:00";
+const kickoff = "2026-10-31T06:00:00.000001+00:00";
+const later = "2026-10-31T06:00:00.000002+00:00";
+const updated = "2026-10-31T11:00:00+00:00";
+const past = "2026-10-30T12:00:00.000001+00:00";
+const after = "2026-10-31T12:00:00.000002+00:00";
+const rows = [
+  ["11",1,"A","B",kickoff,null],
+  ["2",0,"A","B",later,null],
+  ["3",0,"A","B",kickoff,[17,17]],
+  ["4",0,"A","B",kickoff,"unverified"],
+  ["5",0,"A","B",kickoff,null],
+  ["6",0,"A","B",past,[21,14]],
+  ["7",0,"A","B",after,null],
+  ["8",0,"A","B",null,null],
+  ["9",0,"<img>","B",data.built,null],
+  ["10",0,"A","B","2026-10-30T12:00:00.000002+00:00",[7,0]],
+];
+d.weeklyV1 = rows;
+d.evaluation = {finals:4};
+d.audit = {weeklyCount:10,verified:3,overdue:2,undated:1,gaps:[],inventory:{weeks:[
+  {week:0,games:9,verified:3,unverified:1,missing:5,overdue:1,undated:1,updated},
+  {week:1,games:1,verified:0,unverified:0,missing:1,overdue:1,undated:0,updated:past},
+]}};
+d.notebookChecks = {};
+for(const [id,week,away,home,time,result] of rows) {
+  if (Array.isArray(result) || !time || time===after) continue;
+  const final = result==="unverified", overdue = time===kickoff && !final;
+  const archive = ["2","4","5"].includes(id) ? "Score recorded" : "No score";
+  const file = week ? past : updated;
+  d.notebookChecks[id] = {time,updated:file,archive,overdue};
+  if (overdue || final) d.audit.gaps.push({id,week,away,home,time,updated:file,archive,final,
+    reason:final?"Score conflict":"Missing score"});
+}
+const before = JSON.stringify(d);
+const html = recentResults();
+assert.match(html,/Weekly kickoffs in past 24h · 7 starts/);
+assert.match(html,/2 verified · 1 unverified final · 2 overdue · 2 in first six hours/);
+assert.equal((html.match(/<details/g)||[]).length,6);
+assert.ok(html.indexOf("Event 10") < html.indexOf("Event 3"));
+assert.ok(html.indexOf("Event 5") < html.indexOf("Event 11"));
+assert.ok(html.indexOf("Event 11") < html.indexOf("Event 2"));
+assert.match(html,/Overdue since 2026-10-31 12:00:00.000001 UTC/);
+assert.match(html,/Check from 2026-10-31 12:00:00.000002 UTC/);
+assert.match(html,/Before kickoff/);
+assert.match(html,/Verified tie/);
+assert.match(html,/Scores disagree/);
+assert.match(html,/Both sources needed/);
+assert.equal((html.match(/Weekly final needed/g)||[]).length,2);
+assert.match(html,/&lt;img&gt;/);
+assert.doesNotMatch(html,/<img>|Event [678]\b|17,17/);
+Date.now=()=>Date.parse("2026-11-02T12:00Z");
+assert.equal(recentResults(),html);
+assert.equal(JSON.stringify(d),before);
+for (const change of [
+  ()=>d.weeklyV1.push(rows[0]),
+  ()=>d.audit.inventory.weeks[0].missing++,
+  ()=>d.audit.gaps[0].id="12",
+  ()=>d.audit.gaps[1].away="X",
+  ()=>d.notebookChecks["2"].updated=past,
+  ()=>d.notebookChecks["5"].archive="No score",
+  ()=>delete d.notebookChecks["9"],
+]) {
+  d=JSON.parse(before);
+  change();
+  assert.doesNotMatch(recentResults(),/Event |verified ·/);
+}
+}
+""")
+
     def test_overdue_file_links_only_matching_weekly_starts_and_tracks_kickoff(self):
         self.run_script("""
 {

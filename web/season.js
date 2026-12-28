@@ -2852,12 +2852,88 @@ function scoreFilters(prefix) {
   <p role="status" id="${prefix}CheckCount"></p>`;
 }
 
+// Use the build clock throughout. Only the separate reminders follow the
+// device clock, which cannot change a game's verification or overdue status.
+function recentResultGroups(index, built) {
+  const { games, weeks } = index;
+  const labels = gapLabels(d, games, weeks, built);
+  if (!labels || d.audit.gaps.some((row) => !labels.has(row.id))) throw Error();
+  const gaps = new Map(d.audit.gaps.map((row) => [row.id, row]));
+  const groups = new Map();
+  const counts = { verified: 0, unverified: 0, overdue: 0, early: 0 };
+  for (const [id, game] of games) {
+    const { start, week, result, overdue } = game;
+    if (!start) continue;
+    const at = reviewTime(start);
+    if (at > built || built - at >= 86400 * 1_000_000) continue;
+    const key = at + "/" + week;
+    if (!groups.has(key))
+      groups.set(key, { at, start, week, file: weeks.get(week), entries: [], waiting: 0 });
+    const group = groups.get(key);
+    let status, evidence = "";
+    if (Array.isArray(result)) {
+      counts.verified++;
+      status = result[0] === result[1] ? "Verified tie" : "Verified final";
+    } else {
+      const gap = gaps.get(id);
+      const archive = labels.get(id) ?? archiveLabel(d.notebookChecks, id, game, weeks, built);
+      if (result === "unverified") {
+        counts.unverified++;
+        status = "Unverified final";
+      } else {
+        counts[overdue ? "overdue" : "early"]++;
+        group.waiting++;
+        status = overdue ? "Overdue" : "First six hours";
+        group.overdue = overdue;
+      }
+      const needed = gapEvidence(gap ?? { final: false, archive });
+      evidence = ` · ${evidenceLabels[needed]}<br>Archive · ${esc(archive)}`;
+      if (gap?.final) evidence += `<br>${esc(gapFollowUp(gap))}`;
+    }
+    group.entries.push(`<li><strong>${schedulePair(game.away, game.home)}</strong>
+      · Event ${esc(id)}<br>${status}${evidence}</li>`);
+  }
+  const ordered = [...groups.values()].sort((a, b) => a.at - b.at || a.week - b.week);
+  return { ordered, counts };
+}
+
+function recentKickoff({ week, at, start, file, entries, waiting, overdue }) {
+  const deadline = waiting
+    ? `<br><span class="warning">${waiting} awaiting a weekly final · ${overdue ? "Overdue since" : "Check from"} ${bookUTC(preciseInstant(start, 6))}</span>`
+    : "";
+  return `<details><summary>Week ${week} · ${stamp(start)} · ${entries.length} ${entries.length === 1 ? "game" : "games"}
+    <br><small>${bookUTC(start)}</small>${deadline}</summary>
+    <p>Weekly file · ${kickoffTiming(at, file.updated)} · ${bookUTC(file.updatedText)}</p>
+    <ul>${entries.join("")}</ul></details>`;
+}
+
+function recentResults() {
+  if (!d.weeklyV1 || !d.audit.inventory) return "";
+  const index = reminderIndex();
+  const unavailable = '<p class="warning">Recent kickoff review unavailable. Check the weekly files and result evidence.</p>';
+  if (!index) return unavailable;
+  let review;
+  try {
+    review = recentResultGroups(index, reviewTime(data.built));
+  } catch {
+    return unavailable;
+  }
+  const { ordered, counts } = review;
+  if (!ordered.length) return "";
+  const total = ordered.reduce((sum, group) => sum + group.entries.length, 0);
+  return `<details id="recentResults"><summary>Weekly kickoffs in past 24h · ${total} ${total === 1 ? "start" : "starts"}</summary>
+    <p><strong>${counts.verified} verified · ${counts.unverified} unverified final${counts.unverified === 1 ? "" : "s"} · ${counts.overdue} overdue · ${counts.early} in first six hours</strong></p>
+    <p>Scheduled starts in the 24 hours ending at ${bookUTC(data.built)}. Open a kickoff to see each game’s status at build time. A six-hour check cannot establish that play ended. Verification and forecast grading are separate.</p>
+    ${ordered.map(recentKickoff).join("")}</details>`;
+}
+
 function resultSummary(a) {
   const finals = d.evaluation.finals;
   const reasons = new Map();
   for (const row of a.gaps)
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
   return `<h3>Weekly results across the season</h3>
+  ${recentResults()}
   <p id="nextScoreCheck" tabindex="-1"></p>
   <details id="earlyScoreChecks" hidden><summary></summary>
   <p>These games have no weekly score in this file. The device clock places them between scheduled kickoff and the six-hour check. Choose <strong>Next check</strong> to see games due at the earliest check time. The selection advances as each deadline passes. Check a newer review at the listed time. Archive evidence alone cannot confirm a final.</p>
