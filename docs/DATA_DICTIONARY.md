@@ -815,3 +815,7 @@ The pending breakdown counts games across the entire frozen panel for one league
 The next kickoff group includes every pending game at the earliest original instant. If that group needs no recheck, the first later affected group appears when available. Kickoff itself remains pending. A subsequent review after kickoff checks the result evidence.
 
 A changed weekly matchup has the same ID but a different kickoff, different ordered team codes or both. A missing weekly time counts as a kickoff change. A replacement result cannot grade the original matchup. Changes to the week number alone do not count.
+
+## Matched schedule alerts in Data health · December 28, 2026
+
+Only validated Shown starts after the review clock in the original build window qualify. Stale now means the older of the board and weekly timestamps is more than 24 hours behind the clock. Count each game once by which files are stale now. Expiring by kickoff requires both files still within the limit, a kickoff at most 24 elapsed hours away and at least one file over the limit at kickoff. The groups advance before search and exclude each game at its kickoff. Board status retains the file ages projected at kickoff.

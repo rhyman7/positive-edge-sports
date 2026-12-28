@@ -1171,3 +1171,7 @@ A move can change the week-based listing ID and kickoff together. A second copy 
 ## Separate the next frozen start from the next schedule problem · December 28, 2026
 
 A current weekly file can cover the next game while the board expires before a later kickoff. Keep the full next kickoff group and show a separate first affected group across the entire pending cohort. Count each game once even when both sources need attention. The rolling day filter uses elapsed UTC hours and refreshes membership when the earliest affected kickoff changes, even if its count stays the same.
+
+## Distinguish stale matches from upcoming refresh deadlines · December 28, 2026
+
+A weekly file can already be stale while the board will age out later. A single classification at kickoff cannot tell the reviewer which file needs attention now. Show current source counts separately and keep games with stale files out of the rolling list of still-recent matches. Reuse the validated kickoff groups so that an unmatched listing cannot enter either selection.

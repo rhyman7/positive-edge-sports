@@ -1418,6 +1418,8 @@ const priorityLabels = {
   day: "Unmatched in next 24 hours",
   refreshNext: "Next kickoff needing refresh",
   refreshDay: "Affected kickoffs in next 24h",
+  matchStale: "Matches · Stale now",
+  matchExpiring: "Matches · Expiring by kickoff in next 24h",
 };
 
 function unmatchedStart(row) {
@@ -1499,6 +1501,28 @@ function startPriorities(starts, now, refresh) {
     summaries.push(first
       ? `Next kickoff needing refresh · ${stamp(first)} (${bookUTC(first)}) · Weekly file alone (${counts.weekly}), board alone (${counts.board}), both files (${counts.both}). Affected kickoffs in the next 24 hours (${affected.day.size}).`
       : "No upcoming starts need a file refresh in this build window.");
+
+    // A file already stale now will also be stale at every future kickoff.
+    // Split validated matches as in current_football_gaps, before search.
+    groups.matchStale = new Set();
+    groups.matchExpiring = new Set();
+    const boardOld = stale(d.generated, 24, now);
+    const old = { weekly: 0, board: 0, both: 0 };
+    for (const i of affected.upcoming) {
+      const row = starts[i];
+      if (row.status !== "Shown") continue;
+      const weeklyOld = stale(row.weeklyAt, 24, now);
+      if (weeklyOld || boardOld) {
+        groups.matchStale.add(i);
+        if (weeklyOld && boardOld) old.both++;
+        else if (weeklyOld) old.weekly++;
+        else old.board++;
+      } else if (affected.day.has(i)) {
+        groups.matchExpiring.add(i);
+      }
+    }
+    if (groups.matchStale.size || groups.matchExpiring.size)
+      summaries.push(`Upcoming matches · Stale now (${groups.matchStale.size}) · weekly file alone (${old.weekly}), board alone (${old.board}), both files (${old.both}). Still recent but expiring by kickoff in the next 24 hours (${groups.matchExpiring.size}).`);
   }
   return { groups, summary: summaries.join(" ") };
 }
@@ -1931,12 +1955,16 @@ function startTable({ starts, hidden, matched }) {
     const source = refreshSource(row, sourceAges[i]);
     if (source) refresh.set(row, source);
   });
-  const priorities = Object.entries(priorityLabels).filter(([key]) =>
-    !key || (key.startsWith("refresh") ? refresh.size : hasGaps));
+  const hasMatchRefresh = starts.some((row) => row.status === "Shown" && refresh.has(row));
+  const priorities = Object.entries(priorityLabels).filter(([key]) => {
+    if (key.startsWith("match")) return hasMatchRefresh;
+    return !key || (key.startsWith("refresh") ? refresh.size : hasGaps);
+  });
   scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, refresh, weeks });
   return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}
     ${refresh.size ? "<p>A start needs a refresh if a schedule file would be over 24 hours old at kickoff without an update. Games needing both files count once. Check the board status column for the affected source.</p>" : ""}
+    ${hasMatchRefresh ? "<p><strong>Stale now</strong> includes upcoming matches anywhere in this window with either file over 24 hours old. <strong>Expiring by kickoff</strong> includes only matches in the next 24 hours where both files are still recent and at least one will exceed the limit by kickoff.</p>" : ""}
     ${refresh.size ? `<div hidden>
       <strong>Files to refresh in the next 24 hours</strong>
       <p id="startRefreshFiles"></p>

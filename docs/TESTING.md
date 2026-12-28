@@ -1330,3 +1330,7 @@ Compare a reassigned reference, a swap, removal and replacement. Verify the affe
 Run `PYTHONPATH=tests python -m unittest test_forward test_matchup_freshness test_coverage test_refresh`. Start with a single fully covered game and check that the terminal prints numeric zeros. Follow it with simultaneous starts needing the weekly file, the board or both. Include a changed matchup, an absent card, a missing weekly listing and files exactly 24 hours old at kickoff. Test the day endpoint and a start one microsecond later.
 
 Compare both Performance selections with the coverage summary at build time. Advance across the autumn clock change so that a game leaves at kickoff as another enters the day. Check that the displayed IDs change even with equal counts. Keep the next affected start visible beyond the rolling day and verify that the underlying roster, grades and notes remain unchanged.
+
+## Matched schedule alerts · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness test_refresh`. Compare the two matched Kickoff priority counts in Data health with the football gap check at the build instant. Test one stale file, both stale, a stale game beyond the rolling day, an exactly 24-hour-old file and a start one microsecond beyond the day. Advance the clock through expiry and kickoff. Check the event IDs, the current source counts and the effect of a search on visible rows. The combined affected list must still include unmatched games.

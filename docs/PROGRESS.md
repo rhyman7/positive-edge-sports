@@ -2528,3 +2528,13 @@ Performance now filters the first affected kickoff and all affected starts in th
 At 9:52 a.m. Eastern on December 28, all 16 listed NFL and 19 listed college starts matched in the next seven days. College weeks 16 through 19 still have no index entries or files. The next frozen college start was covered. If unchanged, both college sources need refreshing before 2 p.m. Eastern on December 29. Recheck NFL Week 16 before 8:15 p.m. Eastern on December 28. Nine overdue NFL games still require weekly finals and archive agreement.
 
 The build and 471 tests passed, including public-file checks. Both JavaScript selections matched an independent check at 169 hourly instants per league. Native browser checks remain blocked by the missing Chromium executable. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
+
+## Separate stale matches from upcoming deadlines and reconcile NFL Week 16 · December 28, 2026
+
+Data health now separates upcoming matches with stale files from still-recent matches that need a refresh by kickoff in the next 24 hours. The summary distinguishes weekly, board and combined staleness before search. Both filters advance with the review clock.
+
+At 10:53 a.m. Eastern, all 16 NFL matches had stale weekly files and nine Week 16 games had only archive scores. At 10:57 a.m. Eastern, the updated NFL weekly files cleared all 16 alerts. The same nine games had weekly finals agreeing with the archive. Their week, teams and kickoff were unchanged. No other NFL result changed in the weekly index. Neither league had an overdue weekly final.
+
+All 16 listed NFL and 19 listed college starts matched in the seven-day window. College weeks 16 through 19 still lack index entries and files, so their game counts remain unknown. Recheck the next frozen college start at 5 p.m. Eastern on December 28 and verify the result when both sources report it. If unchanged, refresh the college Week 20 file and board before 2 p.m. Eastern on December 29.
+
+The build and 472 tests passed, including public-file checks. On both snapshots the filter IDs matched an independent calculation at 169 hourly instants per league. Coverage and embedded data matched the parent at each fixed time and revision. Native browser checks remain blocked by the missing Chromium executable. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.

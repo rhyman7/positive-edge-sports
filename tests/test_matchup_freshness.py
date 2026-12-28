@@ -291,6 +291,60 @@ assert.match(fields.startPriorityHelp.textContent,/No upcoming starts need a fil
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_matched_alerts_split_current_age_from_rolling_day_before_search(self):
+        self.run_script(r"""
+const row = {away:"A",home:"B",hidden:false,status:"Shown",reason:"Example",
+  weeklyAt:game.weeklyAt,time:"2026-11-01T07:00:00.000001-05:00"};
+const starts = [
+  row,
+  {...row,time:"2026-11-01T12:00:00.000002Z"},
+  {...row,weeklyAt:"2026-10-30T12:00:00Z",time:"2026-11-02T12:00:00Z"},
+  {...row,weeklyAt:data.built},
+  {...row,time:preciseInstant(game.weeklyAt,24)},
+  {...row,hidden:true,status:"Withheld"},
+  {...row,status:"Absent"},
+  {...row,status:"Board only",weeklyAt:null},
+].map((r,i)=>({...r,id:String(i+1)}));
+d.games=[];
+d.audit={starts,matched:5,hidden:1};
+const before=JSON.stringify(d);
+for (const audit of [{starts:starts.slice(5),matched:0},{starts,matched:4}])
+  assert.doesNotMatch(startTable(audit),/matchStale|matchExpiring/);
+const html=startTable(d.audit);
+assert.match(html,/value="matchStale"/);
+assert.match(html,/value="matchExpiring"/);
+const rows=starts.map(()=>({hidden:false,contains(){return false;}}));
+const priority={options:["matchStale","matchExpiring"].map(value=>({value}))};
+const fields={startPriority:priority,startPriorityHelp:{},startQuery:{value:""},startDate:{value:""},
+  startStatus:{value:""},startFreshness:{value:""},startCount:{}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>rows;
+function shown(key,now=built) {
+  priority.value=key;
+  filterStarts([],preciseInstant(now));
+  return rows.flatMap((tr,i)=>tr.hidden ? [] : [i]);
+}
+assert.deepEqual(shown("matchStale"),[2]);
+assert.deepEqual(shown("matchExpiring"),[0,3]);
+assert.deepEqual(shown("refreshDay"),[0,3,5,6,7]);
+fields.startQuery.value="Event 2";
+assert.deepEqual(shown("matchExpiring","2026-10-31T12:00:00.000002Z"),[1]);
+assert.match(priority.options[1].textContent,/[(]3[)]$/);
+fields.startQuery.value="";
+assert.deepEqual(shown("matchStale",preciseInstant(game.weeklyAt,24)),[2]);
+const later="2026-11-01T10:00:00.000002Z";
+assert.deepEqual(shown("matchStale",later),[0,1,2]);
+assert.deepEqual(shown("matchExpiring",later),[3]);
+assert.match(fields.startPriorityHelp.textContent,/Stale now.*weekly file alone \(3\), board alone \(0\), both files \(0\)/);
+const boardOld="2026-11-01T11:00:00.000002Z";
+assert.deepEqual(shown("matchStale",boardOld),[0,1,2,3]);
+assert.deepEqual(shown("matchExpiring",boardOld),[]);
+assert.match(fields.startPriorityHelp.textContent,/Stale now.*weekly file alone \(0\), board alone \(1\), both files \(3\)/);
+assert.deepEqual(shown("matchStale",row.time),[1,2]);
+assert.deepEqual(shown("matchStale",starts[2].time),[]);
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_refresh_files_follow_the_whole_day_across_dst_before_filters(self):
         self.run_script(r"""
 const row = {away:"A", home:"B", hidden:false, status:"Shown", reason:"Example",
