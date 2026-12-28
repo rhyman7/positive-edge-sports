@@ -295,24 +295,32 @@ class _NFLAssignments:
     def __init__(self):
         self.by_code = {}
         self.by_name = {}
+        self.kickoffs = set()
         self.roster = None
 
     def check_week(self, schedule, events):
         clubs = {}
 
-        def assign(name, error):
+        def assign(name, error, kickoff=None):
             # Fold case and spacing only to detect collisions. Retain the
             # source spelling for all roster and identity comparisons.
             key = " ".join(name.split()).casefold() if isinstance(name, str) else ""
             if not key or key in clubs:
                 raise SourceFormatError(error)
             clubs[key] = name
+            # Week numbers are part of NFL event IDs. A game duplicated
+            # across files can therefore have two otherwise valid IDs.
+            if kickoff is not None and key not in {"tba", "tbd"}:
+                if (kickoff, key) in self.kickoffs:
+                    raise SourceFormatError("Overlapping NFL kickoffs")
+                self.kickoffs.add((kickoff, key))
 
         for game in schedule["games"]:
-            codes = events[game["id"]]["codes"]
+            event = events[game["id"]]
+            codes = event["codes"]
             sides = (game["away"], game["home"])
             for name in sides:
-                assign(name, "Duplicate NFL weekly assignment")
+                assign(name, "Duplicate NFL weekly assignment", event["time"])
             # Keep ambiguous codes in the existing unresolved counts. Never
             # use a placeholder or a repeated code to establish a mapping.
             if not resolved_codes(*codes):

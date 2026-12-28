@@ -10,6 +10,8 @@ Use Git and Python 3.11+ with time zone support. Run from the checkout. On Windo
 
 NFL and college football checks compare confirmed starts with each week's published date range in Eastern time. The NFL check also compares each listed day and time with its kickoff timestamp. If a weekly date range fails validation, check that the season index and weekly file came from the same revision. If Python reports that the Eastern time zone is unavailable, install the free IANA time zone data in the same environment with `py -3 -m pip install tzdata` on Windows or `python3 -m pip install tzdata` in a virtual environment on macOS or Linux. A conflicting date or time needs a corrected source file.
 
+If you see **Overlapping NFL kickoffs**, check whether the same club appears in two weekly files at the same instant. A moved game can have different IDs because the NFL ID includes the week. Compare the original and destination weeks from the same revision. Keep the previous review until the source resolves the conflict.
+
 On macOS or Linux run `python3 refresh.py`. The builder reads five public repository revisions, validates fields and writes a new standalone HTML file in the PositiveEdge folder under your home directory. Open it locally. A refresh takes multiple network requests. No subscription, account, GitHub write permissions or runtime network calls are needed. Check source terms before use. Keep the generated file outside public repositories and hosting.
 
 - Matchups, team rankings, adjusted statistics and context across NFL, CFB, NBA and men's college basketball

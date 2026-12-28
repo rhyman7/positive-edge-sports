@@ -30,10 +30,13 @@ class PlayoffSchedule(unittest.TestCase):
 
     def write(self, number, *, listed, generated="2027-01-05T10:00Z"):
         games = []
+        day = None
         if listed:
+            # A newly listed round needs its own kickoff for these same teams.
+            start = utc("2027-01-06T00:00Z") + timedelta(days=5 * (number - 18))
+            day = (start.date() - timedelta(days=1)).isoformat()  # Midnight UTC is the prior Eastern day.
             games.append(dict(id=f"2026_{number:02d}_A_B", away="Alpha", home="Beta",
-                              awayScore=None, homeScore=None, start="2027-01-06T00:00Z"))
-        day = "2027-01-05" if listed else None  # Midnight UTC is still the previous Eastern day.
+                              awayScore=None, homeScore=None, start=start.isoformat()))
         entries = self.manifest["weeks"]
         entries[:] = [e for e in entries if e["week"] != number]
         entries.append({"week": number, "games": len(games), "from": day, "to": day})

@@ -2472,3 +2472,11 @@ A synthetic replay reproduced an unresolved score disagreement falling out of th
 At 1:55 a.m. Eastern on December 28, all 16 upcoming NFL starts and all 19 college starts matched the board. The weekly file still predated eight overdue Week 16 starts with archive scores. A local Node replay selected exactly those eight games via Weekly final needed. The ninth game still needed both sources. Recheck it at 2:20 a.m. Eastern and require score agreement. Refresh college Week 20 before 2 p.m. and NFL Week 16 before 8:15 p.m. Eastern on December 28.
 
 The build and 445 tests passed, including public-file checks. Coverage output and embedded data matched the parent at fixed revisions and time. Chromium was unavailable for native keyboard and layout checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged.
+
+## Prevent simultaneous NFL assignments across weeks · December 28, 2026
+
+Synthetic schedules reproduced a club playing twice at the same instant under different weekly IDs. Season preflight and private refresh now stop before grading when that occurs. The check includes playoff games and compares earlier snapshots independently. Updated synthetic roster, playoff and score revision fixtures that had reused one kickoff for separate games.
+
+At 2:49 a.m. Eastern on December 28, the ninth Week 16 start had reached six hours and gained an archive score. All nine overdue games still needed weekly confirmation. The file predated their kickoffs. Recheck Week 16 and require score agreement before verification. All 16 upcoming NFL and 19 college starts matched the board. Refresh college Week 20 before 2 p.m. and NFL Week 16 before 8:15 p.m. Eastern on December 28.
+
+The build and 451 tests passed, including public-file checks. At fixed GitHub revisions and time, the private page and coverage output matched the parent byte for byte. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed.

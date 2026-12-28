@@ -1141,3 +1141,9 @@ Rebuild the six error columns by field name and verify the adjusted margin compa
 A rolling day works for checking recent finals but can hide a disagreement after a delayed weekly update. Keep a conflict in the current football check whenever the weekly final and a usable archive score disagree for the same matchup. Count it once, even when it also belongs to the frozen cohort or the past day. An invalid archive score cannot establish a disagreement.
 
 Use the same evidence categories for the private page shortcuts and the result filter. Keep overdue counts separate from conflicting finals. Navigation must respect unsaved work and use only evidence available when the review was built. A device reminder cannot change a grade.
+
+## Check simultaneous NFL assignments across weeks · December 28, 2026
+
+Week-specific event IDs cannot detect a game left in two schedule files. Check named clubs at each confirmed UTC instant across the whole NFL snapshot, including playoff listings. Use case and spacing normalization only to detect a collision. Keep original team identities for matchup and score checks. Byes, unconfirmed times and TBD or TBA opponent labels cannot establish a concurrent assignment.
+
+Reject a conflict before grading or printing totals. Neither file takes precedence. Keep the current and previous snapshots independent so a corrected schedule can be reviewed on its own. This check makes no assumptions about minimum rest or the order of week numbers.

@@ -932,8 +932,9 @@ class Rechecks(unittest.TestCase):
         hour = timedelta(hours=1)
         for number in (2, 1):
             self.manifest["weeks"].append(dict(week=number, games=1))
+            kickoff = self.now - 10 * hour - timedelta(weeks=2 - number)
             game = dict(id=f"2026_{number:02d}_AA_BB", away="Visitors", home="Hosts",
-                        awayScore=0, homeScore=3, start=(self.now - 10 * hour).isoformat())
+                        awayScore=0, homeScore=3, start=kickoff.isoformat())
             week = dict(season=2026, week=number, schedule=dict(week=number, games=[game]),
                         generatedAt=(self.now - 2 * hour).isoformat())
             (self.folder / f"weeks/{number}.json").write_text(json.dumps(week))
