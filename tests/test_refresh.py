@@ -2,7 +2,7 @@
 
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
-from datetime import timedelta
+from datetime import datetime, timedelta
 from hashlib import sha256
 from io import StringIO
 import json
@@ -128,7 +128,7 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), b"earlier")
 
     def test_duplicate_source_fields_fail_before_writing_a_review(self):
-        def collect(inputs, pinned, *, football_only=False):
+        def collect(inputs, pinned, *, football_only=False, since_board=None):
             folder = inputs / "nfl/data"
             folder.mkdir(parents=True)
             (folder / "season.json").write_text(
@@ -249,7 +249,8 @@ class PrivateOutput(unittest.TestCase):
         )
         self.assertFalse(self.output.exists())
 
-    def run_with_exclusions(self, original, current, *, pinned=False, before=None, after=None):
+    def run_with_exclusions(self, original, current, *, pinned=False, before=None, after=None,
+                            since=None, prior_logs=None, prior_flags=b""):
         logs = {path: LOG_HEADER + ENTRY for path in LOG_PATHS.values()}
         originals = {**logs, **(before or {})}
         latest = {**logs, **(after or {})}
@@ -259,6 +260,12 @@ class PrivateOutput(unittest.TestCase):
         calls = []
 
         def source(cache, op, *args):
+            if op == "rev-parse" and args == ("FETCH_HEAD^{commit}",):
+                return since.encode()
+            if op == "show" and "--format=%ct" in args:
+                self.assertIn(args[-1], (since, revision))
+                hours = 1 if args[-1] == since else 2
+                return str(int((forward.CUTOFF + timedelta(hours=hours)).timestamp())).encode()
             if op == "rev-parse":
                 return revision.encode()
             if op == "ls-tree":
@@ -276,6 +283,8 @@ class PrivateOutput(unittest.TestCase):
                 if spec == revision + ":docs/data.json":
                     return b"{}"
                 ref, name = spec.split(":", 1)
+                if ref == since:
+                    return header + prior_flags if name == path else {**logs, **(prior_logs or {})}[name]
                 if name in logs:
                     self.assertIn(ref, (revision, forward.REVISION))
                     return (latest if ref == revision else originals)[name]
@@ -295,17 +304,121 @@ class PrivateOutput(unittest.TestCase):
         sources = {"nfl": revision, "fb-value-board": revision}
         with patch.dict(refresh.SOURCES, sources, clear=True), patch(
             "refresh.git", side_effect=source
-        ), patch("refresh.render_review", side_effect=render) as build:
+        ), patch("refresh.render_review", side_effect=render) as build, patch(
+            "refresh.datetime", wraps=datetime
+        ) as clock:
+            clock.now.return_value = forward.CUTOFF + timedelta(hours=3)
             try:
-                refresh.run_refresh(self.output, pinned, coverage=True)
+                refresh.run_refresh(self.output, pinned, coverage=True, since_board=since)
             except refresh.SourceFormatError:
                 build.assert_not_called()
                 raise
         self.assertEqual(self.output.read_text(), self.html)
         self.assertEqual(calls.count(forward.REVISION + ":" + path), int(not pinned))
 
+        if since:
+            for name in [path, *logs]:
+                self.assertEqual(calls.count(since + ":" + name), 1)
         for name in logs:
             self.assertEqual(calls.count(forward.REVISION + ":" + name), int(not pinned))
+
+    def test_since_board_accepts_additions_and_compares_both_checkpoints(self):
+        previous = "b" * 40
+        old = ENTRY.replace(b"14:07", b"15:07")
+        new = ENTRY.replace(b"14:07", b"15:08")
+        flag = b"cfb,2026-12-13 15:07,private reason\n"
+        before = {name: LOG_HEADER + ENTRY + old for name in LOG_PATHS.values()}
+        after = {name: LOG_HEADER + new + old + ENTRY for name in LOG_PATHS.values()}
+        with redirect_stdout(StringIO()) as out:
+            self.run_with_exclusions(b"", flag, after=after, since=previous,
+                                     prior_logs=before, prior_flags=flag)
+        self.assertIn("Forecast history checked through 2026-12-13T15:07:16+00:00", out.getvalue())
+        self.assertIn("fb-value-board 3 input files " + "a" * 40, out.getvalue())
+        self.assertNotIn("private", out.getvalue())
+
+    def test_since_board_rejects_later_rewrites_and_removed_flags_before_render(self):
+        old = ENTRY.replace(b"14:07", b"15:07")
+        new = ENTRY.replace(b"14:07", b"15:08")
+        flag = b"nfl,2026-12-13 15:07,private reason\n"
+        for league, prior, current, flags in (
+            ("nfl", old, b"", b""), ("cfb", old, old.replace(b",1,", b",8,"), b""),
+            ("nfl", b"", old, b""), ("cfb", old, new, b""),
+            ("cfb", b"", old.replace(b"15:07", b"14:58"), b""),
+            ("cfb", old, old, flag), ("nfl", new, new, b""),
+        ):
+            path = LOG_PATHS[league]
+            with self.subTest(league=league, prior=prior, current=current), redirect_stdout(StringIO()) as out:
+                with self.assertRaisesRegex(refresh.SourceFormatError, "previous board"):
+                    self.run_with_exclusions(b"", b"", since="b" * 40, prior_flags=flags,
+                                             prior_logs={path: LOG_HEADER + ENTRY + prior},
+                                             after={path: LOG_HEADER + ENTRY + current})
+                self.assertFalse(self.output.exists())
+                self.assertNotIn("private", out.getvalue())
+
+    def test_since_board_cannot_replace_the_original_comparison(self):
+        missing = {LOG_PATHS["nfl"]: LOG_HEADER}
+        with redirect_stdout(StringIO()), self.assertRaisesRegex(
+            refresh.SourceFormatError, "^Original forecast history changed$"
+        ):
+            self.run_with_exclusions(b"", b"", since="b" * 40, prior_logs=missing, after=missing)
+        self.assertFalse(self.output.exists())
+
+    def test_since_board_rejects_unconfirmed_revision_and_unusable_clocks(self):
+        previous, current = "b" * 40, "a" * 40
+        start = int(forward.CUTOFF.timestamp())
+        for resolved, earlier, latest in (
+            (current, start, start), (previous, start - 1, start),
+            (previous, start + 1, start), (previous, "private", start),
+            (previous, start, "private"), (previous, 9999999999, 9999999999),
+        ):
+            def source(cache, operation, *args):
+                if operation == "fetch":
+                    self.assertEqual(args[-2:], ("origin", previous))
+                    return b""
+                if operation == "rev-parse":
+                    return resolved.encode()
+                self.assertEqual((operation, *args[:-1]), ("show", "-s", "--format=%ct"))
+                return str(earlier if args[-1] == previous else latest).encode()
+
+            with self.subTest(earlier=earlier, latest=latest), patch("refresh.git", side_effect=source):
+                with self.assertRaises(refresh.SourceFormatError) as error:
+                    refresh.check_previous_board(None, self.folder, previous, current)
+                self.assertNotIn("private", str(error.exception))
+
+    def test_since_board_same_commit_still_checks_history_without_fetch(self):
+        revision = "a" * 40
+        stamp = str(int(forward.CUTOFF.timestamp())).encode()
+        with patch("refresh.git", return_value=stamp) as git, patch(
+            "refresh.check_original_exclusions"
+        ) as flags, patch("refresh.check_original_logs", return_value=0) as logs, redirect_stdout(StringIO()):
+            refresh.check_previous_board(None, self.folder, revision, revision)
+        self.assertTrue(all(c.args[1] == "show" for c in git.call_args_list))
+        flags.assert_called_once_with(None, self.folder, revision=revision)
+        logs.assert_called_once_with(None, self.folder, revision=revision, cutoff=forward.CUTOFF)
+
+    def test_since_board_requires_full_commit_and_current_mode(self):
+        for args in (["--pinned", "--since-board", "a" * 40], ["--since-board", "HEAD"],
+                     ["--since-board", "a" * 39], ["--since-board", "x" * 40],
+                     ["--since-board=--upload-pack=private"]):
+            with self.subTest(args=args), patch("refresh.collect") as collect, redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    refresh.main(args)
+                self.assertEqual(error.exception.code, 2)
+                collect.assert_not_called()
+
+    def test_since_board_failure_stops_every_current_mode(self):
+        revision = "b" * 40
+        for args in ([], ["--football-only"], ["--check-football"], ["--check-football", "--fail-on-gaps"]):
+            opts = [] if "--check-football" in args else ["--output", str(self.output)]
+            with self.subTest(args=args), patch(
+                "refresh.collect", side_effect=refresh.SourceFormatError("Invalid previous board")
+            ) as collect, patch("refresh.render_review") as render, patch("refresh.football_review") as check:
+                with self.assertRaisesRegex(SystemExit, "Invalid previous board"):
+                    refresh.main([*args, *opts, "--since-board", revision])
+                self.assertEqual(collect.call_args.kwargs["since_board"], revision)
+                check.assert_not_called()
+                render.assert_not_called()
+                self.assertFalse(self.output.exists())
 
     def test_history_accepts_reordered_rows_columns_later_entries_and_college_week_move(self):
         earlier = ENTRY.replace(b"14:07", b"13:45")
@@ -842,7 +955,7 @@ class PrivateOutput(unittest.TestCase):
         snapshots = {}
         folders = []
 
-        def collect(folder, pinned, *, football_only):
+        def collect(folder, pinned, *, football_only, since_board=None):
             self.assertTrue(football_only)
             self.assertFalse(pinned)
             folders.append(folder)
@@ -907,7 +1020,7 @@ class PrivateOutput(unittest.TestCase):
         now = forward.CUTOFF + timedelta(days=1)
         snapshots = {}
 
-        def collect(folder, pinned, *, football_only=False):
+        def collect(folder, pinned, *, football_only=False, since_board=None):
             snapshots.update(self.frozen_pair(folder, now))
 
         def integrate(folder, league, clock):

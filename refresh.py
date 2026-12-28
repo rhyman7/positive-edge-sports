@@ -75,10 +75,10 @@ def git(directory, *args):
         time.sleep(delay)
 
 
-def check_original_exclusions(cache, board):
+def check_original_exclusions(cache, board, *, revision=REVISION):
     """Reject a refresh that would silently reinstate a known-bad build."""
     path = "data/forecast_log/known_bad.csv"
-    raw = git(cache, "show", REVISION + ":" + path)
+    raw = git(cache, "show", revision + ":" + path)
     try:
         original = flagged_builds(StringIO(raw.decode("utf-8"), newline=""))
         with (board / path).open(encoding="utf-8", newline="") as stream:
@@ -91,13 +91,15 @@ def check_original_exclusions(cache, board):
         raise SourceFormatError("Missing original forecast exclusion")
 
 
-def _log_history(stream):
-    """Keep all evidence through the original cutoff, including excluded rows."""
+def _log_history(stream, cutoff, *, baseline=False):
+    """Keep all evidence through the comparison cutoff, including excluded rows."""
     required = {"season", "week", "game_id", "away", "home", "at", "kickoff", "source", *POINT_FIELDS}
     history = defaultdict(Counter)
     for row in forecast_rows(stream, required):
         row["at"] = stamp(row["at"])
-        if row["at"] > CUTOFF:
+        if row["at"] > cutoff:
+            if baseline:
+                raise SourceFormatError("Forecast entry after checkpoint")
             continue
         week = row.pop("week")
         game = row.pop("game_id")
@@ -111,16 +113,16 @@ def _log_history(stream):
     return history
 
 
-def check_original_logs(cache, board):
+def check_original_logs(cache, board, *, revision=REVISION, cutoff=CUTOFF):
     """Compare whole game histories without using a renumbering as a scoring join."""
     renumbered = 0
     for league in ("nfl", "cfb"):
         path = f"data/forecast_log/{league}_{CUTOFF.year}.csv"
-        raw = git(cache, "show", REVISION + ":" + path)
+        raw = git(cache, "show", revision + ":" + path)
         try:
-            original = _log_history(StringIO(raw.decode("utf-8"), newline=""))
+            original = _log_history(StringIO(raw.decode("utf-8"), newline=""), cutoff, baseline=True)
             with (board / path).open(encoding="utf-8", newline="") as stream:
-                current = _log_history(stream)
+                current = _log_history(stream, cutoff)
         except FileNotFoundError:
             raise SourceFormatError("Missing forecast history file") from None
         except UnicodeDecodeError:
@@ -139,7 +141,36 @@ def check_original_logs(cache, board):
     return renumbered
 
 
-def collect(tmp, pinned, *, football_only=False):
+def _board_time(cache, revision):
+    raw = git(cache, "show", "-s", "--format=%ct", revision).strip()
+    if not re.fullmatch(rb"[0-9]{1,10}", raw):
+        raise SourceFormatError("Invalid board commit time")
+    return datetime.fromtimestamp(int(raw), timezone.utc)
+
+
+def check_previous_board(cache, board, previous, current):
+    """Use the previous commit clock, including quiet minutes after its last entry."""
+    if not re.fullmatch("[0-9a-f]{40}", previous):
+        raise SourceFormatError("Invalid previous board revision")
+    if previous not in (REVISION, current):
+        git(cache, "fetch", "-q", "--depth=1", "--filter=blob:none", "origin", previous)
+        if git(cache, "rev-parse", "FETCH_HEAD^{commit}").strip() != previous.encode():
+            raise SourceFormatError("Unexpected previous board revision")
+    cutoff = _board_time(cache, previous)
+    if not CUTOFF <= cutoff <= _board_time(cache, current) or cutoff > datetime.now(timezone.utc):
+        raise SourceFormatError("Invalid previous board time")
+    try:
+        check_original_exclusions(cache, board, revision=previous)
+        moved = check_original_logs(cache, board, revision=previous, cutoff=cutoff)
+    except SourceFormatError as exc:
+        raise SourceFormatError(f"Cannot verify previous board. {exc}") from None
+    print(f"Forecast history checked through {cutoff.isoformat()} | previous board {previous} | "
+          f"CFB week-only ID changes {moved}", flush=True)
+
+
+def collect(tmp, pinned, *, football_only=False, since_board=None):
+    if pinned and since_board is not None:
+        raise SourceFormatError("Cannot compare a pinned review")
     refs = {}
     week_names = {}
     for repo, revision in SOURCES.items():
@@ -209,6 +240,10 @@ def collect(tmp, pinned, *, football_only=False):
                 renumbered = check_original_logs(cache, tmp / repo)
                 if renumbered:
                     print(f"CFB forecast history | week-only ID changes {renumbered}", flush=True)
+            if since_board is not None:
+                if manifest["season"] != CUTOFF.year:
+                    raise SourceFormatError("Unsupported previous board season")
+                check_previous_board(cache, tmp / repo, since_board, sha)
             frozen = tmp / "forward"
             frozen.mkdir()
             for league, path in (
@@ -218,15 +253,16 @@ def collect(tmp, pinned, *, football_only=False):
                 (frozen / (league + ".json")).write_bytes(
                     git(cache, "show", REVISION + ":" + path)
                 )
-        print(repo, len(selected), "input files", sha[:10], flush=True)
+        displayed = sha if repo == "fb-value-board" and not pinned else sha[:10]
+        print(repo, len(selected), "input files", displayed, flush=True)
     (tmp / "revisions.json").write_text(json.dumps(refs))
     return week_names
 
 
-def check_football(pinned, *, fail_on_gaps=False):
+def check_football(pinned, *, fail_on_gaps=False, since_board=None):
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        week_names = collect(inputs, pinned, football_only=True)
+        week_names = collect(inputs, pinned, football_only=True, since_board=since_board)
         snapshot, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names)
     alerts = []
     if fail_on_gaps:
@@ -243,12 +279,12 @@ def check_football(pinned, *, fail_on_gaps=False):
         sys.exit(3)
 
 
-def run_refresh(output, pinned, *, coverage=False, football_only=False):
+def run_refresh(output, pinned, *, coverage=False, football_only=False, since_board=None):
     output = review_path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        week_names = collect(inputs, pinned, football_only=football_only)
+        week_names = collect(inputs, pinned, football_only=football_only, since_board=since_board)
         lines = []
         html = render_review(
             inputs, coverage=lines if coverage else None, require_forward=not pinned,
@@ -264,6 +300,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--pinned", action="store_true", help="Use the reviewed commits"
+    )
+    parser.add_argument(
+        "--since-board", metavar="SHA",
+        help="Also verify 2026 forecast history against a previous full board commit ID",
     )
     parser.add_argument("--output", type=Path)
     mode = parser.add_mutually_exclusive_group()
@@ -283,19 +323,22 @@ def main(argv=None):
         help="Print schedule coverage, result gaps and frozen cohort counts after saving",
     )
     args = parser.parse_args(argv)
+    if args.since_board is not None:
+        if args.pinned or not re.fullmatch("[0-9a-f]{40}", args.since_board):
+            parser.error("--since-board requires a full lowercase commit ID without --pinned")
     if args.fail_on_gaps and (not args.check_football or args.pinned):
         parser.error("--fail-on-gaps requires --check-football without --pinned")
     if args.check_football and args.output is not None:
         parser.error("--check-football cannot be used with --output")
     try:
         if args.check_football:
-            check_football(args.pinned, fail_on_gaps=args.fail_on_gaps)
+            check_football(args.pinned, fail_on_gaps=args.fail_on_gaps, since_board=args.since_board)
             return
         prefix = "Positive-Edge-Football" if args.football_only else "Positive-Edge"
         name = datetime.now(timezone.utc).strftime(prefix + "-%Y%m%d-%H%M%S.html")
         output = run_refresh(
             args.output or Path.home() / "PositiveEdge" / name, args.pinned,
-            coverage=args.coverage, football_only=args.football_only,
+            coverage=args.coverage, football_only=args.football_only, since_board=args.since_board,
         )
     except SourceFormatError as exc:
         sys.exit(f"Refresh rejected. {exc}. Check the source revision and try again.")

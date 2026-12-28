@@ -1187,3 +1187,7 @@ Weekly score checks require an exact listing. If the listing never arrives or di
 ## Preserve the original football logs during refresh · December 28, 2026
 
 Keeping every exclusion flag still allows the rows underneath it to disappear or change. Compare the current 2026 logs with the original board commit before building a page or reporting coverage. College week changes can replace a game ID even when the same forecasts remain intact. Accept only uniquely matched complete histories for those moves. Reject ambiguous moves, splits, merges and NFL ID changes. Keep the prospective sample and all joins to results independent of this comparison.
+
+## Compare forecast history between current reviews · December 28, 2026
+
+Keep the December 13 checkpoint mandatory. Allow an additional full board commit ID from a previous review so that the later history and new exclusions can also be checked. Use the previous commit minute as the inclusive boundary because a newly inserted row could otherwise fall between the last recorded forecast and the commit. Avoid saving logs or a mutable local checkpoint. The option reads only the same two league logs and shared flags at the supplied revision and leaves pinned replay independent.

@@ -101,6 +101,10 @@ If a current 2026 refresh reports **Missing original forecast exclusion**, keep 
 
 If you see **Original forecast history changed**, keep the previous review. Compare both 2026 football logs with the December 13 checkpoint through the cutoff minute. Check for missing, edited, duplicated or newly backdated entries, including excluded rows. A **CFB forecast history** count means only the week and corresponding game ID changed for that many complete histories. Review the schedule independently before interpreting the results.
 
+To protect entries recorded after December 13, keep the full 40-character ID from the `fb-value-board` input line of a successful current review. On the next refresh, add `--since-board SHA`, replacing `SHA` with that ID. For example, `python3 refresh.py --check-football --fail-on-gaps --since-board SHA` checks both football logs and exclusions without saving a page. Use the same option when saving a review. It works only for current 2026 data.
+
+The comparison includes the previous commit minute, even if neither log had a forecast that minute. If the comparison fails, keep the earlier review and check both revisions before advancing the saved ID. A successful comparison can still return exit 3 for schedule or result gaps. The original December 13 check runs independently, including when you omit the option.
+
 If a football refresh reports an invalid exclusion league, forecast source, archive event ID or archive backfill flag, keep the earlier review and check the source revision. An unknown label can hide an excluded forecast or change which game qualifies. Retry after the source has been corrected. See [forecast source checks](docs/MODEL_STANDARDS.md#forecast-source-checks).
 
 This is a dated snapshot. It does not update in the background. The browser may isolate saved entries by filename. Saving a new snapshot does not migrate notes.

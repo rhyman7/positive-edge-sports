@@ -1350,3 +1350,7 @@ Restore a matching listing, a different kickoff and reversed teams. All three le
 ## Original football forecast history · December 28, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh`. Check both league logs against synthetic checkpoint data in current refreshes and verify pinned runs skip the checkpoint. Reorder rows and columns, add an equivalent UTC suffix, append a later minute and move a complete college history to another week. Expect one reported ID change. Delete, duplicate or edit a flagged row, insert a backdated row, change the source, split or merge histories, attempt an ambiguous move or change an NFL ID. Each must stop before rendering without printing row content. Missing, malformed and unreadable files must also stop refresh.
+
+## Comparing two board revisions · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh -k since_board`. Supply synthetic post-cutoff entries and flags in both leagues. Allow a next-minute append. Reject a backdated insertion during a quiet period, a change in the checkpoint minute, a deletion, a lost flag and a prior log extending past its own commit. Check wrong revision, invalid clocks, same revision, invalid CLI arguments and failure before output in every current mode. Confirm that matching later snapshots cannot conceal a change to the original history.
