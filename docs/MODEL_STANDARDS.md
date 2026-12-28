@@ -94,3 +94,9 @@ For included entries, measure elapsed UTC time from the selected log minute to t
 After checking the weekly results and individual dispositions, the private build reads both original files again and verifies their digests. It matches every post-cutoff game to one audit row by event ID, ordered opponents and kickoff. A replacement game cannot fill a missing slot even if it has a verified score.
 
 The check rebuilds the paired sample from the original matchups and the verified weekly index, independently of the reported grade flags. It checks each source in order against the unrounded Brier score, log loss and five calibration groups, including group membership counts and the means of probabilities and outcomes. An empty sample must have no metrics. The check cannot change grades, restore withdrawn scores or establish forecast quality.
+
+### Retrospective probability report reconciliation
+
+Before replacing result evidence, compare each unrounded Brier score, log loss and calibration group with a separate calculation over the immutable paired sample. Verify the raw, adjusted and market columns in display order. An empty sample must have no metrics. Check that every included game has one UTC date and that the date agrees with the archive kickoff.
+
+For at least two UTC calendar weeks, check the number of weeks, full adjusted minus market Brier difference and both ends of the range after dropping each week in turn. Use Monday dates to verify the ISO week calculation across year boundaries. Retain each game's weight when weeks have different numbers of games. Fewer than two weeks must yield no sensitivity estimate. This checks the reported arithmetic on the selected games. It cannot establish input provenance, independent training or predictive advantage.

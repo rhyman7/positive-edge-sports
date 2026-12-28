@@ -2440,3 +2440,11 @@ The private review now groups the past 24 hours of weekly starts by exact kickof
 At 8 p.m. Eastern on December 27, all 16 upcoming NFL starts and all 19 college starts matched the board. The 14 previously schedule-only NFL games now had board matches. Six games had archive scores but were overdue for Week 16 finals. The weekly file still predated kickoff. Check for a newer file and require agreement before verification. Two later games needed both sources, with checks at 10:05 and 10:25 p.m. Eastern. Refresh college Week 20 before December 28 at 2 p.m. Eastern.
 
 The build and 427 tests passed, including public-file checks. In a local replay of GitHub files, the page matched the weekly index before and after a kickoff left the 24-hour window. At fixed revisions and time, the embedded data and terminal summary matched the parent. Chromium was unavailable for native keyboard and layout checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged.
+
+## Retrospective forecast integrity · December 27, 2026
+
+The football evaluator now rechecks probability metrics, calibration and the range obtained by leaving out each UTC week before returning verification evidence. A synthetic replay reproduced a week assignment error when a Sunday kickoff appeared as Monday in another time zone. Converting to UTC before assigning calendar days fixed it.
+
+At 8:50 p.m. Eastern on December 27, all 16 upcoming NFL starts and all 19 college starts matched the board. Eight NFL games had archive scores awaiting Week 16 confirmation, including six overdue games. Check for a newer weekly file and require agreement. The next checks are December 27 at 10:05 and 10:25 p.m. Eastern. The latest kickoff still needed both sources, with a check on December 28 at 2:20 a.m. Eastern. Refresh college Week 20 before December 28 at 2 p.m. Eastern.
+
+The build and 431 tests passed, including public-file checks. Local replay of GitHub files reproduced the parent’s private football page and coverage byte for byte at fixed revisions and time. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed.

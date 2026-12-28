@@ -1,12 +1,11 @@
 """First predeclared prospective review. All forecast values stay in local memory."""
 
-from collections import Counter, defaultdict
+from collections import Counter
 from hashlib import sha256
-from math import log
-from statistics import mean
 
 from evaluation import (
     archive_status,
+    check_probability_reports,
     finite,
     missing_score_reason,
     stamp,
@@ -156,31 +155,6 @@ def _require_match(condition):
         raise SourceFormatError("Inconsistent frozen forecast review")
 
 
-def _check_summary(report, pairs):
-    """Reconcile one displayed source independently of the scoring accumulator."""
-    _require_match(isinstance(report, dict) and set(report) == {"brier", "loss", "bins"})
-    errors, losses = [], []
-    groups = defaultdict(list)
-    for probability, home_win in pairs:
-        _require_match(finite(probability) and 0 <= probability <= 1)
-        errors.append((probability - home_win) ** 2)
-        actual = probability if home_win else 1 - probability
-        losses.append(-log(max(actual, 1e-15)))
-        groups[min(4, int(5 * probability))].append((probability, home_win))
-    _require_match(finite(report["brier"]) and report["brier"] == mean(errors))
-    _require_match(finite(report["loss"]) and report["loss"] == mean(losses))
-    bins = report["bins"]
-    _require_match(isinstance(bins, list) and len(bins) == len(groups))
-    for bucket, row in zip(sorted(groups), bins, strict=True):
-        _require_match(isinstance(row, list) and len(row) == 4)
-        index, count, prediction, frequency = row
-        probabilities, outcomes = zip(*groups[bucket])
-        _require_match(type(index) is int and index == bucket)
-        _require_match(type(count) is int and count == len(outcomes))
-        _require_match(finite(prediction) and prediction == mean(probabilities))
-        _require_match(finite(frequency) and frequency == mean(outcomes))
-
-
 def check_frozen_panel(path, league, data, now):
     """Rebuild the paired sample from the pinned roster and verified weekly index.
 
@@ -220,11 +194,8 @@ def check_frozen_panel(path, league, data, now):
             _require_match(row["status"] == "Tie")
             continue
         _require_match(row["status"] == "Graded")
-        paired.append((game["win"], int(home > away)))
+        win = game["win"]
+        paired.append((int(home > away), win["raw"], win["adj"], win["market"]))
 
     _require_match(not audit and type(panel["graded"]) is int and panel["graded"] == len(paired))
-    sources = ("raw", "adj", "market") if paired else ()
-    results = panel["results"]
-    _require_match(isinstance(results, list) and len(results) == len(sources))
-    for key, report in zip(sources, results, strict=True):
-        _check_summary(report, ((win[key], outcome) for win, outcome in paired))
+    check_probability_reports(panel["results"], paired)

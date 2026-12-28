@@ -74,6 +74,11 @@ class Scores(unittest.TestCase):
                 summarize([(0, 0.5, v, 0.5)])
         self.assertEqual(summarize([]), [])
 
+    def test_sensitivity_cannot_silently_drop_unpaired_days(self):
+        for rows, days in [([(1, 1, 0, 0)], []), ([], ["2026-11-01"])]:
+            with self.assertRaises(SourceFormatError):
+                sensitivity(rows, days)
+
     def test_week_groups(self):
         self.assertEqual(
             sensitivity([(1, 1, 1, 0), (0, 0, 1, 0)], ["2026-11-01", "2026-11-08"]),
@@ -154,7 +159,7 @@ class Archive(unittest.TestCase):
         self.bad = "league,at,reason\n"
         self.rows = [self.row]
 
-    def run_eval(self, scores=(21, 17), *, extra=None, league="cfb"):
+    def run_eval(self, scores=(21, 17), *, extra=None, extra_results=None, league="cfb"):
         self.checks = {}
         self.archive = {}
         self.weeks = ArchiveWeeks()
@@ -168,7 +173,7 @@ class Archive(unittest.TestCase):
             season=2026,
             week=1,
             games={FIRST_ID: self.game, **(extra or {})},
-            results={FIRST_ID: dict(home_score=scores[0], away_score=scores[1])},
+            results={FIRST_ID: dict(home_score=scores[0], away_score=scores[1]), **(extra_results or {})},
         )
         (self.docs / "archive/2026_w01.json").write_text(json.dumps(w))
         return evaluate(
@@ -333,6 +338,82 @@ class Archive(unittest.TestCase):
             evaluate("cfb", self.root, self.docs, 2026, self.outcome, self.now,
                      checks=self.checks, archive=self.checks)
         self.assertEqual(self.checks, before)
+
+    def test_bad_retrospective_metrics_cannot_replace_prior_evidence(self):
+        self.run_eval(scores=(18, 17))
+        before = (self.checks.copy(), self.archive.copy(), self.weeks.files.copy())
+        self.outcome["123"]["score"] = [17, 18]
+        correct = summarize([(1, 0.6, 0.7, 0.8)])
+        changes = [
+            ((0, "brier"), True),
+            ((1, "brier"), math.nextafter(correct[1]["brier"], 1)),
+            ((2, "loss"), math.nan),
+            ((1, "bins"), []),
+            ((0, "bins", 0, 0), 2),
+            ((1, "bins", 0, 1), True),
+            ((2, "bins", 0, 2), 0.1),
+            ((2, "bins", 0, 3), 0),
+        ]
+        invalid = [[], correct[:2], correct[::-1]]
+        for path, value in changes:
+            altered = json.loads(json.dumps(correct))
+            target = altered
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            invalid.append(altered)
+        for i, reports in enumerate(invalid):
+            with self.subTest(case=i), patch("evaluation.summarize", return_value=reports):
+                with self.assertRaisesRegex(SourceFormatError, "^Inconsistent probability report$"):
+                    self.replay()
+                self.assertFalse(self.verified)
+                self.assertEqual((self.checks, self.archive, self.weeks.files), before)
+        self.assertEqual(self.replay()["evaluations"], correct)
+        self.assertEqual(self.verified, {"123"})
+
+    def test_withdrawn_probability_and_single_week_cannot_keep_old_metrics(self):
+        result = self.run_eval()
+        with patch("evaluation.sensitivity", return_value=[2, 0, 0, 0]):
+            with self.assertRaises(SourceFormatError):
+                self.replay()
+        self.outcome["123"]["score"] = None
+        with patch("evaluation.summarize", return_value=result["evaluations"]):
+            with self.assertRaises(SourceFormatError):
+                self.replay()
+        self.assertEqual(self.replay()["evaluations"], [])
+        self.assertFalse(self.verified)
+
+    def test_week_sensitivity_reconciles_uneven_groups_across_new_year(self):
+        # Dec 31 and Jan 3 share an ISO week. Monday starts the next one.
+        self.now = utc("2027-01-07T00:00Z")
+        self.rows = []
+        self.outcome = {}
+        games, results = {}, {}
+        for i, day in enumerate(("2026-12-31", "2027-01-03", "2027-01-04")):
+            key, gid = f"2026_{i + 1:02d}_V_H", str(123 + i)
+            kickoff = day + "T18:00Z"
+            self.rows.append(dict(self.row, game_id=key, at=day + " 17:00", kickoff=kickoff))
+            games[key] = dict(self.game, id=key, game_id=int(gid), kickoff=kickoff,
+                              frozen_at=day + " 17:55", win=dict(raw=0.5, adj=1, market=0))
+            scores = [0, 7] if i < 2 else [7, 0]
+            results[key] = dict(away_score=scores[0], home_score=scores[1])
+            self.outcome[gid] = dict(time=utc(kickoff), generated=self.now, codes=["V", "H"], score=scores)
+        self.game = games.pop(FIRST_ID)
+        results.pop(FIRST_ID)
+        baseline = self.run_eval((7, 0), extra=games, extra_results=results)
+        expected = [2, -1 / 3, -1, 1]
+        self.assertEqual(baseline["sensitivity"], expected)
+        self.assertEqual((baseline["start"], baseline["end"]), ("2026-12-31", "2027-01-04"))
+        # These same instants now land on different local dates, including
+        # Sunday UTC presented as Monday. Replay must keep the UTC grouping.
+        for event in self.outcome.values():
+            event["time"] = event["time"].astimezone(timezone(timedelta(hours=9)))
+        self.assertEqual(self.replay(), baseline)
+        for invalid in (None, expected[:3], [3, -1 / 3, -1, 1], [2, 0, -1, 1],
+                        [2, -1 / 3, 1, -1], [2, -1 / 3, -1, True], [2, -1 / 3, -1, 0]):
+            with self.subTest(invalid=invalid), patch("evaluation.sensitivity", return_value=invalid):
+                with self.assertRaises(SourceFormatError):
+                    self.replay()
 
     def test_summary_failure_cannot_publish_verification(self):
         with patch("evaluation.summarize", side_effect=ValueError("synthetic failure")):

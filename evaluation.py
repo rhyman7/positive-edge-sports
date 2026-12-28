@@ -3,9 +3,9 @@
 import csv
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from statistics import mean
@@ -79,8 +79,77 @@ def summarize(rows):
     return report
 
 
+def _require_probability(condition):
+    if not condition:
+        raise SourceFormatError("Inconsistent probability report")
+
+
+def _check_summary(report, pairs):
+    """Reconcile one displayed source independently of the scoring accumulator."""
+    _require_probability(isinstance(report, dict) and set(report) == {"brier", "loss", "bins"})
+    errors, losses = [], []
+    groups = defaultdict(list)
+    for probability, home_win in pairs:
+        _require_probability(finite(probability) and 0 <= probability <= 1)
+        errors.append((probability - home_win) ** 2)
+        actual = probability if home_win else 1 - probability
+        losses.append(-math.log(max(actual, 1e-15)))
+        groups[min(4, int(5 * probability))].append((probability, home_win))
+    _require_probability(finite(report["brier"]) and report["brier"] == mean(errors))
+    _require_probability(finite(report["loss"]) and report["loss"] == mean(losses))
+    bins = report["bins"]
+    _require_probability(isinstance(bins, list) and len(bins) == len(groups))
+    for bucket, row in zip(sorted(groups), bins, strict=True):
+        _require_probability(isinstance(row, list) and len(row) == 4)
+        index, count, prediction, frequency = row
+        probabilities, outcomes = zip(*groups[bucket])
+        _require_probability(type(index) is int and index == bucket)
+        _require_probability(type(count) is int and count == len(outcomes))
+        _require_probability(finite(prediction) and prediction == mean(probabilities))
+        _require_probability(finite(frequency) and frequency == mean(outcomes))
+
+
+def check_probability_reports(reports, rows):
+    """Validate all sources in display order against the same paired outcomes."""
+    _require_probability(all(len(row) == 4 and type(row[0]) is int and row[0] in (0, 1) for row in rows))
+    _require_probability(isinstance(reports, list) and len(reports) == (3 if rows else 0))
+    for column, report in enumerate(reports, 1):
+        _check_summary(report, ((row[column], row[0]) for row in rows))
+
+
+def _check_retrospective(report, rows, days):
+    """Check the displayed dates and leave-one-week-out results before returning evidence."""
+    _require_probability(type(report["n"]) is int and report["n"] == len(rows) == len(days))
+    _require_probability(report["start"] == min(days, default=None))
+    _require_probability(report["end"] == max(days, default=None))
+    check_probability_reports(report["evaluations"], rows)
+
+    # Group by Monday's date independently of sensitivity's ISO week numbers.
+    # Each retained game has equal weight, even across weeks of different sizes.
+    by_week = defaultdict(list)
+    for day, (outcome, _, adjusted, market) in zip(days, rows, strict=True):
+        kickoff = date.fromisoformat(day)
+        monday = kickoff - timedelta(days=kickoff.weekday())
+        by_week[monday].append((adjusted - outcome) ** 2 - (market - outcome) ** 2)
+    result = report["sensitivity"]
+    if len(by_week) < 2:
+        _require_probability(result is None)
+        return
+
+    def average_without(omit=None):
+        return mean(value for week, values in by_week.items() if week != omit for value in values)
+
+    _require_probability(isinstance(result, list) and len(result) == 4)
+    count, delta, low, high = result
+    _require_probability(type(count) is int and count == len(by_week))
+    _require_probability(all(finite(value) for value in (delta, low, high)))
+    omitted = [average_without(week) for week in by_week]
+    _require_probability((delta, low, high) == (average_without(), min(omitted), max(omitted)))
+
+
 def sensitivity(rows, days):
     """Range of paired Brier differences after dropping one UTC calendar week."""
+    _require_probability(len(rows) == len(days))
     weeks = [datetime.fromisoformat(d).isocalendar()[:2] for d in days]
     groups = set(weeks)
     if len(groups) < 2:
@@ -628,7 +697,10 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
             band, status = _probability_timing(frozen, ko, native[gid], event["codes"])
             probability_timing.setdefault(band, Counter())[status] += 1
             probabilities.append((int(home > away), *ps))
-            days.append(ko.date().isoformat())
+            # Direct replays may supply the same kickoff with a non-UTC offset.
+            day = ko.astimezone(timezone.utc).date()
+            _require_probability(day == entry.kickoff.date())
+            days.append(day.isoformat())
     if (
         len(probabilities) + probability_exclusions.total() != len(used)
         or sum(group.total() for group in probability_timing.values()) != len(probabilities)
@@ -656,6 +728,8 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
         [mean(abs(e) for e in col), _rmse(col)]
         for col in zip(*errors)
     ]
+    # Both computations see the same immutable paired sample and UTC dates.
+    probabilities, days = tuple(probabilities), tuple(days)
     report = dict(
         revisions=[len(movement), *[mean(c) for c in zip(*movement)]],
         sensitivity=sensitivity(probabilities, days),
@@ -682,4 +756,5 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
         nPoint=len(errors),
         point=metrics,
     )
+    _check_retrospective(report, probabilities, days)
     return report, used

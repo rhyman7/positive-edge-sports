@@ -1119,3 +1119,7 @@ The first file to reach 24 hours may cover a later game. Order affected starts b
 ## Keep recent result checks tied to the review time · December 27, 2026
 
 Group weekly starts by exact UTC kickoff and week in the private Data health view. A kickoff enters at its scheduled instant and leaves after exactly 24 hours. Validate the weekly inventory, gap identities and archive evidence before showing the breakdown. Keep all games in a group visible together, including verified ties and games outside the frozen sample. Show the six-hour deadline only for groups still awaiting weekly finals. Device reminders can advance independently. Neither an elapsed deadline nor an archive score alone verifies a final.
+
+## Recheck retrospective football probabilities before returning evidence · December 27, 2026
+
+A correct sample count can conceal reordered sources or stale scores. Use the same independent metric check for both probability reports while keeping their samples separate. A retrospective failure must leave the caller’s last successful evidence intact. Normalize kickoffs to UTC before assigning days, including direct replays that supply an offset. Check ISO week membership by grouping on the Monday date and retain equal weight per game. Keep eligibility, forecasts, exclusions and displayed fields unchanged.

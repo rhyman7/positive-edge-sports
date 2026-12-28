@@ -1268,3 +1268,9 @@ In Data health, choose Next kickoff needing refresh under Kickoff priority. Comp
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k recent_results` with Node. Synthetic NFL and college schedules cover the exact kickoff, six-hour and 24-hour boundaries, games one microsecond apart, week zero, simultaneous weeks, a tie, a conflicting score, missing weekly and archive evidence and a fully verified group. Inconsistent IDs, file times or counts must suppress the breakdown.
 
 For private replay, compare each entry with the weekly index and compare the group totals and deadlines with `--check-football` at the same build time. Open the recent list and each kickoff by keyboard at 360, 768 and 1280 pixels. Check long codes and IDs for wrapping. Advance the device clock through a deadline. The reminders should advance and the recent list should stay fixed.
+
+## Retrospective probability report checks · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_forward`. With synthetic games, corrupt each source's metrics, reorder columns, change a calibration count, withdraw a result and replay into the same evidence containers. An inconsistent report must fail without replacing the last completed evidence. Test unequal week sizes across New Year, Sunday UTC represented locally as Monday, an unpaired date, a single week and reversed or missing sensitivity bounds.
+
+For local comparison, use the same allowed source revisions and UTC build time with both football commands. Compare the terminal coverage and private page with the parent byte for byte. Keep all inputs and reports outside the checkout.
