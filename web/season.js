@@ -4478,6 +4478,39 @@ function refreshPendingChecks(now) {
   return checks;
 }
 
+// No weekly ID means there is no file clock or score to inspect. Keep
+// the reminder on the original schedule, even if the board also changes.
+const listingDueLabel = "Missing listing · Check due";
+const listingNextLabel = "Missing listing · Next check";
+let auditListingTimes = new Map();
+function frozenListingTimes(roster) {
+  const times = new Map();
+  for (const [id, { row, event }] of roster) {
+    if (!event && row.weeklyAt === null && ["Pending", "Unverified"].includes(row.status))
+      times.set(id, preciseInstant(row.time, 6));
+  }
+  return times;
+}
+
+function refreshListingChecks(now) {
+  const summary = $("auditListingChecks");
+  if (!summary) return {};
+  const rows = Array.from(auditListingTimes, ([id, time]) => ({ id, time }));
+  const { first, groups } = kickoffGroups(rows, now);
+  const next = $("auditFilter").querySelector('[value="listingNext"]');
+  next.dataset.deadline = first || "";
+  setTiming(next, `${listingNextLabel} (${groups.next.size})`);
+  setTiming($("auditFilter").querySelector('[value="listingDue"]'),
+    `${listingDueLabel} (${groups.passed.size})`);
+  setTiming(summary, `Frozen listing checks · ${groups.passed.size} due.` +
+    (first ? ` Next check · ${stamp(first)} · ${bookUTC(first)} · ${groups.next.size} at that time.` : ""));
+  summary.classList.toggle("warning", groups.passed.size > 0);
+  return {
+    listingNext: new Set([...groups.next].map((i) => rows[i].id)),
+    listingDue: new Set([...groups.passed].map((i) => rows[i].id)),
+  };
+}
+
 // Match the Data health reminders, but only for a validated original
 // matchup that had no weekly score and was not overdue at build time.
 const scoreDueLabel = "Six-hour checks since build";
@@ -4715,6 +4748,7 @@ function refreshAuditChecks(now) {
     summary.classList.toggle("warning", due.size > 0);
   }
   return { pending, due, upcoming, dayChecks, oldAtCheck,
+    ...refreshListingChecks(now),
     planned: refreshFilePlans(now), pregame: nextPregame(now), ...pregameRechecks(now) };
 }
 
@@ -4893,6 +4927,8 @@ function auditWeekFilter() {
 }
 
 function auditWeeklyUpdate(row, planned) {
+  const listing = auditListingTimes.get(row.id);
+  if (listing) return "No listing<br>Listing check · " + bookUTC(listing);
   if (!row.weeklyAt) return "No listing";
   const plannedLimit = auditFileLimits.get(row.id);
   if (plannedLimit)
@@ -5111,7 +5147,8 @@ function auditFilter(checks = refreshAuditChecks(reviewClock())) {
   });
   const pregame = ["pregame", "pregameNext", "pregameDay"].includes(filter);
   function matchesStatus(row) {
-    if (pregame) return checks[filter].has(row.id);
+    if (pregame || filter === "listingDue" || filter === "listingNext")
+      return checks[filter].has(row.id);
     if (filter === "planRefresh") return checks.planned.has(row.id);
     if (filter === "earlyScore") return auditEarly.has(row.id);
     if (filter === "scoreDue") return checks.due.has(row.id);
@@ -5154,6 +5191,7 @@ function forwardPanel(f) {
   const roster = performanceRoster();
   auditGrades = confirmedGrades(roster);
   auditEarly = earlyEvidence(roster);
+  auditListingTimes = frozenListingTimes(roster);
   auditScoreTimes = frozenScoreTimes(roster);
   auditFileLimits = pendingFileLimits(roster);
   auditKickoffs = pendingSchedules(roster);
@@ -5183,6 +5221,8 @@ function forwardPanel(f) {
     ["pregameDay", pregameDayLabel],
   );
   if (auditFileLimits.size) statuses.push(["planRefresh", planLabel]);
+  if (auditListingTimes.size)
+    statuses.push(["listingNext", listingNextLabel], ["listingDue", listingDueLabel]);
   if (auditEarly.size)
     statuses.push([
       "earlyScore",
@@ -5237,8 +5277,10 @@ function forwardPanel(f) {
     ${auditKickoffs.size ? '<p id="nextPregame" role="status" aria-atomic="true"></p><p id="pregameRechecks" role="status" aria-atomic="true"></p>' : ""}
     ${auditFileLimits.size ? '<p id="pendingPlan" role="status" aria-atomic="true" hidden></p>' : ""}
     ${auditScoreTimes.size ? '<p id="auditScoreChecks" role="status" aria-atomic="true"></p>' : ""}
+    ${auditListingTimes.size ? '<p id="auditListingChecks" role="status" aria-atomic="true"></p>' : ""}
     <details id="forwardAudit"><summary>Review all ${f.size} games</summary>
     <p>Statuses reflect the file build time, ${stamp(data.built)}. A missing weekly listing means the second source has no matching event yet. Only graded games enter the comparison.</p>
+    ${auditListingTimes.size ? `<p>Choose <strong>${listingDueLabel}</strong> for games still missing from this review’s weekly files six hours after the original kickoff, or <strong>${listingNextLabel}</strong> for the next group. Your device clock advances the reminders. Check a newer schedule before looking for a result.</p>` : ""}
     ${auditKickoffs.size ? `<p>Choose <strong>${pregameLabel}</strong> for every pending game at the next scheduled start. Each source must match the frozen event ID, ordered teams and kickoff. File ages assume no updates. For missing sources or files over 24 hours old at kickoff, choose <strong>${pregameNextLabel}</strong> for the first affected start or <strong>${pregameDayLabel}</strong> for all affected games in the coming day. These groups advance on your device without changing any grade.</p>` : ""}
     ${f.counts.Pending ? "<p>Under Filter by status, choose Recheck pending games for current warnings, or select a pending group by kickoff, weekly file age or missing listing. A game can appear in two groups and counts once in the total. These reminders update on this device and cannot confirm a result.</p>" : ""}
     ${auditFileLimits.size ? `<p>Select <strong>${planLabel}</strong> for recent files that would pass 24 hours before the frozen kickoff. Only matching IDs, team order and kickoffs qualify. These games stay separate from current warnings. Rebuild the review to check for updates.</p>` : ""}

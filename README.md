@@ -79,7 +79,9 @@ Use **Result freshness** to see which weekly files to recheck first, even after 
 
 Use **Pending games by weekly file age** to check the entire original forecast cohort, including dates beyond the seven-day board. **Next frozen kickoff** shows how many games at that time need a weekly recheck. If those games are covered but a later group needs attention, the summary shows the first affected kickoff too. These are scheduled starts in UTC. Refresh before the affected start and check **Performance** for individual games. **Schedule changed** separates changes to kickoff, teams or both.
 
-**Next frozen score check** shows the first remaining six-hour deadline for the original forecast cohort. The count includes every matching game at that instant and shows how many weekly files would be more than 24 hours old then. The season-wide check can fall earlier because it includes games outside the cohort.
+**Frozen listing checks** covers original forecast IDs missing from every weekly file, even if the current board also omits them. The summary gives the number due and the next check in UTC. Each check falls six hours after the original scheduled kickoff. Check a newer schedule before looking for a final.
+
+**Next frozen score check** shows the first remaining six-hour deadline for original forecasts with matching weekly listings. The count includes every matching game at that instant and shows how many weekly files would be more than 24 hours old then. The season-wide check can fall earlier because it includes games outside the cohort.
 
 Under **Frozen follow-up**, check which source the original unverified games still need. If scores disagree, compare both records before relying on either one. The four counts add up to the unverified total within the frozen cohort. They overlap the season checks.
 
@@ -474,7 +476,9 @@ For unverified games, choose **Weekly file timing for unverified games** to see 
 
 In **Performance**, choose **Filter by status → First six hours at build** to find ungraded frozen games that had passed scheduled kickoff but still lacked a weekly score when the review was built. Open **Weekly evidence** to compare kickoff, weekly update, build time and the six-hour check in UTC. The archive status helps you decide what to check next. Even a recorded archive score needs confirmation from the weekly file. This filter stays fixed when the device clock advances.
 
-Choose **Performance → Filter by status → Next six-hour check** to see the games at the next deadline. This can include games that have yet to start. Read the projected weekly file age beside each game. Once the deadline arrives, the filter advances automatically. The private coverage summary stays at build time.
+In **Performance → Filter by status**, choose **Missing listing · Next check** for the next group of absent IDs or **Missing listing · Check due** for all whose six-hour deadline has passed. The weekly update column gives each deadline. Your device clock advances the reminders. Only a new review can show whether a listing returned.
+
+Choose **Performance → Filter by status → Next six-hour check** to see the games with weekly listings at the next score deadline. This can include games that have yet to start. Read the projected weekly file age beside each game. Once the deadline arrives, the filter advances automatically. The private coverage summary stays at build time.
 
 Choose **Next 24 hours · Score checks** to plan several checks at once. The list shows the next 24 elapsed hours in deadline order, with Eastern and exact UTC times. Each file age assumes no update before that game’s check. At the deadline the game moves to **Six-hour checks since build**. If the list is empty, **Next six-hour check** can still show a later deadline.
 

@@ -825,3 +825,9 @@ A changed weekly matchup has the same ID but a different kickoff, different orde
 ## Matched schedule alerts in Data health · December 28, 2026
 
 Only validated Shown starts after the review clock in the original build window qualify. Stale now means the older of the board and weekly timestamps is more than 24 hours behind the clock. Count each game once by which files are stale now. Expiring by kickoff requires both files still within the limit, a kickoff at most 24 elapsed hours away and at least one file over the limit at kickoff. The groups advance before search and exclude each game at its kickoff. Board status retains the file ages projected at kickoff.
+
+## Frozen listing checks · December 28, 2026
+
+Use every original forecast ID absent from the full weekly index, including pending and unverified games. Each deadline is the original scheduled kickoff plus six elapsed hours. Count all deadlines at or before the clock as due, without a 24-hour cutoff. Group all IDs at the earliest later deadline before search. The coverage summary uses the build clock. Performance uses the later of build time and device time.
+
+A missing ID has no weekly file age and cannot contribute to weekly overdue counts. A changed listing still has an ID and stays in schedule review. A recent board alert can concern the same ID and use a different time. Keep those checks separate and retain the existing alert deduplication.

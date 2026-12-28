@@ -1072,6 +1072,13 @@ def result_coverage_lines(data, now):
     return lines
 
 
+def _listing_priorities(deadlines, now):
+    """Count every due ID and retain all ties at the next distinct deadline."""
+    due = sum(count for at, count in deadlines.items() if at <= now)
+    upcoming = min((at for at in deadlines if at > now), default=None)
+    return due, upcoming
+
+
 def recent_board_lines(league, data, now):
     """Account for elapsed board IDs that cannot appear in weekly results."""
     rows = data["audit"].get("recentBoardOnly", [])
@@ -1092,10 +1099,9 @@ def recent_board_lines(league, data, now):
         check(now - timedelta(days=1) < times[0] and times[-1] <= now)
         multiple += len(times) > 1
         deadlines[times[-1] + SCORE_DELAY] += 1
-    due = sum(count for at, count in deadlines.items() if at <= now)
+    due, upcoming = _listing_priorities(deadlines, now)
     lines = [f"  Board IDs without weekly listings in past 24h | under 6 hours {len(rows) - due}, "
              f"check due {due} | multiple kickoff times {multiple}"]
-    upcoming = min((at for at in deadlines if at > now), default=None)
     if upcoming:
         lines.append(f"    Next weekly listing check | {upcoming.isoformat()} | IDs {deadlines[upcoming]}")
     return lines
@@ -1353,6 +1359,21 @@ def _next_pregame_check(data, now):
     return lines
 
 
+def _frozen_listing_checks(rows, weekly, now):
+    """Use the original kickoff when there is no weekly clock to check."""
+    deadlines = Counter(
+        utc(row["time"]) + SCORE_DELAY
+        for row in rows if row["id"] not in weekly
+    )
+    if not deadlines:
+        return []
+    due, upcoming = _listing_priorities(deadlines, now)
+    line = f"    Frozen listing checks | {due} due"
+    if upcoming:
+        line += f" | next {upcoming.isoformat()} | {deadlines[upcoming]} at that time"
+    return [line]
+
+
 def _frozen_score_checks(rows, weekly, now):
     """Use only exact listings already reconciled against the frozen audit."""
     deadlines = defaultdict(Counter)
@@ -1406,6 +1427,7 @@ def cohort_coverage_lines(data, now):
     if counts["Unverified"]:
         unresolved = [row for row in panel["audit"] if row["status"] == "Unverified"]
         lines.extend(_frozen_follow_up(data, now, unresolved, weekly, gaps, inventory))
+    lines.extend(_frozen_listing_checks(panel["audit"], weekly, now))
     lines.extend(_frozen_score_checks(panel["audit"], weekly, now))
     return lines
 

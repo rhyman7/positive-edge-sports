@@ -1087,6 +1087,60 @@ assert.equal(fields.pregameRechecks.hidden,true);
 }
 """)
 
+    def test_missing_frozen_listing_checks_advance_independently_of_scores(self):
+        self.run_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const cutoff="2026-10-30T12:00:00+00:00";
+const first="2026-10-31T07:00:00+00:00", second="2026-10-31T07:00:00.000001+00:00";
+const later="2026-11-01T03:00:00+00:00";
+const alreadyDue="2026-10-31T06:00:00.000001+00:00";
+const audit=[first,second,first,second,alreadyDue,later,later,later].map((time,i)=>{
+  const status=i===7?"Schedule changed":i>=5?"Pending":"Unverified";
+  return {id:String(i+1),away:"A",home:"B",time,status,weeklyAt:i>=6?data.built:null,
+    overdue:false,outcome:null,archive:i===0?"Score recorded":"No score",
+    reason:i>=6?"Synthetic":i===5?"No weekly listing yet":"No weekly listing"};
+});
+d={weeklyV1:[["7",1,"A","B",later,null],["8",1,"B","A",later,null]],
+  evaluation:{finals:0},audit:{verified:0,weeklyCount:2,inventory:{
+    weeks:[{week:1,updated:data.built,games:2,verified:0,missing:2,unverified:0}]}},
+  forward:{audit,size:8,cutoff,generated:cutoff,snapshotDigest:"a".repeat(64),graded:0,
+    counts:{Pending:2,Unverified:5,"Schedule changed":1}}};
+const before=JSON.stringify(d);
+const panel=forwardPanel(d.forward);
+assert.match(panel,/value="listingDue"/);
+assert.match(panel,/value="listingNext"/);
+assert.match(panel,/id="auditListingChecks" role="status"/);
+assert.deepEqual([...auditScoreTimes.keys()],["7"]);
+const next={value:"listingNext",dataset:{}},due={value:"listingDue",dataset:{}};
+const fields={auditFilter:{value:"listingNext",selectedOptions:[next],
+  querySelector:q=>q.includes("listingNext")?next:due},
+  auditListingChecks:{classList:{toggle(){}}},auditQuery:{value:""},auditCount:{},
+  auditReason:{value:""},auditOutcome:{value:""},auditArchive:{value:""},
+  auditRows:{querySelector:()=>null,querySelectorAll:()=>[]}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>[];
+auditFilter(refreshAuditChecks(built));
+assert.match(fields.auditListingChecks.textContent,/1 due.*13:00:00 UTC.*2 at that time/);
+assert.match(fields.auditRows.innerHTML,/Event 1<.*Listing check.*13:00:00 UTC.*Event 3</s);
+fields.auditQuery.value="Event 2";
+auditFilter(refreshAuditChecks(built));
+assert.match(fields.auditCount.textContent,/hidden by filters/);
+fields.auditQuery.value="";
+updateAuditChecks(preciseInstant(first,6));
+assert.match(fields.auditRows.innerHTML,/Event 2<.*Event 4</s);
+assert.match(due.textContent,/\(3\)/);
+updateAuditChecks(preciseInstant(second,6));
+assert.match(fields.auditRows.innerHTML,/Event 6<.*09:00:00 UTC/s);
+fields.auditFilter.value="listingDue";
+auditFilter(refreshAuditChecks(preciseInstant(later,6)));
+assert.equal(fields.auditCount.textContent,"6 of 8 games");
+assert.doesNotMatch(fields.auditRows.innerHTML,/Event [78]<|Score missing after/);
+assert.equal(JSON.stringify(d),before);
+d.audit.weeklyCount++;
+assert.doesNotMatch(forwardPanel(d.forward),/auditListingChecks|listingNext|listingDue/);
+""")
+
     def test_next_frozen_score_check_advances_even_when_count_is_unchanged(self):
         self.run_script(r"""
 const roster = new Map();

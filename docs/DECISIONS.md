@@ -1179,3 +1179,7 @@ A weekly file can already be stale while the board will age out later. A single 
 ## Keep missing weekly listings visible after kickoff · December 28, 2026
 
 An elapsed board start leaves the upcoming list. Without a weekly ID it also falls outside the weekly results review. Retain a separate 24-hour check while the board still lists that ID. Keep conflicting times visible and use the latest for the reminder so an older copy cannot trigger early follow-up. Give existing frozen alerts priority and keep all scoring rules unchanged.
+
+## Follow frozen IDs when the weekly listing is absent · December 28, 2026
+
+Weekly score checks require an exact listing. If the listing never arrives or disappears, use the original scheduled kickoff to prompt a schedule check after six hours, even when the current board omits the ID. Do not assign a week or count a missing weekly score. Keep archive agreement, forecast eligibility and the prospective roster independent of the reminder clock.

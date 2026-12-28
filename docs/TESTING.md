@@ -1340,3 +1340,9 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness te
 Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness test_forward`. Test the kickoff instant, one microsecond before the six-hour reminder, the exact deadline and the open 24-hour boundary. Include repeated and offset-equivalent times, distinct college IDs with leading zeroes and both input orders for an upcoming replacement. Check a rejected replacement too.
 
 Confirm that the private review lists distinct times and escapes event IDs. The terminal should print aggregate counts and the next deadline only. Verify exit 3 at the deadline, a single alert for an unresolved frozen game, and unchanged weekly counts and grades.
+
+## Frozen listing deadlines · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_forward test_matchup_freshness test_coverage test_refresh`. Test a missing ID with an archive score, simultaneous missing IDs and a second group one microsecond later with the same count. At each deadline the first group must move to due and the next filter must show the new IDs. Verify the next distant check, exact ID search, a pending start across the autumn clock change and a malformed weekly inventory.
+
+Restore a matching listing, a different kickoff and reversed teams. All three leave the missing-ID group. Only the exact match may enter weekly score checks. Verify that weekly overdue counts and grades remain independent of the reminders.

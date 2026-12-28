@@ -81,6 +81,7 @@ class ForwardTests(unittest.TestCase):
             "    Frozen follow-up | need weekly only 1, archive only 1, both sources 2, scores disagree 0",
             "    Frozen file | Week 0 | within 24h at build | 1 overdue | weekly only 1, archive only 1, both sources 1, scores disagree 0",
             "    Frozen file | no weekly listing | weekly only 0, both sources 1",
+            "    Frozen listing checks | 1 due",
             "    Next frozen score check | 2026-12-15T05:00:00+00:00 | 1 due, 0 with weekly file over 24h if unchanged",
             "    Later frozen score check within 24h | 2026-12-15T06:00:00+00:00 | 1 due, 0 with weekly file over 24h if unchanged",
         ])
@@ -112,6 +113,7 @@ class ForwardTests(unittest.TestCase):
             "  Frozen cohort | 5 total, 0 graded, 5 pending, 0 unverified, 0 changed, 0 tied",
             "    Pending games by weekly file age | 1 missing, 1 stale, 2 expiring before kickoff, 1 within limit at kickoff",
             "    Next frozen kickoff | 2026-12-15T02:00:00+00:00 | 3 pending, 2 requiring a weekly recheck",
+            "    Frozen listing checks | 0 due | next 2026-12-15T08:00:00+00:00 | 1 at that time",
             "    Next frozen score check | 2026-12-15T08:00:00+00:00 | 2 due, 2 with weekly file over 24h if unchanged",
             "    Later frozen score check within 24h | 2026-12-15T08:00:00.000001+00:00 | 1 due, 1 with weekly file over 24h if unchanged",
         ]
@@ -270,12 +272,51 @@ class ForwardTests(unittest.TestCase):
     def test_missing_listing_moves_from_pending_to_unverified_after_kickoff(self):
         self.game["kickoff"] = self.now.isoformat()
         data = self.coverage({}, set(), {}, {})
-        self.assertIn("1 pending, 1 requiring a weekly recheck", cohort_coverage_lines(data, self.now)[-1])
+        lines = cohort_coverage_lines(data, self.now)
+        self.assertIn("1 pending, 1 requiring a weekly recheck", lines[-2])
+        self.assertIn("Frozen listing checks | 0 due | next 2026-12-15T06:00:00+00:00", lines[-1])
         self.now += timedelta(microseconds=1)
         data = self.coverage({}, set(), {}, {})
         lines = cohort_coverage_lines(data, self.now)
         self.assertIn("1 missing listing", lines[1])
         self.assertFalse(any("frozen kickoff" in line for line in lines))
+
+    def test_frozen_listing_checks_follow_the_original_clock_until_the_id_returns(self):
+        tick = timedelta(microseconds=1)
+        first = self.now - timedelta(hours=6)
+        later = first + tick
+        starts = {"private": first, "same": first, "later": later, "future": self.now + timedelta(days=8)}
+        self.data["slate"]["games"] = [
+            dict(self.game, id=gid, kickoff=time.isoformat()) for gid, time in starts.items()
+        ]
+        archive = {"private": ArchiveEntry("Score recorded", first, "V", "H")}
+        events = {}
+
+        def listing_lines():
+            data = self.coverage(events, set(), {}, archive)
+            lines = cohort_coverage_lines(data, self.now)
+            self.assertNotIn("private", " ".join(lines))
+            self.assertEqual(data["forward"]["graded"], 0)
+            return [line.strip() for line in lines if "Frozen listing checks" in line]
+
+        self.now -= tick
+        self.assertEqual(listing_lines(), [
+            "Frozen listing checks | 0 due | next 2026-12-15T00:00:00+00:00 | 2 at that time"
+        ])
+        self.now += tick
+        self.assertEqual(listing_lines(), [
+            "Frozen listing checks | 2 due | next 2026-12-15T00:00:00.000001+00:00 | 1 at that time"
+        ])
+        self.now += tick
+        self.assertEqual(listing_lines(), [
+            "Frozen listing checks | 3 due | next 2026-12-23T06:00:00+00:00 | 1 at that time"
+        ])
+        # An exact return moves to weekly checks. Changed listings cannot
+        # supply either a missing-ID reminder or a grade for the original.
+        events.update({gid: dict(self.event, time=start, score=None) for gid, start in starts.items()})
+        events["same"]["time"] = later
+        events["later"]["codes"] = ["H", "V"]
+        self.assertEqual(listing_lines(), [])
 
     def test_changed_frozen_schedule_partitions_and_no_replacement_grades(self):
         self.data["slate"]["games"] = [dict(self.game, id=k) for k in ("one", "two", "both")]
@@ -376,6 +417,7 @@ class ForwardTests(unittest.TestCase):
             "    Frozen follow-up | need weekly only 1, archive only 1, both sources 0, scores disagree 1",
             "    Frozen file | Week 0 | within 24h at build | 0 overdue | weekly only 0, archive only 1, both sources 0, scores disagree 1",
             "    Frozen file | no weekly listing | weekly only 1, both sources 0",
+            "    Frozen listing checks | 1 due",
         ])
         self.assertEqual(data["forward"]["graded"], 0)
         self.assertTrue(all(row["outcome"] is None for row in data["forward"]["audit"]))
