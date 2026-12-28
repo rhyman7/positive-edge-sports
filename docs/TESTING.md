@@ -1286,3 +1286,9 @@ Replay the same approved revisions at a fixed UTC instant with `--check-football
 Run `PYTHONPATH=tests python -m unittest test_evaluation test_forward`. Synthetic cases swap sources, substitute an earlier entry, change the 24-hour value and corrupt root mean square error while preserving the game count. A failed replay must leave the previous checks, archive, week evidence and verified IDs intact.
 
 With two games, give only one a 24-hour entry and make the other a tie. Withdraw the first weekly result. The paired comparison should empty while the tie remains in the point table. For private replay, fix the approved input revisions and clock and compare the saved football review and gap check output byte for byte against the parent.
+
+## Score alerts and result filters · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness`. Check disagreements just before, at and after the 24-hour boundary and after a corrected weekly result. Include a frozen game, an invalid archive score and an overdue game with only an archive score. A disagreement alone must keep the optional gap check at exit 3 until reconciled. Check that no event IDs or scores enter that alert.
+
+With a private football review, use the score alerts to open Data health from Matchups. Verify the evidence selector receives focus, earlier filters clear and the selected games match the weekly index. Use Back to score alert after changing evidence. Check the first result range, week zero, keyboard focus and wrapping at 360, 768 and 1280 pixels. Confirm a failed notebook save blocks navigation.

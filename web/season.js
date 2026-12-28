@@ -2233,12 +2233,33 @@ function gapEvidence(row) {
     : "archive";
 }
 
-function gapEvidenceFilter(gaps) {
+function gapEvidenceCounts(gaps) {
   const counts = new Map();
   for (const row of gaps) {
     const key = gapEvidence(row);
     counts.set(key, (counts.get(key) || 0) + 1);
   }
+  return counts;
+}
+
+// Only show shortcuts for recorded disagreements and overdue weekly starts.
+// A device reminder cannot add a game to the saved result gaps.
+function scoreGapShortcuts(audit) {
+  if (!audit.gaps?.length) return "";
+  const counts = gapEvidenceCounts(audit.gaps);
+  if ((counts.get("weekly") || 0) + (counts.get("both") || 0) !== audit.overdue)
+    return "";
+  return ["conflict", "weekly", "both"]
+    .filter((key) => counts.has(key))
+    .map((key) => {
+      const label = `${evidenceLabels[key]} (${counts.get(key)})`;
+      return ` · <button type="button" id="score-gap-${key}" data-score-gap="${key}" aria-label="Review ${label} in Data health">${label}</button>`;
+    })
+    .join("");
+}
+
+function gapEvidenceFilter(gaps) {
+  const counts = gapEvidenceCounts(gaps);
   const choices = Object.entries(evidenceLabels)
     .filter(([key]) => counts.has(key))
     .map(([key, label]) => [key, label + " (" + counts.get(key) + ")"]);
@@ -2737,9 +2758,11 @@ function filterGaps({
     back.hidden = !keys || keys === "other" || !$("keyWeek" + week);
     if (!back.hidden) setTiming(back, `Back to week ${week} in weekly files`);
   }
+  const source = $("gapEvidence").value;
+  const scoreBack = $("returnScoreGap");
+  if (scoreBack) scoreBack.hidden = !$("score-gap-" + source);
   const dueBack = $("returnOverdueWeek");
   if (dueBack) {
-    const source = $("gapEvidence").value;
     dueBack.hidden = !$("due-" + week + "-" + source);
     if (!dueBack.hidden)
       setTiming(dueBack, `Back to overdue scores for week ${week}`);
@@ -2969,6 +2992,7 @@ function resultSummary(a) {
     <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span><span id="gapRange"></span><span id="gapLookup"></span></p>
     <label id="gapPages" hidden>Result range<select id="gapPage" aria-controls="gapRows" aria-describedby="gapStatusText"></select></label>
     <div id="gapRows"></div>
+    <button type="button" id="returnScoreGap" hidden>Back to score alert</button>
     <button type="button" id="returnOverdueWeek" hidden>Back to overdue scores</button>
     <button type="button" id="returnArchiveWeek" hidden>Back to missing entries</button>
     <button type="button" id="returnKeyWeek" hidden>Back to weekly files</button></details>`
@@ -5374,6 +5398,7 @@ function render() {
           : "") +
         " · Late score reports at build time " +
         d.audit.overdue +
+        scoreGapShortcuts(d.audit) +
         '<span class="warning" id="scoreReminder"></span>' +
         (page === "Board" && d.audit.starts.length
           ? ' · <button id="browseStarts">Check 7-day coverage</button>'
@@ -5652,6 +5677,19 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (!canMove()) return;
+  if (x.scoreGap !== undefined) {
+    if (page !== "Health") {
+      page = "Health";
+      configure();
+    }
+    showGaps("", { evidence: x.scoreGap });
+    $("gapEvidence").focus();
+    return;
+  }
+  if (b.id === "returnScoreGap") {
+    $("score-gap-" + $("gapEvidence").value)?.focus();
+    return;
+  }
   if (x.finalReason !== undefined) return reviewFinalReason(x.finalReason);
   if (x.returnReason !== undefined) {
     page = "Performance";

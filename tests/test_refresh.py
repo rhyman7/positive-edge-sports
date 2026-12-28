@@ -592,14 +592,70 @@ class PrivateOutput(unittest.TestCase):
             )
         ]
         data["audit"]["gaps"] = [
-            dict(id="recent", time=(old + tick).isoformat(), final=True),
-            dict(id="old-conflict", time=old.isoformat(), final=True),
+            dict(id="recent", time=(old + tick).isoformat(), final=True, archive="No entry"),
+            dict(id="old-conflict", time=old.isoformat(), final=True, archive="Invalid score"),
             dict(id="overdue", time=old.isoformat(), final=False, archive="Score recorded"),
         ]
         self.assertEqual(season.current_football_gaps(data, now), {
             "unmatched schedule IDs": 2, "overdue needing weekly only": 1,
             "unverified finals in past 24h": 1, "other unresolved frozen results": 2,
         })
+
+    def test_recorded_conflicts_do_not_age_out_or_double_count_frozen_games(self):
+        now = forward.CUTOFF
+        data = self.football_snapshot(now)
+        old = now - timedelta(days=1)
+        tick = timedelta(microseconds=1)
+        conflicts = [
+            dict(id=str(i), time=start.isoformat(), final=True, archive="Score recorded",
+                 reason="Score conflict")
+            for i, start in enumerate((old - tick, old, old + tick))
+        ]
+        data["forward"]["audit"] = [
+            dict(row, status="Unverified", weeklyAt=now.isoformat()) for row in conflicts
+        ]
+        data["audit"]["gaps"] = conflicts + [
+            dict(conflicts[0], id="invalid", archive="Invalid score"),
+            dict(conflicts[2], id="incomplete", archive="Incomplete score"),
+            dict(conflicts[0], id="missing", final=False, reason="Weekly file predates kickoff"),
+        ]
+        self.assertEqual(season.current_football_gaps(data, now), {
+            "conflicting scores": 3, "unverified finals in past 24h": 1,
+            "overdue needing weekly only": 1,
+        })
+
+    def test_old_score_conflict_keeps_alert_until_reconciled(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        start = (now - timedelta(days=2)).isoformat()
+        note = dict(time=start, updated=now.isoformat(), archive="Score recorded", overdue=False)
+        nfl["notebookChecks"] = {"private": note}
+        nfl["weeklyV1"].append(["private", 1, "C", "D", start, "unverified"])
+        nfl["evaluation"]["finals"] = 2
+        audit = nfl["audit"]
+        audit["weeklyCount"] = 2
+        week = audit["inventory"]["weeks"][0]
+        week.update(games=2, unverified=1)
+        audit["gaps"].append(dict(note, id="private", away="C", home="D", week=1,
+                                  final=True, reason="Score conflict"))
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb, nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            args = ["--check-football", "--fail-on-gaps"]
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(args)
+            self.assertEqual(caught.exception.code, 3)
+            self.assertEqual(log.getvalue().splitlines()[-1], "NFL attention | conflicting scores 1")
+            self.assertNotIn("private", log.getvalue())
+            audit.update(gaps=[], verified=2)
+            week.update(verified=2, unverified=0)
+            nfl["weeklyV1"][-1][-1] = [3, 7]
+            nfl["outcomes"]["private"] = [start, "C", "D", 3, 7]
+            nfl["notebookChecks"].clear()
+            with redirect_stdout(StringIO()) as clean:
+                refresh.main(args)
+            self.assertNotIn("attention", clean.getvalue())
 
     def test_gap_check_waits_six_hours_for_weekly_confirmation(self):
         now = forward.CUTOFF - timedelta(days=1)
@@ -638,9 +694,10 @@ class PrivateOutput(unittest.TestCase):
         nfl["audit"]["gaps"] = [
             dict(id="one", final=False, archive="Score recorded", time=old.isoformat()),
             dict(id="two", final=False, archive="No entry", time=(now - timedelta(hours=6)).isoformat()),
-            dict(id="three", final=True, time=old.isoformat()),
+            dict(id="three", final=True, time=old.isoformat(), archive="No entry"),
         ]
-        cfb["audit"]["gaps"] = [dict(id="four", final=True, time=(old + timedelta(microseconds=1)).isoformat())]
+        cfb["audit"]["gaps"] = [dict(id="four", final=True, archive="No entry",
+                                     time=(old + timedelta(microseconds=1)).isoformat())]
         snapshot = dict(nfl=nfl, cfb=cfb)
         with patch("refresh.collect") as collect, patch(
             "refresh.football_review", return_value=(snapshot, now, ["coverage"])

@@ -1135,3 +1135,9 @@ Keep all overdue weekly results in scope. Limit ordinary unverified finals to ki
 A correct sample size can conceal a swapped source column or a stale comparison after a weekly score disappears. Keep the weekly ID and board ID paired until validation finishes. Recheck the latest eligible timestamp for each cutoff against the live log entries remaining after exclusions. Apply matchup checks after selection so an older entry cannot replace a mismatched one.
 
 Rebuild the six error columns by field name and verify the adjusted margin comparison on its own paired sample. Preserve ties for point errors and keep the existing handling of changes outside numeric range. Return verification evidence only after the probability and point reports both pass. The temporary ID mapping stays out of the rendered data.
+
+## Keep unresolved score disagreements visible · December 28, 2026
+
+A rolling day works for checking recent finals but can hide a disagreement after a delayed weekly update. Keep a conflict in the current football check whenever the weekly final and a usable archive score disagree for the same matchup. Count it once, even when it also belongs to the frozen cohort or the past day. An invalid archive score cannot establish a disagreement.
+
+Use the same evidence categories for the private page shortcuts and the result filter. Keep overdue counts separate from conflicting finals. Navigation must respect unsaved work and use only evidence available when the review was built. A device reminder cannot change a grade.

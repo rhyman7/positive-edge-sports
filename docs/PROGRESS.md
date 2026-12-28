@@ -2464,3 +2464,11 @@ The evaluator now checks the selected log entries at both cutoffs and recalculat
 At 10:55 p.m. Eastern on December 27, a local replay of GitHub files matched all 16 upcoming NFL and 19 college starts. Eight overdue Week 16 games had archive scores awaiting weekly confirmation. The weekly file still predated kickoff. Recheck Week 16 and require score agreement. The remaining game needed both sources with a six-hour check at 2:20 a.m. Eastern on December 28. Refresh college Week 20 before 2 p.m. and NFL Week 16 before 8:15 p.m. Eastern on December 28.
 
 The build and 442 tests passed, including public-file checks. At fixed revisions and time the private football page and coverage output matched the parent byte for byte. The gap check returned 3. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Chromium was unavailable for browser checks.
+
+## Score disagreements and overdue game shortcuts · December 28, 2026
+
+A synthetic replay reproduced an unresolved score disagreement falling out of the optional football gap check after 24 hours. The check now keeps conflicting recorded finals visible regardless of age and counts each once. Private score alerts open the corresponding Data health filter across all weeks. Keyboard users can return to the alert.
+
+At 1:55 a.m. Eastern on December 28, all 16 upcoming NFL starts and all 19 college starts matched the board. The weekly file still predated eight overdue Week 16 starts with archive scores. A local Node replay selected exactly those eight games via Weekly final needed. The ninth game still needed both sources. Recheck it at 2:20 a.m. Eastern and require score agreement. Refresh college Week 20 before 2 p.m. and NFL Week 16 before 8:15 p.m. Eastern on December 28.
+
+The build and 445 tests passed, including public-file checks. Coverage output and embedded data matched the parent at fixed revisions and time. Chromium was unavailable for native keyboard and layout checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged.

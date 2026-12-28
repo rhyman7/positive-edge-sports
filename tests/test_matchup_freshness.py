@@ -1273,6 +1273,67 @@ assert.equal(agePicker.value, "");
 assert.equal(JSON.stringify(d), before);
 """)
 
+    def test_score_shortcuts_open_matching_evidence_and_restore_focus(self):
+        self.run_script(r"""
+const old = "2026-10-27T09:00:00+00:00";
+const base = {time:old, updated:"2026-10-31T10:00:00+00:00", week:0, away:"A", home:"B",
+  final:true, archive:"Score recorded", reason:"Score conflict"};
+const gaps = [
+  {...base,id:"one"}, {...base,id:"two",week:2},
+  {...base,id:"invalid",archive:"Invalid score"},
+  {...base,id:"missing",archive:"Incomplete score"},
+  {...base,id:"waiting",final:false,reason:"Post-kickoff file missing score"},
+  {...base,id:"both",final:false,archive:"No entry",reason:"Post-kickoff file missing score"},
+];
+d.audit = {gaps,overdue:2};
+const before = JSON.stringify(d);
+const html = scoreGapShortcuts(d.audit);
+assert.match(html,/Scores disagree \(2\)/);
+assert.match(html,/Weekly final needed \(1\)/);
+assert.match(html,/Both sources needed \(1\)/);
+assert.doesNotMatch(html,/invalid|missing|waiting|Archive confirmation/);
+assert.equal(scoreGapShortcuts({gaps:gaps.slice(2,4),overdue:0}),"");
+assert.equal(scoreGapShortcuts({gaps,overdue:1}),"");
+const fields = {gapRows:{querySelectorAll:()=>[]},resultGaps:{open:false},returnScoreGap:{},
+  gapAge:{value:"old",options:[]},gapPage:{value:"",selectedIndex:0},gapPages:{},
+  gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{}};
+for (const id of ["gapEvidence","gapWeek","gapTeam","gapReason","gapArchive","gapTiming","gapKeys"])
+  fields[id]={value:"prior"};
+for (const key of ["conflict","weekly","both"]) {
+  assert.ok(html.includes('id="score-gap-'+key+'"'));
+  assert.ok(html.includes('data-score-gap="'+key+'"'));
+  fields["score-gap-"+key]={id:"score-gap-"+key,dataset:{scoreGap:key}};
+}
+for(const field of Object.values(fields)) field.focus=()=>document.activeElement=field;
+document.getElementById=id=>fields[id];
+const click=b=>handlers.click({target:{closest:()=>b}});
+page="Board";
+let visits=0;
+configure=()=>{visits++;};
+dirty=true;
+save=()=>false;
+click(fields["score-gap-conflict"]);
+assert.equal(page,"Board");
+dirty=false;
+for (const [key,ids] of [["conflict",["one","two"]],["weekly",["waiting"]],["both",["both"]]]) {
+  const button=fields["score-gap-"+key];
+  click(button);
+  assert.equal(page,"Health");
+  assert.equal(fields.resultGaps.open,true);
+  assert.equal(fields.gapEvidence.value,key);
+  assert.equal(fields.gapActive.textContent,"1 active filter");
+  assert.deepEqual(displayedGaps.get(fields.gapRows).map(r=>r.id),ids);
+  assert.equal(document.activeElement,fields.gapEvidence);
+  assert.equal(fields.returnScoreGap.hidden,false);
+  click({id:"returnScoreGap",dataset:{}});
+  assert.equal(document.activeElement,button);
+}
+assert.equal(visits,1);
+click({id:"clearGaps",dataset:{}});
+assert.equal(fields.returnScoreGap.hidden,true);
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_recent_results_keep_verified_games_when_there_are_no_gaps(self):
         self.run_script("""
 {

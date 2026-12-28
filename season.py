@@ -1724,10 +1724,15 @@ def current_football_gaps(data, now):
         elif start <= now + day and start - oldest > FILE_LIMIT:
             counts["refresh before kickoff in next 24h"] += 1
 
+    # A disagreement between two recorded scores stays actionable even
+    # after kickoff leaves the rolling day. Invalid scores are not a pair.
     # Non-final gap rows have already reached the six-hour threshold.
     reported = set()
     for row in audit["gaps"]:
-        if row["final"]:
+        if row["final"] and row["archive"] == "Score recorded":
+            check(row["reason"] == "Score conflict")
+            counts["conflicting scores"] += 1
+        elif row["final"]:
             if utc(row["time"]) <= now - day:
                 continue
             counts["unverified finals in past 24h"] += 1
