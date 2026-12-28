@@ -1310,3 +1310,9 @@ Compare **Refresh in next 24h** in both coverage commands with **Files to refres
 Run `PYTHONPATH=tests python -m unittest test_rechecks test_preflight test_nfl_assignments test_coverage test_refresh`. Include two finals with different IDs, equivalent timestamps in different zones, a school changing sides, a pending opponent and a collision confined to an earlier snapshot. Check both manifest orders and single-week preflight. The error must omit identifiers, times, scores and partial summaries.
 
 Keep simultaneous games with distinct keys even when abbreviations and labels repeat. Confirm pending times and unknown keys create no collision, and a one-microsecond difference stays distinct. Compare both football coverage modes and the private page against the parent at the same GitHub revisions and instant.
+
+## Retrospective forecast selection · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_forward test_refresh`. Use synthetic games to swap two timing labels while preserving the totals, exchange raw and market columns, drop a valid probability group and admit or relabel a flagged freeze. Replaying a corrected weekly score with a selection fault must leave the previous verification evidence intact. Repeat without the fault to check recovery.
+
+Compare the private football page and coverage output with the parent at fixed revisions and time. Inject a timing mismatch in both refresh modes and check for the fixed error without rendering, saving or printing a partial summary.

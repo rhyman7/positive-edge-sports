@@ -507,6 +507,8 @@ The private football review counts reported weekly finals in three mutually excl
 
 The last two counts sum to `audit.verified`. All three sum to `evaluation.finals`. The separate `omitted` and `logChecks` objects count archive entries and log rows. Older reviews without the new field omit the breakdown.
 
+For each verified non-tie, the retrospective check looks up the archive ID in the accepted live log and compares the archived kickoff and ordered sides. It checks the first exclusion reason, including flagged freezes. An eligible freeze needs a matching entry at or before that minute. The latest entry by that minute determines the timing label even when a different, earlier entry supplied the match. The lead time changes groups at exactly 1, 6 and 24 elapsed hours. Check the three archived probabilities in raw, adjusted and market order before accumulating metrics. These checks add no fields to the report.
+
 ## Frozen result checks by source
 
 Performance derives one group per unverified frozen event from the current private review. Only a matching original archive entry labeled Score recorded counts as a usable archive score. A missing weekly listing supplies no final.

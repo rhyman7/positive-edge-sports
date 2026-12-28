@@ -192,6 +192,8 @@ Performance now separates the retrospective evaluation from a fixed prospective 
 
 In **Performance**, open **Probability coverage** to see how many reported football finals reached the retrospective comparison. Select an unverified reason to inspect those games in Data health. **Back to probability coverage** returns to the same reason. A verified final may still lack a qualifying pregame forecast. The frozen prospective panel has its own accounting.
 
+If a refresh reports **Inconsistent probability report**, keep the last completed review. Check the archived game ID, ordered teams, kickoff, freeze minute and flagged builds against the live log. Confirm that the raw, adjusted and market probabilities appear in that order. The builder checks each game before pooling results, even if the totals look right.
+
 The freeze timing table groups scored games by how long before kickoff the archive froze each forecast. Read across each row to compare the teams and kickoff with the last eligible live log entry at or before the freeze. **Earlier match** means that entry matched in a previous minute. **Latest entry differs** means an older entry matched but the latest one had different teams or a different kickoff. Review those schedule changes before interpreting the comparison. A schedule match cannot establish identical probabilities.
 
 In **Performance**, expand **Point forecast coverage** to trace verified football finals through the one-hour error table and the 24-hour comparison. A game can use one recorded forecast at both cutoffs. The comparison distinguishes those games from later entries with the same adjusted margin or a changed margin. The log alone cannot confirm a fresh update.

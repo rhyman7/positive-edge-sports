@@ -1198,6 +1198,49 @@ assert.equal(JSON.stringify(data),before);
         self.assertEqual(result["pointCoverage"]["pairs"], {"changed": 1})
         self.assertEqual(result["revisions"], [1, 0, 3, 3])
 
+    def test_probability_selection_rejects_consistent_metrics_from_wrong_sources(self):
+        # First retain evidence for a disputed result. A later correction must
+        # not replace it if selection changed before the metrics were computed.
+        self.run_eval(scores=(18, 17))
+        before = (self.checks.copy(), self.archive.copy(), self.weeks.files.copy())
+        self.outcome["123"]["score"] = [17, 18]
+        for helper, value in (
+            ("_archive_probabilities", (0.8, 0.7, 0.6)),
+            ("_archive_probabilities", None),
+            ("probability_exclusion", ("No prior live log", "No eligible live entry")),
+            ("_probability_timing", ("under6", "earlier")),
+            ("_probability_timing", ("under1", "sameMinute")),
+        ):
+            with self.subTest(helper=helper, value=value), patch("evaluation." + helper, return_value=value):
+                with self.assertRaisesRegex(SourceFormatError, "^Inconsistent probability report$"):
+                    self.replay()
+                self.assertFalse(self.verified)
+                self.assertEqual((self.checks, self.archive, self.weeks.files), before)
+        self.assertEqual(self.replay()["n"], 1)
+        self.assertEqual(self.verified, {"123"})
+
+    def test_flagged_freeze_cannot_be_admitted_or_relabelled(self):
+        self.bad += "cfb,2026-11-12 17:55,flagged\n"
+        report = self.run_eval()
+        self.assertEqual(report["probabilityExclusions"], {"Flagged freeze": 1})
+        for wrong in (None, ("Invalid freeze", "Missing freeze"), ("No prior live log", "Flagged freeze")):
+            with self.subTest(wrong=wrong), patch("evaluation.probability_exclusion", return_value=wrong):
+                with self.assertRaisesRegex(SourceFormatError, "^Inconsistent probability report$"):
+                    self.replay()
+        self.assertEqual(self.replay(), report)
+
+    def test_two_games_cannot_swap_freeze_timing_with_balanced_totals(self):
+        self.outcome["124"] = dict(self.outcome["123"])
+        self.rows.append(dict(self.row, game_id=SECOND_ID, at="2026-11-12 17:55"))
+        game = dict(self.game, id=SECOND_ID, game_id=124)
+        report = self.run_eval(extra={SECOND_ID: game},
+                               extra_results={SECOND_ID: dict(away_score=17, home_score=21)})
+        self.assertEqual(report["probabilityTiming"], {"under1": {"earlier": 1, "sameMinute": 1}})
+        with patch("evaluation._probability_timing",
+                   side_effect=[("under1", "sameMinute"), ("under1", "earlier")]):
+            with self.assertRaisesRegex(SourceFormatError, "^Inconsistent probability report$"):
+                self.replay()
+
     def test_probability_freeze_timing_uses_verified_kickoff_and_preserves_scores(self):
         reference = self.run_eval()["evaluations"]
         for minute, band in [

@@ -586,6 +586,56 @@ def _probability_timing(frozen, kickoff, entries, codes):
     return band, "sameMinute" if at == frozen else "earlier"
 
 
+def _check_freeze(game, native, bad, exclusion):
+    """Check the weekly selection using the archive's own ID, sides and clock."""
+    entries = native.get(game["id"], ())
+    kickoff = utc(game["kickoff"])
+    frozen = stamp(game["frozen_at"]) if game.get("frozen_at") else None
+    # Each accepted live minute is unique within a game. Any matching
+    # minute by the freeze qualifies, even when the latest one differs.
+    matching = set()
+    latest = None
+    for start, at, away, home in entries:
+        if (start, away, home) == (kickoff, game["away"], game["home"]):
+            matching.add(at)
+        if frozen is not None and at <= frozen and (latest is None or at > latest):
+            latest = at
+
+    expected = None
+    if frozen is None:
+        expected = "Invalid freeze", "Missing freeze"
+    elif frozen >= kickoff:
+        expected = "Invalid freeze", "Freeze at or after kickoff"
+    elif frozen in bad:
+        expected = "Invalid freeze", "Flagged freeze"
+    elif not entries:
+        expected = "No prior live log", "No eligible live entry"
+    elif not matching:
+        expected = "No prior live log", "Live teams or kickoff differ"
+    elif not any(at <= frozen for at in matching):
+        expected = "No prior live log", "First matching live entry after freeze"
+    _require_probability(exclusion == expected)
+    if expected is not None:
+        return None
+
+    lead = kickoff - frozen
+    boundaries = sum(lead >= timedelta(hours=h) for h in (1, 6, 24))
+    band = ("under1", "under6", "under24", "atLeast24")[boundaries]
+    if latest not in matching:
+        return band, "latestDiffers"
+    return band, "sameMinute" if latest == frozen else "earlier"
+
+
+def _check_probability_columns(win, selected):
+    """Check the archive fields in display order before calculating metrics."""
+    fields = ("raw", "adj", "market")
+    if not isinstance(win, dict) or any(not _archive_in_range(win.get(k), 1) for k in fields):
+        _require_probability(selected is None)
+        return
+    _require_probability(selected == tuple(float(win[k]) for k in fields))
+    _require_probability(all(finite(value) for value in selected))
+
+
 def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
     *, archive_weeks=None,
@@ -768,20 +818,23 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 probability_exclusions["Tie"] += 1
                 continue
             frozen = stamp(g["frozen_at"]) if g.get("frozen_at") else None
-            exclusion = probability_exclusion(
-                frozen, ko, bad, native.get(gid), event["codes"]
-            )
+            entries = native.get(gid, ())
+            exclusion = probability_exclusion(frozen, ko, bad, entries, event["codes"])
+            expected_timing = _check_freeze(g, native, bad, exclusion)
             if exclusion:
                 category, detail = exclusion
                 reasons[category] += 1
                 probability_exclusions[detail] += 1
                 continue
             ps = _archive_probabilities(g.get("win"))
+            _check_probability_columns(g.get("win"), ps)
             if ps is None:
                 reasons["Invalid probability"] += 1
                 probability_exclusions["Invalid probability"] += 1
                 continue
-            band, status = _probability_timing(frozen, ko, native[gid], event["codes"])
+            timing = _probability_timing(frozen, ko, entries, event["codes"])
+            _require_probability(timing == expected_timing)
+            band, status = timing
             probability_timing.setdefault(band, Counter())[status] += 1
             probabilities.append((int(home > away), *ps))
             # Direct replays may supply the same kickoff with a non-UTC offset.

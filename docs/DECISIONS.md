@@ -1155,3 +1155,7 @@ A newer file can meet the age limit for the first game and expire before a later
 ## Simultaneous college assignments · December 28, 2026
 
 Separate event IDs can describe impossible simultaneous games for one school. Reject a repeated weekly team key at the same instant before evaluating either result. Keep the comparison local to one snapshot so the same listing can appear in consecutive reviews. A shared abbreviation or display label cannot establish a collision. Different kickoff times remain distinct even within one week.
+
+## Check retrospective forecast selection before scoring · December 28, 2026
+
+Swapping timing labels between games preserves totals. Swapping two probability columns before computing metrics can produce internally consistent scores for the wrong sources. Recheck the archive’s schedule against the accepted log minutes and compare the selected probabilities with the named fields for each eligible game. Reject discrepancies before replacing prior verification evidence. Retain the existing exclusion order, timing boundaries and separate prospective review.

@@ -2496,3 +2496,11 @@ Synthetic games reproduced one team appearing in two finals under different even
 At 4:48 a.m. Eastern on December 28, a replay of GitHub files matched all 16 listed NFL and 19 listed college starts in the next seven days. No college team key collision appeared. College weeks 16 through 19 still lack index entries and files. Recheck college Week 20 before 2 p.m. Eastern and NFL Week 16 before 8:15 p.m. Eastern. Nine overdue NFL games still need weekly confirmation of archive scores. Require agreement before grading.
 
 The build and 458 tests passed, including public-file checks. The private football page and coverage matched the parent byte for byte at fixed revisions and time. Chromium was unavailable for native browser checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed.
+
+## Recheck retrospective football forecast selection · December 28, 2026
+
+The evaluator now checks each verified non-tied game against the archived matchup and accepted live log before pooling probabilities. Synthetic tests reproduced swapped timing labels with unchanged totals, incorrect exclusion reasons and reordered forecast columns. The new checks rejected those errors and preserved prior evidence. Neither refresh mode printed partial coverage or saved a page when given a timing fault.
+
+At 5:55 a.m. Eastern on December 28, a GitHub replay matched all 16 listed NFL and 19 listed college starts in the next seven days. College weeks 16 through 19 still lack index entries and files. Recheck college Week 20 before 2 p.m. Eastern and NFL Week 16 before 8:15 p.m. Eastern. Nine overdue NFL games have archive scores but the weekly file predates kickoff. Require a newer weekly final and agreement before verification.
+
+The build and 461 tests passed, including public-file checks. At fixed revisions and time, the private football page and coverage matched the parent byte for byte. Chromium was unavailable for native browser checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed.
