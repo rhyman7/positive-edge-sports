@@ -1495,6 +1495,24 @@ def _next_refresh_lines(matches, gaps, board, now):
                f"both {counts[True, True]} | {day} affected in next 24 hours")
 
 
+def _refresh_file_lines(deadlines, now):
+    """One replacement per source can cover the next day's affected kickoffs."""
+    end = now + timedelta(days=1)
+    due = []
+    for (_, week), starts in deadlines.items():
+        today = [start for start in starts if start <= end]
+        if today:
+            # Obtain the file before the first affected game. Its timestamp
+            # must be recent enough for the last game, including tied starts.
+            source = "Board" if week is None else f"Week {week}"
+            due.append((min(today), -1 if week is None else week, source,
+                        len(today), max(today) - FILE_LIMIT))
+    for first, _, source, count, earliest in sorted(due):
+        noun = "start" if count == 1 else "starts"
+        yield (f"  Refresh in next 24h | {source} | {count} {noun} | before {first.isoformat()} | "
+               f"generated at or after {earliest.isoformat()}")
+
+
 def _unmatched_start_lines(gaps, now):
     """Keep board-only games separate from weekly starts, including at tied kickoffs."""
     if not gaps:
@@ -1573,7 +1591,7 @@ def schedule_coverage_lines(league, data, now):
             entries[week].append((entry, gid))
     inventory = _coverage_weeks(audit)
     visible = _visible_starts(league, data, weekly, inventory, now, end)
-    deadlines = Counter()
+    deadlines = defaultdict(list)
     statuses = Counter()
     matches = []
     gaps = []
@@ -1602,7 +1620,7 @@ def schedule_coverage_lines(league, data, now):
             if status == "Board only":
                 check(all(row[key] == card[key] for key in ("codes", "away", "home")))
         if row["status"] in ("Shown", "Board only") and start - board > FILE_LIMIT:
-            deadlines[board + FILE_LIMIT, None] += 1
+            deadlines[board + FILE_LIMIT, None].append(start)
         if row["status"] == "Board only":
             gaps.append((start, "Board only", board))
             continue
@@ -1620,7 +1638,7 @@ def schedule_coverage_lines(league, data, now):
             gaps.append((start, "hidden" if row["hidden"] else "Absent", updated))
             counts["hidden" if row["hidden"] else "schedule"] += 1
         if start - updated > FILE_LIMIT:
-            deadlines[updated + FILE_LIMIT, week] += 1
+            deadlines[updated + FILE_LIMIT, week].append(start)
             counts["stale" if now - updated > FILE_LIMIT else "expiring"] += 1
 
     check(not upcoming and not visible and statuses["Board only"] == audit["onlyBoard"])
@@ -1678,10 +1696,11 @@ def schedule_coverage_lines(league, data, now):
     for limit, week in sorted(deadlines, key=lambda k: (k[0], -1 if k[1] is None else k[1])):
         source = "Board" if week is None else f"Week {week}"
         timing = "already stale" if limit < now else f"24-hour limit {limit.isoformat()}"
-        count = deadlines[limit, week]
+        count = len(deadlines[limit, week])
         noun = "start" if count == 1 else "starts"
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
     lines.extend(_next_refresh_lines(matches, gaps, board, now))
+    lines.extend(_refresh_file_lines(deadlines, now))
     lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))
     pending = audit.get("inventory", {}).get("pendingRounds")

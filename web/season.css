@@ -301,6 +301,7 @@ progress {
   width: 100%;
   max-width: 340px;
 }
+#startRefreshFiles,
 #matchTiming:not(:empty) {
   display: block;
   margin-top: 8px;

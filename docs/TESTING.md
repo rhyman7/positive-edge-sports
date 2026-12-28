@@ -1298,3 +1298,9 @@ With a private football review, use the score alerts to open Data health from Ma
 Run `PYTHONPATH=tests python -m unittest test_nfl_assignments test_playoff_schedule test_preflight test_rechecks`. Test both manifest orders, equivalent UTC offsets, a change of sides, repeated club names with unresolved codes, an earlier snapshot with a collision and a playoff listing. The command must stop without exposing team names, times, IDs or a partial summary.
 
 Check that separate clubs can play simultaneously, a one-microsecond difference stays distinct and unconfirmed times or unnamed opponents create no collision. Replay both football commands at the same approved revisions and instant as the parent, keeping the temporary data and page outside the checkout.
+
+## Football refresh times by file · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness test_refresh` with Node available. Reverse the start order, include simultaneous starts in separate weeks and test a file that ages out between games. Include the exact 24-hour boundary and one microsecond later. Check that a file dated exactly 24 hours before the last affected kickoff clears the reminder for that source.
+
+Compare **Refresh in next 24h** in both coverage commands with **Files to refresh in the next 24 hours** in Data health at the build instant. Check the order, counts, first affected kickoff and minimum update time. Hide matches using search, advance across a daylight saving change and pass each kickoff. Check that the list disappears when empty and that no focused control is removed. Verify narrow-screen wrapping and keyboard navigation in Chromium when available.

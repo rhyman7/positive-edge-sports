@@ -1147,3 +1147,7 @@ Use the same evidence categories for the private page shortcuts and the result f
 Week-specific event IDs cannot detect a game left in two schedule files. Check named clubs at each confirmed UTC instant across the whole NFL snapshot, including playoff listings. Use case and spacing normalization only to detect a collision. Keep original team identities for matchup and score checks. Byes, unconfirmed times and TBD or TBA opponent labels cannot establish a concurrent assignment.
 
 Reject a conflict before grading or printing totals. Neither file takes precedence. Keep the current and previous snapshots independent so a corrected schedule can be reviewed on its own. This check makes no assumptions about minimum rest or the order of week numbers.
+
+## One refresh per football file for the next day · December 28, 2026
+
+A newer file can meet the age limit for the first game and expire before a later game on the same day. Pair the first affected kickoff with the minimum file timestamp for the last affected kickoff in the next 24 hours. Keep game counts separate from file counts because a match can need both sources. Use the validated weekly listing for hidden starts and the board alone for board-only starts. A timestamp only measures freshness. Continue to require agreement before grading.

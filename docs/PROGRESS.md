@@ -2480,3 +2480,11 @@ Synthetic schedules reproduced a club playing twice at the same instant under di
 At 2:49 a.m. Eastern on December 28, the ninth Week 16 start had reached six hours and gained an archive score. All nine overdue games still needed weekly confirmation. The file predated their kickoffs. Recheck Week 16 and require score agreement before verification. All 16 upcoming NFL and 19 college starts matched the board. Refresh college Week 20 before 2 p.m. and NFL Week 16 before 8:15 p.m. Eastern on December 28.
 
 The build and 451 tests passed, including public-file checks. At fixed GitHub revisions and time, the private page and coverage output matched the parent byte for byte. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed.
+
+## Football refresh deadlines by file · December 28, 2026
+
+Both football coverage commands and Data health now show when to replace each affected weekly file or board in the next 24 hours. The first affected kickoff sets the deadline. The last sets the minimum generation time for a replacement to cover the group. The private page advances these reminders independently of search filters.
+
+At 3:52 a.m. Eastern on December 28, all 16 listed NFL and 19 listed college starts in the next seven days matched. College weeks 16 through 19 remain absent from both the index and files. Recheck college Week 20 before 2 p.m. Eastern for two starts and NFL Week 16 before 8:15 p.m. for one. Week 16 still predates nine overdue starts with archive scores. Check for a newer file and require agreement before verification.
+
+The build and 454 tests passed, including public-file checks. At fixed GitHub revisions and time, the coverage commands agreed and the embedded league data and prior coverage lines were unchanged. An independent calculation matched the private page logic in Node across 143 league and clock combinations. Chromium was unavailable for native layout and keyboard checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.

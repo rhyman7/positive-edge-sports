@@ -291,6 +291,47 @@ assert.match(fields.startPriorityHelp.textContent,/No upcoming starts need a fil
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_refresh_files_follow_the_whole_day_across_dst_before_filters(self):
+        self.run_script(r"""
+const row = {away:"A", home:"B", hidden:false, status:"Shown", reason:"Example",
+  weeklyAt:game.weeklyAt, time:"2026-11-01T07:00:00.000001-05:00"};
+const starts = [
+  row,
+  {...row, hidden:true, status:"Withheld", time:"2026-11-01T10:30:00Z"},
+  {...row, status:"Board only", weeklyAt:null},
+  {...row, status:"Absent", time:"2026-11-01T12:00:00.000002Z"},
+].map((r,i)=>({...r,id:String(i+1)}));
+d.games=[];
+d.audit={starts, matched:1, hidden:1,
+  inventory:{weeks:[{week:0,updated:game.weeklyAt},{week:2,updated:game.weeklyAt}]}};
+d.weeklyV1=starts.filter(r=>r.weeklyAt).map(r=>[r.id,r.id==="4"?2:0,"A","B",r.time,null]);
+const original=JSON.stringify(d);
+assert.match(startTable(d.audit), /id="startRefreshFiles"/);
+const fields={startPriority:{value:"refreshDay",options:[]},startPriorityHelp:{},
+  startRefreshFiles:{parentElement:{}}, startQuery:{value:"no results"}, startDate:{value:""},
+  startStatus:{value:""}, startFreshness:{value:""}, startCount:{}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>[];
+function lines(now) {
+  filterStarts([],preciseInstant(now));
+  return fields.startRefreshFiles.textContent.split("\n").filter(Boolean);
+}
+const first=lines(built);
+assert.equal(fields.startRefreshFiles.parentElement.hidden,false);
+assert.equal(first.length,2);
+assert.match(first[0],/^Week 0 .*2 starts.*5:30 AM ET.*10:30:00 UTC.*2026-10-31 12:00:00.000001 UTC/);
+assert.match(first[1],/^Board .*2 starts.*7:00 AM ET.*12:00:00.000001 UTC.*2026-10-31 12:00:00.000001 UTC/);
+const advanced=lines("2026-11-01T10:30:00Z");
+assert.equal(advanced.length,3);
+assert.match(advanced[0],/^Board .*2 starts/);
+assert.match(advanced[1],/^Week 0 .*1 start /);
+assert.match(advanced[2],/^Week 2 .*1 start .*12:00:00.000002 UTC/);
+assert.equal(lines(row.time).length,1);
+assert.deepEqual(lines(starts[3].time),[]);
+assert.equal(fields.startRefreshFiles.parentElement.hidden,true);
+assert.equal(JSON.stringify(d),original);
+""")
+
     def test_unmatched_kickoffs_advance_across_dst_without_changing_the_audit(self):
         self.run_script(r"""
 const row = {away:"A",home:"B",hidden:false,status:"Absent",reason:"Schedule only",

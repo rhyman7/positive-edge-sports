@@ -123,6 +123,10 @@ class RefreshCoverage(unittest.TestCase):
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
             "  Next kickoff needing refresh | 2026-12-13T13:00:00+00:00 | weekly only 1, board only 1, "
             "both 0 | 4 affected in next 24 hours",
+            "  Refresh in next 24h | Board | 2 starts | before 2026-12-13T13:00:00+00:00 | "
+            "generated at or after 2026-12-12T14:00:00+00:00",
+            "  Refresh in next 24h | Week 1 | 2 starts | before 2026-12-13T13:00:00+00:00 | "
+            "generated at or after 2026-12-12T14:00:00+00:00",
             "  Next unmatched kickoff | 2026-12-13T13:00:00+00:00 | schedule only 0, hidden 1, board only 0",
             "  Unmatched kickoffs in next 24 hours | schedule only 0, hidden 2, board only 1",
             "  Unmatched file age | schedule only · weekly | within 24h at kickoff 0, expiring before kickoff 1, stale at build 0",
@@ -305,6 +309,50 @@ class RefreshCoverage(unittest.TestCase):
             "board only 1, both 1 | 3 affected in next 24 hours",
             schedule_coverage_lines("cfb", data, NOW),
         )
+
+    def test_refresh_by_file_uses_first_affected_start_and_covers_the_last(self):
+        data = self.schedule_data()
+        data["audit"]["starts"].reverse()
+        original = deepcopy(data)
+        # The first game is exactly at the board age limit. The second
+        # needs the board, and the third needs both the board and Week 1.
+        lines = coverage_lines("nfl", data, NOW)
+        self.assertEqual([s for s in lines if "Refresh in next 24h" in s], [
+            "  Refresh in next 24h | Board | 2 starts | before 2026-12-13T16:00:00+00:00 | "
+            "generated at or after 2026-12-12T19:00:00+00:00",
+            "  Refresh in next 24h | Week 1 | 1 start | before 2026-12-13T19:00:00+00:00 | "
+            "generated at or after 2026-12-12T19:00:00+00:00",
+        ])
+        self.assertEqual(data, original)
+        # A newer copy that covers the earlier kickoff can still expire
+        # before the last one. Exactly at the requested time is sufficient.
+        for delta, expected in ((timedelta(microseconds=1), 1), (timedelta(), 0)):
+            data["generated"] = (event(-17)["time"] - delta).isoformat()
+            lines = schedule_coverage_lines("nfl", data, NOW)
+            self.assertEqual(sum("Refresh in next 24h | Board" in s for s in lines), expected)
+
+    def test_refresh_by_file_keeps_weeks_separate_and_omits_later_starts(self):
+        tick = timedelta(microseconds=1)
+        old = NOW - timedelta(days=2)
+        rows = {
+            "a": dict(event(24), week=10, generated=old),
+            "b": dict(event(24), week=0, generated=old),
+            "c": dict(event(24), week=0, generated=old),
+            "d": dict(event(24), week=0, generated=old, time=event(24)["time"] + tick),
+            "e": dict(event(24), week=1),
+        }
+        data = score_evidence(rows, {})
+        games = [game("board", 24, False), game("later", 25, False)]
+        data["audit"].update(schedule_audit(rows, games, {"board", "later"}, NOW,
+                                             {gid: "Unresolved teams" for gid in rows}))
+        data.update(games=games, generated=old.isoformat(), weeklyListings=[], undatedBoard=0)
+        lines = schedule_coverage_lines("cfb", data, NOW)
+        timing = " | before 2026-12-14T12:00:00+00:00 | generated at or after 2026-12-13T12:00:00+00:00"
+        self.assertEqual([s for s in lines if "Refresh in next 24h" in s], [
+            "  Refresh in next 24h | Board | 1 start" + timing,
+            "  Refresh in next 24h | Week 0 | 2 starts" + timing,
+            "  Refresh in next 24h | Week 10 | 1 start" + timing,
+        ])
 
     def test_unmatched_kickoffs_group_ties_and_include_the_24_hour_boundary(self):
         self.assertFalse(any("unmatched kickoff" in line.lower()

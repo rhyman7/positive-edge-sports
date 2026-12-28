@@ -1503,6 +1503,35 @@ function startPriorities(starts, now, refresh) {
   return { groups, summary: summaries.join(" ") };
 }
 
+// Use the same rolling day as the priority filter. Each file must still
+// be recent at its last affected kickoff, even after a clock change.
+function refreshFileText(starts, indexes, refresh, weeks) {
+  const files = new Map();
+  function add(key, at) {
+    const file = files.get(key) || { key, first: at, last: at, count: 0 };
+    if (at < file.first) file.first = at;
+    if (at > file.last) file.last = at;
+    file.count++;
+    files.set(key, file);
+  }
+  for (const i of indexes) {
+    const at = preciseInstant(starts[i].time);
+    const source = refresh.get(starts[i]);
+    if (source === "board" || source === "both") add(-1, at);
+    if (source === "weekly" || source === "both") {
+      if (!Number.isInteger(weeks[i])) return "Check weekly file assignments before refreshing.";
+      add(weeks[i], at);
+    }
+  }
+  return [...files.values()]
+    .sort((a, b) => a.first.localeCompare(b.first) || a.key - b.key)
+    .map(({ key, first, last, count }) => {
+      const source = key === -1 ? "Board" : `Week ${key}`;
+      const minimum = preciseInstant(last, -24);
+      return `${source} · ${count} ${count === 1 ? "start" : "starts"} · Refresh before ${stamp(first)} (${bookUTC(first)}). Use a file generated at or after ${bookUTC(minimum)}.`;
+    }).join("\n");
+}
+
 function startFilterFocus() {
   const priority = $("startPriority");
   (priority?.value ? priority : $("startFreshness")).focus();
@@ -1521,12 +1550,18 @@ function filterStarts(ages, now) {
   const missing = $("onlyMissing")?.checked;
   let count = 0;
   const starts = d.audit.starts;
-  const { revisions, conflicts, sourceAges, refresh } = scheduleGroups.get(starts) || {};
+  const { revisions, conflicts, sourceAges, refresh, weeks } = scheduleGroups.get(starts) || {};
   const priority = $("startPriority");
   let selectedStarts;
   if (priority) {
     const { groups, summary } = startPriorities(starts, now, refresh);
     setTiming($("startPriorityHelp"), summary);
+    const files = $("startRefreshFiles");
+    if (files) {
+      const text = refreshFileText(starts, groups.refreshDay, refresh, weeks);
+      setTiming(files, text);
+      files.parentElement.hidden = !text;
+    }
     selectedStarts = updateKickoffOptions(priority, priorityLabels, groups);
   }
   // Keep the original indexes so age and kickoff labels stay linked.
@@ -1898,10 +1933,15 @@ function startTable({ starts, hidden, matched }) {
   });
   const priorities = Object.entries(priorityLabels).filter(([key]) =>
     !key || (key.startsWith("refresh") ? refresh.size : hasGaps));
-  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, refresh });
+  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, refresh, weeks });
   return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}
     ${refresh.size ? "<p>A start needs a refresh if a schedule file would be over 24 hours old at kickoff without an update. Games needing both files count once. Check the board status column for the affected source.</p>" : ""}
+    ${refresh.size ? `<div hidden>
+      <strong>Files to refresh in the next 24 hours</strong>
+      <p id="startRefreshFiles"></p>
+      <p>Times cover all affected starts before filtering. A game can appear under both files. File age alone cannot verify a schedule or score.</p>
+    </div>` : ""}
     ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games.</p>" : ""}
     ${unmatched.choices ? "<p>Under Board status, unmatched starts use the weekly file for schedule-only and hidden games, and the board for board-only games. <strong>Expires before kickoff</strong> means the file was within 24 hours at build but would exceed that limit by kickoff without an update.</p>" : ""}
     <p>Kickoffs and board status reflect the seven-day window at build time. Weekly file ages use the device clock and update while this review is open. Age counts include all starts in this window. A recent file cannot guarantee a correct kickoff.</p>
