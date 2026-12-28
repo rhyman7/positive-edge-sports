@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from evaluation import (
-    ArchiveWeeks, archive_entry, archive_status, evaluate, sensitivity, summarize,
+    ArchiveWeeks, _point_selection, archive_entry, archive_status, evaluate, sensitivity, summarize,
 )
 from forward import review
 from preflight import SourceFormatError, utc
@@ -1040,6 +1040,64 @@ assert.equal(JSON.stringify(data),before);
         v = self.run_eval()
         self.assertEqual(v["n"], 1)
         self.assertEqual(v["point"], [[2, 2], [1, 1], [0, 0], [2, 2], [3, 3], [4, 4]])
+
+    def test_point_errors_cannot_replace_evidence_with_correct_counts(self):
+        self.run_eval(scores=(18, 17))
+        before = self.checks.copy(), self.archive.copy(), self.weeks.files.copy()
+        self.outcome["123"]["score"] = [17, 18]
+        for bad in (0, True, math.inf, math.nan, 1.25):
+            with self.subTest(rmse=bad), patch("evaluation._rmse", return_value=bad):
+                with self.assertRaisesRegex(SourceFormatError, "^Inconsistent point report$"):
+                    self.replay()
+                self.assertFalse(self.verified)
+                self.assertEqual((self.checks, self.archive, self.weeks.files), before)
+        self.assertEqual(self.replay()["nPoint"], 1)
+        self.assertEqual(self.verified, {"123"})
+
+    def test_point_check_rejects_reordered_sources_and_stale_day_values(self):
+        self.rows.append(dict(self.row, at="2026-11-11 18:00", proj_margin=8))
+        self.assertEqual(self.run_eval()["revisions"], [1, 4, 1, 5])
+        for hourly, earlier in (([3, 2, 4, 40, 41, 42], [8]),
+                                ([2, 3, 4, 40, 41, 42], [3])):
+            with self.subTest(hourly=hourly), patch("evaluation.point_values", side_effect=[hourly, earlier]):
+                with self.assertRaisesRegex(SourceFormatError, "^Inconsistent point report$"):
+                    self.replay()
+
+    def test_point_check_rejects_older_fallback_after_mismatch(self):
+        self.rows = [dict(self.row, at="2026-11-11 16:59"), dict(self.row, away="X")]
+        self.assertEqual(self.run_eval()["nPoint"], 0)
+        with patch("evaluation.point_values", side_effect=[[2, 3, 4, 40, 41, 42], [3]]):
+            with self.assertRaisesRegex(SourceFormatError, "^Inconsistent point report$"):
+                self.replay()
+
+    def test_point_revision_uses_only_paired_games_after_weekly_withdrawal(self):
+        # Only the first game has a 24-hour entry. The other game's larger
+        # error must never contribute to either side of the revision table.
+        self.rows.extend([dict(self.row, at="2026-11-11 18:00", proj_margin=8),
+                          dict(self.row, game_id=SECOND_ID, proj_margin=10)])
+        self.outcome["124"] = dict(self.outcome["123"], score=[17, 17])
+        second = dict(self.game, id=SECOND_ID, game_id=124)
+        report = self.run_eval(extra={SECOND_ID: second},
+                               extra_results={SECOND_ID: dict(home_score=17, away_score=17)})
+        self.assertEqual((report["nPoint"], report["n"]), (2, 1))
+        self.assertEqual(report["point"][1], [5.5, math.sqrt(50.5)])
+        self.assertEqual(report["revisions"], [1, 4, 1, 5])
+        self.outcome["123"]["score"] = None
+        revised = self.replay()
+        self.assertEqual(self.verified, {"124"})
+        self.assertEqual((revised["nPoint"], revised["n"]), (1, 0))
+        self.assertEqual(revised["point"][1], [10, 10])
+        self.assertEqual(revised["revisions"], [0])
+
+    def test_point_selection_rechecks_the_last_eligible_log_time(self):
+        older = utc("2026-11-12T16:59Z")
+        latest = utc("2026-11-12T17:00Z")
+        entries = {(utc(self.ko), at, "V", "H") for at in (older, latest, latest + timedelta(minutes=1))}
+        row = dict(self.row, at="2026-11-12 16:59", proj_margin="3")
+        wrong_id = dict(row, at=self.row["at"], game_id=SECOND_ID)
+        for selected in (None, (older, row), (latest, row), (latest, wrong_id)):
+            with self.subTest(selected=selected), self.assertRaisesRegex(SourceFormatError, "Inconsistent point report"):
+                _point_selection(FIRST_ID, entries, selected, 1, self.outcome["123"], ("proj_margin",))
 
     def test_revision_pair(self):
         self.rows.append({**self.row, "at": "2026-11-11 17:00", "proj_margin": 8})

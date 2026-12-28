@@ -1280,3 +1280,9 @@ For local comparison, use the same allowed source revisions and UTC build time w
 Run `PYTHONPATH=tests python -m unittest test_refresh`. Compare one microsecond before the six-hour deadline with the deadline itself. A recorded archive score still needs weekly confirmation. Test the inclusive seven-day window, duplicate rejected IDs, both files stale, exactly 24 hours of age at kickoff and games leaving the recent results window. Confirm missing frozen listings and older unresolved frozen results remain visible. A failed second league must suppress coverage and alerts.
 
 Replay the same approved revisions at a fixed UTC instant with `--check-football`, with `--check-football --fail-on-gaps` and with `--football-only --coverage` outside the checkout. Compare the shared coverage and the saved page against the parent. Only the current check with the extra flag should append attention counts and exit 3 when gaps qualify. Verify a clean pair exits 0 and pinned or saving combinations with the flag exit 2 before collection.
+
+## Point forecast review · December 27, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_forward`. Synthetic cases swap sources, substitute an earlier entry, change the 24-hour value and corrupt root mean square error while preserving the game count. A failed replay must leave the previous checks, archive, week evidence and verified IDs intact.
+
+With two games, give only one a 24-hour entry and make the other a tie. Withdraw the first weekly result. The paired comparison should empty while the tie remains in the point table. For private replay, fix the approved input revisions and clock and compare the saved football review and gap check output byte for byte against the parent.

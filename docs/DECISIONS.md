@@ -1129,3 +1129,9 @@ A correct sample count can conceal reordered sources or stale scores. Use the sa
 Keep the default check usable for historical review. With `--check-football --fail-on-gaps`, return 3 only after validating both leagues and removing temporary inputs. Derive counts from that review at its original UTC instant. Count each unmatched ID once across weekly, rejected board and missing frozen listings. Use the older file for each matched start so two stale files cause one warning. Limit projected age warnings to kickoffs in the next day.
 
 Keep all overdue weekly results in scope. Limit ordinary unverified finals to kickoffs in the past day so old archive gaps do not mask new problems. Continue flagging unresolved frozen games after six hours even if a listing disappears or the kickoff leaves the past day. Preserve all historical evidence in the full summary and leave grading unchanged.
+
+## Reconcile football point errors against confirmed games · December 27, 2026
+
+A correct sample size can conceal a swapped source column or a stale comparison after a weekly score disappears. Keep the weekly ID and board ID paired until validation finishes. Recheck the latest eligible timestamp for each cutoff against the live log entries remaining after exclusions. Apply matchup checks after selection so an older entry cannot replace a mismatched one.
+
+Rebuild the six error columns by field name and verify the adjusted margin comparison on its own paired sample. Preserve ties for point errors and keep the existing handling of changes outside numeric range. Return verification evidence only after the probability and point reports both pass. The temporary ID mapping stays out of the rendered data.

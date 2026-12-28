@@ -2456,3 +2456,11 @@ The optional `--check-football --fail-on-gaps` check now returns 3 for actionabl
 At 9:54 p.m. Eastern, a local replay of GitHub files matched all 16 upcoming NFL and 19 college starts. One NFL and two college starts in the next day needed a newer weekly file before kickoff. Six overdue NFL games had archive scores awaiting Week 16 confirmation. Check the next two at 10:05 and 10:25 p.m. Eastern and the game needing both sources at 2:20 a.m. Eastern on December 28. Require agreement before verification. Refresh college Week 20 before the 2 p.m. Eastern kickoff on December 28. College weeks 16 through 19 remain absent from the index and files, so coverage outside listed games is unknown.
 
 The build and 437 tests passed, including public-file checks. The replay returned 3 and the default coverage and private page matched the parent byte for byte at the same revisions and time. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged.
+
+## Confirm football point errors and forecast changes · December 27, 2026
+
+The evaluator now checks the selected log entries at both cutoffs and recalculates margin and total errors from the named fields before returning verification evidence. Synthetic tests reproduced swapped columns and stale 24-hour values that passed the earlier count checks. A withdrawn weekly score now has a regression test covering both the paired comparison and the remaining verified tie. Forecasts, exclusions and adverse evidence are unchanged.
+
+At 10:55 p.m. Eastern on December 27, a local replay of GitHub files matched all 16 upcoming NFL and 19 college starts. Eight overdue Week 16 games had archive scores awaiting weekly confirmation. The weekly file still predated kickoff. Recheck Week 16 and require score agreement. The remaining game needed both sources with a six-hour check at 2:20 a.m. Eastern on December 28. Refresh college Week 20 before 2 p.m. and NFL Week 16 before 8:15 p.m. Eastern on December 28.
+
+The build and 442 tests passed, including public-file checks. At fixed revisions and time the private football page and coverage output matched the parent byte for byte. The gap check returned 3. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Chromium was unavailable for browser checks.

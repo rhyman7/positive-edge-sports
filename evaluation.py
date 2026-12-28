@@ -400,6 +400,93 @@ def point_values(selected, event, fields, exclusions, mismatches):
         return None
 
 
+def _require_point(condition):
+    if not condition:
+        raise SourceFormatError("Inconsistent point report")
+
+
+def _point_selection(gid, entries, selected, hours, event, fields):
+    """Check the logged cutoff before matching teams. Never search past a mismatch."""
+    cutoff = timedelta(hours=hours)
+    latest = max((at for start, at, _, _ in entries if start - at >= cutoff), default=None)
+    if latest is None:
+        _require_point(selected is None)
+        return None
+    _require_point(selected is not None and selected[0] == latest)
+    row = selected[1]
+    start = utc(row["kickoff"])
+    sides = row["away"], row["home"]
+    _require_point(row["game_id"] == gid and stamp(row["at"]) == latest)
+    _require_point((start, latest, *sides) in entries)
+    if start != event["time"] or list(sides) != event["codes"]:
+        return None
+    try:
+        return {field: _point_number(row[field]) for field in fields}
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def _check_points(report, verified, events, native, by_id, early):
+    """Rebuild the displayed columns from named log fields and confirmed scores."""
+    margins = ("model_margin", "proj_margin", "market_spread")
+    totals = ("model_total", "proj_total", "market_total")
+    columns = {field: [] for field in (*margins, *totals)}
+    day_errors, hour_errors, changes = [], [], []
+    pairs = Counter()
+    for event_id, gid in verified.items():
+        event = events[event_id]
+        entries = native.get(gid, ())
+        hourly = _point_selection(gid, entries, by_id.get(gid), 1, event, columns)
+        if hourly is None:
+            continue
+        away, home = event["score"]
+        margin = home - away
+        for field in columns:
+            actual = margin if field in margins else home + away
+            columns[field].append(abs(actual - hourly[field]))
+
+        day = _point_selection(gid, entries, early.get(gid), 24, event, ("proj_margin",))
+        if day is None:
+            continue
+        change = abs(day["proj_margin"] - hourly["proj_margin"])
+        if not math.isfinite(change):
+            continue
+        day_errors.append(abs(margin - day["proj_margin"]))
+        hour_errors.append(columns["proj_margin"][-1])
+        changes.append(change)
+        if by_id[gid][0] == early[gid][0]:
+            pairs["reused"] += 1
+        else:
+            pairs["changed" if change else "unchanged"] += 1
+
+    n = len(columns["model_margin"])
+    _require_point(type(report["nPoint"]) is int and report["nPoint"] == n)
+    metrics = report["point"]
+    _require_point(isinstance(metrics, list) and len(metrics) == (len(columns) if n else 0))
+    for row, errors in zip(metrics, columns.values()):
+        _require_point(isinstance(row, list) and len(row) == 2 and all(map(finite, row)))
+        mae, rmse = row
+        _require_point(mae == mean(errors))
+        # Preserve ordinary rounding. Normalize only if squaring loses range.
+        squares = mean(value * value for value in errors)
+        scale = 1
+        if not float_info.min <= squares <= float_info.max:
+            scale = max(errors) or 1
+            squares = mean((value / scale) ** 2 for value in errors)
+        _require_point(rmse == scale * math.sqrt(squares))
+
+    revisions = report["revisions"]
+    _require_point(isinstance(revisions, list) and len(revisions) == (4 if changes else 1))
+    _require_point(type(revisions[0]) is int and revisions[0] == len(changes))
+    if changes:
+        _require_point(all(map(finite, revisions[1:])))
+        _require_point(revisions[1:] == [mean(day_errors), mean(hour_errors), mean(changes)])
+    coverage = report["pointCoverage"]
+    _require_point(type(coverage["verified"]) is int and coverage["verified"] == len(verified))
+    _require_point(coverage["pairs"] == dict(pairs))
+    _require_point(all(type(count) is int for count in coverage["pairs"].values()))
+
+
 def forecast_rows(stream, required):
     """Preserve empty cells, but reject ambiguous columns and shifted rows."""
     try:
@@ -572,7 +659,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                     by_id[gid] = at, r
 
     probabilities, errors, days = [], [], []
-    used, seen = set(), set()
+    used, seen = {}, set()
     reasons = Counter()
     probability_exclusions = Counter()
     probability_timing = {}
@@ -645,7 +732,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 raise ValueError("Repeated final")
             if archive is not None:
                 archive[event_id] = replace(entry, confirmed=(away, home))
-            used.add(event_id)
+            used[event_id] = gid
             checks[event_id] = "Scores agree"
             latest = by_id.get(gid)
             values = point_values(latest, event, POINT_FIELDS, one_hour_exclusions, hour_mismatches)
@@ -757,4 +844,5 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
         point=metrics,
     )
     _check_retrospective(report, probabilities, days)
-    return report, used
+    _check_points(report, used, events, native, by_id, early)
+    return report, set(used)
