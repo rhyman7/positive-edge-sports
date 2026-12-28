@@ -141,6 +141,8 @@ class RefreshCoverage(unittest.TestCase):
             "    Week 0 | under 6 hours | file after kickoff | need weekly only 1, both sources 0",
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 0, both sources 1",
             "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 1 overdue, 2 under 6 hours",
+            "  Oldest overdue kickoff | 2026-12-13T06:00:00+00:00 | need weekly only 0, both sources 1",
+            "  Overdue games 24h+ since kickoff | 0 across all weeks",
             "  Next six-hour check | 2026-12-13T12:00:00.000001+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 1 unverified",
             "    Missing entry, week mapping uncertain | 1 total | Week 0 (1)",
@@ -734,7 +736,8 @@ class ResultCoverage(unittest.TestCase):
         rows = {"final": dict(event(-8, [0, 7]), week=2), "late": dict(event(-6), week=1)}
         data = score_evidence(rows, {})
         audit = data["audit"]
-        self.assertEqual(len(result_coverage_lines(data, NOW)), 5)
+        self.assertIn("  Season weekly finals | 0 verified, 1 unverified",
+                      result_coverage_lines(data, NOW))
         for field, value in (("id", "late"), ("week", 3), ("final", False)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 late, final = audit["gaps"]
@@ -803,6 +806,8 @@ class ResultCoverage(unittest.TestCase):
             "  Result freshness | Week 7 | 24-hour limit 2026-12-14T02:59:59.999999+00:00 | 3 overdue, 0 under 6 hours",
             "  Result freshness | Week 0 | 24-hour limit 2026-12-14T03:00:00.000001+00:00 | 1 overdue, 0 under 6 hours",
             "  Result freshness | Week 1 | 24-hour limit 2026-12-14T12:00:00+00:00 | 0 overdue, 1 under 6 hours",
+            "  Oldest overdue kickoff | 2026-12-13T03:00:00+00:00 | need weekly only 1, both sources 2",
+            "  Overdue games 24h+ since kickoff | 0 across all weeks",
             "  Next six-hour check | 2026-12-13T16:00:00+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 0 unverified",
         ]
@@ -810,6 +815,31 @@ class ResultCoverage(unittest.TestCase):
         data["weeklyV1"].reverse()
         data["audit"]["gaps"].reverse()
         self.assertEqual(result_coverage_lines(data, NOW), expected)
+
+    def test_oldest_overdue_moves_on_weekly_final_and_keeps_exact_day_boundary(self):
+        tick = timedelta(microseconds=1)
+        rows = {
+            "recent": dict(event(-24), week=0, time=NOW - timedelta(days=1) + tick),
+            "earliest": dict(event(-26), week=4),
+            "boundary": dict(event(-24), week=2),
+            "unknown": dict(event(None), week=0),
+            "older-final": dict(event(-30, [3, 7]), week=5),
+        }
+
+        def summary():
+            data = score_evidence(rows, {"boundary": "Score recorded"})
+            return [line for line in result_coverage_lines(data, NOW)
+                    if "Oldest overdue" in line or "24h+ since kickoff" in line]
+
+        self.assertEqual(summary(), [
+            "  Oldest overdue kickoff | 2026-12-12T10:00:00+00:00 | need weekly only 0, both sources 1",
+            "  Overdue games 24h+ since kickoff | 2 across all weeks",
+        ])
+        rows["earliest"]["score"] = [7, 0]
+        self.assertEqual(summary(), [
+            "  Oldest overdue kickoff | 2026-12-12T12:00:00+00:00 | need weekly only 1, both sources 0",
+            "  Overdue games 24h+ since kickoff | 1 across all weeks",
+        ])
 
     def test_result_file_limit_without_future_starts_is_inclusive(self):
         tick = timedelta(microseconds=1)
@@ -896,6 +926,8 @@ class ResultCoverage(unittest.TestCase):
             "    Week 0 | under 6 hours | file after kickoff | need weekly only 2, both sources 0",
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 1, both sources 0",
             "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 1 overdue, 3 under 6 hours",
+            "  Oldest overdue kickoff | 2026-12-13T06:00:00+00:00 | need weekly only 1, both sources 0",
+            "  Overdue games 24h+ since kickoff | 0 across all weeks",
             "  Next six-hour check | 2026-12-13T13:00:00+00:00 | 2 due",
             "  Season weekly finals | 0 verified, 0 unverified",
         ])
@@ -910,6 +942,8 @@ class ResultCoverage(unittest.TestCase):
             "    Week 0 | under 6 hours | file at kickoff | need weekly only 1, both sources 0",
             "    Week 0 | under 6 hours | file before kickoff | need weekly only 1, both sources 0",
             "  Result freshness | Week 0 | 24-hour limit 2026-12-14T12:00:00+00:00 | 3 overdue, 2 under 6 hours",
+            "  Oldest overdue kickoff | 2026-12-13T06:00:00+00:00 | need weekly only 1, both sources 0",
+            "  Overdue games 24h+ since kickoff | 0 across all weeks",
             "  Next six-hour check | 2026-12-13T18:00:00+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 0 unverified",
         ])

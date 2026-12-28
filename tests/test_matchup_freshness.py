@@ -1314,6 +1314,47 @@ assert.equal(agePicker.value, "");
 assert.equal(JSON.stringify(d), before);
 """)
 
+    def test_overdue_kickoff_filters_use_build_time_and_keep_ties_across_weeks(self):
+        self.run_script(r"""
+data.built="2026-10-31T12:00:00.000001+00:00";
+const base = {time:"2026-10-30T11:00:00.000001+00:00", updated:data.built, week:0,
+  away:"Alpha", home:"Beta", final:false, archive:"No entry", reason:"Score missing"};
+const gaps = [
+  {...base,id:"later",time:"2026-10-30T12:00:00.000002+00:00"},
+  ...Array.from({length:50}, (_,i)=>({...base,id:"final"+i,final:true})),
+  {...base,id:"boundary",time:"2026-10-30T12:00:00.000001+00:00"},
+  {...base,id:"first",archive:"Score recorded"},
+  {...base,id:"near",time:"2026-10-30T11:00:00.000002+00:00"},
+  {...base,id:"tied",week:1},
+];
+d.audit = {gaps,overdue:5,oldestPending:base.time};
+const before = JSON.stringify(d);
+const html = gapTimingFilter(d.audit);
+assert.ok(html.includes("Oldest overdue kickoff (2)"));
+assert.ok(html.includes("Overdue · 24h+ since kickoff (4)"));
+const fields = {gapRows:{querySelectorAll:()=>[]},gapAge:{value:"",options:[]},
+  gapPage:{value:"",selectedIndex:0},gapPages:{},gapLookup:{},gapActive:{},
+  gapCount:{},gapRange:{},revealGap:{}};
+for (const id of ["gapEvidence","gapWeek","gapTeam","gapReason","gapArchive","gapTiming","gapKeys"])
+  fields[id]={value:""};
+document.getElementById=id=>fields[id];
+const visible=()=>displayedGaps.get(fields.gapRows).map(r=>r.id);
+fields.gapTiming.value="oldest";
+handlers.change({target:{id:"gapTiming"}});
+assert.deepEqual(visible(),["first","tied"]);
+fields.gapEvidence.value="weekly";
+filterGaps();
+assert.deepEqual(visible(),["first"]);
+fields.gapEvidence.value="";
+fields.gapTiming.value="dayOld";
+filterGaps({now:preciseInstant("2026-11-02T13:00:00+00:00")});
+assert.deepEqual(visible(),["boundary","first","near","tied"]);
+assert.equal(JSON.stringify(d),before);
+assert.equal(gapTimingFilter({gaps:[gaps[1]],overdue:0}),"");
+assert.doesNotMatch(gapTimingFilter({gaps:[gaps[0]],overdue:1,oldestPending:gaps[0].time}),
+  /24h\+ since kickoff \(/);
+""")
+
     def test_score_shortcuts_open_matching_evidence_and_restore_focus(self):
         self.run_script(r"""
 const old = "2026-10-27T09:00:00+00:00";

@@ -943,6 +943,9 @@ def _weekly_follow_up(waiting, now, inventory):
         "first_six_hours": "during first six hours",
         "six_hours_or_later": "6+ hours after kickoff",
     }
+    oldest = None
+    first = Counter()
+    day_old = 0
     # First occurrence orders groups by oldest kickoff, then week number.
     for start, week, updated, is_late, recorded in sorted(waiting):
         check(week in inventory and updated == inventory[week]["updated"] <= now)
@@ -951,7 +954,16 @@ def _weekly_follow_up(waiting, now, inventory):
         timing = labels[score_file_timing(start, updated)]
         if not is_late and updated > start:
             timing = "after kickoff"
-        groups[week, phase, timing]["weekly" if recorded else "both"] += 1
+        source = "weekly" if recorded else "both"
+        groups[week, phase, timing][source] += 1
+        if is_late:
+            if oldest is None:
+                oldest = start
+            if start == oldest:
+                first[source] += 1
+            # Include the exact boundary omitted by recent_result_lines.
+            if now - start >= timedelta(days=1):
+                day_old += 1
     lines = [
         f'    Week {week} | {phase} | file {timing} | '
         f'need weekly only {counts["weekly"]}, both sources {counts["both"]}'
@@ -966,6 +978,12 @@ def _weekly_follow_up(waiting, now, inventory):
             f'  Result freshness | Week {week} | {timing} {limit.isoformat()} | '
             f'{counts["overdue"]} overdue, {counts["under 6 hours"]} under 6 hours'
         )
+    if oldest is not None:
+        lines.append(
+            f"  Oldest overdue kickoff | {oldest.isoformat()} | "
+            f'need weekly only {first["weekly"]}, both sources {first["both"]}'
+        )
+        lines.append(f"  Overdue games 24h+ since kickoff | {day_old} across all weeks")
     return lines
 
 

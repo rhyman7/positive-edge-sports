@@ -1159,3 +1159,7 @@ Separate event IDs can describe impossible simultaneous games for one school. Re
 ## Check retrospective forecast selection before scoring · December 28, 2026
 
 Swapping timing labels between games preserves totals. Swapping two probability columns before computing metrics can produce internally consistent scores for the wrong sources. Recheck the archive’s schedule against the accepted log minutes and compare the selected probabilities with the named fields for each eligible game. Reject discrepancies before replacing prior verification evidence. Retain the existing exclusion order, timing boundaries and separate prospective review.
+
+## Follow overdue starts beyond the past day · December 28, 2026
+
+Weekly file groups can combine several kickoffs. Keep the earliest outstanding kickoff selectable across weeks, including every game tied at that instant. Include the exact 24-hour boundary in the older group so starts leaving the past-day list stay easy to find. Use the same build time for both groups. File age changes on the device and cannot supply a missing result.

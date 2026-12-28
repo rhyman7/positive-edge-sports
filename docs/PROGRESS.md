@@ -2504,3 +2504,11 @@ The evaluator now checks each verified non-tied game against the archived matchu
 At 5:55 a.m. Eastern on December 28, a GitHub replay matched all 16 listed NFL and 19 listed college starts in the next seven days. College weeks 16 through 19 still lack index entries and files. Recheck college Week 20 before 2 p.m. Eastern and NFL Week 16 before 8:15 p.m. Eastern. Nine overdue NFL games have archive scores but the weekly file predates kickoff. Require a newer weekly final and agreement before verification.
 
 The build and 461 tests passed, including public-file checks. At fixed revisions and time, the private football page and coverage matched the parent byte for byte. Chromium was unavailable for native browser checks. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed.
+
+## Find the oldest overdue football scores · December 28, 2026
+
+Football coverage now splits the earliest overdue kickoff by evidence needed and counts games still missing a weekly score at least 24 hours after kickoff. The private review filters both groups across weeks. The device clock cannot move games between them.
+
+At 7:56 a.m. Eastern on December 28, the GitHub replay matched all 16 listed NFL and 19 listed college starts in the next seven days. Six of nine overdue NFL games shared the earliest kickoff. All nine had archive scores and a weekly file generated before kickoff. None had reached 24 hours. Recheck college Week 20 before 2 p.m. Eastern and NFL Week 16 before 8:15 p.m. Eastern. Require matching weekly finals before verification.
+
+The build and 463 tests passed, including public-file checks. Both filters matched an independent selection from weekly listings. At fixed revisions and time, the embedded data and all prior coverage lines matched the parent byte for byte. Native browser checks remain blocked by the missing Chromium executable. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.

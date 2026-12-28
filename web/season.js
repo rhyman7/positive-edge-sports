@@ -2424,6 +2424,14 @@ function gapTimingFilter(a) {
     const label = gapTiming(row);
     counts.set(label, (counts.get(label) || 0) + 1);
   }
+  const kickoffOptions = [];
+  for (const [key, label] of [
+    ["oldest", "Oldest overdue kickoff"],
+    ["dayOld", "Overdue · 24h+ since kickoff"],
+  ]) {
+    const count = a.gaps.filter((row) => matchesGapTiming(row, key, a)).length;
+    if (count) kickoffOptions.push([key, label + " (" + count + ")"]);
+  }
   const groups = [
     "Before kickoff",
     "At kickoff",
@@ -2437,9 +2445,11 @@ function gapTimingFilter(a) {
   return `<p><strong>Weekly files for overdue games</strong><br>
     Before kickoff · ${before} · At kickoff · ${at} · After kickoff · ${after}</p>
     <p>Open the file timing in the Status column for exact times. A later update alone cannot confirm that play ended.</p>
-    <label>Status and weekly file timing<select id="gapTiming">${options([
+    <p id="gapTimingHelp">Kickoff filters use the review build time. The oldest group includes all overdue games tied for the earliest start across weeks. File age is separate.</p>
+    <label>Status and weekly file timing<select id="gapTiming" aria-describedby="gapTimingHelp">${options([
       ["", "All result gaps"],
       ["overdue", "All overdue (" + a.overdue + ")"],
+      ...kickoffOptions,
       ...(counts.has("First six hours") && counts.has("6+ hours after kickoff")
         ? [["after", "All after kickoff (" + after + ")"]]
         : []),
@@ -2565,9 +2575,13 @@ function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
     label,
   );
 }
-function matchesGapTiming(row, timing) {
+function matchesGapTiming(row, timing, audit = d.audit) {
   if (!timing) return true;
   if (timing === "overdue") return !row.final;
+  if (timing === "oldest")
+    return !row.final && !!audit.oldestPending && row.time === audit.oldestPending;
+  if (timing === "dayOld")
+    return !row.final && reviewTime(data.built) - reviewTime(row.time) >= 86400 * 1_000_000;
   if (timing === "after")
     return !row.final && reviewTime(row.updated) > reviewTime(row.time);
   return timing === gapTiming(row);
