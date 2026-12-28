@@ -3032,6 +3032,19 @@ function recentResults() {
     ${ordered.map(recentKickoff).join("")}</details>`;
 }
 
+function missingPreviousPanel(rows) {
+  if (!rows?.length) return "";
+  const built = preciseInstant(data.built);
+  const entries = rows.map(({ id, times }) => [
+    eventList([id]),
+    times.map(bookUTC).join("<br>"),
+    preciseInstant(times.at(-1)) <= built ? "Elapsed" : "Upcoming",
+  ]);
+  return `<details><summary>Previous board IDs absent from both schedules · ${rows.length}</summary>
+    <p>These IDs appeared on the earlier board and are missing from the current board and all indexed weeks. Check for a new ID or a schedule change. The latest listed time sets the status at build time. A missing ID cannot confirm a cancellation or a result.</p>
+    ${table(["Earlier ID", "Earlier kickoff times", "At build"], entries, "Earlier starts missing from both schedules")}</details>`;
+}
+
 function recentBoardPanel(rows) {
   if (!rows?.length) return "";
   const built = preciseInstant(data.built);
@@ -3806,6 +3819,7 @@ function scheduleSummary() {
   <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : a.expected ? "All indexed weekly starts in this window match the board." : "Weekly coverage cannot be established."} Board-only games have a single schedule source. The files may omit games entirely.</p>
   ${d.weeklyListings?.length ? "<p>Matchups also lists weekly games with two identified teams and no board entry. These schedule-only listings stay outside the board match count.</p>" : ""}
   ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
+  ${missingPreviousPanel(a.missingPreviousStarts)}
   ${startTable(a)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}
   ${archiveWeekReview(a)}

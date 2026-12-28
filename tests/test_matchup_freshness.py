@@ -29,6 +29,18 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_missing_previous_starts_are_separate_from_the_current_slate(self):
+        self.run_script(r"""
+assert.equal(missingPreviousPanel(undefined),"");
+const rows=[{id:"<old>",times:[built]},{id:"02",times:[built,"2026-10-31T12:00:00.000002Z"]}];
+const before=JSON.stringify(rows);
+const html=missingPreviousPanel(rows);
+assert.match(html,/Previous board IDs absent from both schedules · 2/);
+assert.match(html,/Event &lt;old&gt;.*Elapsed.*Event 02.*12:00:00.000002 UTC.*Upcoming/s);
+assert.doesNotMatch(html,/<old>|Verified final|Weekly final needed/);
+assert.equal(JSON.stringify(rows),before);
+""")
+
     def test_recent_board_only_checks_use_last_time_without_creating_weekly_results(self):
         self.run_script(r"""
 assert.equal(recentBoardPanel([]),"");

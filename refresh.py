@@ -244,15 +244,14 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
                 if manifest["season"] != CUTOFF.year:
                     raise SourceFormatError("Unsupported previous board season")
                 check_previous_board(cache, tmp / repo, since_board, sha)
-            frozen = tmp / "forward"
-            frozen.mkdir()
-            for league, path in (
-                ("nfl", "docs/data.json"),
-                ("cfb", "docs/cfb/data.json"),
-            ):
-                (frozen / (league + ".json")).write_bytes(
-                    git(cache, "show", REVISION + ":" + path)
-                )
+            snapshots = {"forward": REVISION}
+            if since_board is not None and since_board != sha:
+                snapshots["previous-board"] = since_board
+            for folder, ref in snapshots.items():
+                target = tmp / folder
+                target.mkdir()
+                for league, path in (("nfl", "docs/data.json"), ("cfb", "docs/cfb/data.json")):
+                    (target / (league + ".json")).write_bytes(git(cache, "show", ref + ":" + path))
         displayed = sha if repo == "fb-value-board" and not pinned else sha[:10]
         print(repo, len(selected), "input files", displayed, flush=True)
     (tmp / "revisions.json").write_text(json.dumps(refs))
@@ -303,7 +302,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--since-board", metavar="SHA",
-        help="Also verify 2026 forecast history against a previous full board commit ID",
+        help="Check 2026 forecast history and missing schedule IDs against a previous full board commit ID",
     )
     parser.add_argument("--output", type=Path)
     mode = parser.add_mutually_exclusive_group()

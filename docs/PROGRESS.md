@@ -2570,3 +2570,13 @@ Current 2026 checks and saved reviews accept `--since-board SHA` to compare both
 The build and 490 tests passed, including public-file checks. A local Git fixture accepted an append and rejected three history changes. Replaying two GitHub board revisions with verified source files passed both comparisons. The coverage summaries and private page matched the parent byte for byte at the same clock. Chromium could not start because its executable was missing. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
 
 At 4:54 p.m. Eastern on December 28, all 16 listed NFL and 18 listed college starts matched over seven days with no overdue weekly finals. The college board update cleared its prior refresh warning. Week 20 still needs a schedule update before 2 p.m. Eastern on December 29. Weeks 16 through 19 still have neither index entries nor files. Check the outstanding college weekly final at 8 p.m. and weekly and archive agreement for the 5 p.m. frozen kickoff at 11 p.m. Eastern.
+
+## Find earlier board IDs missing from both schedules · December 28, 2026
+
+With `--since-board`, Data health and coverage now flag earlier timed IDs missing from both the current board and every indexed week. The comparison spans the past 24 hours and next seven days. The gap check counts each disappearance once and preserves existing frozen alerts. Retain the earlier revision for unresolved IDs because a later comparison can only see the supplied board.
+
+The build and 494 tests passed, including public-file checks. The two verified board snapshots showed no such disappearance. Coverage and embedded review data matched the parent at a fixed clock. Adding two synthetic IDs only to the earlier board produced one elapsed and one upcoming warning, with all other review data unchanged. Chromium could not start because its executable was missing.
+
+At 5:57 p.m. Eastern on December 28, all 16 listed NFL and 17 listed college starts matched in the seven-day window. College weeks 16 through 19 still have no index entries or files. Two weekly finals were outstanding, neither overdue. Recheck at 8 p.m. and 11 p.m. Eastern. The 5 p.m. frozen start is unverified. The original 67 games remain 52 graded, 12 pending, one unverified, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
+
+For December 29, recheck the college Week 20 file before 2 p.m. Eastern and both that file and the board before 5:30 p.m. Eastern. Confirm weekly and archive agreement before grading.

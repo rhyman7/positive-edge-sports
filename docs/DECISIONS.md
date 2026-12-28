@@ -1191,3 +1191,7 @@ Keeping every exclusion flag still allows the rows underneath it to disappear or
 ## Compare forecast history between current reviews · December 28, 2026
 
 Keep the December 13 checkpoint mandatory. Allow an additional full board commit ID from a previous review so that the later history and new exclusions can also be checked. Use the previous commit minute as the inclusive boundary because a newly inserted row could otherwise fall between the last recorded forecast and the commit. Avoid saving logs or a mutable local checkpoint. The option reads only the same two league logs and shared flags at the supplied revision and leaves pinned replay independent.
+
+## Retain a warning when a board ID disappears · December 28, 2026
+
+When comparing distinct board commits, read both earlier slates from the same approved paths as the original forecast snapshots. Check for IDs absent from the entire current board and all indexed weeks, including untimed listings. Use the latest earlier kickoff to classify each missing ID once. Keep only the ID and relevant UTC times in the private warning. Never infer a replacement identity, add to weekly totals, restart a frozen result clock or transfer a grade. A comparison against a board that already lacks the ID cannot recover it.

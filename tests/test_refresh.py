@@ -284,6 +284,8 @@ class PrivateOutput(unittest.TestCase):
                     return b"{}"
                 ref, name = spec.split(":", 1)
                 if ref == since:
+                    if name in ("docs/data.json", "docs/cfb/data.json"):
+                        return b'{"meta":{"season":2026,"generated":"2026-12-13 14:30"},"slate":{"games":[]}}'
                     return header + prior_flags if name == path else {**logs, **(prior_logs or {})}[name]
                 if name in logs:
                     self.assertIn(ref, (revision, forward.REVISION))
@@ -317,7 +319,7 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(calls.count(forward.REVISION + ":" + path), int(not pinned))
 
         if since:
-            for name in [path, *logs]:
+            for name in [path, *logs, "docs/data.json", "docs/cfb/data.json"]:
                 self.assertEqual(calls.count(since + ":" + name), 1)
         for name in logs:
             self.assertEqual(calls.count(forward.REVISION + ":" + name), int(not pinned))
@@ -843,6 +845,83 @@ class PrivateOutput(unittest.TestCase):
             with redirect_stdout(StringIO()) as clean:
                 refresh.main(args)
             self.assertNotIn("attention", clean.getvalue())
+
+    def test_previous_board_checks_only_ids_absent_from_both_current_sources(self):
+        now = forward.CUTOFF
+        tick = timedelta(microseconds=1)
+        old = now - timedelta(days=1)
+        end = now + timedelta(days=7)
+
+        def entry(gid, when):
+            return dict(game_id=gid, kickoff=when.isoformat() if when else None, note="private")
+
+        rows = [
+            entry(1, old), entry("02", old + tick), entry(3, now),
+            entry("3", now), entry(3, now + tick), entry(4, end), entry(5, end + tick),
+            entry(6, now), entry(6, end + tick), entry(7, None), entry(None, old),
+            entry(8, now), entry(9, now), entry(10, now), entry(11, end),
+        ]
+        board = dict(slate=dict(games=[entry("8", None), entry(9, old), entry(10, end + tick)]))
+        previous = dict(meta=dict(season=2026, generated="2026-12-13 10:00"), slate=dict(games=rows))
+        for order in (rows, rows[::-1]):
+            previous["slate"]["games"] = order
+            result = season.missing_previous_starts("cfb", previous, board, {"11": {}}, now, 2026)
+            self.assertEqual(result, [
+                dict(id="02", times=[(old + tick).isoformat()]),
+                dict(id="3", times=[now.isoformat(), (now + tick).isoformat()]),
+                dict(id="4", times=[end.isoformat()]),
+            ])
+        for field, value in (("season", 2025), ("season", 2026.0), ("generated", "2026-12-14 00:00")):
+            bad = dict(previous, meta=dict(previous["meta"], **{field: value}))
+            with self.assertRaises(ValueError):
+                season.missing_previous_starts("cfb", bad, board, {}, now, 2026)
+        for game in (entry(1.5, now), entry(None, end), dict(game_id=2, kickoff="private")):
+            with self.assertRaises(ValueError):
+                season.missing_previous_starts("cfb", dict(previous, slate=dict(games=[game])), board, {}, now, 2026)
+
+    def test_previous_board_alert_cannot_overlap_other_evidence(self):
+        now = forward.CUTOFF
+        row = dict(id="ONE", times=[now.isoformat()])
+        for group in ("recentBoardOnly", "excludedBoard", "games", "weeklyV1"):
+            data = self.football_snapshot(now, frozen=False)
+            data["audit"]["missingPreviousStarts"] = [row]
+            if group == "games":
+                data[group].append(dict(id="ONE"))
+            elif group == "weeklyV1":
+                data[group][0][0] = "ONE"
+            else:
+                data["audit"][group] = [row]
+            with self.subTest(group=group), self.assertRaises(ValueError):
+                season.recent_board_lines("nfl", data, now)
+
+    def test_missing_previous_ids_trigger_one_schedule_alert_and_never_a_grade(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        before = deepcopy(nfl)
+        past = now - timedelta(hours=7)
+        future = now + timedelta(hours=1)
+        rows = [dict(id="PRIVATE", times=[past.isoformat()]), dict(id="OTHER", times=[now.isoformat()]),
+                dict(id="FUTURE", times=[past.isoformat(), future.isoformat()])]
+        nfl["audit"]["missingPreviousStarts"] = rows
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(["--since-board", "b" * 40, "--check-football", "--fail-on-gaps"])
+            self.assertEqual(caught.exception.code, 3)
+            self.assertIn("Previous board IDs absent from both schedules | 2 elapsed, 1 upcoming", log.getvalue())
+            self.assertIn("NFL attention | previous board IDs absent from both schedules 3", log.getvalue())
+            self.assertNotRegex(log.getvalue(), "PRIVATE|OTHER|FUTURE")
+        del nfl["audit"]["missingPreviousStarts"]
+        self.assertEqual(nfl, before)
+        nfl["audit"]["missingPreviousStarts"] = rows
+        nfl["forward"] = dict(audit=[dict(id="PRIVATE", time=past.isoformat(), status="Unverified"),
+                                     dict(id="FUTURE", time=future.isoformat(), status="Pending", weeklyAt=None)])
+        self.assertEqual(season.current_football_gaps(nfl, now), {
+            "other unresolved frozen results": 1, "unmatched schedule IDs": 1,
+            "previous board IDs absent from both schedules": 1,
+        })
 
     def test_recent_board_gaps_have_separate_six_hour_alert_without_ids(self):
         now = forward.CUTOFF - timedelta(days=1)

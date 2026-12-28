@@ -1354,3 +1354,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh`. Check both league logs a
 ## Comparing two board revisions · December 28, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh -k since_board`. Supply synthetic post-cutoff entries and flags in both leagues. Allow a next-minute append. Reject a backdated insertion during a quiet period, a change in the checkpoint minute, a deletion, a lost flag and a prior log extending past its own commit. Check wrong revision, invalid clocks, same revision, invalid CLI arguments and failure before output in every current mode. Confirm that matching later snapshots cannot conceal a change to the original history.
+
+## Earlier starts missing from both schedules · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_coverage test_matchup_freshness`. Check the exclusive 24-hour lower boundary, exact kickoff, inclusive seven-day upper boundary, duplicate times and a later copy beyond the window in both input orders. Exercise leading-zero college IDs, untimed and out-of-window current listings, wrong seasons and invalid timestamps. A missing ID must trigger exit 3 once, with no identifiers in the terminal and no new result. Check overlap with frozen reminders and escaping in the private table.

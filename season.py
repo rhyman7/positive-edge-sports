@@ -737,6 +737,34 @@ def matchups(league, board, events, names, teams, now):
     return games, listings, audit, len(excluded), undated
 
 
+def missing_previous_starts(league, previous, board, events, now, season):
+    """Look for vanished IDs without importing earlier teams, forecasts or results."""
+    meta = previous["meta"]
+    check(type(meta["season"]) is int and meta["season"] == season)
+    generated = stamp(meta["generated"])
+    check(generated <= now)
+    present = set(events)
+    present.update(board_event_id(league, game) for game in board["slate"]["games"])
+    starts = defaultdict(set)
+    cutoff = now - timedelta(days=1)
+    for game in previous["slate"]["games"]:
+        gid = board_event_id(league, game)
+        if game.get("kickoff") is None:
+            continue
+        start = utc(game["kickoff"])
+        if gid is None:
+            check(start <= now)
+            continue
+        if gid not in present and start > cutoff:
+            starts[gid].add(start)
+    # A later listing outside the window supersedes an elapsed copy.
+    return [
+        dict(id=gid, times=[t.isoformat() for t in sorted(times)])
+        for gid, times in sorted(starts.items(), key=lambda item: (max(item[1]), item[0]))
+        if max(times) <= now + SCHEDULE_WINDOW
+    ]
+
+
 def integrate(base, league, now):
     folder = base / league / "data"
     root = base / "fb-value-board"
@@ -785,6 +813,13 @@ def integrate(base, league, now):
     games, listings, audit, conflicts, undated = matchups(
         league, board, events, names, teams, now
     )
+    earlier = base / "previous-board"
+    if earlier.exists():
+        missing = missing_previous_starts(
+            league, read(earlier / (league + ".json")), board, events, now, season
+        )
+        if missing:
+            audit["missingPreviousStarts"] = missing
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
     if pending_updates:
         audit["inventory"]["pendingUpdates"] = pending_updates
@@ -1080,30 +1115,42 @@ def _listing_priorities(deadlines, now):
 
 
 def recent_board_lines(league, data, now):
-    """Account for elapsed board IDs that cannot appear in weekly results."""
+    """Keep earlier disappearances separate from elapsed IDs still on the board."""
     rows = data["audit"].get("recentBoardOnly", [])
-    if not rows:
+    missing = data["audit"].get("missingPreviousStarts", [])
+    if not rows and not missing:
         return []
     seen = {row[0] for row in data["weeklyV1"]}
     seen.update(game["id"] for game in data["games"])
     seen.update(game["id"] for game in data["audit"].get("excludedBoard", []))
     key = "game_id" if league == "cfb" else "id"
-    deadlines = Counter()
-    multiple = 0
-    for row in rows:
+
+    def checked_times(row, end):
         gid = row["id"]
         check(isinstance(gid, str) and board_event_id(league, {key: gid}) == gid and gid not in seen)
         seen.add(gid)
         times = [utc(t) for t in row["times"]]
         check(times and times == sorted(set(times)))
-        check(now - timedelta(days=1) < times[0] and times[-1] <= now)
-        multiple += len(times) > 1
-        deadlines[times[-1] + SCORE_DELAY] += 1
-    due, upcoming = _listing_priorities(deadlines, now)
-    lines = [f"  Board IDs without weekly listings in past 24h | under 6 hours {len(rows) - due}, "
-             f"check due {due} | multiple kickoff times {multiple}"]
-    if upcoming:
-        lines.append(f"    Next weekly listing check | {upcoming.isoformat()} | IDs {deadlines[upcoming]}")
+        check(now - timedelta(days=1) < times[0] and times[-1] <= end)
+        return times
+
+    lines = []
+    if rows:
+        deadlines = Counter()
+        multiple = 0
+        for row in rows:
+            times = checked_times(row, now)
+            multiple += len(times) > 1
+            deadlines[times[-1] + SCORE_DELAY] += 1
+        due, upcoming = _listing_priorities(deadlines, now)
+        lines.append(f"  Board IDs without weekly listings in past 24h | under 6 hours {len(rows) - due}, "
+                     f"check due {due} | multiple kickoff times {multiple}")
+        if upcoming:
+            lines.append(f"    Next weekly listing check | {upcoming.isoformat()} | IDs {deadlines[upcoming]}")
+    if missing:
+        elapsed = sum(checked_times(row, now + SCHEDULE_WINDOW)[-1] <= now for row in missing)
+        lines.append(f"  Previous board IDs absent from both schedules | "
+                     f"{elapsed} elapsed, {len(missing) - elapsed} upcoming")
     return lines
 
 
@@ -1876,6 +1923,11 @@ def current_football_gaps(data, now):
         if (row["id"] not in reported and row["id"] not in unmatched
                 and now - utc(row["times"][-1]) >= SCORE_DELAY):
             counts["recent board IDs still missing weekly listings"] += 1
+    # Disappearance from both schedules needs an immediate identity check.
+    # Leave any existing frozen reminder on its own clock.
+    for row in audit.get("missingPreviousStarts", []):
+        if row["id"] not in reported and row["id"] not in unmatched:
+            counts["previous board IDs absent from both schedules"] += 1
     if unmatched:
         counts["unmatched schedule IDs"] = len(unmatched)
     return counts

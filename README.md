@@ -29,6 +29,7 @@ For a script that needs to distinguish current gaps from a failed refresh, run `
 
 - **Schedule** covers the next seven days. Check unmatched IDs, including rejected board starts and frozen games missing their weekly listing. For matched games, refresh if either file is over 24 hours old now or will exceed that age by a kickoff in the next 24 hours.
 - **Recent board IDs still missing weekly listings** flags a separate schedule gap six hours after a board kickoff, until 24 hours have elapsed. An existing frozen alert for the same ID takes precedence.
+- **Previous board IDs absent from both schedules** requires `--since-board SHA`. It flags an earlier ID immediately if it has vanished from both the current board and every indexed weekly file. Existing frozen alerts take precedence for the same ID.
 - **Results** include every weekly score missing six hours after kickoff and every disagreement between recorded scores for the same matchup, regardless of age. The check counts other unverified weekly finals for starts in the past 24 hours and other unresolved frozen games at least six hours past kickoff. Each result appears in one alert category.
 
 Exit **0** means none of these checks fired. Review untimed games, gaps in week numbering and older finals lacking archive confirmation separately. Even an empty upcoming slate can return 0. Exit **1** indicates a read or validation failure and **2** indicates invalid arguments.
@@ -104,6 +105,10 @@ If you see **Original forecast history changed**, keep the previous review. Comp
 To protect entries recorded after December 13, keep the full 40-character ID from the `fb-value-board` input line of a successful current review. On the next refresh, add `--since-board SHA`, replacing `SHA` with that ID. For example, `python3 refresh.py --check-football --fail-on-gaps --since-board SHA` checks both football logs and exclusions without saving a page. Use the same option when saving a review. It works only for current 2026 data.
 
 The comparison includes the previous commit minute, even if neither log had a forecast that minute. If the comparison fails, keep the earlier review and check both revisions before advancing the saved ID. A successful comparison can still return exit 3 for schedule or result gaps. The original December 13 check runs independently, including when you omit the option.
+
+Open **Data health → Previous board IDs absent from both schedules** to check earlier kickoff times. The latest timed copy determines whether the ID is elapsed or upcoming at build time. The window excludes starts exactly 24 hours ago and includes starts exactly seven days ahead. Any current listing under the same ID, even one without a kickoff, removes it from this list. Check for a new ID or revised schedule before drawing conclusions. This warning cannot establish a cancellation, a result or a match to another ID.
+
+Keep the earlier commit ID for follow-up while a disappearance is unresolved. Comparing only against a newer board that already omits the ID will miss it. Keep checking forecast history against the latest verified board separately when needed.
 
 If a football refresh reports an invalid exclusion league, forecast source, archive event ID or archive backfill flag, keep the earlier review and check the source revision. An unknown label can hide an excluded forecast or change which game qualifies. Retry after the source has been corrected. See [forecast source checks](docs/MODEL_STANDARDS.md#forecast-source-checks).
 
