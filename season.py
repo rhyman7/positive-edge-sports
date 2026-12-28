@@ -1704,6 +1704,54 @@ def coverage_lines(league, data, now):
     return lines
 
 
+def current_football_gaps(data, now):
+    """Summarize actionable gaps after football_review validated both leagues."""
+    audit = data["audit"]
+    board = utc(data["generated"])
+    end = utc(audit["end"])
+    day = timedelta(days=1)
+    counts = Counter()
+    # A withheld weekly start can also have a rejected board time in the window.
+    unmatched = {row["id"] for row in audit.get("excludedBoard", []) if utc(row["time"]) <= end}
+    for row in audit["starts"]:
+        if row["status"] != "Shown":
+            unmatched.add(row["id"])
+            continue
+        oldest = min(board, utc(row["weeklyAt"]))
+        start = utc(row["time"])
+        if now - oldest > FILE_LIMIT:
+            counts["matches with stale files"] += 1
+        elif start <= now + day and start - oldest > FILE_LIMIT:
+            counts["refresh before kickoff in next 24h"] += 1
+
+    # Non-final gap rows have already reached the six-hour threshold.
+    reported = set()
+    for row in audit["gaps"]:
+        if row["final"]:
+            if utc(row["time"]) <= now - day:
+                continue
+            counts["unverified finals in past 24h"] += 1
+        elif row["archive"] == "Score recorded":
+            counts["overdue needing weekly only"] += 1
+        else:
+            counts["overdue needing both sources"] += 1
+        reported.add(row["id"])
+
+    # A missing weekly listing leaves no gap row. Also retain unresolved
+    # frozen finals when their kickoff leaves the rolling day.
+    if data["forward"] is not None:
+        for row in data["forward"]["audit"]:
+            start = utc(row["time"])
+            if row["status"] == "Pending" and row["weeklyAt"] is None and start <= end:
+                unmatched.add(row["id"])
+            if (row["status"] == "Unverified" and now - start >= SCORE_DELAY
+                    and row["id"] not in reported):
+                counts["other unresolved frozen results"] += 1
+    if unmatched:
+        counts["unmatched schedule IDs"] = len(unmatched)
+    return counts
+
+
 def football_review(folder, *, require_forward=False, week_names=None):
     """Validate both football leagues together at one instant."""
     now = datetime.now(timezone.utc)

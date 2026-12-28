@@ -1123,3 +1123,9 @@ Group weekly starts by exact UTC kickoff and week in the private Data health vie
 ## Recheck retrospective football probabilities before returning evidence · December 27, 2026
 
 A correct sample count can conceal reordered sources or stale scores. Use the same independent metric check for both probability reports while keeping their samples separate. A retrospective failure must leave the caller’s last successful evidence intact. Normalize kickoffs to UTC before assigning days, including direct replays that supply an offset. Check ISO week membership by grouping on the Monday date and retain equal weight per game. Keep eligibility, forecasts, exclusions and displayed fields unchanged.
+
+## Separate current football gaps from refresh failures · December 27, 2026
+
+Keep the default check usable for historical review. With `--check-football --fail-on-gaps`, return 3 only after validating both leagues and removing temporary inputs. Derive counts from that review at its original UTC instant. Count each unmatched ID once across weekly, rejected board and missing frozen listings. Use the older file for each matched start so two stale files cause one warning. Limit projected age warnings to kickoffs in the next day.
+
+Keep all overdue weekly results in scope. Limit ordinary unverified finals to kickoffs in the past day so old archive gaps do not mask new problems. Continue flagging unresolved frozen games after six hours even if a listing disappears or the kickoff leaves the past day. Preserve all historical evidence in the full summary and leave grading unchanged.

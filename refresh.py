@@ -16,7 +16,9 @@ import time
 from evaluation import flagged_builds
 from forward import CUTOFF, REVISION
 from preflight import SourceFormatError, manifest_weeks, source_json, week_file_coverage
-from season import OutputPathError, football_review, render_review, review_path, write_review
+from season import (
+    OutputPathError, current_football_gaps, football_review, render_review, review_path, write_review,
+)
 
 SOURCES = {
     "nfl": "d93f9bc82ee3285f35b589c724460bb55c765dac",
@@ -169,14 +171,24 @@ def collect(tmp, pinned, *, football_only=False):
     return week_names
 
 
-def check_football(pinned):
+def check_football(pinned, *, fail_on_gaps=False):
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
         week_names = collect(inputs, pinned, football_only=True)
-        _, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names)
+        snapshot, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names)
+    alerts = []
+    if fail_on_gaps:
+        for league in ("nfl", "cfb"):
+            gaps = current_football_gaps(snapshot[league], now)
+            if gaps:
+                detail = " | ".join(f"{label} {count}" for label, count in gaps.items())
+                alerts.append(f"{league.upper()} attention | {detail}")
     label = "Pinned football coverage" if pinned else "Football coverage"
     print(f"{label} at {now.isoformat()}")
     print(*lines, sep="\n")
+    if alerts:
+        print(*alerts, sep="\n")
+        sys.exit(3)
 
 
 def run_refresh(output, pinned, *, coverage=False, football_only=False):
@@ -211,15 +223,21 @@ def main(argv=None):
         help="Print NFL and CFB coverage without building or saving a page",
     )
     parser.add_argument(
+        "--fail-on-gaps", action="store_true",
+        help="Exit 3 for current schedule or result gaps with --check-football",
+    )
+    parser.add_argument(
         "--coverage", action="store_true",
         help="Print schedule coverage, result gaps and frozen cohort counts after saving",
     )
     args = parser.parse_args(argv)
+    if args.fail_on_gaps and (not args.check_football or args.pinned):
+        parser.error("--fail-on-gaps requires --check-football without --pinned")
     if args.check_football and args.output is not None:
         parser.error("--check-football cannot be used with --output")
     try:
         if args.check_football:
-            check_football(args.pinned)
+            check_football(args.pinned, fail_on_gaps=args.fail_on_gaps)
             return
         prefix = "Positive-Edge-Football" if args.football_only else "Positive-Edge"
         name = datetime.now(timezone.utc).strftime(prefix + "-%Y%m%d-%H%M%S.html")

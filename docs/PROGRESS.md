@@ -2448,3 +2448,11 @@ The football evaluator now rechecks probability metrics, calibration and the ran
 At 8:50 p.m. Eastern on December 27, all 16 upcoming NFL starts and all 19 college starts matched the board. Eight NFL games had archive scores awaiting Week 16 confirmation, including six overdue games. Check for a newer weekly file and require agreement. The next checks are December 27 at 10:05 and 10:25 p.m. Eastern. The latest kickoff still needed both sources, with a check on December 28 at 2:20 a.m. Eastern. Refresh college Week 20 before December 28 at 2 p.m. Eastern.
 
 The build and 431 tests passed, including public-file checks. Local replay of GitHub files reproduced the parent’s private football page and coverage byte for byte at fixed revisions and time. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. No models, exclusions or adverse evidence changed.
+
+## Current football gap alerts · December 27, 2026
+
+The optional `--check-football --fail-on-gaps` check now returns 3 for actionable schedule and result gaps after validating both leagues. It distinguishes overdue games with archive scores from games needing both sources and retains unresolved frozen games when weekly listings disappear. It saves no page.
+
+At 9:54 p.m. Eastern, a local replay of GitHub files matched all 16 upcoming NFL and 19 college starts. One NFL and two college starts in the next day needed a newer weekly file before kickoff. Six overdue NFL games had archive scores awaiting Week 16 confirmation. Check the next two at 10:05 and 10:25 p.m. Eastern and the game needing both sources at 2:20 a.m. Eastern on December 28. Require agreement before verification. Refresh college Week 20 before the 2 p.m. Eastern kickoff on December 28. College weeks 16 through 19 remain absent from the index and files, so coverage outside listed games is unknown.
+
+The build and 437 tests passed, including public-file checks. The replay returned 3 and the default coverage and private page matched the parent byte for byte at the same revisions and time. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models and adverse evidence are unchanged.

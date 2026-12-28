@@ -21,6 +21,13 @@ Every private refresh checks the football schedule, missing results and frozen f
 
 To check football without saving a page, run `py -3 refresh.py --check-football` on Windows or `python3 refresh.py --check-football` on macOS or Linux. This reads the NFL, CFB and football board repositories, checks both leagues and prints aggregate coverage after removing the temporary files. The timestamp is in UTC. A successful check can still show unmatched starts, old files or missing scores.
 
+For a script that needs to distinguish current gaps from a failed refresh, run `python3 refresh.py --check-football --fail-on-gaps` (Windows users can substitute `py -3`). This option works only with current files and saves nothing. Exit **3** means both leagues passed validation and one or more checks need attention. Read the last lines for counts by league.
+
+- **Schedule** covers the next seven days. Check unmatched IDs, including rejected board starts and frozen games missing their weekly listing. For matched games, refresh if either file is over 24 hours old now or will exceed that age by a kickoff in the next 24 hours.
+- **Results** include every weekly score missing six hours after kickoff, unverified weekly finals for starts in the past 24 hours and other unresolved frozen games at least six hours past kickoff. An archive score alone still needs a weekly final.
+
+Exit **0** means none of these checks fired. Review untimed games, gaps in week numbering and older unverified results separately. Even an empty upcoming slate can return 0. Exit **1** indicates a read or validation failure and **2** indicates invalid arguments.
+
 To save a football review when basketball data is unavailable, use `--football-only --coverage` instead of `--check-football`. The default refresh still requires all five repositories. Use `--coverage` alone to print the same football summary after saving the full review. Reserve `--pinned` for historical replay.
 
 The summary shows how many weekly starts match the board over the next seven days. Look at each week for schedule-only cards, hidden games and files that need refreshing. Board-only cards are listed separately.

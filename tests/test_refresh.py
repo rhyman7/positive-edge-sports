@@ -531,6 +531,136 @@ class PrivateOutput(unittest.TestCase):
                 refresh.run_refresh(self.output, False)
             self.assertFalse(self.output.exists())
 
+    def test_gap_check_requires_current_no_save_mode(self):
+        for options in ([], ["--football-only"], ["--check-football", "--pinned"],
+                        ["--check-football", "--output", str(self.output)]):
+            with self.subTest(options=options), patch("refresh.collect") as collect, redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as caught:
+                    refresh.main(["--fail-on-gaps", *options])
+                self.assertEqual(caught.exception.code, 2)
+                collect.assert_not_called()
+
+    def test_gap_check_uses_earlier_source_and_counts_each_match_once(self):
+        now = forward.CUTOFF
+        data = self.football_snapshot(now)
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        row = dict(id="synthetic", status="Shown")
+        data["audit"]["starts"] = [row]
+        for weekly, board, until, expected in (
+            (25 * hour, 26 * hour, 48 * hour, "matches with stale files"),
+            (hour, 24 * hour + tick, hour, "matches with stale files"),
+            (24 * hour + tick, hour, hour, "matches with stale files"),
+            (24 * hour, hour, tick, "refresh before kickoff in next 24h"),
+            (tick, tick, 24 * hour, "refresh before kickoff in next 24h"),
+            (tick, tick, 24 * hour + tick, None),
+            (hour, hour, 23 * hour, None),
+        ):
+            with self.subTest(weekly=weekly, board=board, until=until):
+                data["generated"] = (now - board).isoformat()
+                row.update(time=(now + until).isoformat(), weeklyAt=(now - weekly).isoformat())
+                self.assertEqual(season.current_football_gaps(data, now), {expected: 1} if expected else {})
+
+    def test_gap_check_counts_rejected_board_times_once_within_window(self):
+        now = forward.CUTOFF
+        data = self.football_snapshot(now)
+        audit = data["audit"]
+        audit["starts"] = [dict(id=status, status=status, time=audit["end"])
+                           for status in ("Absent", "Board only", "Withheld")]
+        later = (now + timedelta(days=7, microseconds=1)).isoformat()
+        audit["excludedBoard"] = [dict(id="Withheld", time=audit["end"]),
+                                  dict(id="outside", time=later), dict(id="other", time=audit["end"])]
+        self.assertEqual(season.current_football_gaps(data, now), {"unmatched schedule IDs": 4})
+
+    def test_gap_check_keeps_missing_frozen_games_and_older_conflicts_visible(self):
+        now = forward.CUTOFF
+        data = self.football_snapshot(now)
+        due = now - timedelta(hours=6)
+        old = now - timedelta(days=1)
+        tick = timedelta(microseconds=1)
+        end = now + timedelta(days=7)
+        data["audit"]["starts"] = [dict(id="pending", status="Board only", time=end.isoformat())]
+        data["forward"]["audit"] = [
+            dict(id=gid, status="Pending", time=start.isoformat(), weeklyAt=None)
+            for gid, start in (("pending", end), ("missing", end), ("later", end + tick))
+        ] + [
+            dict(id=gid, status="Unverified", time=start.isoformat(), weeklyAt=updated, overdue=late)
+            for gid, start, updated, late in (
+                ("missing-due", due, None, False), ("early", due + tick, None, False),
+                ("old-conflict", old, now.isoformat(), False), ("recent", old + tick, now.isoformat(), False),
+                ("overdue", old, now.isoformat(), True),
+            )
+        ]
+        data["audit"]["gaps"] = [
+            dict(id="recent", time=(old + tick).isoformat(), final=True),
+            dict(id="old-conflict", time=old.isoformat(), final=True),
+            dict(id="overdue", time=old.isoformat(), final=False, archive="Score recorded"),
+        ]
+        self.assertEqual(season.current_football_gaps(data, now), {
+            "unmatched schedule IDs": 2, "overdue needing weekly only": 1,
+            "unverified finals in past 24h": 1, "other unresolved frozen results": 2,
+        })
+
+    def test_gap_check_waits_six_hours_for_weekly_confirmation(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        for delay in (timedelta(microseconds=1), timedelta(0)):
+            nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+            start = (now - timedelta(hours=6) + delay).isoformat()
+            due = not delay
+            note = dict(time=start, updated=now.isoformat(), archive="Score recorded", overdue=due)
+            nfl["notebookChecks"] = {"waiting": note}
+            nfl["weeklyV1"].append(["waiting", 1, "C", "D", start, None])
+            audit = nfl["audit"]
+            audit.update(weeklyCount=2, overdue=int(due), oldestPending=start if due else None)
+            audit["inventory"]["lastStart"] = start
+            audit["inventory"]["weeks"][0].update(games=2, missing=1, overdue=int(due), lastStart=start)
+            if due:
+                audit["gaps"].append(dict(note, id="waiting", away="C", home="D", week=1, final=False))
+            with self.subTest(due=due), patch("refresh.collect", return_value=None), patch(
+                "season.integrate", side_effect=[nfl, cfb]
+            ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+                clock.now.return_value = now
+                args = ["--check-football", "--fail-on-gaps"]
+                if due:
+                    with self.assertRaises(SystemExit) as caught:
+                        refresh.main(args)
+                    self.assertEqual(caught.exception.code, 3)
+                    self.assertEqual(log.getvalue().splitlines()[-1], "NFL attention | overdue needing weekly only 1")
+                else:
+                    refresh.main(args)
+                    self.assertNotIn("attention", log.getvalue())
+                self.assertIn("archive score only 1", log.getvalue())
+
+    def test_gap_check_distinguishes_overdue_from_recent_unverified_after_cleanup(self):
+        now = forward.CUTOFF
+        nfl, cfb = self.football_snapshot(now), self.football_snapshot(now)
+        old = now - timedelta(days=1)
+        nfl["audit"]["gaps"] = [
+            dict(id="one", final=False, archive="Score recorded", time=old.isoformat()),
+            dict(id="two", final=False, archive="No entry", time=(now - timedelta(hours=6)).isoformat()),
+            dict(id="three", final=True, time=old.isoformat()),
+        ]
+        cfb["audit"]["gaps"] = [dict(id="four", final=True, time=(old + timedelta(microseconds=1)).isoformat())]
+        snapshot = dict(nfl=nfl, cfb=cfb)
+        with patch("refresh.collect") as collect, patch(
+            "refresh.football_review", return_value=(snapshot, now, ["coverage"])
+        ) as review, redirect_stdout(StringIO()) as log, patch("refresh.write_review") as save:
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(["--check-football", "--fail-on-gaps"])
+            self.assertEqual(caught.exception.code, 3)
+            self.assertFalse(collect.call_args.args[0].exists())
+            self.assertTrue(review.call_args.kwargs["require_forward"])
+            save.assert_not_called()
+            self.assertEqual(log.getvalue().splitlines()[1:], [
+                "coverage",
+                "NFL attention | overdue needing weekly only 1 | overdue needing both sources 1",
+                "CFB attention | unverified finals in past 24h 1",
+            ])
+            log.seek(0)
+            log.truncate()
+            refresh.main(["--check-football"])
+            self.assertEqual(log.getvalue().splitlines()[1:], ["coverage"])
+
     def test_football_check_matches_saved_coverage_without_rendering(self):
         now = forward.CUTOFF + timedelta(days=1)
         snapshots = {}
@@ -551,6 +681,9 @@ class PrivateOutput(unittest.TestCase):
                 "refresh.write_review"
             ) as write:
                 refresh.main(["--check-football"])
+                with redirect_stdout(StringIO()) as clean:
+                    refresh.main(["--check-football", "--fail-on-gaps"])
+                self.assertEqual(clean.getvalue(), check.getvalue())
             destination.assert_not_called()
             write.assert_not_called()
             page.assert_not_called()
@@ -618,7 +751,7 @@ class PrivateOutput(unittest.TestCase):
             return data
 
         for change in ("loss", "replacement", "removed", "changed"):
-            for mode in ("save", "coverage", "check", "football-only"):
+            for mode in ("save", "coverage", "check", "gap-check", "football-only"):
                 log = StringIO()
                 with self.subTest(change=change, mode=mode), patch(
                     "refresh.collect", side_effect=collect
@@ -627,8 +760,8 @@ class PrivateOutput(unittest.TestCase):
                 ), patch("season.season_page") as page, redirect_stdout(log):
                     clock.now.return_value = now
                     with self.assertRaisesRegex(refresh.SourceFormatError, "^Inconsistent football review$"):
-                        if mode == "check":
-                            refresh.check_football(False)
+                        if mode in ("check", "gap-check"):
+                            refresh.check_football(False, fail_on_gaps=mode == "gap-check")
                         else:
                             refresh.run_refresh(
                                 self.output, False, coverage=mode == "coverage",
