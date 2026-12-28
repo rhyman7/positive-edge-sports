@@ -289,12 +289,23 @@ def in_window(event, now):
     )
 
 
+def _nfl_provider_event(game):
+    """Optional cross-check only. Never substitute it for a weekly listing ID."""
+    value = game.get("espnId")
+    if value is None or value == "":
+        return None
+    if type(value) not in (int, str) or not re.fullmatch(r"[1-9][0-9]{0,39}", str(value)):
+        raise SourceFormatError("Invalid NFL provider event")
+    return str(value)
+
+
 class _NFLAssignments:
     """Check NFL identity and participation within one source snapshot."""
 
     def __init__(self):
         self.by_code = {}
         self.by_name = {}
+        self.provider_events = set()
         self.kickoffs = set()
         self.roster = None
 
@@ -317,6 +328,13 @@ class _NFLAssignments:
                 self.kickoffs.add((kickoff, key))
 
         for game in schedule["games"]:
+            # A rescheduled game can have a different week-based ID and
+            # kickoff in each copy, even when one copy is still untimed.
+            reference = _nfl_provider_event(game)
+            if reference is not None:
+                if reference in self.provider_events:
+                    raise SourceFormatError("Duplicate NFL provider event")
+                self.provider_events.add(reference)
             event = events[game["id"]]
             codes = event["codes"]
             sides = (game["away"], game["home"])
@@ -478,7 +496,10 @@ def _comparison_events(league, week, events):
     for game in games:
         gid = game["id"]
         mapping = tuple(game[side]["key"] if college else game[side] for side in ("away", "home"))
-        yield gid, dict(events[gid], week=week["week"], mapping=mapping)
+        row = dict(events[gid], week=week["week"], mapping=mapping)
+        if not college:
+            row["provider"] = _nfl_provider_event(game)
+        yield gid, row
 
 
 def _changed_side(previous, current):
@@ -998,6 +1019,40 @@ def _week_moves(previous, previous_times, current, current_times, now):
     return dict(total=total, moves=moves, review_weeks=sorted(review))
 
 
+def _nfl_event_links(previous, current, now):
+    """Compare the two independently checked sets without joining their results."""
+    destination = {row["provider"]: gid for gid, row in current.items() if row["provider"]}
+    reassigned = defaultdict(Counter)
+    changed = defaultdict(Counter)
+    review = set()
+    linked = 0
+    for gid, old in previous.items():
+        reference = old["provider"]
+        if not reference:
+            continue
+        linked += 1
+        week = old["week"]
+        # A retained listing can lose its reference while the same reference
+        # appears on a different listing. Report both reasons for review.
+        if gid in current and current[gid]["provider"] != reference:
+            reason = "replaced" if current[gid]["provider"] else "removed"
+            changed[week][reason] += 1
+            review.add(week)
+        other = destination.get(reference)
+        if other is not None and other != gid:
+            new = current[other]
+            reassigned[week, new["week"]][_listing_state(new, now)] += 1
+            review.update((week, new["week"]))
+    return dict(
+        previous=linked, current=len(destination), review_weeks=sorted(review),
+        changed=[dict(week=w, counts=dict(counts)) for w, counts in sorted(changed.items())],
+        reassigned=[
+            dict(previous_week=w, week=n, counts=dict(counts))
+            for (w, n), counts in sorted(reassigned.items())
+        ],
+    )
+
+
 def _mapping_changes(previous, current):
     """Count each affected ID once even if both weekly scores are present."""
     sides = Counter()
@@ -1133,6 +1188,7 @@ def _compare_seasons(league, season, current, now, previous, current_rounds, cur
     _check_score_transitions(report["final_changes"], earlier, then, current, now, previous_times, current_times)
     if league == "NFL":
         report["playoff_round_changes"] = _playoff_round_changes(prior_rounds, current_rounds)
+        report["nfl_event_links"] = _nfl_event_links(earlier, current, now)
     # Count each game at the earlier clock only. A later game can now
     # also appear in the current window or among new weekly finals.
     outside = report["previous_outside_7d"]
@@ -1351,6 +1407,8 @@ if __name__ == "__main__":
         if previous is not None:
             if report["team_mapping_changes"]["review_weeks"]:
                 sys.exit("Review required. Check weekly team mappings and season warnings.")
+            if league == "NFL" and report["nfl_event_links"]["review_weeks"]:
+                sys.exit("Review required. Check NFL event links and weekly listings.")
             if report["week_moves"]["review_weeks"]:
                 sys.exit("Review required. Check week moves, weekly file times and season warnings.")
             if report["final_changes"]["review_weeks"]:

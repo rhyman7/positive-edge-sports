@@ -723,6 +723,16 @@ Each team name can appear only once per week across away and home positions, inc
 
 Within each snapshot, resolved event ID codes in away and home order must map one-to-one to exact team names across all weeks. Unresolved pairs still enter the existing unresolved counts and supply no mapping. A single-file review can check only that week's assignments.
 
+## NFL provider event references
+
+The optional weekly `espnId` is a local consistency check. Missing, null and empty values supply no reference. A positive integer and its decimal string represent the same reference. Require 1–40 ASCII digits without leading zeros. Reject malformed values and duplicates within a snapshot, including untimed games. Keep the weekly listing ID as the key for all schedule, result and forecast comparisons.
+
+In an NFL preflight comparison, `nfl_event_links.previous` and `current` count listings with references. The report contains no reference values.
+
+- `changed` counts retained listing IDs whose earlier reference was removed or replaced, grouped by week.
+- `reassigned` groups references now attached to different listing IDs by earlier week, current week and current listing state. A swap appears in both directions. These counts can overlap `changed`.
+- `review_weeks` combines the affected weeks. Any affected week triggers a nonzero comparison exit. New references alone do not trigger it. A vanished listing without a reassigned reference remains in the ordinary missing listing checks.
+
 ## Event IDs moving between weekly files
 
 With `--recheck --compare`, `week_moves.total` counts each ID present in both snapshots under different week numbers once. This measures membership only. The same ID can also have changed teams, kickoff or score. Replacements with different IDs stay in the missing and new listing checks.

@@ -1,12 +1,17 @@
 """Synthetic NFL weekly assignments, independent of board and result records."""
 
+from contextlib import redirect_stdout
+from datetime import datetime, timedelta, timezone
+from io import StringIO
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
+import refresh
 from preflight import SourceFormatError, inspect, inspect_season, utc
 from season import schedules
 
@@ -51,6 +56,134 @@ class Assignments(unittest.TestCase):
             week = weekly(1, [self.first["schedule"]["games"][0], other], [])
             with self.subTest(codes=codes, home=home), self.assertRaises(SourceFormatError):
                 inspect("NFL", self.store(week), week, NOW)
+
+    def test_duplicate_provider_event_rejected_even_after_week_and_kickoff_change(self):
+        first = self.first["schedule"]["games"][0]
+        first["espnId"] = "987654321"
+        second = self.second["schedule"]["games"][0]
+        second.update(id="2026_02_A_B", away="Alpha", home="Beta", espnId=987654321)
+        self.second["schedule"]["byes"] = ["Gamma", "Delta"]
+        for weeks in ((self.first, self.second), (self.second, self.first)):
+            manifest = self.store(*weeks)
+            with self.assertRaisesRegex(SourceFormatError, "^Duplicate NFL provider event$"):
+                inspect_season("NFL", manifest, self.folder, NOW, recheck=True)
+            with self.assertRaisesRegex(SourceFormatError, "^Duplicate NFL provider event$"):
+                schedules(self.folder, "nfl", manifest, NOW)
+        second.update(timeTbd=True, awayScore=None, homeScore=None)
+        with self.assertRaisesRegex(SourceFormatError, "^Duplicate NFL provider event$"):
+            inspect_season("NFL", self.store(self.first, self.second), self.folder, NOW)
+
+    def test_provider_event_checks_in_one_week_and_previous_snapshot(self):
+        first = self.first["schedule"]["games"][0]
+        other = game(1, "C_D", "Gamma", "Delta")
+        both = weekly(1, [first, other], [])
+        for missing in (None, ""):
+            first["espnId"] = other["espnId"] = missing
+            self.assertEqual(inspect("NFL", self.store(both), both, NOW)["events"], 2)
+        first["espnId"] = other["espnId"] = "987654321"
+        with self.assertRaisesRegex(SourceFormatError, "^Duplicate NFL provider event$"):
+            inspect("NFL", self.store(both), both, NOW)
+        previous = self.folder / "previous"
+        self.store(both, folder=previous)
+        other["espnId"] = "987654322"
+        current = self.store(both)
+        with self.assertRaisesRegex(SourceFormatError, "^Duplicate NFL provider event$"):
+            inspect_season("NFL", current, self.folder, NOW,
+                           previous=(previous / "season.json", utc("2026-12-20T23:00Z")))
+        for invalid in (True, 123.0, -1, 0, "0123", " 123", "private", "1" * 41, ["123"]):
+            other["espnId"] = invalid
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(
+                SourceFormatError, "^Invalid NFL provider event$"
+            ):
+                inspect("NFL", current, both, NOW)
+
+    def test_duplicate_stops_both_refresh_modes_before_evaluation_or_output(self):
+        for week in (self.first, self.second):
+            week["schedule"]["games"][0]["espnId"] = "987654321"
+
+        def collect(inputs, pinned, *, football_only):
+            self.store(self.first, self.second, folder=inputs / "nfl/data")
+
+        output = self.folder / "review.html"
+        for args in (["--check-football", "--fail-on-gaps"],
+                     ["--football-only", "--coverage", "--output", str(output)]):
+            with self.subTest(args=args), patch("refresh.collect", side_effect=collect), patch(
+                "season.datetime"
+            ) as clock, patch("season.evaluate") as evaluate, redirect_stdout(StringIO()) as log:
+                clock.now.return_value = NOW
+                with self.assertRaises(SystemExit) as caught:
+                    refresh.main(args)
+                self.assertEqual(caught.exception.code,
+                                 "Refresh rejected. Duplicate NFL provider event. "
+                                 "Check the source revision and try again.")
+                evaluate.assert_not_called()
+                self.assertFalse(log.getvalue())
+                self.assertFalse(output.exists())
+
+    def test_reassigned_provider_id_never_transfers_a_score_between_listings(self):
+        previous = self.folder / "previous"
+        self.first["schedule"]["games"][0]["espnId"] = "987654321"
+        self.store(self.first, folder=previous)
+        second = self.second["schedule"]["games"][0]
+        second.update(id="2026_02_A_B", away="Alpha", home="Beta", espnId=987654321,
+                      awayScore=None, homeScore=None)
+        self.second["schedule"]["byes"] = ["Gamma", "Delta"]
+        report = inspect_season("NFL", self.store(self.second), self.folder, NOW,
+                                previous=(previous / "season.json", utc("2026-12-20T23:00Z")))
+        self.assertEqual(report["nfl_event_links"], dict(
+            previous=1, current=1, review_weeks=[1, 2], changed=[],
+            reassigned=[dict(previous_week=1, week=2, counts={"overdue": 1})],
+        ))
+        self.assertEqual(report["week_moves"]["total"], 0)
+        self.assertEqual(report["new_listings"]["counts"], {"overdue": 1})
+        self.assertEqual(report["weekly_finals"], 0)
+        self.assertNotIn("987654321", json.dumps(report))
+        events, _, _ = schedules(self.folder, "nfl", self.store(self.second), NOW)
+        self.assertNotIn("987654321", str(events))
+
+    def test_swapped_references_flag_both_directions_with_unchanged_weekly_totals(self):
+        previous = self.folder / "previous"
+        first, second = (w["schedule"]["games"][0] for w in (self.first, self.second))
+        first["espnId"], second["espnId"] = "987654321", "987654322"
+        self.store(self.second, self.first, folder=previous)
+        first["espnId"], second["espnId"] = second["espnId"], first["espnId"]
+        report = inspect_season("NFL", self.store(self.first, self.second), self.folder, NOW,
+                                previous=(previous / "season.json", utc("2026-12-20T23:00Z")))
+        links = report["nfl_event_links"]
+        self.assertEqual(links["review_weeks"], [1, 2])
+        self.assertEqual(links["changed"], [
+            dict(week=w, counts={"replaced": 1}) for w in (1, 2)
+        ])
+        self.assertEqual(links["reassigned"], [
+            dict(previous_week=w, week=n, counts={"weekly_finals": 1}) for w, n in ((1, 2), (2, 1))
+        ])
+        self.assertEqual(report["new_listings"]["total"], 0)
+
+    def test_provider_link_loss_requires_review_even_if_the_listing_is_unchanged(self):
+        previous = self.folder / "previous"
+        first = self.first["schedule"]["games"][0]
+        now = datetime.now(timezone.utc)
+        self.first["generatedAt"] = (now - timedelta(hours=2)).isoformat()
+        first["start"] = (now - timedelta(hours=10)).isoformat()
+        first["espnId"] = "987654321"
+        self.store(self.first, folder=previous)
+        for key, reason in ((987654321, None), ("987654322", "replaced"), (None, "removed")):
+            first["espnId"] = key
+            self.store(self.first)
+            result = subprocess.run(
+                [sys.executable, Path(__file__).resolve().parents[1] / "preflight.py",
+                 "NFL", self.folder / "season.json", "--recheck", "--compare",
+                 previous / "season.json", (now - timedelta(hours=1)).isoformat()],
+                capture_output=True, text=True,
+            )
+            links = json.loads(result.stdout)["nfl_event_links"]
+            self.assertEqual(links["review_weeks"], [1] if reason else [])
+            self.assertEqual(links["changed"], [dict(week=1, counts={reason: 1})] if reason else [])
+            self.assertEqual(links["reassigned"], [])
+            self.assertEqual(result.returncode, int(bool(reason)), result.stderr)
+            if reason:
+                self.assertIn("NFL event links", result.stderr)
+            self.assertNotIn("98765432", result.stdout + result.stderr)
 
     def test_same_instant_across_week_files_rejected_before_grading(self):
         # Alpha changes sides. The two times denote the same instant.

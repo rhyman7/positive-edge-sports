@@ -1163,3 +1163,7 @@ Swapping timing labels between games preserves totals. Swapping two probability 
 ## Follow overdue starts beyond the past day · December 28, 2026
 
 Weekly file groups can combine several kickoffs. Keep the earliest outstanding kickoff selectable across weeks, including every game tied at that instant. Include the exact 24-hour boundary in the older group so starts leaving the past-day list stay easy to find. Use the same build time for both groups. File age changes on the device and cannot supply a missing result.
+
+## Check NFL event references independently of week numbers · December 28, 2026
+
+A move can change the week-based listing ID and kickoff together. A second copy can then pass roster and simultaneous kickoff checks. Reject a repeated provider event reference inside one snapshot before scoring. Across snapshots, flag moved or replaced references for review while keeping the original missing and new listing counts intact. A reference alone cannot establish the matchup, move a forecast or confirm a score. Keep references out of output.

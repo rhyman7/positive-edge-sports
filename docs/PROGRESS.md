@@ -2512,3 +2512,11 @@ Football coverage now splits the earliest overdue kickoff by evidence needed and
 At 7:56 a.m. Eastern on December 28, the GitHub replay matched all 16 listed NFL and 19 listed college starts in the next seven days. Six of nine overdue NFL games shared the earliest kickoff. All nine had archive scores and a weekly file generated before kickoff. None had reached 24 hours. Recheck college Week 20 before 2 p.m. Eastern and NFL Week 16 before 8:15 p.m. Eastern. Require matching weekly finals before verification.
 
 The build and 463 tests passed, including public-file checks. Both filters matched an independent selection from weekly listings. At fixed revisions and time, the embedded data and all prior coverage lines matched the parent byte for byte. Native browser checks remain blocked by the missing Chromium executable. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
+
+## Catch duplicate NFL listings after rescheduling · December 28, 2026
+
+The weekly validator now rejects a repeated NFL provider event reference even if the listing ID, week and kickoff changed. Local comparisons flag references that move between listings or disappear from retained games. The checks expose only aggregate counts and affected weeks. Both refresh modes rejected a synthetic duplicate before evaluation or output.
+
+At 8:55 a.m. Eastern on December 28, all 272 NFL listings had unique references and the comparison against the pinned NFL revision found no reassigned or changed links. All 16 listed NFL and 19 listed college starts matched in the seven-day window. College weeks 16 through 19 still lack index entries and files. Nine overdue NFL games still need weekly confirmation of archive scores. Recheck college Week 20 before 2 p.m. Eastern and NFL Week 16 before 8:15 p.m. Eastern.
+
+The build and 469 tests passed, including public-file checks. The private football page and coverage matched the parent byte for byte at fixed revisions and time. Native browser checks could not run because the Chromium executable was missing. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.

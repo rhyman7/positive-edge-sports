@@ -1318,3 +1318,9 @@ Keep simultaneous games with distinct keys even when abbreviations and labels re
 Run `PYTHONPATH=tests python -m unittest test_evaluation test_forward test_refresh`. Use synthetic games to swap two timing labels while preserving the totals, exchange raw and market columns, drop a valid probability group and admit or relabel a flagged freeze. Replaying a corrected weekly score with a selection fault must leave the previous verification evidence intact. Repeat without the fault to check recovery.
 
 Compare the private football page and coverage output with the parent at fixed revisions and time. Inject a timing mismatch in both refresh modes and check for the fixed error without rendering, saving or printing a partial summary.
+
+## NFL event references · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_nfl_assignments test_rechecks test_preflight test_playoff_schedule test_refresh`. Test a duplicate within one week, across weeks after a kickoff change, with a pending time and in the previous snapshot only. Both refresh modes must reject duplicates before evaluation, coverage output or page creation. Check malformed values and files without references.
+
+Compare a reassigned reference, a swap, removal and replacement. Verify the affected weeks, both directions of the swap and a nonzero comparison exit for changed links. Confirm equivalent integer and string IDs compare cleanly. Check that the report contains no reference values and that a former final stays separate from a new overdue listing.
