@@ -3032,6 +3032,25 @@ function recentResults() {
     ${ordered.map(recentKickoff).join("")}</details>`;
 }
 
+function recentBoardPanel(rows) {
+  if (!rows?.length) return "";
+  const built = preciseInstant(data.built);
+  let due = 0;
+  const entries = rows.map(({ id, times }) => {
+    const deadline = preciseInstant(times.at(-1), 6);
+    const ready = deadline <= built;
+    if (ready) due++;
+    return [
+      eventList([id]),
+      times.map(bookUTC).join("<br>"),
+      (ready ? "Due since " : "Check from ") + bookUTC(deadline),
+    ];
+  });
+  return `<details><summary>Board starts without weekly listings in past 24h · ${rows.length} ${rows.length === 1 ? "ID" : "IDs"} · ${due} due</summary>
+    <p>At ${bookUTC(data.built)}, these board IDs had no weekly listing. Recheck the schedule six hours after the latest listed time. A board time cannot confirm that a game took place. These IDs stay outside the weekly results.</p>
+    ${table(["Board ID", "Listed kickoff times", "Schedule check"], entries, "Recent board starts missing from weekly files")}</details>`;
+}
+
 function resultSummary(a) {
   const finals = d.evaluation.finals;
   const reasons = new Map();
@@ -3039,6 +3058,7 @@ function resultSummary(a) {
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
   return `<h3>Weekly results across the season</h3>
   ${recentResults()}
+  ${recentBoardPanel(a.recentBoardOnly)}
   <p id="nextScoreCheck" tabindex="-1"></p>
   <details id="earlyScoreChecks" hidden><summary></summary>
   <p>These games have no weekly score in this file. The device clock places them between scheduled kickoff and the six-hour check. Choose <strong>Next check</strong> to see games due at the earliest check time. The selection advances as each deadline passes. Check a newer review at the listed time. Archive evidence alone cannot confirm a final.</p>

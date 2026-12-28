@@ -1175,3 +1175,7 @@ A current weekly file can cover the next game while the board expires before a l
 ## Distinguish stale matches from upcoming refresh deadlines · December 28, 2026
 
 A weekly file can already be stale while the board will age out later. A single classification at kickoff cannot tell the reviewer which file needs attention now. Show current source counts separately and keep games with stale files out of the rolling list of still-recent matches. Reuse the validated kickoff groups so that an unmatched listing cannot enter either selection.
+
+## Keep missing weekly listings visible after kickoff · December 28, 2026
+
+An elapsed board start leaves the upcoming list. Without a weekly ID it also falls outside the weekly results review. Retain a separate 24-hour check while the board still lists that ID. Keep conflicting times visible and use the latest for the reminder so an older copy cannot trigger early follow-up. Give existing frozen alerts priority and keep all scoring rules unchanged.

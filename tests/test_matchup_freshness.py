@@ -29,6 +29,20 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_recent_board_only_checks_use_last_time_without_creating_weekly_results(self):
+        self.run_script(r"""
+assert.equal(recentBoardPanel([]),"");
+const times=["2026-10-30T15:00:00Z","2026-10-31T06:00:00.000002Z"];
+const rows=[{id:"02",times},{id:"<test>",times:[preciseInstant(built,-6)]}];
+const before=JSON.stringify(rows);
+const html=recentBoardPanel(rows);
+assert.match(html,/2 IDs · 1 due/);
+assert.match(html,/Event 02.*15:00:00 UTC.*06:00:00.000002 UTC.*Check from.*12:00:00.000002 UTC/s);
+assert.match(html,/Event &lt;test&gt;.*Due since.*12:00:00.000001 UTC/s);
+assert.doesNotMatch(html,/<test>|Verified final|Weekly final needed/);
+assert.equal(JSON.stringify(rows),before);
+""")
+
     def test_unknown_kickoffs_keep_search_and_focus_as_weekly_files_age(self):
         self.run_script("""
 const weeks = [

@@ -1334,3 +1334,9 @@ Compare both Performance selections with the coverage summary at build time. Adv
 ## Matched schedule alerts · December 28, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness test_refresh`. Compare the two matched Kickoff priority counts in Data health with the football gap check at the build instant. Test one stale file, both stale, a stale game beyond the rolling day, an exactly 24-hour-old file and a start one microsecond beyond the day. Advance the clock through expiry and kickoff. Check the event IDs, the current source counts and the effect of a search on visible rows. The combined affected list must still include unmatched games.
+
+## Elapsed board starts without weekly listings · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness test_forward`. Test the kickoff instant, one microsecond before the six-hour reminder, the exact deadline and the open 24-hour boundary. Include repeated and offset-equivalent times, distinct college IDs with leading zeroes and both input orders for an upcoming replacement. Check a rejected replacement too.
+
+Confirm that the private review lists distinct times and escapes event IDs. The terminal should print aggregate counts and the next deadline only. Verify exit 3 at the deadline, a single alert for an unresolved frozen game, and unchanged weekly counts and grades.

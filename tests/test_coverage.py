@@ -2133,6 +2133,43 @@ class MatchupReasons(unittest.TestCase):
                 games, _, audit, _, undated = self.college(*copies)
                 self.assertEqual((len(games), audit["matched"], undated), (1, 1, 1))
 
+    def test_recent_board_ids_without_weekly_listings_survive_kickoff(self):
+        old = NOW - timedelta(days=1)
+        last = old + timedelta(microseconds=1)
+        due = NOW - timedelta(hours=6)
+        rows = [
+            dict(game_id=1, kickoff=NOW.isoformat()),  # already in the weekly file
+            dict(game_id=2, kickoff=old.isoformat()),
+            dict(game_id="02", kickoff=last.isoformat(), note="omit"),
+            dict(game_id=3, kickoff=last.isoformat()),
+            dict(game_id="3", kickoff=due.isoformat()),
+            dict(game_id=3, kickoff=due.astimezone(timezone(timedelta(hours=-5))).isoformat()),
+            dict(game_id=4, kickoff=NOW.isoformat()),
+            dict(game_id=4, kickoff=None),
+            dict(kickoff=NOW.isoformat()),
+            dict(game_id=5, kickoff=last.isoformat()),
+            dict(self.game, game_id=5),
+        ]
+        for copies in (rows, reversed(rows)):
+            games, _, audit, _, _ = self.college(*copies)
+            self.assertEqual([g["id"] for g in games], ["5"])
+            self.assertEqual(audit["recentBoardOnly"], [
+                dict(id="02", times=[last.isoformat()]),
+                dict(id="3", times=[last.isoformat(), due.isoformat()]),
+                dict(id="4", times=[NOW.isoformat()]),
+            ])
+            self.assertEqual((audit["overdue"], audit["onlyBoard"], audit["expected"]), (0, 1, 1))
+
+    def test_rejected_future_board_copy_also_supersedes_elapsed_id(self):
+        old = dict(id="UNKNOWN", kickoff=NOW.isoformat())
+        later = dict(self.game, id="UNKNOWN")
+        for copies in ((old, later), (later, old)):
+            _, _, audit, conflicts, _ = self.build(*copies)
+            self.assertEqual(conflicts, 1)
+            self.assertNotIn("recentBoardOnly", audit)
+        self.assertEqual(self.build(old)[2]["recentBoardOnly"],
+                         [dict(id="UNKNOWN", times=[NOW.isoformat()])])
+
     def test_board_match_requires_exact_kickoff(self):
         def at(clock):
             return self.build(dict(self.game, kickoff="2026-12-13T" + clock))

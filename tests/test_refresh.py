@@ -657,6 +657,51 @@ class PrivateOutput(unittest.TestCase):
                 refresh.main(args)
             self.assertNotIn("attention", clean.getvalue())
 
+    def test_recent_board_gaps_have_separate_six_hour_alert_without_ids(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        due = now - timedelta(hours=6)
+        later = due + timedelta(microseconds=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        rows = [dict(id="PRIVATE", times=[due.isoformat(), later.isoformat()]),
+                dict(id="OTHER", times=[later.isoformat()])]
+        nfl["audit"]["recentBoardOnly"] = rows
+        args = ["--check-football", "--fail-on-gaps"]
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb, nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            refresh.main(args)
+            self.assertIn("under 6 hours 2, check due 0", log.getvalue())
+            next_check = (now + timedelta(microseconds=1)).isoformat()
+            self.assertIn(f"Next weekly listing check | {next_check} | IDs 2", log.getvalue())
+            rows.append(dict(id="SECOND", times=[due.isoformat()]))
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(args)
+            self.assertEqual(caught.exception.code, 3)
+            self.assertIn("under 6 hours 2, check due 1", log.getvalue())
+            self.assertIn("multiple kickoff times 1", log.getvalue())
+            self.assertEqual(log.getvalue().splitlines()[-1],
+                             "NFL attention | recent board IDs still missing weekly listings 1")
+            self.assertNotRegex(log.getvalue(), "PRIVATE|SECOND|OTHER")
+        nfl["forward"] = dict(audit=[dict(id="SECOND", time=due.isoformat(), status="Unverified")])
+        self.assertEqual(season.current_football_gaps(nfl, now), {"other unresolved frozen results": 1})
+
+    def test_invalid_recent_board_evidence_stops_coverage(self):
+        now = forward.CUTOFF
+        row = dict(id="TEST", times=[now.isoformat()])
+        old = (now - timedelta(days=1)).isoformat()
+        future = (now + timedelta(microseconds=1)).isoformat()
+        for rows in ([row, row], [dict(row, times=[])], [dict(row, times=[old])],
+                     [dict(row, times=[future])], [dict(row, times=row["times"] * 2)],
+                     [dict(row, id="KNOWN")], [dict(row, id="!!!")]):
+            data = self.football_snapshot(now, frozen=False)
+            data["weeklyV1"][0][0] = "KNOWN"
+            data["outcomes"]["KNOWN"] = data["outcomes"].pop("synthetic")
+            season.coverage_lines("nfl", data, now)
+            data["audit"]["recentBoardOnly"] = rows
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                season.coverage_lines("nfl", data, now)
+
     def test_gap_check_waits_six_hours_for_weekly_confirmation(self):
         now = forward.CUTOFF - timedelta(days=1)
         for delay in (timedelta(microseconds=1), timedelta(0)):

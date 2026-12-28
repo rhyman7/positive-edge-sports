@@ -648,6 +648,8 @@ def board_event_id(league, game):
 def matchups(league, board, events, names, teams, now):
     games = []
     ids = set()
+    recent = defaultdict(set)
+    cutoff = now - timedelta(days=1)
     blocked = {}
     board_differences = {}
     excluded = []
@@ -666,6 +668,8 @@ def matchups(league, board, events, names, teams, now):
         if ko <= now:
             if gid is not None and gid not in ids:
                 blocked[gid] = "Board kickoff already passed"
+                if gid not in events and ko > cutoff:
+                    recent[gid].add(ko)
             continue
         if gid is None:
             raise SourceFormatError("Invalid board event ID")
@@ -722,6 +726,14 @@ def matchups(league, board, events, names, teams, now):
     # A conflicting board time can fall on either side of the weekly window.
     # Retain its own schedule without changing the weekly denominator.
     audit["excludedBoard"] = sorted(excluded, key=lambda r: (utc(r["time"]), r["id"]))
+    # Keep elapsed IDs out of weekly result counts. Even a rejected future
+    # board copy supersedes the older time, regardless of input order.
+    missing = recent.keys() - ids
+    if missing:
+        audit["recentBoardOnly"] = [
+            dict(id=gid, times=[t.isoformat() for t in sorted(recent[gid])])
+            for gid in sorted(missing, key=lambda k: (max(recent[k]), k))
+        ]
     return games, listings, audit, len(excluded), undated
 
 
@@ -1057,6 +1069,35 @@ def result_coverage_lines(data, now):
                 f"{w} ({n})" for w, n in sorted(unmapped.items())
             )
         lines.append(line)
+    return lines
+
+
+def recent_board_lines(league, data, now):
+    """Account for elapsed board IDs that cannot appear in weekly results."""
+    rows = data["audit"].get("recentBoardOnly", [])
+    if not rows:
+        return []
+    seen = {row[0] for row in data["weeklyV1"]}
+    seen.update(game["id"] for game in data["games"])
+    seen.update(game["id"] for game in data["audit"].get("excludedBoard", []))
+    key = "game_id" if league == "cfb" else "id"
+    deadlines = Counter()
+    multiple = 0
+    for row in rows:
+        gid = row["id"]
+        check(isinstance(gid, str) and board_event_id(league, {key: gid}) == gid and gid not in seen)
+        seen.add(gid)
+        times = [utc(t) for t in row["times"]]
+        check(times and times == sorted(set(times)))
+        check(now - timedelta(days=1) < times[0] and times[-1] <= now)
+        multiple += len(times) > 1
+        deadlines[times[-1] + SCORE_DELAY] += 1
+    due = sum(count for at, count in deadlines.items() if at <= now)
+    lines = [f"  Board IDs without weekly listings in past 24h | under 6 hours {len(rows) - due}, "
+             f"check due {due} | multiple kickoff times {multiple}"]
+    upcoming = min((at for at in deadlines if at > now), default=None)
+    if upcoming:
+        lines.append(f"    Next weekly listing check | {upcoming.isoformat()} | IDs {deadlines[upcoming]}")
     return lines
 
 
@@ -1753,6 +1794,7 @@ def coverage_lines(league, data, now):
     lines = schedule_coverage_lines(league, data, now)
     lines.extend(result_coverage_lines(data, now))
     lines.extend(recent_result_lines(data, now))
+    lines.extend(recent_board_lines(league, data, now))
     lines.extend(cohort_coverage_lines(data, now))
     return lines
 
@@ -1805,6 +1847,13 @@ def current_football_gaps(data, now):
             if (row["status"] == "Unverified" and now - start >= SCORE_DELAY
                     and row["id"] not in reported):
                 counts["other unresolved frozen results"] += 1
+                reported.add(row["id"])
+    for row in audit.get("recentBoardOnly", []):
+        # Use the latest elapsed time for the reminder only. An existing
+        # frozen alert takes precedence and retains its own kickoff clock.
+        if (row["id"] not in reported and row["id"] not in unmatched
+                and now - utc(row["times"][-1]) >= SCORE_DELAY):
+            counts["recent board IDs still missing weekly listings"] += 1
     if unmatched:
         counts["unmatched schedule IDs"] = len(unmatched)
     return counts

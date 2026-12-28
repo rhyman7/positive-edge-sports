@@ -688,13 +688,19 @@ Only an omitted or null board kickoff counts as undated. A missing ID is allowed
 
 ## Result checks in the optional football coverage summary
 
-After each league's schedule counts, `--coverage` prints three separate views at the private review's build time.
+After each league's schedule counts, `--coverage` reports result evidence at the private review's build time.
 
 - **Awaiting weekly finals** includes timed games from kickoff with no weekly score candidate. At exactly six hours they become overdue. The next check shows the earliest remaining six-hour deadline in UTC and the number of games due at that instant. It is omitted if no started game is still inside six hours.
 - **Season weekly finals** counts scores verified against an original archive record and candidates still unverified. Each unverified final appears once under an evidence category with counts by weekly schedule week. Missing entry means the ID was absent from all supplied archives. The week file label describes the same numbered week only. An uncertain mapping cannot establish that a file is missing. An invalid score is distinct from two complete scores that disagree.
 - **Frozen cohort** counts the original league panel by disposition, retaining ties and changed matchups outside the graded sample. Unverified games are split by missing weekly listing, missing weekly score before or from six hours, and weekly final awaiting archive agreement. A pending game at exact kickoff can already appear in the weekly reminder. An unavailable cohort has no counts.
 
 These views overlap. Do not add their totals together. The six-hour reminder does not establish completion or change any result.
+
+### Recent board IDs missing from weekly files
+
+The optional private `audit.recentBoardOnly` contains one row per board ID absent from every indexed week. Each row retains only the ID and distinct UTC kickoff times within the 24 hours ending at build, excluding the lower bound. Omit untimed and unidentified entries. Any future timed board copy supersedes the elapsed copies, including when the future game is withheld. A weekly listing with a pending time also removes the ID from this check.
+
+The latest listed time determines the six-hour reminder. Coverage counts each ID once, reports how many had multiple times and gives the next check with its simultaneous ID count. The gap check skips IDs already flagged by the frozen review. The weekly counts, score verification and forecast grading never use these rows.
 
 ### Missing weekly scores by source needed
 
