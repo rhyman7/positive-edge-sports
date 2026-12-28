@@ -1167,3 +1167,7 @@ Weekly file groups can combine several kickoffs. Keep the earliest outstanding k
 ## Check NFL event references independently of week numbers · December 28, 2026
 
 A move can change the week-based listing ID and kickoff together. A second copy can then pass roster and simultaneous kickoff checks. Reject a repeated provider event reference inside one snapshot before scoring. Across snapshots, flag moved or replaced references for review while keeping the original missing and new listing counts intact. A reference alone cannot establish the matchup, move a forecast or confirm a score. Keep references out of output.
+
+## Separate the next frozen start from the next schedule problem · December 28, 2026
+
+A current weekly file can cover the next game while the board expires before a later kickoff. Keep the full next kickoff group and show a separate first affected group across the entire pending cohort. Count each game once even when both sources need attention. The rolling day filter uses elapsed UTC hours and refreshes membership when the earliest affected kickoff changes, even if its count stays the same.

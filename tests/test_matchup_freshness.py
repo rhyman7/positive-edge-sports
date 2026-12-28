@@ -926,9 +926,15 @@ d={games,weeklyListings,weeklyV1,generated:data.built,evaluation:{finals:0},
   forward:{audit,size:8,cutoff,generated:cutoff,snapshotDigest:"a".repeat(64),graded:0,
            counts:{Pending:7,"Schedule changed":1}}};
 const original=JSON.stringify([d,notes]);
-assert.match(forwardPanel(d.forward),/id="nextPregame"/);
+const panel = forwardPanel(d.forward);
+assert.match(panel,/id="nextPregame"/);
+assert.match(panel,/id="pregameRechecks"/);
+assert.match(panel,/value="pregameNext"/);
+assert.match(panel,/value="pregameDay"/);
 const option={value:"pregame",dataset:{}};
-const fields={nextPregame:{},auditFilter:{value:"pregame",selectedOptions:[option],querySelector:()=>option},
+const next={value:"pregameNext",dataset:{}}, day={value:"pregameDay",dataset:{}};
+const fields={nextPregame:{},pregameRechecks:{},auditFilter:{value:"pregame",selectedOptions:[option],
+  querySelector:q=>q.includes("pregameNext")?next:q.includes("pregameDay")?day:option},
   auditReason:{value:""},auditArchive:{value:""},auditOutcome:{value:""},auditCount:{},
   auditQuery:{value:""},auditRows:{querySelector:()=>null,querySelectorAll:()=>[]}};
 document.getElementById=id=>fields[id];
@@ -937,6 +943,27 @@ auditFilter(refreshAuditChecks(preciseInstant(data.built)));
 assert.match(option.textContent,/Next frozen kickoff \(3\)/);
 assert.match(fields.nextPregame.textContent,/3 pending.*Weekly · 1 missing, 1 over 24h.*Board · 0 without exact card, 0 over 24h/);
 assert.match(fields.auditRows.innerHTML,/Event 10<.*Weekly · over 24h.*Board · within 24h/s);
+assert.match(fields.pregameRechecks.textContent,/Weekly only 2, board only 0, both 0.*2 affected in next 24h/);
+function select(opt,now) {
+  fields.auditFilter.value=opt.value;
+  fields.auditFilter.selectedOptions=[opt];
+  auditFilter(refreshAuditChecks(preciseInstant(now)));
+}
+select(day,data.built);
+assert.equal(fields.auditCount.textContent,"2 of 8 games");
+assert.match(fields.auditRows.innerHTML,/Event 10<.*Event 2</s);
+assert.doesNotMatch(fields.auditRows.innerHTML,/Event (1|3|7)</);
+updateAuditChecks(preciseInstant("2026-10-31T12:00:00.000001Z"));
+assert.equal(fields.auditCount.textContent,"5 of 8 games");
+select(next,first);
+assert.match(fields.pregameRechecks.textContent,/Weekly only 0, board only 0, both 3.*3 affected in next 24h/);
+assert.match(fields.auditRows.innerHTML,/Event 3<.*no exact card.*Event 4<.*Event 5</s);
+updateAuditChecks(preciseInstant(second));
+assert.match(fields.auditRows.innerHTML,/Event 6</);
+assert.match(fields.pregameRechecks.textContent,/0 affected in next 24h/);
+select(day,second);
+assert.match(fields.auditRows.innerHTML,/No games match/);
+select(option,data.built);
 fields.auditQuery.value="Event 1";
 auditFilter(refreshAuditChecks(preciseInstant(data.built)));
 assert.equal(fields.auditCount.textContent,"1 of 8 games");
@@ -950,6 +977,7 @@ assert.match(fields.auditRows.innerHTML,/Event 6</);
 updateAuditChecks(preciseInstant(later));
 assert.match(fields.auditRows.innerHTML,/No games match/);
 assert.equal(fields.nextPregame.hidden,true);
+assert.equal(fields.pregameRechecks.hidden,true);
 assert.equal(JSON.stringify([d,notes]),original);
 for (const change of [()=>d.games.push(d.games[0]),()=>d.generated=first,
                       ()=>d.games.at(-1).codes.reverse(),()=>d.audit.matched++]) {
@@ -957,6 +985,37 @@ for (const change of [()=>d.games.push(d.games[0]),()=>d.generated=first,
   change();
   assert.doesNotMatch(forwardPanel(d.forward),/id="nextPregame"/);
 }
+}
+""")
+
+    def test_frozen_recheck_window_replaces_equal_counts_at_kickoff(self):
+        self.run_script(r"""
+{
+const first=preciseInstant(built,1), second=preciseInstant(first,24);
+d.forward={audit:[{id:"one",time:first},{id:"two",time:second}]};
+auditKickoffs=new Map([
+  ["one",{start:first,weekly:first,board:null}],
+  ["two",{start:second,weekly:null,board:null}],
+]);
+const next={dataset:{}}, day={dataset:{}};
+const fields={pregameRechecks:{},auditRows:{querySelector:()=>null,querySelectorAll:()=>[]},
+  auditFilter:{value:"pregameDay",selectedOptions:[day],
+    querySelector:q=>q.includes("pregameNext")?next:day}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>[];
+const initial=pregameRechecks(built);
+assert.deepEqual([...initial.pregameDay],["one"]);
+assert.match(fields.pregameRechecks.textContent,/Weekly only 0, board only 1, both 0/);
+const count=day.textContent;
+let rendered=[];
+auditFilter=checks=>rendered.push([...checks.pregameDay]);
+updateAuditChecks(first);
+assert.deepEqual(rendered,[["two"]]);
+assert.equal(day.textContent,count);
+assert.match(fields.pregameRechecks.textContent,/Weekly only 0, board only 0, both 1/);
+updateAuditChecks(second);
+assert.deepEqual(rendered,[["two"],[]]);
+assert.equal(fields.pregameRechecks.hidden,true);
 }
 """)
 

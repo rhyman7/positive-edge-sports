@@ -2520,3 +2520,11 @@ The weekly validator now rejects a repeated NFL provider event reference even if
 At 8:55 a.m. Eastern on December 28, all 272 NFL listings had unique references and the comparison against the pinned NFL revision found no reassigned or changed links. All 16 listed NFL and 19 listed college starts matched in the seven-day window. College weeks 16 through 19 still lack index entries and files. Nine overdue NFL games still need weekly confirmation of archive scores. Recheck college Week 20 before 2 p.m. Eastern and NFL Week 16 before 8:15 p.m. Eastern.
 
 The build and 469 tests passed, including public-file checks. The private football page and coverage matched the parent byte for byte at fixed revisions and time. Native browser checks could not run because the Chromium executable was missing. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.
+
+## Find upcoming frozen games that need a schedule recheck · December 28, 2026
+
+Performance now filters the first affected kickoff and all affected starts in the next 24 hours. Football coverage reports which games at the first affected start need weekly evidence, board evidence or both. A replay caught a single-game count displaying a boolean. The corrected output preserves every prior coverage line and all embedded review data.
+
+At 9:52 a.m. Eastern on December 28, all 16 listed NFL and 19 listed college starts matched in the next seven days. College weeks 16 through 19 still have no index entries or files. The next frozen college start was covered. If unchanged, both college sources need refreshing before 2 p.m. Eastern on December 29. Recheck NFL Week 16 before 8:15 p.m. Eastern on December 28. Nine overdue NFL games still require weekly finals and archive agreement.
+
+The build and 471 tests passed, including public-file checks. Both JavaScript selections matched an independent check at 169 hourly instants per league. Native browser checks remain blocked by the missing Chromium executable. The original 67 games remain 52 graded, 13 pending, one excluded tie and one changed kickoff. Models, exclusions and adverse evidence are unchanged.

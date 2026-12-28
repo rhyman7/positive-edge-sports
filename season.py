@@ -1266,34 +1266,50 @@ def _frozen_schedule_lines(rows, now, weekly, gaps, inventory):
 
 
 def _next_pregame_check(data, now):
-    """Check each schedule independently for the earliest future frozen start."""
+    """Keep the next kickoff and the first affected kickoff independent."""
     future = [r for r in data["forward"]["audit"]
               if r["status"] == "Pending" and utc(r["time"]) > now]
     if not future or "games" not in data:
         return []
-    first = min(utc(r["time"]) for r in future)
-    group = [r for r in future if utc(r["time"]) == first]
+    first = min(utc(row["time"]) for row in future)
     cards = {g["id"]: g for g in data["games"]}
     check(len(cards) == len(data["games"]))
     board = utc(data["generated"])
     check(board <= now)
-    missing = old_weekly = absent = old_board = 0
-    for row in group:
+    group = Counter()
+    affected = defaultdict(Counter)
+    for row in future:
         # _frozen_schedule_lines already reconciled the weekly evidence.
-        if row["weeklyAt"] is None:
-            missing += 1
-        elif first - utc(row["weeklyAt"]) > FILE_LIMIT:
-            old_weekly += 1
+        start = utc(row["time"])
+        missing = row["weeklyAt"] is None
+        old_weekly = not missing and start - utc(row["weeklyAt"]) > FILE_LIMIT
         card = cards.get(row["id"])
-        if not card or card["codes"] != [row["away"], row["home"]] or utc(card["time"]) != first:
-            absent += 1
-        elif first - board > FILE_LIMIT:
-            old_board += 1
-    return [
-        f"    Next pregame check | {first.isoformat()} | {len(group)} pending | "
-        f"weekly {missing} missing, {old_weekly} over 24h at kickoff | "
-        f"board {absent} without exact card, {old_board} over 24h at kickoff"
+        absent = (card is None or card["codes"] != [row["away"], row["home"]]
+                  or utc(card["time"]) != start)
+        old_board = not absent and start - board > FILE_LIMIT
+        if start == first:
+            group["games"] += 1
+            group["missing"] += missing
+            group["old_weekly"] += old_weekly
+            group["absent"] += absent
+            group["old_board"] += old_board
+        needs = (missing or old_weekly, absent or old_board)
+        if any(needs):
+            affected[start][needs] += 1
+    lines = [
+        f'    Next pregame check | {first.isoformat()} | {group["games"]} pending | '
+        f'weekly {group["missing"]} missing, {group["old_weekly"]} over 24h at kickoff | '
+        f'board {group["absent"]} without exact card, {group["old_board"]} over 24h at kickoff'
     ]
+    if affected:
+        due = min(affected)
+        counts = affected[due]
+        day = sum(c.total() for start, c in affected.items() if start <= now + timedelta(days=1))
+        lines.append(
+            f"    Frozen rechecks | first {due.isoformat()} | weekly only {counts[True, False]}, "
+            f"board only {counts[False, True]}, both {counts[True, True]} | {day} affected in next 24h"
+        )
+    return lines
 
 
 def _frozen_score_checks(rows, weekly, now):

@@ -802,6 +802,12 @@ Group all frozen Pending rows at the earliest original kickoff strictly after th
 
 Count absent weekly listings and missing exact board cards independently. A schedule-only card supplies no board timestamp. A board-only card can supply a board timestamp if its ID, ordered team codes and kickoff match the frozen game. An excluded board entry cannot. For each source, count only matching files whose age at kickoff would exceed 24 hours. A game may need both checks. The counts are independent of the search and of result eligibility.
 
+### Frozen schedule rechecks
+
+For each future Pending game, flag each source independently when the exact listing is absent or the file would be more than 24 hours old at the original kickoff. Group the first affected kickoff by weekly only, board only and both. Exclude games at that time that need neither source. An unaffected earlier start cannot hide a later recheck.
+
+The day count includes each affected game once for starts strictly after the review clock and at most 24 elapsed hours ahead. The first affected kickoff remains visible even when the day count is zero. The terminal omits the line when no recheck remains. Performance advances both filters before applying search and keeps the frozen grades fixed.
+
 ## Pending and changed frozen forecasts in coverage
 
 The pending breakdown counts games across the entire frozen panel for one league at build time. A missing listing has no weekly ID match. For an exact matchup the weekly file is stale after 24 hours, expiring if still recent but over 24 hours old at kickoff, or within limit otherwise. The first three categories require a weekly recheck. Each game counts once even when several share a file.

@@ -1324,3 +1324,9 @@ Compare the private football page and coverage output with the parent at fixed r
 Run `PYTHONPATH=tests python -m unittest test_nfl_assignments test_rechecks test_preflight test_playoff_schedule test_refresh`. Test a duplicate within one week, across weeks after a kickoff change, with a pending time and in the previous snapshot only. Both refresh modes must reject duplicates before evaluation, coverage output or page creation. Check malformed values and files without references.
 
 Compare a reassigned reference, a swap, removal and replacement. Verify the affected weeks, both directions of the swap and a nonzero comparison exit for changed links. Confirm equivalent integer and string IDs compare cleanly. Check that the report contains no reference values and that a former final stays separate from a new overdue listing.
+
+## Frozen schedule rechecks · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_forward test_matchup_freshness test_coverage test_refresh`. Start with a single fully covered game and check that the terminal prints numeric zeros. Follow it with simultaneous starts needing the weekly file, the board or both. Include a changed matchup, an absent card, a missing weekly listing and files exactly 24 hours old at kickoff. Test the day endpoint and a start one microsecond later.
+
+Compare both Performance selections with the coverage summary at build time. Advance across the autumn clock change so that a game leaves at kickoff as another enters the day. Check that the displayed IDs change even with equal counts. Keep the next affected start visible beyond the rolling day and verify that the underlying roster, grades and notes remain unchanged.

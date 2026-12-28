@@ -154,6 +154,47 @@ class ForwardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             summary()
 
+    def test_frozen_rechecks_skip_current_games_and_include_the_whole_day(self):
+        tick = timedelta(microseconds=1)
+        day = timedelta(days=1)
+        first = self.now + timedelta(hours=2)
+        due = first + tick
+        end = self.now + day
+        starts = {"started": self.now, "current": first, "weekly": due,
+                  "board": due, "both": due, "changed": due, "edge": end, "later": end + tick}
+        self.data["slate"]["games"] = [
+            dict(self.game, id=gid, kickoff=start.isoformat()) for gid, start in starts.items()
+        ]
+        events = {
+            gid: dict(self.event, time=start, score=None,
+                      generated=first - day if gid == "weekly" else self.now)
+            for gid, start in starts.items() if gid not in ("both", "edge", "later")
+        }
+        events["changed"]["time"] = first
+        data = self.coverage(events, set(), {}, {})
+        data["generated"] = (due - day).isoformat()
+        data["games"] = [dict(id=gid, codes=["V", "H"], time=start.isoformat())
+                         for gid, start in starts.items() if gid not in ("started", "board", "both")]
+
+        def summaries():
+            return [line for line in cohort_coverage_lines(data, self.now) if "Frozen rechecks" in line]
+
+        expected = ["    Frozen rechecks | first 2026-12-15T02:00:00.000001+00:00 | "
+                    "weekly only 1, board only 1, both 1 | 4 affected in next 24h"]
+        self.assertEqual(summaries(), expected)
+        self.assertIn(
+            "    Next pregame check | 2026-12-15T02:00:00+00:00 | 1 pending | "
+            "weekly 0 missing, 0 over 24h at kickoff | board 0 without exact card, 0 over 24h at kickoff",
+            cohort_coverage_lines(data, self.now),
+        )
+        data["forward"]["audit"].reverse()
+        self.assertEqual(summaries(), expected)
+        data["generated"] = (first - day).isoformat()
+        self.assertEqual(summaries(), [
+            "    Frozen rechecks | first 2026-12-15T02:00:00.000001+00:00 | "
+            "weekly only 0, board only 1, both 2 | 4 affected in next 24h",
+        ])
+
     def test_current_next_kickoff_does_not_hide_later_rechecks(self):
         events = {}
         self.data["slate"]["games"] = []
