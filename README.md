@@ -99,6 +99,8 @@ If refresh reports a duplicate JSON field, an invalid forecast CSV or an invalid
 
 If a current 2026 refresh reports **Missing original forecast exclusion**, keep the last valid review. Compare the flagged league and UTC minute pairs in the current exclusion file with those at the December 13 forecast cutoff. Retry after the source retains every original pair. Additional flags are allowed. A pinned replay uses only its own source files.
 
+If you see **Original forecast history changed**, keep the previous review. Compare both 2026 football logs with the December 13 checkpoint through the cutoff minute. Check for missing, edited, duplicated or newly backdated entries, including excluded rows. A **CFB forecast history** count means only the week and corresponding game ID changed for that many complete histories. Review the schedule independently before interpreting the results.
+
 If a football refresh reports an invalid exclusion league, forecast source, archive event ID or archive backfill flag, keep the earlier review and check the source revision. An unknown label can hide an excluded forecast or change which game qualifies. Retry after the source has been corrected. See [forecast source checks](docs/MODEL_STANDARDS.md#forecast-source-checks).
 
 This is a dated snapshot. It does not update in the background. The browser may isolate saved entries by filename. Saving a new snapshot does not migrate notes.

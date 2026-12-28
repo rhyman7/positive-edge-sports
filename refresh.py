@@ -1,6 +1,7 @@
 """Read only specific public files at pinned Git commits into temporary storage."""
 
 import argparse
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -13,7 +14,7 @@ import sys
 import tempfile
 import time
 
-from evaluation import flagged_builds
+from evaluation import POINT_FIELDS, flagged_builds, forecast_rows, stamp
 from forward import CUTOFF, REVISION
 from preflight import SourceFormatError, manifest_weeks, source_json, week_file_coverage
 from season import (
@@ -90,6 +91,54 @@ def check_original_exclusions(cache, board):
         raise SourceFormatError("Missing original forecast exclusion")
 
 
+def _log_history(stream):
+    """Keep all evidence through the original cutoff, including excluded rows."""
+    required = {"season", "week", "game_id", "away", "home", "at", "kickoff", "source", *POINT_FIELDS}
+    history = defaultdict(Counter)
+    for row in forecast_rows(stream, required):
+        row["at"] = stamp(row["at"])
+        if row["at"] > CUTOFF:
+            continue
+        week = row.pop("week")
+        game = row.pop("game_id")
+        if (
+            row["season"] != str(CUTOFF.year)
+            or not re.fullmatch(r"[0-9]{1,2}", week)
+            or game != f'{CUTOFF.year}_{int(week):02d}_{row["away"]}_{row["home"]}'
+        ):
+            raise SourceFormatError("Original forecast history changed")
+        history[game][tuple(sorted(row.items()))] += 1
+    return history
+
+
+def check_original_logs(cache, board):
+    """Compare whole game histories without using a renumbering as a scoring join."""
+    renumbered = 0
+    for league in ("nfl", "cfb"):
+        path = f"data/forecast_log/{league}_{CUTOFF.year}.csv"
+        raw = git(cache, "show", REVISION + ":" + path)
+        try:
+            original = _log_history(StringIO(raw.decode("utf-8"), newline=""))
+            with (board / path).open(encoding="utf-8", newline="") as stream:
+                current = _log_history(stream)
+        except FileNotFoundError:
+            raise SourceFormatError("Missing forecast history file") from None
+        except UnicodeDecodeError:
+            raise SourceFormatError("Invalid forecast history encoding") from None
+
+        for game in original.keys() & current.keys():
+            if original[game] != current[game]:
+                raise SourceFormatError("Original forecast history changed")
+        # A college week correction can replace the key for an entire game.
+        # Require a unique counterpart with identical rows and multiplicities.
+        removed = Counter(frozenset(original[g].items()) for g in original.keys() - current.keys())
+        added = Counter(frozenset(current[g].items()) for g in current.keys() - original.keys())
+        if removed != added or (league == "nfl" and removed) or any(n != 1 for n in removed.values()):
+            raise SourceFormatError("Original forecast history changed")
+        renumbered += len(removed)
+    return renumbered
+
+
 def collect(tmp, pinned, *, football_only=False):
     refs = {}
     week_names = {}
@@ -157,6 +206,9 @@ def collect(tmp, pinned, *, football_only=False):
                 )
             if manifest["season"] == CUTOFF.year:
                 check_original_exclusions(cache, tmp / repo)
+                renumbered = check_original_logs(cache, tmp / repo)
+                if renumbered:
+                    print(f"CFB forecast history | week-only ID changes {renumbered}", flush=True)
             frozen = tmp / "forward"
             frozen.mkdir()
             for league, path in (

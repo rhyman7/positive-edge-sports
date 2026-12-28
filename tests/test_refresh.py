@@ -18,6 +18,13 @@ import refresh
 import season
 
 
+LOG_PATHS = {league: f"data/forecast_log/{league}_2026.csv" for league in ("nfl", "cfb")}
+LOG_HEADER = (b"season,week,game_id,away,home,at,kickoff,source,model_margin,proj_margin,"
+              b"market_spread,model_total,proj_total,market_total,extra\n")
+ENTRY = (b"2026,9,2026_09_A_B,A,B,2026-12-13 14:07,2026-12-14T00:00:00Z,"
+         b"live,1,2,3,4,5,6,private\n")
+
+
 class ReadFailures(unittest.TestCase):
     def setUp(self):
         self.directory = Path("objects/nfl")
@@ -242,7 +249,10 @@ class PrivateOutput(unittest.TestCase):
         )
         self.assertFalse(self.output.exists())
 
-    def run_with_exclusions(self, original, current, *, pinned=False):
+    def run_with_exclusions(self, original, current, *, pinned=False, before=None, after=None):
+        logs = {path: LOG_HEADER + ENTRY for path in LOG_PATHS.values()}
+        originals = {**logs, **(before or {})}
+        latest = {**logs, **(after or {})}
         revision = "a" * 40
         path = "data/forecast_log/known_bad.csv"
         header = b"league,at,reason\n"
@@ -254,7 +264,8 @@ class PrivateOutput(unittest.TestCase):
             if op == "ls-tree":
                 if cache.name == "nfl":
                     return b"data/season.json\ndata/weeks/1.json"
-                return b"docs/data.json" if current is None else path.encode()
+                files = [key for key, raw in latest.items() if raw is not None]
+                return "\n".join(files + ([] if current is None else [path])).encode()
             if op == "show":
                 spec, = args
                 calls.append(spec)
@@ -264,6 +275,10 @@ class PrivateOutput(unittest.TestCase):
                     return b"{}"
                 if spec == revision + ":docs/data.json":
                     return b"{}"
+                ref, name = spec.split(":", 1)
+                if name in logs:
+                    self.assertIn(ref, (revision, forward.REVISION))
+                    return (latest if ref == revision else originals)[name]
                 if spec == revision + ":" + path:
                     return header + current
                 if spec == forward.REVISION + ":" + path:
@@ -288,6 +303,63 @@ class PrivateOutput(unittest.TestCase):
                 raise
         self.assertEqual(self.output.read_text(), self.html)
         self.assertEqual(calls.count(forward.REVISION + ":" + path), int(not pinned))
+
+        for name in logs:
+            self.assertEqual(calls.count(forward.REVISION + ":" + name), int(not pinned))
+
+    def test_history_accepts_reordered_rows_columns_later_entries_and_college_week_move(self):
+        earlier = ENTRY.replace(b"14:07", b"13:45")
+        later = ENTRY.replace(b"14:07", b"14:08")
+        changed = (earlier + later + ENTRY).replace(b",9,2026_09_", b",20,2026_20_")
+        changed = changed.replace(b"14:07,", b"14:07 UTC,")
+        rows = (LOG_HEADER + changed).splitlines()
+        reordered = b"\n".join(b",".join(reversed(row.split(b","))) for row in rows)
+        path = LOG_PATHS["cfb"]
+        with redirect_stdout(StringIO()) as output:
+            self.run_with_exclusions(b"", b"", before={path: LOG_HEADER + ENTRY + earlier},
+                                     after={path: reordered})
+        self.assertIn("CFB forecast history | week-only ID changes 1", output.getvalue())
+        self.assertNotIn("private", output.getvalue())
+
+    def test_history_rejects_rewrites_even_at_flagged_minutes_before_rendering(self):
+        flag = b"nfl,2026-12-13 14:07,flagged\n"
+        for row in (
+            b"", ENTRY + ENTRY, ENTRY + ENTRY.replace(b"14:07", b"14:06"),
+            ENTRY.replace(b"14:07", b"14:08"), ENTRY.replace(b"live", b"backfill"),
+            ENTRY.replace(b",3,", b",7,"), ENTRY.replace(b"private", b""),
+            ENTRY.replace(b"14T00", b"14T01"), ENTRY.replace(b",A,B,", b",B,A,"),
+            ENTRY.replace(b",9,2026_09_", b",20,2026_20_"),
+        ):
+            with self.subTest(row=row), redirect_stdout(StringIO()) as output:
+                with self.assertRaisesRegex(refresh.SourceFormatError, "^Original forecast history changed$"):
+                    self.run_with_exclusions(flag, flag, after={LOG_PATHS["nfl"]: LOG_HEADER + row})
+                self.assertFalse(self.output.exists())
+                self.assertNotIn("private", output.getvalue())
+
+    def test_college_week_move_cannot_split_merge_or_ambiguously_remap_history(self):
+        second = ENTRY.replace(b"14:07", b"13:45")
+        moved = ENTRY.replace(b",9,2026_09_", b",20,2026_20_")
+        other = moved.replace(b"20,2026_20_", b"21,2026_21_")
+        path = LOG_PATHS["cfb"]
+        for before, after in (
+            (ENTRY + second, moved + second), (moved + second, ENTRY + second),
+            (ENTRY + moved, other + other.replace(b"21,2026_21_", b"22,2026_22_")),
+            (ENTRY, moved.replace(b",20,", b",9,")), (ENTRY, moved.replace(b",1,", b",0,")),
+            (ENTRY.replace(b"live", b"backfill"), ENTRY),
+        ):
+            with self.subTest(after=after), redirect_stdout(StringIO()):
+                with self.assertRaisesRegex(refresh.SourceFormatError, "^Original forecast history changed$"):
+                    self.run_with_exclusions(b"", b"", before={path: LOG_HEADER + before},
+                                             after={path: LOG_HEADER + after})
+                self.assertFalse(self.output.exists())
+
+    def test_missing_or_unreadable_forecast_history_stops_refresh(self):
+        for raw in (None, b"private", LOG_HEADER + b"\xff", LOG_HEADER + b"private"):
+            with self.subTest(raw=raw), redirect_stdout(StringIO()):
+                with self.assertRaises(refresh.SourceFormatError) as error:
+                    self.run_with_exclusions(b"", b"", after={LOG_PATHS["cfb"]: raw})
+                self.assertNotIn("private", str(error.exception))
+                self.assertFalse(self.output.exists())
 
     def test_current_refresh_preserves_all_original_exclusions_before_rendering(self):
         nfl = b"nfl,2026-10-10 12:30,private reason\n"
@@ -508,9 +580,11 @@ class PrivateOutput(unittest.TestCase):
                 return refresh.SOURCES[cache.name].encode()
             if op == "ls-tree":
                 if cache.name == "fb-value-board":
-                    return b"data/forecast_log/known_bad.csv"
+                    return "\n".join(["data/forecast_log/known_bad.csv", *LOG_PATHS.values()]).encode()
                 return b"data/season.json\ndata/weeks/1.json"
             if op == "show":
+                if args[0].endswith("_2026.csv"):
+                    return LOG_HEADER + ENTRY
                 if args[0].endswith(".csv"):
                     return b"league,at,reason\nnfl,2026-10-10 12:30,flagged\n"
                 return b'{"season":2026,"weeks":[{"week":1,"games":1,"ids":["100"]}]}'

@@ -1183,3 +1183,7 @@ An elapsed board start leaves the upcoming list. Without a weekly ID it also fal
 ## Follow frozen IDs when the weekly listing is absent · December 28, 2026
 
 Weekly score checks require an exact listing. If the listing never arrives or disappears, use the original scheduled kickoff to prompt a schedule check after six hours, even when the current board omits the ID. Do not assign a week or count a missing weekly score. Keep archive agreement, forecast eligibility and the prospective roster independent of the reminder clock.
+
+## Preserve the original football logs during refresh · December 28, 2026
+
+Keeping every exclusion flag still allows the rows underneath it to disappear or change. Compare the current 2026 logs with the original board commit before building a page or reporting coverage. College week changes can replace a game ID even when the same forecasts remain intact. Accept only uniquely matched complete histories for those moves. Reject ambiguous moves, splits, merges and NFL ID changes. Keep the prospective sample and all joins to results independent of this comparison.

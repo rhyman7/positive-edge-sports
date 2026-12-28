@@ -1346,3 +1346,7 @@ Confirm that the private review lists distinct times and escapes event IDs. The 
 Run `PYTHONPATH=tests python -m unittest test_forward test_matchup_freshness test_coverage test_refresh`. Test a missing ID with an archive score, simultaneous missing IDs and a second group one microsecond later with the same count. At each deadline the first group must move to due and the next filter must show the new IDs. Verify the next distant check, exact ID search, a pending start across the autumn clock change and a malformed weekly inventory.
 
 Restore a matching listing, a different kickoff and reversed teams. All three leave the missing-ID group. Only the exact match may enter weekly score checks. Verify that weekly overdue counts and grades remain independent of the reminders.
+
+## Original football forecast history · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh`. Check both league logs against synthetic checkpoint data in current refreshes and verify pinned runs skip the checkpoint. Reorder rows and columns, add an equivalent UTC suffix, append a later minute and move a complete college history to another week. Expect one reported ID change. Delete, duplicate or edit a flagged row, insert a backdated row, change the source, split or merge histories, attempt an ambiguous move or change an NFL ID. Each must stop before rendering without printing row content. Missing, malformed and unreadable files must also stop refresh.
