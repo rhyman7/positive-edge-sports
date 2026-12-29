@@ -2700,3 +2700,13 @@ The build and all 556 tests passed, including public-file checks and synthetic N
 At 7:57 a.m. Eastern, 17 college Week 20 and 16 NFL Week 17 starts matched board revision `76ce07e281` by ID, team order and kickoff. The NFL Week 16 archive gained one score since `0b8b6cbeba` with no forecast changes in that file. The 12 NFL archive files checked for Weeks 6 through 17 had no duplicate IDs. The overdue NFL game still lacked a weekly score. Two overdue college games lacked scores in both Week 20 files. This was a targeted comparison without a full private refresh or new grading.
 
 Next, recheck NFL Week 16 for a matching weekly final and confirm unique original evidence across the full archive before grading. Check for new weekly files at the 9:36 a.m. college and 10:51 a.m. NFL Eastern freshness limits and confirm college schedule coverage before the first 2 p.m. Eastern kickoff.
+
+## Check football archive timestamps at both revisions · December 29, 2026
+
+Refresh now rejects a pregame freeze minute later than its board commit. With `--since-board`, the earlier archive also receives the score and freeze checks, including unchanged and deleted weeks. Coverage and Data health group edits to matching forecasts by the two commit times relative to kickoff. All review alerts, the original 67 games, exclusions, adverse evidence and models remain intact.
+
+The build and all 561 tests passed, including synthetic timestamp, exclusion, rendering and public-file checks. Chromium was unavailable for browser checks.
+
+At 8:58 a.m. Eastern, a targeted replay compared 12 NFL and 16 college archive files between `0b8b6cbeba` and `b7d7c9d515`. Both revisions passed the timestamp checks. All 16 NFL Week 17 and 17 college Week 20 forecast edits were between pregame commits. The 33 upcoming starts checked matched the board by ID, team order and kickoff. One NFL Week 16 archive score still lacked a weekly final. Two college Week 20 games still lacked both scores. No full private refresh or new grading was performed.
+
+Next, recheck the college Week 20 file at its 9:36 a.m. Eastern freshness limit and before the first 2 p.m. kickoff. Check NFL Weeks 16 and 17 at 10:51 a.m. Eastern. Require matching weekly and unique original archive evidence before grading.

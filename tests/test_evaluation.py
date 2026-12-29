@@ -512,6 +512,33 @@ class Archive(unittest.TestCase):
             self.run_eval(league=league, archive_commit=start + timedelta(seconds=1))
             self.assertEqual(self.verified, {gid})
 
+    def test_archive_commit_bounds_pregame_freeze_without_a_final(self):
+        minute = utc("2026-11-12T17:55Z")
+        self.outcome.clear()
+        for league in ("nfl", "cfb"):
+            for clock in (minute, minute.astimezone(timezone(timedelta(hours=-5))), minute + timedelta(seconds=59)):
+                self.run_eval((None, None), league=league, archive_commit=clock)
+                self.assertEqual(list(self.checks.values()), ["No verified final"])
+            with self.subTest(league=league), self.assertRaisesRegex(
+                SourceFormatError, "^" + league.upper() + " archive freeze after board commit$"
+            ):
+                self.run_eval((None, None), league=league, archive_commit=minute - timedelta(microseconds=1))
+            self.assertFalse(self.verified or self.archive or self.checks or self.weeks.files)
+
+    def test_archive_commit_freeze_check_preserves_exclusions(self):
+        clock = utc("2026-11-12T17:50Z")
+        self.outcome["123"]["score"] = None
+        self.game["backfilled"] = True
+        self.run_eval((None, None), archive_commit=clock)
+        self.assertEqual(self.checks["123"], "Reconstructed archive")
+        self.game["backfilled"] = False
+        self.run_eval((None, None), extra={SECOND_ID: dict(self.game, id=SECOND_ID)}, archive_commit=clock)
+        self.assertEqual(self.checks["123"], "Ambiguous event identity")
+        for invalid in (None, "invalid", "2026-11-12 18:00", "2026-11-12 18:01"):
+            self.game["frozen_at"] = invalid
+            self.run_eval((None, None), archive_commit=clock)
+            self.assertEqual(self.checks["123"], "No verified final")
+
     def test_archive_commit_from_revision_metadata_reaches_both_leagues(self):
         for league, gid in (("nfl", FIRST_ID), ("cfb", "123")):
             with self.subTest(league=league):

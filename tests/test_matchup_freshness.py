@@ -285,6 +285,12 @@ for(const key of ["lost","revised","differentMatchup","addedAfterStart","retimed
   assert.equal(JSON.stringify(changes),before);
 }
 assert.doesNotMatch(archiveForecastPanel([{...row,retimed:"<bad>",week:"<bad>"}]),/<bad>/);
+assert.doesNotMatch(archiveForecastPanel([row]),/Both before/);
+const timed={...row,revised:6,bothBefore:3,crossedKickoff:1,bothAtOrAfter:2};
+const html=archiveForecastPanel([timed]);
+assert.match(html,/Both before · 3.*Crossed kickoff · 1.*Both at or after · 2/s);
+assert.match(html,/commit times.*cannot establish when/s);
+assert.doesNotMatch(archiveForecastPanel([{...timed,bothBefore:"<bad>"}]),/<bad>/);
 """)
 
     def test_archive_score_changes_warn_only_on_prior_evidence_changes(self):

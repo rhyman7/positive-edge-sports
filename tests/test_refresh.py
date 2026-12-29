@@ -1377,6 +1377,72 @@ class PrivateOutput(unittest.TestCase):
             with self.assertRaisesRegex(refresh.SourceFormatError, "^Cannot compare NFL archive week 1$"):
                 refresh.changed_archive_weeks(None, self.folder, previous, current, forward.CUTOFF)
 
+    def test_previous_archive_clock_checks_deleted_changed_and_unchanged_files(self):
+        old, current = "b" * 40, "a" * 40
+        clock = refresh.utc("2026-12-13T20:59:59Z")
+        for league, prefix in (("nfl", "docs"), ("cfb", "docs/cfb")):
+            path = prefix + "/archive/2026_w00.json"
+            target = self.folder / path
+            target.parent.mkdir(parents=True)
+            gid = "2026_00_A_B"
+            game = dict(id=gid, game_id="02", away="A", home="B", backfilled=False,
+                        kickoff="2026-12-13T22:00Z", frozen_at="2026-12-13 21:00 UTC",
+                        win=dict(raw=0.4, adj=0.3, market=0.5), note="private")
+            for reason, results in (("freeze after board commit", {}),
+                                    ("score at or before kickoff", {gid: dict(away_score=0, home_score=0)})):
+                raw = json.dumps(dict(season=2026, games={gid: game}, results=results)).encode()
+                for status in ("D", "M", ""):
+                    diff = f"{status}\0{path}\0".encode() if status else b""
+                    if status != "D":
+                        target.write_bytes(b'{"season":2026,"games":{}}' if status else raw)
+                    with self.subTest(league=league, reason=reason, status=status), patch(
+                        "refresh.git", side_effect=[diff, raw]
+                    ) as git, self.assertRaisesRegex(
+                        refresh.SourceFormatError, f"^Previous {league.upper()} archive {reason}$"
+                    ):
+                        refresh.changed_archive_weeks(None, self.folder, old, current, clock)
+                    self.assertEqual(git.call_count, 2 if status else 1)
+                    target.unlink(missing_ok=True)
+                # A file added since the checkpoint belongs only to the newer clock.
+                target.write_bytes(raw)
+                with patch("refresh.git", side_effect=[f"A\0{path}\0".encode()]):
+                    refresh.changed_archive_weeks(None, self.folder, old, current, clock)
+                target.unlink()
+
+    def test_previous_archive_clock_resolves_ambiguity_across_files(self):
+        folder = self.folder / "docs/cfb/archive"
+        folder.mkdir(parents=True)
+        old, current = "b" * 40, "a" * 40
+        clock = refresh.utc("2026-12-13T21:00Z")
+        path = "docs/cfb/archive/2026_w01.json"
+        diff = f"D\0{path}\0".encode()
+
+        def raw(week, event, rebuilt):
+            gid = f"2026_{week:02d}_A_B"
+            game = dict(id=gid, game_id=event, backfilled=rebuilt, kickoff=clock.isoformat(),
+                        away="A", home="B", frozen_at="2026-12-13 21:00")
+            return json.dumps(dict(season=2026, games={gid: game},
+                                   results={gid: dict(away_score=0, home_score=0)})).encode()
+
+        unchanged = folder / "2026_w02.json"
+        (folder / "2025_w01.json").write_bytes(b"invalid")
+        (folder / "2026_w02.json.bak").write_bytes(b"invalid")
+        for rebuilt in (False, True):
+            unchanged.write_bytes(raw(2, "2", rebuilt))
+            with patch("refresh.git", side_effect=[diff, raw(1, 2, not rebuilt)]):
+                refresh.changed_archive_weeks(None, self.folder, old, current, clock)
+        unchanged.write_bytes(raw(2, "02", True))
+        with patch("refresh.git", side_effect=[diff, raw(1, 2, False)]), self.assertRaisesRegex(
+            refresh.SourceFormatError, "^Previous CFB archive score at or before kickoff$"
+        ):
+            refresh.changed_archive_weeks(None, self.folder, old, current, clock)
+        # A duplicate board key is a source error even if one copy is backfilled.
+        unchanged.write_bytes(raw(1, "2", True))
+        with patch("refresh.git", side_effect=[diff, raw(1, 2, False)]), self.assertRaisesRegex(
+            refresh.SourceFormatError, "^Cannot compare CFB archive week 2$"
+        ):
+            refresh.changed_archive_weeks(None, self.folder, old, current, clock)
+
     def test_archive_score_changes_never_hide_offsetting_losses(self):
         games = {f"2026_01_{team}_B": dict(away=team, home="B", kickoff="2026-12-10T12:00Z")
                  for team in "ACD"}
@@ -1490,6 +1556,44 @@ class PrivateOutput(unittest.TestCase):
         for clock in (None, start.replace(tzinfo=None)):
             with self.assertRaises(refresh.SourceFormatError):
                 refresh.archive_changes(previous, None, "cfb", 2026, clock)
+
+    def test_archive_forecast_changes_group_same_matchup_edits_by_commit_times(self):
+        earlier = refresh.utc("2026-12-13T20:00Z")
+        later = earlier + timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        starts = [earlier - tick, earlier, earlier + tick, later, later + tick, later, earlier]
+        path = "docs/archive/2026_w01.json"
+        target = self.folder / path
+        target.parent.mkdir(parents=True)
+
+        def archive(current):
+            games = {}
+            for code, when in zip("ABCDEFG", starts):
+                gid = f"2026_01_{code}_H"
+                freeze = "19:01" if current and code in "BCD" else "19:00"
+                value = 0.6 if current and code in "ACEF" else 0.5
+                games[gid] = dict(id=gid, away=code, home="H", kickoff=when.isoformat(),
+                                  frozen_at="2026-12-13 " + freeze, win=dict(raw=0, adj=value, market=1))
+                if current and code == "F":
+                    games[gid]["away"] = "X"
+            return json.dumps(dict(season=2026, games=games)).encode()
+
+        target.write_bytes(archive(True))
+        with patch("refresh.git", side_effect=[f"M\0{path}\0".encode(), archive(False)]):
+            changes = refresh.changed_archive_weeks(None, self.folder, "a" * 40, "b" * 40, earlier, later)
+        row, = changes["archiveForecastChanges"]["nfl"]
+        self.assertEqual((row["revised"], row["retimed"], row["retimedAndRevised"], row["differentMatchup"]),
+                         (2, 2, 1, 1))
+        self.assertEqual((row["bothBefore"], row["crossedKickoff"], row["bothAtOrAfter"]), (1, 2, 2))
+        audit = dict(archiveForecastChanges=[row])
+        self.assertIn("both before 1, crossed kickoff 2, both at or after 2",
+                      next(season.archive_revision_lines(audit)))
+        for bad in (dict(row, bothBefore=2), dict(row, crossedKickoff=False),
+                    {k: v for k, v in row.items() if k != "bothAtOrAfter"}):
+            with self.assertRaises(ValueError):
+                list(season.archive_revision_lines(dict(archiveForecastChanges=[bad])))
+        with self.assertRaises(refresh.SourceFormatError):
+            refresh.archive_changes(archive(False), archive(True), "nfl", 2026, later, current_time=earlier)
 
     def test_archive_forecast_changes_warn_by_file_without_changing_grades(self):
         write, now = self.verified_nfl_fixture()

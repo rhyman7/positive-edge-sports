@@ -112,3 +112,11 @@ For at least two UTC calendar weeks, check the number of weeks, full adjusted mi
 The optional board comparison checks original retrospective probability records before any requirement for a verified final. Require a resolved team pair, known kickoff, strictly earlier recorded freeze minute and valid raw, adjusted and market probabilities. Compare the exact recorded numbers within each file and game key. A changed event ID, kickoff or team order prevents a direct forecast comparison. A new comparable record counts separately if the earlier commit was already at or past kickoff.
 
 This diagnostic checks records, including those that may fail the live log, uniqueness or exclusion checks for grading. It cannot prove when a forecast became available, establish a prediction history between commits or authorize any grade. Never insert a previous probability into the current evaluation. The original prospective cohort remains independent.
+
+### Archive evidence at each board revision
+
+For each unique original event with a known kickoff, reject a pregame freeze minute later than the containing commit. Accept the same UTC minute. Check this even without a weekly listing or a final. Keep existing checks for missing, malformed, flagged and late freezes. The score rule remains strict even at exact kickoff.
+
+With `--since-board`, apply both clock checks independently to each revision. Include deleted weeks on the earlier side and added weeks on the later side. Reuse unchanged files at both times. Resolve duplicate event IDs across the whole revision, counting reconstructed copies toward ambiguity. Reject repeated board keys. No previous score or forecast supplies evidence for a current grade.
+
+For edits to the same matchup, compare both commit times with the shared kickoff. If the earlier commit precedes kickoff and the later one does not, the actual time of the edit relative to kickoff is unknown. Keep every existing review warning.

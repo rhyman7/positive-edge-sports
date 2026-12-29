@@ -1269,3 +1269,9 @@ Keep already stale matches separate. Apply searches after selecting the group so
 ## Retain elapsed board times when a weekly kickoff is unknown · December 29, 2026
 
 A weekly ID can still be present after its time becomes unconfirmed. The listing prevents a missing-ID alert, and the weekly file supplies no clock for a score check. Use the latest elapsed board time to schedule a separate reminder after six hours. Retire it after 24 hours or on a replacement time. Keep the weekly kickoff unknown until that source confirms it. Existing frozen alerts take priority and keep their original clock.
+
+## Check archive evidence at both board commits · December 29, 2026
+
+A later commit can make a pregame score or future freeze look plausible even when the file never changed. Check each revision against its own clock and resolve ambiguous identities separately. Use the already downloaded bytes for unchanged weeks. Fetch earlier blobs only for allowed paths that changed or disappeared.
+
+Report when the two snapshots fall relative to kickoff for edits to the same matchup. This gives reviewers context while retaining every forecast warning. A comparison that spans kickoff cannot date the edit precisely.

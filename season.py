@@ -1988,6 +1988,7 @@ def weekly_revision_lines(audit):
 
 def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
+    timing = {"bothBefore", "crossedKickoff", "bothAtOrAfter"}
     for name, label in ARCHIVE_COMPARISONS.items():
         seen_weeks = set()
         fields = {"added", "lost", "revised", "differentMatchup"}
@@ -1996,7 +1997,9 @@ def archive_revision_lines(audit):
         rows = audit.get(name, [])
         check(isinstance(rows, list))
         for row in rows:
-            check(isinstance(row, dict) and set(row) == fields | {"week"})
+            check(isinstance(row, dict))
+            timed = label == "forecast" and "bothBefore" in row
+            check(set(row) == fields | {"week"} | (timing if timed else set()))
             check(all(type(n) is int and n >= 0 for n in row.values()))
             week = row["week"]
             check(week <= 99 and week not in seen_weeks and any(row[key] for key in fields))
@@ -2006,6 +2009,10 @@ def archive_revision_lines(audit):
             if label == "forecast":
                 line += (f' | added since checkpoint at or after kickoff {row["addedAfterStart"]}, '
                          f'freeze only {row["retimed"]}, freeze and probabilities {row["retimedAndRevised"]}')
+                if timed:
+                    check(sum(row[k] for k in timing) == row["revised"] + row["retimed"] + row["retimedAndRevised"])
+                    line += (f' | same matchup by commit time · both before {row["bothBefore"]}, '
+                             f'crossed kickoff {row["crossedKickoff"]}, both at or after {row["bothAtOrAfter"]}')
             yield line
 
 

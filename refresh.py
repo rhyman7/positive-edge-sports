@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 
-from evaluation import POINT_FIELDS, archive_changes, flagged_builds, forecast_rows, stamp
+from evaluation import ArchiveCheckpoint, POINT_FIELDS, archive_changes, flagged_builds, forecast_rows, stamp
 from forward import CUTOFF, REVISION
 from preflight import (
     SourceFormatError, WeeklyEvidence, manifest_weeks, source_json, utc, week_file_coverage,
@@ -256,7 +256,7 @@ def check_previous_board(cache, board, previous, current, *, current_time):
     return cutoff
 
 
-def changed_archive_weeks(cache, board, previous, current, previous_time):
+def changed_archive_weeks(cache, board, previous, current, previous_time, current_time=None):
     """Read earlier blobs only for changed, approved football archive paths."""
     diff = git(cache, "diff-tree", "-r", "--no-commit-id", "--no-renames", "--name-status",
                "-z", previous, current, "--", "docs/archive", "docs/cfb/archive")
@@ -265,6 +265,8 @@ def changed_archive_weeks(cache, board, previous, current, previous_time):
         raise SourceFormatError("Invalid archive comparison")
     changes = {name: {"nfl": [], "cfb": []} for name in ARCHIVE_COMPARISONS}
     pattern = PATTERNS["fb-value-board"].replace("SEASON", str(CUTOFF.year))
+    checkpoints = {league: ArchiveCheckpoint(league, CUTOFF.year, previous_time) for league in BOARD_PATHS}
+    changed = set()
     for status, name in zip(fields[::2], fields[1::2]):
         path = os.fsdecode(name)
         if "/archive/" not in path or not re.fullmatch(pattern, path):
@@ -272,16 +274,32 @@ def changed_archive_weeks(cache, board, previous, current, previous_time):
         if status not in (b"A", b"M", b"D", b"T"):
             raise SourceFormatError("Invalid archive comparison")
         league = "cfb" if path.startswith("docs/cfb/") else "nfl"
+        changed.add(path)
         week = int(Path(path).stem[-2:])
         old = None if status == b"A" else git(cache, "show", previous + ":" + path)
         new = None if status == b"D" else (board / path).read_bytes()
         try:
-            summaries = archive_changes(old, new, league, CUTOFF.year, previous_time)
+            summaries = archive_changes(old, new, league, CUTOFF.year, previous_time,
+                                        current_time=current_time, checkpoint=checkpoints[league])
         except (KeyError, TypeError, ValueError, AttributeError):
             raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
         for category, counts in summaries.items():
             if any(counts.values()):
                 changes[category][league].append(dict(week=week, **counts))
+    # Unchanged weeks also existed at the earlier commit. Reuse the selected
+    # local bytes and include them in duplicate detection without another fetch.
+    for league, checkpoint in checkpoints.items():
+        folder = board / Path(BOARD_PATHS[league]).parent / "archive"
+        for file in sorted(folder.glob(f"{CUTOFF.year}_w*.json")):
+            path = file.relative_to(board).as_posix()
+            if path in changed or not re.fullmatch(pattern, path):
+                continue
+            try:
+                checkpoint.unchanged(file.read_bytes())
+            except (KeyError, TypeError, ValueError, AttributeError):
+                week = int(file.stem[-2:])
+                raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
+        checkpoint.verify()
     return changes
 
 
@@ -410,7 +428,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
             snapshots = {"forward": REVISION}
             if since_board is not None and since_board != sha:
                 snapshots["previous-board"] = since_board
-                refs.update(changed_archive_weeks(cache, tmp / repo, since_board, sha, previous_time))
+                refs.update(changed_archive_weeks(cache, tmp / repo, since_board, sha, previous_time, current_time))
             for folder, ref in snapshots.items():
                 target = tmp / folder
                 target.mkdir()

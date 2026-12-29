@@ -833,3 +833,7 @@ Only validated Shown starts after the review clock in the original build window 
 Use every original forecast ID absent from the full weekly index, including pending and unverified games. Each deadline is the original scheduled kickoff plus six elapsed hours. Count all deadlines at or before the clock as due, without a 24-hour cutoff. Group all IDs at the earliest later deadline before search. The coverage summary uses the build clock. Performance uses the later of build time and device time.
 
 A missing ID has no weekly file age and cannot contribute to weekly overdue counts. A changed listing still has an ID and stays in schedule review. A recent board alert can concern the same ID and use a different time. Keep those checks separate and retain the existing alert deduplication.
+
+### Timing of archive forecast revisions
+
+In private `audit.archiveForecastChanges` rows, `bothBefore`, `crossedKickoff` and `bothAtOrAfter` partition the sum of `revised`, `retimed` and `retimedAndRevised` by file week. These counts use the two Git committer timestamps and shared scheduled kickoff. Equality with kickoff goes on the at-or-after side. Exclude additions, losses and different matchups from this partition. Older reviews may omit all three fields. Reject incomplete groups, negative or noninteger counts and inconsistent totals.

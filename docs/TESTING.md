@@ -1432,3 +1432,9 @@ Use both Matchups shortcuts with a search and date applied. Check the Data healt
 Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness -k recent_board -k lost_kickoffs`. Include a pending Week 0 ID, a different missing ID with a leading zero, conflicting elapsed times and a later withheld replacement in both orders. Check the exact six-hour and 24-hour boundaries. Require a matching untimed weekly ID and week. Reject duplicate reminders and extra fields.
 
 In Data health, verify the two schedule groups have separate counts, UTC times and deadlines. The pending group shows the week. Coverage must omit event IDs. Check exit 3 when due and a single alert when a frozen game already requires attention. With an original archive score and an untimed weekly listing, verify the entire review matches the baseline after removing the new reminder.
+
+## Archive timestamps and forecast edits across kickoff · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_refresh test_matchup_freshness -k archive_commit -k previous_archive_clock -k archive_forecast_changes -k archive_score_changes -k since_board`. Use synthetic NFL and college records. Check a freeze one microsecond after the commit, the same UTC minute, an equivalent offset and a missing weekly listing. Include an earlier zero-zero score, unchanged and deleted files, a newly added file, duplicate board keys and a reconstructed copy in another week. Unchanged files must require no earlier Git read.
+
+Check all three edit types with kickoff on either commit and one microsecond to each side. Timing counts must partition same-matchup changes. Reject inconsistent totals and partial fields. Confirm the private table escapes counts, omits timing for legacy comparisons and preserves warnings. Verify CLI output contains only aggregate changes.
