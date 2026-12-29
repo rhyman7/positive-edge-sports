@@ -2265,6 +2265,100 @@ assert.equal(fields.returnScoreGap.hidden,true);
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_recent_results_open_exact_gap_and_restore_kickoff_focus(self):
+        self.run_script(r"""
+league="cfb";
+const base={week:0,away:"A",home:"B",final:true,archive:"Score recorded",reason:"Score conflict",
+  time:"2026-10-31T05:00:00Z",updated:"2026-10-31T11:00:00Z"};
+d.audit={overdue:0,gaps:[{...base,id:"2"},{...base,id:"02"},{...base,id:"20"}]};
+const before=JSON.stringify(d);
+const kickoff={open:false};
+const link={dataset:{recentEvent:"02",recentTarget:"gap"},closest:()=>kickoff,
+  focus(){document.activeElement=this;}};
+const back={dataset:{},hidden:true};
+const fields={gapRows:{querySelectorAll:()=>[]},resultGaps:{open:false},gapAge:{value:"",options:[]},
+  gapPage:{value:"",selectedIndex:0},gapPages:{},gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{},
+  gapTeam:{value:"old",focus(){document.activeElement=this;}},gapWeek:{value:"0"},gapEvidence:{value:"both"},
+  gapReason:{value:""},gapArchive:{value:""},recentResults:{open:false},"recent-event-02":link,gapRecentBack:back};
+document.getElementById=id=>fields[id];
+const click=b=>handlers.click({target:{closest:()=>b}});
+click(link);
+assert.ok(fields.resultGaps.open);
+assert.equal(fields.gapTeam.value,"Event 02");
+assert.equal(fields.gapWeek.value,"0");
+assert.equal(fields.gapEvidence.value,"");
+assert.deepEqual(displayedGaps.get(fields.gapRows).map(r=>r.id),["02"]);
+assert.equal(document.activeElement,fields.gapTeam);
+assert.equal(back.hidden,false);
+click(back);
+assert.ok(fields.recentResults.open && kickoff.open);
+assert.equal(document.activeElement,link);
+fields.gapTeam.value="02";
+filterGaps();
+assert.equal(back.hidden,true);
+assert.equal(JSON.stringify(d),before);
+""")
+
+    def test_recent_results_open_current_score_list_across_six_hour_deadline(self):
+        self.run_score_script(r"""
+league="nfl";
+const id="2026_01_A_B", other="2026_01_A_BB";
+d.audit={};
+d.weeklyV1=[id,other].map(k=>[k,1,"A","B","2026-10-31T07:00:00.000001Z",null]);
+const before=JSON.stringify(d);
+const kickoff={open:false};
+const link={dataset:{recentEvent:id,recentTarget:"check"},closest:()=>kickoff,
+  focus(){document.activeElement=this;}};
+fields["recent-event-"+id]=link;
+fields.recentResults={open:false};
+const click=b=>handlers.click({target:{closest:()=>b}});
+for(const prefix of ["earlyScore","score"]){
+  fields[prefix+"RecentBack"]={dataset:{},hidden:true};
+  const input=fields[prefix+"Query"];
+  input.dataset={};
+  input.focus=()=>document.activeElement=input;
+}
+tick("12:59:59");
+picker.value="later";
+agePicker.value="old";
+for(const prefix of ["earlyScore","score"]){
+  const input=fields[prefix+"Query"];
+  const back=fields[prefix+"RecentBack"];
+  fields[prefix+"Timing"].value="After kickoff";
+  fields[prefix+"Archive"].value="Score recorded";
+  reviewClock=()=>preciseInstant(prefix==="earlyScore"?"2026-10-31T13:00:00Z":"2026-10-31T13:00:00.000001Z");
+  click(link);
+  assert.equal(document.activeElement,input);
+  assert.equal(input.value,"Event "+id);
+  const panel=fields[prefix+"Checks"];
+  assert.ok(panel.open && !panel.hidden);
+  assert.deepEqual(panel.querySelectorAll("li").filter(r=>!r.hidden).map(r=>reminderRows.get(r).reminder.id),[id]);
+  assert.equal(back.hidden,false);
+  click(back);
+  assert.ok(fields.recentResults.open && kickoff.open);
+  assert.equal(document.activeElement,link);
+  input.value="Event "+other;
+  filterScoreChecks(prefix);
+  assert.equal(back.hidden,true);
+  if(prefix==="earlyScore"){
+    click(link);
+    fields.scoreQuery.value="another reminder";
+    panel.contains=el=>el===input;
+    fields.recentResults.open=kickoff.open=false;
+    tick("13:00:00.000001");
+    assert.ok(panel.hidden);
+    assert.equal(document.activeElement,link);
+    assert.ok(fields.recentResults.open && kickoff.open);
+    assert.equal(fields.scoreQuery.value,"another reminder");
+    // Leave the list on the previous tick. The next click must move it
+    // to the due list even if the periodic update has not run yet.
+    tick("13:00:00");
+    assert.equal(fields.scoreChecks.hidden,true);
+  }
+}
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_recent_results_keep_verified_games_when_there_are_no_gaps(self):
         self.run_script("""
 {
@@ -2278,7 +2372,7 @@ d.notebookChecks = {};
 const html = resultSummary(d.audit);
 assert.match(html,/Weekly kickoffs in past 24h · 1 start</);
 assert.match(html,/Event 2026_01_A_B<br>Verified final/);
-assert.doesNotMatch(html,/Check from|Overdue since|id="resultGaps"/);
+assert.doesNotMatch(html,/Check from|Overdue since|id="resultGaps"|data-recent-event/);
 data.built="2026-10-31T12:00:00.000001+00:00";
 assert.equal(recentResults(),"");
 }
@@ -2325,6 +2419,11 @@ for(const [id,week,away,home,time,result] of rows) {
 const before = JSON.stringify(d);
 const html = recentResults();
 assert.match(html,/Weekly kickoffs in past 24h · 7 starts/);
+assert.equal((html.match(/data-recent-event=/g)||[]).length,5);
+assert.match(html,/data-recent-event="4" data-recent-target="gap"/);
+assert.match(html,/data-recent-event="5" data-recent-target="gap"/);
+assert.match(html,/data-recent-event="2" data-recent-target="check"/);
+assert.doesNotMatch(html,/data-recent-event="(?:3|6|7|8|10)"/);
 assert.match(html,/2 verified · 1 unverified final · 2 overdue · 2 in first six hours/);
 assert.equal((html.match(/<details/g)||[]).length,6);
 assert.ok(html.indexOf("Event 10") < html.indexOf("Event 3"));
@@ -2353,7 +2452,7 @@ for (const change of [
 ]) {
   d=JSON.parse(before);
   change();
-  assert.doesNotMatch(recentResults(),/Event |verified ·/);
+  assert.doesNotMatch(recentResults(),/Event |verified ·|data-recent-event/);
 }
 }
 """)

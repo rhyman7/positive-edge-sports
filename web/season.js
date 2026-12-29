@@ -586,6 +586,7 @@ function filterScoreChecks(prefix = "score") {
     status +=
       " · Frozen roster could not be validated. Searching weekly listings only.";
   $(early ? "clearEarlyScoreQuery" : "clearScoreQuery").hidden = !input.value;
+  updateRecentReturn(prefix, exactId);
   setTiming($(prefix + "CheckCount"), status);
 }
 
@@ -802,8 +803,13 @@ function updateScoreChecks(now) {
   const roster = filter && currentFrozenRoster(reviewTime(data.built));
   const files = reminderFiles();
   const byCheck = (a, b) => a.check.localeCompare(b.check);
-  if (!early.length && earlyPanel.contains(document.activeElement))
-    (count ? panel.querySelector("summary") : $("nextScoreCheck")).focus();
+  if (!early.length && earlyPanel.contains(document.activeElement)) {
+    // The last early check can move while the reviewer is using its controls.
+    // Return to the same game without replacing a different reminder search.
+    const recent = $("earlyScoreRecentBack")?.dataset.returnRecent;
+    if (!recent || !focusRecentEvent(recent))
+      (count ? panel.querySelector("summary") : $("nextScoreCheck")).focus();
+  }
   earlyPanel.hidden = !early.length;
   if (!early.length) {
     $("earlyScoreWindow").value = "";
@@ -2863,6 +2869,7 @@ function filterGaps({
   const groups = gapGroups(panel);
   const q = $("gapTeam").value.trim().toLowerCase();
   const exactId = exactEventId(q);
+  updateRecentReturn("gap", exactId);
   const matches = q
     ? d.audit.gaps.filter((r) =>
         matchesWeeklyEvent(r, groups?.get(r.id), q, exactId),
@@ -3051,7 +3058,35 @@ function scoreFilters(prefix) {
   <p id="${prefix}TimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.${early ? " File age at the six-hour check assumes no update. Refresh before the 24-hour limit if it comes first." : ""}</p>
   <p id="${prefix}TimeMissing" hidden>Weekly file time unavailable. This review has no validated weekly inventory.</p>
   <p id="${prefix}QueryHelp">Enter a team code or part of an event ID. For an exact match, type Event followed by a space and the full ID.</p>
-  <p role="status" id="${prefix}CheckCount"></p>`;
+  <p role="status" id="${prefix}CheckCount"></p>
+  ${recentReturnButton(prefix)}`;
+}
+
+function recentReturnButton(prefix) {
+  return `<button type="button" id="${prefix}RecentBack" hidden>Back to recent kickoff</button>`;
+}
+
+function focusRecentEvent(id) {
+  const source = $("recent-event-" + id);
+  if (!source) return false;
+  $("recentResults").open = true;
+  source.closest("details").open = true;
+  source.focus();
+  return true;
+}
+
+function updateRecentReturn(prefix, exactId) {
+  const back = $(prefix + "RecentBack");
+  if (!back) return;
+  const id = exactId?.toUpperCase();
+  const source = id && $("recent-event-" + id);
+  back.hidden = source?.dataset.recentTarget !== (prefix === "gap" ? "gap" : "check");
+  if (back.hidden) {
+    delete back.dataset.returnRecent;
+  } else {
+    back.dataset.returnRecent = id;
+    setTiming(back, "Back to recent kickoff for event " + id);
+  }
 }
 
 // Use the build clock throughout. Only the separate reminders follow the
@@ -3072,7 +3107,7 @@ function recentResultGroups(index, built) {
     if (!groups.has(key))
       groups.set(key, { at, start, week, file: weeks.get(week), entries: [], waiting: 0 });
     const group = groups.get(key);
-    let status, evidence = "";
+    let status, evidence = "", action = "";
     if (Array.isArray(result)) {
       counts.verified++;
       status = result[0] === result[1] ? "Verified tie" : "Verified final";
@@ -3091,9 +3126,12 @@ function recentResultGroups(index, built) {
       const needed = gapEvidence(gap ?? { final: false, archive });
       evidence = ` · ${evidenceLabels[needed]}<br>Archive · ${esc(archive)}`;
       if (gap?.final) evidence += `<br>${esc(gapFollowUp(gap))}`;
+      const label = gap ? "Review result gap" : "Find score check";
+      action = ` <button type="button" id="recent-event-${esc(id)}" data-recent-event="${esc(id)}" data-recent-target="${gap ? "gap" : "check"}"
+        aria-controls="${gap ? "resultGaps" : "earlyScoreChecks scoreChecks"}" aria-label="${label} for event ${esc(id)}">${label}</button>`;
     }
     group.entries.push(`<li><strong>${schedulePair(game.away, game.home)}</strong>
-      · Event ${esc(id)}<br>${status}${evidence}</li>`);
+      · Event ${esc(id)}<br>${status}${evidence}${action}</li>`);
   }
   const ordered = [...groups.values()].sort((a, b) => a.at - b.at || a.week - b.week);
   return { ordered, counts };
@@ -3366,6 +3404,7 @@ function resultSummary(a) {
     <p role="status" aria-atomic="true" id="gapStatusText"><span id="gapCount">${a.gaps.length} of ${a.gaps.length} games</span> · <span id="gapActive">No active filters</span><span id="gapRange"></span><span id="gapLookup"></span></p>
     <label id="gapPages" hidden>Result range<select id="gapPage" aria-controls="gapRows" aria-describedby="gapStatusText"></select></label>
     <div id="gapRows"></div>
+    ${recentReturnButton("gap")}
     <button type="button" id="returnScoreGap" hidden>Back to score alert</button>
     <button type="button" id="returnOverdueWeek" hidden>Back to overdue scores</button>
     <button type="button" id="returnScoreRecheck" hidden>Back to weekly score rechecks</button>
@@ -4268,6 +4307,11 @@ function showScoreCheck(id) {
   );
   if (!prefix) return $("nextScoreCheck").focus();
   $(prefix + "Checks").open = true;
+  // Direct navigation can reuse a list already filtered for another game.
+  for (const suffix of ["Timing", "Archive", "Frozen", "Age", "Window"]) {
+    const control = $(prefix + suffix);
+    if (control) control.value = "";
+  }
   $(prefix + "Query").value = "Event " + id;
   filterScoreChecks(prefix);
   $(prefix + "Query").focus();
@@ -6031,6 +6075,19 @@ document.addEventListener("click", (e) => {
     ($("gapRows").querySelector(".scroll") || $("gapTeam")).focus();
     return;
   }
+  if (x.recentEvent !== undefined) {
+    if (x.recentTarget === "gap") {
+      $("resultGaps").open = true;
+      $("gapTeam").value = "Event " + x.recentEvent;
+      filterGaps({ resetRange: true, reveal: true });
+      $("gapTeam").focus();
+      return;
+    }
+    // A check can become due after the last timer tick.
+    updateScoreChecks(reviewClock());
+    return showScoreCheck(x.recentEvent);
+  }
+  if (x.returnRecent !== undefined) return focusRecentEvent(x.returnRecent);
   if (b.id === "clearGaps") return showGaps();
   if (x.dueStarts !== undefined) {
     if (b.getAttribute("aria-disabled") !== "true")

@@ -1299,3 +1299,9 @@ Keep file choices stable across clock updates so the selection cannot silently s
 A pregame checkpoint can lack an eligible forecast while a later snapshot contains one with a pregame freeze minute. If the later commit reached kickoff, these two snapshots alone cannot confirm pregame availability. Flag that file week for review and distinguish it from a forecast already absent at a checkpoint after kickoff. Preserve every existing warning and count each file week once.
 
 Use the kickoff on the side that contains the comparable forecast. An incomplete replacement can carry a different kickoff. Keep addition and loss timing separate from edits to comparable records on both sides. These diagnostics leave forecast selection, exclusions and grades unchanged.
+
+## Follow unresolved games from recent kickoffs · December 29, 2026
+
+Use the validated weekly ID for navigation, including leading zeros. Teams and start times alone cannot distinguish every listing. Only unresolved games get a link. Keep the recent kickoff list on the build clock and recheck the device clock before opening a six-hour reminder. An offline reminder cannot change the saved result status.
+
+Reuse the exact event filters. Reveal a result gap by clearing only incompatible filters. For score checks, reset the destination list’s filters so an earlier selection cannot hide the game. If the last early check leaves while that panel has focus, return to its linked kickoff without overwriting an independent reminder search.

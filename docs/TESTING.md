@@ -1462,3 +1462,9 @@ Check that **Refresh needed for kickoffs in next 24h** respects unsaved edits, c
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast -k archive_score`. In both leagues, compare an absent or incomplete record with a complete forecast, then reverse the revisions. Put kickoff exactly at each commit and one microsecond to either side. Give the incomplete record a different kickoff. Check the timing groups against the complete side, including missing files, Week 0 and unchanged score counts.
 
 An addition crossing kickoff alone must trigger exit 3 with `--fail-on-gaps`. An addition between two pregame commits alone must stay quiet. Retain one warning per file week even with several losses. Check malformed counts, incomplete timing groups, legacy rows, escaped text and the separation of score and forecast warnings.
+
+## Recent kickoff links · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k recent_results -k early -k score -k gap`. Check simultaneous starts with IDs 2, 02 and 20, including Week 0. Verify an exact search clears an incompatible evidence filter while retaining the correct week. Confirm verified scores, ties and invalid reviews offer no result links.
+
+Open an early check one microsecond before the deadline, then at the deadline without an intervening timer update. Confirm the appropriate list opens, a similar ID stays hidden, and keyboard focus reaches the search field. Test the return action with both kickoff sections closed. When a focused panel loses its last early game, verify that focus returns to the game without replacing another reminder search. Confirm the review data remains unchanged.
