@@ -1293,3 +1293,9 @@ Join the comparison to validated current outcomes in memory. Check the earlier w
 Several games can share a file limit even when only one starts in the next day. Show a rolling count on Matchups and use the same set of scheduled starts for file deadlines and filters in Data health. Count a game once in the shortcut and once per file it needs. A withheld game uses its weekly listing. A board-only game uses the board.
 
 Keep file choices stable across clock updates so the selection cannot silently switch to a different source after kickoff. Require an exact weekly listing and update time for a week filter. Keep unknown assignments out of the named weeks and show a warning when they affect the plan. Compute these groups locally from the existing review.
+
+## Flag new archive forecasts when the comparison spans kickoff · December 29, 2026
+
+A pregame checkpoint can lack an eligible forecast while a later snapshot contains one with a pregame freeze minute. If the later commit reached kickoff, these two snapshots alone cannot confirm pregame availability. Flag that file week for review and distinguish it from a forecast already absent at a checkpoint after kickoff. Preserve every existing warning and count each file week once.
+
+Use the kickoff on the side that contains the comparable forecast. An incomplete replacement can carry a different kickoff. Keep addition and loss timing separate from edits to comparable records on both sides. These diagnostics leave forecast selection, exclusions and grades unchanged.

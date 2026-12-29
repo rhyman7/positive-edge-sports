@@ -377,6 +377,23 @@ assert.match(html,/commit times.*cannot establish when/s);
 assert.doesNotMatch(archiveForecastPanel([{...timed,bothBefore:"<bad>"}]),/<bad>/);
 """)
 
+    def test_archive_forecast_additions_and_losses_show_uncertain_timing(self):
+        self.run_script(r"""
+const old={week:0,added:1,lost:0,revised:0,differentMatchup:0,addedAfterStart:0,
+  retimed:0,retimedAndRevised:0,bothBefore:0,crossedKickoff:0,bothAtOrAfter:0};
+const row={...old,week:1,addedBefore:1,addedCrossedKickoff:0,lostBefore:0,lostCrossedKickoff:0,lostAtOrAfter:0};
+assert.doesNotMatch(archiveForecastPanel([old]),/Additions and losses by commit time/);
+assert.doesNotMatch(archiveForecastPanel([row]),/details open|class="warning"/);
+const crossing={...row,addedBefore:0,addedCrossedKickoff:1};
+const html=archiveForecastPanel([crossing]);
+assert.match(html,/details open.*class="warning".*Additions and losses by commit time/s);
+assert.match(html,/Added.*Both before · 0.*Crossed kickoff · 1.*Both at or after · 0/s);
+assert.match(html,/cannot establish when/);
+const lost={...row,lost:6,lostBefore:1,lostCrossedKickoff:2,lostAtOrAfter:3};
+assert.match(archiveForecastPanel([lost]),/Lost.*Both before · 1.*Crossed kickoff · 2.*Both at or after · 3/s);
+assert.doesNotMatch(archiveForecastPanel([{...row,lostBefore:"<bad>",addedCrossedKickoff:"<bad>"}]),/<bad>/);
+""")
+
     def test_archive_score_changes_warn_only_on_prior_evidence_changes(self):
         self.run_script(r"""
 assert.equal(archiveScorePanel(undefined),"");

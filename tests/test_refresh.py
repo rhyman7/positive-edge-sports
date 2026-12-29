@@ -1654,6 +1654,74 @@ class PrivateOutput(unittest.TestCase):
         with self.assertRaises(refresh.SourceFormatError):
             refresh.archive_changes(archive(False), archive(True), "nfl", 2026, later, current_time=earlier)
 
+    def test_archive_forecast_additions_and_losses_use_the_recorded_kickoff(self):
+        earlier = refresh.utc("2026-12-13T20:00Z")
+        later = earlier + timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+
+        def archive(when, complete=True):
+            gid = "2026_01_A_B"
+            game = dict(id=gid, game_id=1, backfilled=False, away="A", home="B",
+                        kickoff=when.isoformat(), frozen_at="2026-12-13 19:00",
+                        win=dict(raw=0.5, adj=0.5, market=1 if complete else None))
+            return json.dumps(dict(season=2026, games={gid: game})).encode()
+
+        for league in ("nfl", "cfb"):
+            for start, added, lost in [
+                (earlier - tick, "addedAfterStart", "lostAtOrAfter"),
+                (earlier, "addedAfterStart", "lostAtOrAfter"),
+                (earlier + tick, "addedCrossedKickoff", "lostCrossedKickoff"),
+                (later - tick, "addedCrossedKickoff", "lostCrossedKickoff"),
+                (later, "addedCrossedKickoff", "lostCrossedKickoff"),
+                (later + tick, "addedBefore", "lostBefore"),
+            ]:
+                for other in (None, archive(later + timedelta(days=1), complete=False)):
+                    for before, after, expected in [
+                        (other, archive(start), added), (archive(start), other, lost)
+                    ]:
+                        with self.subTest(league=league, start=start, expected=expected):
+                            changes = refresh.archive_changes(before, after, league, 2026, earlier, current_time=later)
+                            self.assertFalse(any(changes["archiveScoreChanges"].values()))
+                            counts = changes["archiveForecastChanges"]
+                            total = "lost" if expected == lost else "added"
+                            fields = {expected} if expected == "addedAfterStart" else {expected, total}
+                            self.assertEqual({k: v for k, v in counts.items() if v}, dict.fromkeys(fields, 1))
+                            data = self.football_snapshot(later, frozen=False)
+                            data["audit"]["archiveForecastChanges"] = [dict(week=1, **counts)]
+                            line, = season.archive_revision_lines(data["audit"])
+                            self.assertIn("additions by commit time", line)
+                            self.assertIn("losses by commit time", line)
+                            self.assertNotIn("2026_01", line)
+                            self.assertEqual(season.current_football_gaps(data, later), {} if expected == "addedBefore"
+                                             else {"archive weeks needing forecast review": 1})
+
+    def test_archive_forecast_crossing_alone_needs_review_and_counts_once(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        row = dict(week=0, added=1, lost=0, revised=0, differentMatchup=0, retimed=0,
+                   retimedAndRevised=0, addedAfterStart=0, bothBefore=0, crossedKickoff=0,
+                   bothAtOrAfter=0, addedBefore=0, addedCrossedKickoff=1, lostBefore=0,
+                   lostCrossedKickoff=0, lostAtOrAfter=0)
+        nfl["audit"]["archiveForecastChanges"] = [row]
+        cfb["audit"]["archiveForecastChanges"] = [dict(row, addedBefore=1, addedCrossedKickoff=0)]
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(["--since-board", "b" * 40, "--check-football", "--fail-on-gaps"])
+            self.assertEqual(caught.exception.code, 3)
+            self.assertIn("additions by commit time · both before 0, crossed kickoff 1", log.getvalue())
+            self.assertIn("NFL attention | archive weeks needing forecast review 1", log.getvalue())
+            self.assertNotIn("CFB attention", log.getvalue())
+        row.update(lost=3, lostBefore=1, lostCrossedKickoff=1, lostAtOrAfter=1)
+        self.assertEqual(season.current_football_gaps(nfl, now), {"archive weeks needing forecast review": 1})
+        for bad in (dict(row, addedBefore=1), dict(row, lostBefore=0), dict(row, lostAtOrAfter=True),
+                    dict(row, addedCrossedKickoff=-1), {k: v for k, v in row.items() if k != "lostBefore"},
+                    {k: v for k, v in row.items() if k not in {"bothBefore", "crossedKickoff", "bothAtOrAfter"}}):
+            with self.assertRaises(ValueError):
+                list(season.archive_revision_lines(dict(archiveForecastChanges=[bad])))
+
     def test_archive_forecast_changes_warn_by_file_without_changing_grades(self):
         write, now = self.verified_nfl_fixture()
         baseline = season.integrate(self.folder, "nfl", now)

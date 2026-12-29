@@ -2097,6 +2097,7 @@ def weekly_revision_lines(audit):
 def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
     timing = {"bothBefore", "crossedKickoff", "bothAtOrAfter"}
+    turnover = {"addedBefore", "addedCrossedKickoff", "lostBefore", "lostCrossedKickoff", "lostAtOrAfter"}
     for name, label in ARCHIVE_COMPARISONS.items():
         seen_weeks = set()
         fields = {"added", "lost", "revised", "differentMatchup"}
@@ -2107,7 +2108,9 @@ def archive_revision_lines(audit):
         for row in rows:
             check(isinstance(row, dict))
             timed = label == "forecast" and "bothBefore" in row
-            check(set(row) == fields | {"week"} | (timing if timed else set()))
+            changes_timed = timed and "addedBefore" in row
+            expected = fields | {"week"} | (timing if timed else set())
+            check(set(row) == expected | (turnover if changes_timed else set()))
             check(all(type(n) is int and n >= 0 for n in row.values()))
             week = row["week"]
             check(week <= 99 and week not in seen_weeks and any(row[key] for key in fields))
@@ -2121,6 +2124,14 @@ def archive_revision_lines(audit):
                     check(sum(row[k] for k in timing) == row["revised"] + row["retimed"] + row["retimedAndRevised"])
                     line += (f' | same matchup by commit time · both before {row["bothBefore"]}, '
                              f'crossed kickoff {row["crossedKickoff"]}, both at or after {row["bothAtOrAfter"]}')
+                if changes_timed:
+                    check(row["addedBefore"] + row["addedCrossedKickoff"] == row["added"])
+                    check(row["lostBefore"] + row["lostCrossedKickoff"] + row["lostAtOrAfter"] == row["lost"])
+                if changes_timed and (row["added"] or row["addedAfterStart"] or row["lost"]):
+                    line += (f' | additions by commit time · both before {row["addedBefore"]}, '
+                             f'crossed kickoff {row["addedCrossedKickoff"]}, both at or after {row["addedAfterStart"]}'
+                             f' | losses by commit time · both before {row["lostBefore"]}, '
+                             f'crossed kickoff {row["lostCrossedKickoff"]}, both at or after {row["lostAtOrAfter"]}')
             yield line
 
 
@@ -2162,8 +2173,11 @@ def current_football_gaps(data, now):
         counts["weekly timestamp conflicts"] = len(conflicts)
     # Count affected files separately from event gaps. Moves can span two files.
     for name, label in ARCHIVE_COMPARISONS.items():
+        review_fields = ("lost", "revised", "differentMatchup")
+        if label == "forecast":
+            review_fields += ("retimed", "retimedAndRevised", "addedAfterStart", "addedCrossedKickoff")
         changed_weeks = sum(
-            any(n for key, n in row.items() if key not in ("week", "added"))
+            any(row.get(key) for key in review_fields)
             for row in audit.get(name, [])
         )
         if changed_weeks:

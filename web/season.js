@@ -3220,23 +3220,34 @@ function archiveScorePanel(rows) {
 function archiveForecastPanel(rows) {
   if (!rows?.length) return "";
   const timed = rows.some((r) => r.bothBefore !== undefined);
-  const timing = (r) => {
-    if (r.bothBefore === undefined) return "Unavailable";
-    return `Both before · ${esc(r.bothBefore)}<br>Crossed kickoff · ${esc(r.crossedKickoff)}<br>Both at or after · ${esc(r.bothAtOrAfter)}`;
+  const timing = (before, crossed, after) => {
+    if (before === undefined) return "Unavailable";
+    return `Both before · ${esc(before)}<br>Crossed kickoff · ${esc(crossed)}<br>Both at or after · ${esc(after)}`;
   };
+  const changes = [];
+  for (const r of rows) {
+    if (r.addedBefore === undefined) continue;
+    if (r.added || r.addedAfterStart)
+      changes.push([esc(r.week), "Added", timing(r.addedBefore, r.addedCrossedKickoff, r.addedAfterStart)]);
+    if (r.lost)
+      changes.push([esc(r.week), "Lost", timing(r.lostBefore, r.lostCrossedKickoff, r.lostAtOrAfter)]);
+  }
   const attention = rows.some((r) =>
-    r.lost || r.addedAfterStart || r.revised || r.retimed || r.retimedAndRevised || r.differentMatchup);
+    r.lost || r.addedAfterStart || r.addedCrossedKickoff || r.revised || r.retimed || r.retimedAndRevised || r.differentMatchup);
   const cells = rows.map((r) => [
     esc(r.week),
     `Added · ${esc(r.added)}<br>Late additions · ${esc(r.addedAfterStart)}<br>Lost · ${esc(r.lost)}`,
     `Probabilities only · ${esc(r.revised)}<br>Freeze time only · ${esc(r.retimed)}<br>Both · ${esc(r.retimedAndRevised)}`,
-    ...(timed ? [timing(r)] : []),
+    ...(timed ? [timing(r.bothBefore, r.crossedKickoff, r.bothAtOrAfter)] : []),
     esc(r.differentMatchup),
   ]);
   return `<details${attention ? " open" : ""}><summary>Archive forecast changes since the previous board</summary>
     ${attention ? '<p class="warning">Compare the archive revisions and live log before interpreting retrospective performance.</p>' : ""}
     ${table(["File week", "Forecast records", "Same matchup", ...(timed ? ["Same matchup by commit time"] : []), "Different matchup"], cells, "Changes to original archive forecasts")}
-    ${timed ? "<p>The timing column groups the same edits by the two board commit times relative to kickoff. Crossed kickoff means the earlier commit preceded kickoff and the later one was at or after kickoff. Do not add these counts to the edit totals.</p>" : ""}
+    ${changes.length ? `<h4>Additions and losses by commit time</h4>
+      <p>This table groups all additions, including late additions, by the new record’s kickoff. It groups losses by the earlier record’s kickoff. When an addition crosses kickoff, check for independent evidence that the forecast existed before the game.</p>
+      ${table(["File week", "Change", "Board commits relative to kickoff"], changes, "Additions and losses by commit time")}` : ""}
+    ${timed ? "<p>Timing counts describe the same records using the two board commit times. Crossed kickoff means the earlier commit preceded kickoff and the later one was at or after kickoff. Do not add these counts to the change totals.</p>" : ""}
     <p>Each record needs a pregame freeze time and all three probabilities. A final score is optional. A new file or game key can appear as a loss and an addition.</p>
     <p>Late additions are counted separately when the earlier board commit was already at or past kickoff. These two snapshots cannot establish when a forecast first existed.</p>
     <p>Changes to the event ID, team order or kickoff take precedence over probability and freeze changes. Counts do not change grades or the original prospective sample.</p></details>`;

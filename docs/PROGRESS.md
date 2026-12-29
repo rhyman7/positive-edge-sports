@@ -2740,3 +2740,11 @@ The build and all 570 tests passed, including public-file checks and keyboard fo
 At 11:52 a.m. Eastern, a private replay of NFL `42fb7399b9`, college `6d7982b1c2` and board `153c425ccf` checked forecast history, exclusions and both frozen panels. All 16 NFL and 17 college upcoming starts matched. The rendered JavaScript and coverage report agreed that one college start needed both files refreshed before its December 30 kickoff at 11:30 a.m. Eastern. The other three college starts in the next day had recent enough files. Two overdue college games still lacked both scores.
 
 Next, recheck college Week 20 and the board before the December 29 games begin at 2 p.m. Eastern. For the December 30 morning start, verify that both replacement files were generated at or after 11:30 a.m. Eastern on December 29. Check the two missing results against original archive evidence and run visual checks when Chromium is available.
+
+## Check forecast additions and losses around kickoff · December 29, 2026
+
+With `--since-board`, a forecast absent in a pregame snapshot and present at or after kickoff now triggers a file review warning. Coverage and Data health separate additions and losses by commit timing. No publication time is inferred. The build and all 573 automated tests passed, including public-file checks. Another 420 synthetic timing cases passed. Chromium was unavailable for visual checks.
+
+At 12:54 p.m. Eastern, the private review compared boards `153c425ccf` and `b6d9150f00` with NFL `665c056be8` and college `6d7982b1c2`. The only changed archive file was college Week 20. All 17 forecast edits were between pregame commits. There were no additions, losses or score changes. Both league reviews were identical after removing the new timing details. Forecast history, exclusions and the original 30 NFL and 37 college games passed validation.
+
+All 33 upcoming starts matched. The newer board covers the December 30 morning kickoff under the 24-hour rule. Week 20 still needs an update generated at or after December 29 at 11:30 a.m. Eastern. Two college games still lacked both scores. Next, recheck the weekly file and archive for those results, and verify schedule coverage as the December 29 games begin at 2 p.m. Eastern.

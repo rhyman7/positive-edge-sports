@@ -315,12 +315,26 @@ def _archive_records(raw, league, season, *, checkpoint=None, compare=True):
 def _archive_changes(before, after, *, previous_time=None, current_time=None):
     """Count differences within one archive file, never across game keys."""
     added = after.keys() - before.keys()
-    counts = dict(added=len(added), lost=len(before.keys() - after.keys()), revised=0, differentMatchup=0)
+    lost = before.keys() - after.keys()
+    counts = dict(added=len(added), lost=len(lost), revised=0, differentMatchup=0)
+
+    def timing(kickoff):
+        if current_time < kickoff:
+            return "bothBefore"
+        return "crossedKickoff" if previous_time < kickoff else "bothAtOrAfter"
+
     if previous_time is not None:
         # A checkpoint can establish absence without dating first publication.
         late = sum(after[gid].matchup[1] <= previous_time for gid in added)
         counts.update(added=len(added) - late, addedAfterStart=late, retimed=0, retimedAndRevised=0)
         if current_time is not None:
+            # Use the kickoff from the side with a comparable forecast. An
+            # incomplete replacement may carry a different scheduled start.
+            gains = Counter(timing(after[gid].matchup[1]) for gid in added)
+            losses = Counter(timing(before[gid].matchup[1]) for gid in lost)
+            counts.update(addedBefore=gains["bothBefore"], addedCrossedKickoff=gains["crossedKickoff"],
+                          lostBefore=losses["bothBefore"], lostCrossedKickoff=losses["crossedKickoff"],
+                          lostAtOrAfter=losses["bothAtOrAfter"])
             counts.update(bothBefore=0, crossedKickoff=0, bothAtOrAfter=0)
     for gid in before.keys() & after.keys():
         old, new = before[gid], after[gid]
@@ -334,13 +348,7 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
         else:
             continue
         if current_time is not None:
-            kickoff = new.matchup[1]
-            if current_time < kickoff:
-                counts["bothBefore"] += 1
-            elif previous_time < kickoff:
-                counts["crossedKickoff"] += 1
-            else:
-                counts["bothAtOrAfter"] += 1
+            counts[timing(new.matchup[1])] += 1
     return counts
 
 

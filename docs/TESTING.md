@@ -1456,3 +1456,9 @@ With no overdue games, use each **Added weekly scores** shortcut in Week 0. Incl
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k refresh -k matched_limit -k matched_alerts`. Include board-only, schedule-only, withheld and matched games across the autumn clock change. A kickoff exactly 24 hours away qualifies for the rolling day. A file exactly 24 hours old at kickoff still covers it. Check a game requiring both files, Week 0, a mismatched weekly listing and a file that enters the day one microsecond later.
 
 Check that **Refresh needed for kickoffs in next 24h** respects unsaved edits, clears unrelated filters and focuses Kickoff priority. Compare board and week option counts with their deadlines before applying a search. At kickoff, check that a focused row leaving the selection returns focus to the filter. When the last affected game starts, a focused shortcut should return focus to **Check 7-day coverage**.
+
+## Archive additions and losses around kickoff · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast -k archive_score`. In both leagues, compare an absent or incomplete record with a complete forecast, then reverse the revisions. Put kickoff exactly at each commit and one microsecond to either side. Give the incomplete record a different kickoff. Check the timing groups against the complete side, including missing files, Week 0 and unchanged score counts.
+
+An addition crossing kickoff alone must trigger exit 3 with `--fail-on-gaps`. An addition between two pregame commits alone must stay quiet. Retain one warning per file week even with several losses. Check malformed counts, incomplete timing groups, legacy rows, escaped text and the separation of score and forecast warnings.
