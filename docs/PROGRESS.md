@@ -2612,3 +2612,11 @@ Notebook now filters saved football IDs missing from both schedules or affected 
 The build and 510 tests passed, including Node checks of the generated script and public-file checks. In a separate 5,000-entry synthetic notebook, the rendered HTML matched every expected ID and warning. The combined filter counted 1,104 distinct entries, with 64 in both groups. Chromium was unavailable, so keyboard and visual browser checks remain open.
 
 At 9:49 p.m. Eastern on December 28, all 17 upcoming college Week 20 starts matched the board by ID, kickoff and team codes. The weekly file and Week 20 archive still lacked two scores. One check was overdue and the next is due at 11 p.m. Eastern. No new results were graded. Next, recheck both sources, screen the full archive for duplicate IDs before grading, and check whether schedule changes affect any saved research reminders.
+
+## Preserve the original matchup when editing a note · December 28, 2026
+
+Text edits and navigation now preserve the teams and kickoff of a note without an estimate. The matchup card offers an explicit move when the schedule differs or the original identity is unknown. Notebook can compare a note with the weekly or result schedule while keeping it ungraded. Older entries without saved teams no longer borrow current team names. The original 67 games, exclusions, adverse evidence, models and grades are unchanged.
+
+The build and 515 tests passed, including public-file checks. All 64 additional synthetic NFL and college import, editor, autosave and reimport cases passed. A moved start received a reminder only after explicit reassignment. Chromium was unavailable for visual and keyboard checks.
+
+At 10:53 p.m. Eastern on December 28 all 17 upcoming college Week 20 starts in the seven-day window matched by ID, team order and kickoff. The weekly file and Week 20 archive still lacked two scores, one past its six-hour check and the other due at 11 p.m. Eastern. No new grades were assigned. Next, check both sources after that deadline and check for duplicate IDs across all archive weeks before accepting any final.

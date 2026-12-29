@@ -29,6 +29,142 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_note_only_autosave_preserves_schedule_until_explicit_move(self):
+        self.run_script(r"""
+selected=game.id;
+const prefix="nfl/2026/", id=key(game);
+const old={...identity(game),start:"2026-11-01T12:00:00.000001Z",note:"Initial",chance:"",edited:built};
+notes[id]={...old};
+const check={pair:["Alpha","Beta"],time:game.time,updated:built,reason:"Awaiting kickoff",overdue:false};
+Object.assign(d,{games:[game],outcomes:{},notebookChecks:{ONE:check},
+  weeklyV1:[["ONE",1,"A","B",game.time,null]],audit:{gaps:[],inventory:{}}});
+reminderFiles=()=>new Map([[1,{updatedText:built}]]);
+const fields={note:{value:"Edited",removeAttribute(){}},chance:{value:"",validity:{badInput:false},
+  reportValidity(){return !this.validity.badInput},removeAttribute(){}},moveNote:{checked:false},
+  originalEstimate:{remove(){delete fields.originalEstimate; delete fields.moveNote}},
+  save:{setAttribute(){}},message:{},sessionWarning:{}};
+document.getElementById=k=>fields[k];
+document.querySelector=()=>null;
+const planned=()=>notebookRefreshPlans(prefix).has(game.id);
+assert.equal(planned(),false);
+handlers.input({target:{id:"note"}});
+assert.ok(dirty && canMove());
+assert.equal(notes[id].note,"Edited");
+assert.equal(notes[id].start,old.start);
+assert.equal(notes[id].forecastAt,undefined);
+assert.ok(fields.originalEstimate);
+assert.equal(planned(),false);
+fields.moveNote.checked=true;
+handlers.input({target:{id:"moveNote"}});
+assert.ok(dirty && canMove());
+assert.equal(notes[id].start,game.time);
+assert.equal(notes[id].chance,"");
+assert.equal(planned(),true);
+assert.equal(fields.originalEstimate,undefined);
+assert.equal(grade(notes[id],null).label,"Note only");
+""")
+
+    def test_note_only_legacy_and_reversed_teams_do_not_follow_edits(self):
+        self.run_script(r"""
+selected=game.id;
+d.games=[game];
+const fields={note:{value:"Text",removeAttribute(){}},chance:{value:"",validity:{badInput:false},
+  reportValidity(){return !this.validity.badInput},removeAttribute(){}},
+  save:{setAttribute(){}},message:{},sessionWarning:{}};
+document.getElementById=k=>fields[k];
+document.querySelector=()=>null;
+for (const prior of [{},{away:"Beta",home:"Alpha",start:game.time}]){
+  notes[key(game)]={...prior,chance:"",edited:built,note:"Before"};
+  assert.ok(save());
+  const current=notes[key(game)];
+  assert.equal(current.start,prior.start);
+  assert.equal(current.away,prior.away);
+  assert.equal(current.home,prior.home);
+}
+fields.chance.validity.badInput=true;
+assert.equal(save(),false);
+assert.equal(notes[key(game)].away,"Beta");
+Object.assign(fields.chance,{value:"0",valueAsNumber:0,validity:{badInput:false}});
+assert.ok(save());
+assert.equal(notes[key(game)].away,"Alpha");
+assert.equal(notes[key(game)].chance,"0");
+assert.ok(preciseInstant(notes[key(game)].forecastAt));
+""")
+
+    def test_note_only_schedule_warning_is_escaped_and_estimates_cannot_be_moved(self):
+        self.run_script(r"""
+const note={...identity(game),chance:"",away:"<Visitors>"};
+const warning=entryScheduleWarning(note,game);
+assert.match(warning,/&lt;Visitors&gt; vs Beta/);
+assert.doesNotMatch(warning,/<Visitors>/);
+assert.match(warning,/id="moveNote"/);
+assert.doesNotMatch(entryScheduleWarning({...note,chance:"0"},game),/id="moveNote"/);
+assert.match(entryScheduleWarning({chance:""},game),/unconfirmed/);
+assert.equal(entryScheduleWarning({...identity(game),start:"2026-11-01T07:00:00-05:00",chance:""},game),"");
+assert.equal(entryScheduleWarning(undefined,game),"");
+""")
+
+    def test_note_only_schedule_comparison_never_exposes_a_grade_or_estimate(self):
+        self.run_script(r"""
+const old={...identity(game),chance:"",note:"private",forecastAt:built};
+notes[key(game)]=old;
+const earlier="2026-11-01T11:59:59.999999Z";
+d.outcomes={};
+d.notebookChecks={ONE:{time:earlier,pair:["Beta","Alpha"]}};
+const check=()=>notebookVerdict(game.id,old);
+assert.equal(check().label,"Note only");
+assert.equal(check().revision.source,"Weekly matchup");
+assert.equal(check().score,undefined);
+let dialog;
+document.createElement=()=>({setAttribute(){}});
+document.body={append(){}};
+showReview=value=>{dialog=value.innerHTML};
+const button={dataset:{bookSchedule:game.id}};
+reviewBookSchedule(button);
+assert.match(dialog,/Earlier start/);
+assert.match(dialog,/Team order reversed/);
+assert.doesNotMatch(dialog,/private|Estimate saved|Saved before|Saved after|Saved at|%/);
+d.outcomes.ONE=[game.time,"Beta","Alpha",31,28];
+assert.equal(check().revision.source,"Result matchup");
+reviewBookSchedule(button);
+assert.doesNotMatch(dialog,/31–28|Estimate saved|Brier/);
+d.outcomes.ONE=[game.time,"Alpha","Beta",31,28];
+dialog=null;
+reviewBookSchedule(button);
+assert.equal(dialog,null);
+delete d.outcomes.ONE;
+assert.equal(notebookVerdict(game.id,{chance:""}).revision,undefined);
+d.notebookChecks.ONE={time:game.time,pair:["Alpha","Beta"]};
+assert.deepEqual(check(),{label:"Note only"});
+""")
+
+    def test_note_only_move_option_never_transfers_an_existing_zero_estimate(self):
+        self.run_script(r"""
+selected=game.id;
+d.games=[game];
+const old={...identity(game),start:"2026-11-01T13:00:00Z",note:"original",chance:"0",forecastAt:built};
+notes[key(game)]={...old};
+const fields={note:{value:"Edited",removeAttribute(){}},moveNote:{checked:true},
+  originalEstimate:{remove(){delete fields.originalEstimate}},
+  chance:{value:"",validity:{badInput:false},reportValidity(){return true},removeAttribute(){}},
+  save:{setAttribute(){}},message:{},sessionWarning:{}};
+document.getElementById=k=>fields[k];
+document.querySelector=()=>null;
+assert.ok(save());
+const record=notes[key(game)];
+assert.equal(record.start,old.start);
+assert.equal(record.forecastAt,old.forecastAt);
+assert.equal(record.chance,"0");
+assert.equal(record.note,"Edited");
+assert.ok(fields.originalEstimate);
+Object.assign(fields.chance,{value:"0",valueAsNumber:0});
+assert.ok(save());
+assert.equal(notes[key(game)].start,game.time);
+assert.notEqual(notes[key(game)].forecastAt,built);
+assert.equal(notes[key(game)].chance,"0");
+assert.equal(fields.originalEstimate,undefined);
+""")
+
     def test_notebook_board_warnings_use_exact_saved_ids_without_changing_scores(self):
         self.run_script(r"""
 board = () => "";

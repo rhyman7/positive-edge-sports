@@ -220,12 +220,7 @@ function profile(t) {
 function details(g, overlap) {
   const id = key(g),
     saved = Object.hasOwn(notes, id);
-  const original = notes[id];
-  const changed =
-    original?.chance &&
-    (!sameBookStart(original.start, g.time) ||
-      original.home !== g.home ||
-      original.away !== g.away);
+  const scheduleWarning = entryScheduleWarning(notes[id], g);
   const pairing = [g.away, g.home];
   const compare = (indices) =>
     indices
@@ -271,9 +266,9 @@ function details(g, overlap) {
     ${football ? commonOpponentHistory(g.away, g.home, day(data.built)) : ""}
     <details><summary>Recent results</summary>${pairing.map((t) => logs(t, 5)).join("")}</details>
     <details id="entry" ${saved ? "open" : ""}><summary>Research notes and paper forecast</summary>
-    ${changed ? `<p id="originalEstimate" class="warning">The saved estimate belongs to a different or unconfirmed schedule. ${original.start ? esc(original.away) + " vs " + esc(original.home) + " · " + (bookUTC(original.start) ?? "Unverified time") + ". Current start · " + (bookUTC(g.time) ?? "Unverified time") + ". " : ""}Leave the field blank to keep the original estimate when editing notes. Enter a probability to replace it for this matchup.</p>` : ""}
-    <label>Estimated chance that ${name(g.home)} wins (%)<input type="number" id="chance" ${changed ? 'aria-describedby="originalEstimate"' : ""} min="0" max="100" step="0.1" placeholder="Optional"></label>
-    <textarea id="note" aria-label="Research note" maxlength="1500" placeholder="What could change this comparison?"></textarea>
+    ${scheduleWarning}
+    <label>Estimated chance that ${name(g.home)} wins (%)<input type="number" id="chance" ${scheduleWarning ? 'aria-describedby="originalEstimate"' : ""} min="0" max="100" step="0.1" placeholder="Optional"></label>
+    <textarea id="note" aria-label="Research note" ${scheduleWarning ? 'aria-describedby="savedSchedule"' : ""} maxlength="1500" placeholder="What could change this comparison?"></textarea>
     <button id="write">Save entry</button><span role="status" id="message"></span>
     <p>Browser storage only. Personal estimates are editable and excluded from model evaluation.</p></details>
     <p class="tiny">Ratings generated ${stamp(d.ratedAt)} · <button data-page="Health">Sources and limits ↗</button></p></article>`;
@@ -5686,26 +5681,29 @@ function save() {
   const previous = notes[id];
   const input = $("chance");
   const warning = $("originalEstimate");
-  // A note edit, including autosave on navigation, must never redate a forecast.
+  // Text edits must not move a note to a revised listing or redate an estimate.
+  const blank = input.value === "";
   const keep =
-    previous?.chance &&
-    !input.validity.badInput &&
-    (warning
-      ? input.value === ""
-      : input.value !== "" && Number(previous.chance) === input.valueAsNumber);
+    previous && !input.validity.badInput &&
+    (previous.chance === ""
+      ? blank && !$("moveNote")?.checked
+      : warning
+        ? blank
+        : !blank && Number(previous.chance) === input.valueAsNumber);
   if (!keep && !input.reportValidity()) return false;
   const edited = new Date().toISOString();
   const estimate = keep
     ? previous
     : {
         ...identity(game),
-        chance: input.value === "" ? "" : String(input.valueAsNumber),
-        forecastAt: edited,
+        chance: blank ? "" : String(input.valueAsNumber),
+        ...(blank ? {} : { forecastAt: edited }),
       };
   notes[id] = { ...estimate, note: $("note").value, edited };
   if (warning && !keep) {
     warning.remove();
     input.removeAttribute("aria-describedby");
+    $("note").removeAttribute("aria-describedby");
   }
   persist();
   dirty = false;
@@ -6027,7 +6025,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "gapTeam") return filterGaps();
   if (e.target.id === "bookQuery") return filterNotebook();
   if (e.target.id === "auditQuery") return auditFilter();
-  if (["note", "chance"].includes(e.target.id)) dirty = true;
+  if (["note", "chance", "moveNote"].includes(e.target.id)) dirty = true;
   if (e.target.id === "search" && canMove()) render();
 });
 document.addEventListener("change", (e) => {

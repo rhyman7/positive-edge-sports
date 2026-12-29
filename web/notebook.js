@@ -43,6 +43,25 @@ function sameBookStart(saved, current) {
   return start !== null && start === preciseInstant(current);
 }
 
+function entryScheduleWarning(original, game) {
+  if (!original || (sameBookStart(original.start, game.time) &&
+      original.away === game.away && original.home === game.home))
+    return "";
+  const noteOnly = original.chance === "";
+  const saved = original.start
+    ? `Saved · ${schedulePair(original.away, original.home)} · ${bookUTC(original.start) ?? "Unverified time"}`
+    : "Saved matchup unconfirmed";
+  const guidance = noteOnly
+    ? "Editing text keeps the saved matchup. To use this matchup, select the checkbox or enter a new probability."
+    : "Leave the field blank to keep the original estimate when editing notes. Enter a probability to replace it for this matchup.";
+  return `<div id="originalEstimate" class="warning">
+    <p id="savedSchedule">The saved ${noteOnly ? "note" : "estimate"} belongs to a different or unconfirmed schedule.<br>
+    ${saved}<br>Current · ${schedulePair(game.away, game.home)} · ${bookUTC(game.time) ?? "Unverified time"}<br>
+    ${guidance}</p>
+    ${noteOnly ? '<label class="moveNote"><input type="checkbox" id="moveNote">Move this note to the current matchup on save</label>' : ""}
+  </div>`;
+}
+
 function grade(record, final) {
   if (record.chance === "") return { label: "Note only" };
   const forecast = preciseInstant(record.forecastAt);
@@ -159,7 +178,8 @@ function reviewBookSchedule(button) {
 
   const original = preciseInstant(record.start);
   const revised = preciseInstant(current.start);
-  const saved = preciseInstant(record.forecastAt);
+  const noteOnly = record.chance === "";
+  const saved = noteOnly ? null : preciseInstant(record.forecastAt);
   const changes =
     unresolvedTeams(current.away, current.home) ||
     unresolvedTeams(record.away, record.home)
@@ -169,9 +189,11 @@ function reviewBookSchedule(button) {
   else if (revised === original) changes.push("Same start");
   else {
     changes.push(revised < original ? "Earlier start" : "Later start");
-    if (saved < revised) changes.push("Saved before the revised start");
-    else if (saved === revised) changes.push("Saved at the revised start");
-    else changes.push("Saved after the revised start");
+    if (saved) {
+      if (saved < revised) changes.push("Saved before the revised start");
+      else if (saved === revised) changes.push("Saved at the revised start");
+      else changes.push("Saved after the revised start");
+    }
   }
   const matchup = (label, row) => `<section><h3>${label}</h3>
     <strong>${unresolvedTeams(row.away, row.home) ? "Teams unavailable" : schedulePair(row.away, row.home)}</strong>
@@ -188,8 +210,10 @@ function reviewBookSchedule(button) {
       ${matchup("Saved matchup", record)}
       ${matchup(current.source, current)}
     </div>
-    <p>Estimate saved ${bookUTC(record.forecastAt)} · ${esc(record.chance)}% for the original second team.</p>
-    <p>The saved matchup and cutoff stay unchanged. This estimate is excluded from your Brier score.</p>`;
+    ${noteOnly
+      ? "<p>This note stays with the saved matchup. It has no estimate.</p>"
+      : `<p>Estimate saved ${bookUTC(record.forecastAt)} · ${esc(record.chance)}% for the original second team.</p>
+         <p>The saved matchup and cutoff stay unchanged. This estimate is excluded from your Brier score.</p>`}`;
   document.body.append(dialog);
   showReview(dialog, button);
 }
@@ -197,19 +221,25 @@ function reviewBookSchedule(button) {
 function notebookVerdict(game, record) {
   const final = d.outcomes[game];
   const verdict = grade(record, final);
-  // Compare the same schedule that triggered the exclusion. Never carry
-  // scores into the comparison or substitute the current board matchup.
-  if (verdict.label === "Schedule changed") {
+  // A note can show a revision without participating in grading.
+  const noteOnly = record.chance === "";
+  if (noteOnly && (!preciseInstant(record.start) || unresolvedTeams(record.away, record.home)))
+    return verdict;
+  if (verdict.label === "Schedule changed" || (noteOnly && final)) {
     const [start, away, home] = final;
+    if (noteOnly && sameBookStart(record.start, start) &&
+        record.away === away && record.home === home)
+      return verdict;
     return {
       ...verdict,
+      detail: noteOnly ? "Result schedule differs" : verdict.detail,
       revision: { source: "Result matchup", start, away, home },
     };
   }
-  if (verdict.label !== "Awaiting result" || !football || !d.notebookChecks)
+  if ((!noteOnly && verdict.label !== "Awaiting result") || !football || !d.notebookChecks)
     return verdict;
   const check = d.notebookChecks[game];
-  if (!check) return { label: "No weekly listing" };
+  if (!check) return noteOnly ? verdict : { label: "No weekly listing" };
   const { time, pair, reason, archive, updated, overdue } = check;
   const differences = [];
   if (time && !sameBookStart(record.start, time))
@@ -218,7 +248,7 @@ function notebookVerdict(game, record) {
     differences.push("Weekly teams or order differ");
   if (differences.length)
     return {
-      label: "Schedule changed",
+      label: noteOnly ? verdict.label : "Schedule changed",
       detail: differences.join(" · "),
       revision: {
         source: "Weekly matchup",
@@ -227,6 +257,7 @@ function notebookVerdict(game, record) {
         home: pair?.[1],
       },
     };
+  if (noteOnly) return verdict;
   return {
     label: reason,
     evidence: notebookEvidence(game, record, check),
@@ -470,8 +501,8 @@ function notebook() {
     const status = Number.isFinite(verdict.score) ? "Graded" : verdict.label;
     counts.set(status, (counts.get(status) || 0) + 1);
     if (Number.isFinite(verdict.score)) scores.push(verdict.score);
-    const info = r.home ? r : d.games.find((g) => g.id === game);
-    const teams = info ? esc(info.away) + " vs " + esc(info.home) : "";
+    // Legacy entries without saved teams may share an ID with a revised card.
+    const teams = r.away && r.home ? schedulePair(r.away, r.home) : "";
     const match = teams
       ? teams + "<br><small>Event " + esc(game) + "</small>"
       : "Event " + esc(game);

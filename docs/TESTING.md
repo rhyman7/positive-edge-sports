@@ -1374,3 +1374,9 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Board comparison in Notebook · December 28, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k notebook_board`. Cover duplicate rows, overlapping alerts, missing times, escaped team codes, leading-zero event IDs and entries from other seasons and leagues. Verify one count per saved ID, unchanged grades and no mutations. Exercise the change handler with exact ID search, result and weekly recheck filters. For browser review, expand a warning by keyboard, remove a flagged entry and check that a vanished selection returns to All entries. Switch leagues and confirm comparison selections stay local.
+
+## Note edits on revised matchups · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k note_only`. Cover navigation, a one-microsecond move, reversed teams, equivalent offsets, missing identity in an older backup, invalid probability input and a zero estimate. Verify that editing text alone cannot activate a reminder for a changed kickoff. Select the move option and check the reminder again. Compare the saved schedule with a revised weekly listing and a result. Expect no grade or estimate time for a note.
+
+In a browser, tab to the checkbox on a changed note, toggle it with Space and save. Check the label at 360, 768 and 1280 pixels. Verify that the warning clears and the saved teams and time survive export and import. Existing estimates must never show the move checkbox.

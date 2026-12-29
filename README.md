@@ -211,6 +211,10 @@ If a reminder changes groups while **Weekly evidence** is open, the dialog keeps
 
 Expand a matchup to see the weekly file time, 24-hour mark and score check in UTC. The device clock updates the reminders. **Result** still describes the review at build time. Counts and the next score check cover this league and season, even with a search or result filter active. Choose **All entries** to clear the schedule filter.
 
+A **Note only** entry stays with its saved teams and kickoff when you edit text or navigate away. If the weekly listing or verified result differs, choose **Compare schedules** in Notebook to see the two matchups. This comparison leaves the note ungraded.
+
+When the current matchup card differs, review the saved and current teams and UTC starts. To follow the revised game, select **Move this note to the current matchup on save** and save the entry. Navigating away also saves the selection. Entering a new probability uses the current matchup and a new estimate time. Older notes without saved teams or a kickoff remain under their event ID until you choose a matchup. Weekly reminders still require matching teams, kickoff and event ID.
+
 Notebook estimates must be saved strictly before kickoff. Expand an entry to compare its saved times in UTC. A different start, even within the same millisecond, keeps an estimate out of scoring. Leave the probability field blank when editing a note on a revised matchup to preserve the original estimate.
 
 If the notebook marks an estimate **Schedule changed**, choose **Compare schedules** in the Result column. Compare the original team order and UTC start with the result record or football weekly listing that caused the exclusion. For a moved start, check whether you saved the estimate before, at or after the revised time. Press Escape to return to the same entry. The original estimate stays excluded from your Brier score.

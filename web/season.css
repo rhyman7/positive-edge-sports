@@ -301,6 +301,25 @@ progress {
   width: 100%;
   max-width: 340px;
 }
+#savedSchedule {
+  overflow-wrap: anywhere;
+}
+.moveNote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#moveNote {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--mint);
+  outline-offset: 2px;
+}
 #startRefreshFiles,
 #matchTiming:not(:empty) {
   display: block;

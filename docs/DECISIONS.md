@@ -1211,3 +1211,9 @@ Two different board commits can legitimately share the same UTC minute. When the
 ## Keep board warnings separate from Notebook results · December 28, 2026
 
 Index the two prior-board warnings by exact event ID within the active league and season. Include notes without estimates. One saved entry can have both warnings and multiple unmatched source rows. Keep each source row visible and count the entry only once in the combined filter. Show the warning independently of the grading verdict and weekly reminders. The current review supplies all comparisons. No warnings go into saved notes or backups.
+
+## Keep a note with its saved schedule · December 28, 2026
+
+Editing text on a revised card used to assign the card’s teams and kickoff to a note without an estimate. That could activate a weekly reminder for a different matchup. Preserve saved identity through text edits and navigation, including absent fields in older backups. Allow an explicit move for notes without estimates. Entering a new probability creates a new estimate for the current card. A text edit alone cannot transfer or redate a forecast.
+
+Compare notes with a known saved matchup against the result schedule when present, otherwise the football weekly listing. Show changes without quoting the note, result or an estimate time. Keep the Note only classification and use the existing strict checks for reminders.
