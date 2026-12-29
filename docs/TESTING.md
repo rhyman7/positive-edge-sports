@@ -1392,3 +1392,9 @@ Check a pending NFL playoff round, missing and duplicate timestamps, an invalid 
 Run `PYTHONPATH=tests python -m unittest test_evaluation -k archive_commit` and `PYTHONPATH=tests python -m unittest test_refresh`. Confirm both current and pinned collection use the selected board commit. With synthetic NFL and college archives, reject scores in commits before or exactly at kickoff, including equivalent offsets. A later commit can proceed to normal verification. Check a missing weekly score, duplicate event IDs, a reconstructed entry, incomplete and invalid scores, a null timestamp and a future commit.
 
 Give a second week a zero-zero score and a kickoff one microsecond after the commit. A failure must preserve the earlier review’s conflict even if the first week now agrees. Check that errors omit event IDs and scores.
+
+## Archive score changes across board revisions · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_score_changes`. Use synthetic added, changed and deleted files. Check exact allowlisted reads, offsetting gains and losses, a zero-zero score, a same-winner revision, a fractional score near an integer, a changed college event ID, swapped teams, equivalent offsets and a one-microsecond kickoff change. Reject malformed earlier archives without printing their contents.
+
+For distinct board revisions, compare the file-week counts in Data health with `--check-football --since-board SHA`. Add `--fail-on-gaps` and expect exit 3 for a loss, revised score or changed matchup. Additions alone leave this alert clear. Verify the table opens for warnings, labels each row and omits scores. With no changes, expect no table. Confirm current grading and the existing schedule checks remain independent.

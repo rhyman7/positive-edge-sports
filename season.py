@@ -843,6 +843,9 @@ def integrate(base, league, now):
     )
     earlier = base / "previous-board"
     if earlier.exists():
+        changes_by_week = refs.get("archiveScoreChanges", {}).get(league, [])
+        if changes_by_week:
+            audit["archiveScoreChanges"] = changes_by_week
         previous = read(earlier / (league + ".json"))
         missing = missing_previous_starts(league, previous, board, events, now, season)
         changes = same_minute_changes(league, previous, board)
@@ -1893,6 +1896,16 @@ def coverage_lines(league, data, now):
     lines = schedule_coverage_lines(league, data, now)
     lines.extend(result_coverage_lines(data, now))
     lines.extend(recent_result_lines(data, now))
+    seen_weeks = set()
+    fields = {"added", "lost", "revised", "differentMatchup"}
+    for row in data["audit"].get("archiveScoreChanges", []):
+        check(isinstance(row, dict) and set(row) == fields | {"week"})
+        check(all(type(n) is int and n >= 0 for n in row.values()))
+        week = row["week"]
+        check(week <= 99 and week not in seen_weeks and any(row[key] for key in fields))
+        seen_weeks.add(week)
+        lines.append(f'  Archive score changes | file week {week} | added {row["added"]}, '
+                     f'lost {row["lost"]}, revised {row["revised"]}, different matchup {row["differentMatchup"]}')
     changes = data["audit"].get("sameMinuteChanges")
     if changes:
         lines.append(f'  Different schedules at the same timestamp | previous rows {len(changes["previous"])}, '
@@ -1912,6 +1925,13 @@ def current_football_gaps(data, now):
     # One source warning per league, independent of event-level gaps.
     if audit.get("sameMinuteChanges"):
         counts["board timestamp conflicts"] = 1
+    # Count affected files separately from event gaps. Moves can span two files.
+    changed_weeks = sum(
+        1 for row in audit.get("archiveScoreChanges", [])
+        if row["lost"] or row["revised"] or row["differentMatchup"]
+    )
+    if changed_weeks:
+        counts["archive weeks needing score review"] = changed_weeks
     # A withheld weekly start can also have a rejected board time in the window.
     unmatched = {row["id"] for row in audit.get("excludedBoard", []) if utc(row["time"]) <= end}
     for row in audit["starts"]:

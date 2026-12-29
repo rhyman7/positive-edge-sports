@@ -3027,6 +3027,17 @@ function recentResults() {
     ${ordered.map(recentKickoff).join("")}</details>`;
 }
 
+function archiveScorePanel(rows) {
+  if (!rows?.length) return "";
+  const attention = rows.some((r) => r.lost || r.revised || r.differentMatchup);
+  const cells = rows.map((r) => [r.week, r.added, r.lost, r.revised, r.differentMatchup].map(esc));
+  return `<details${attention ? " open" : ""}><summary>Archive score changes since the previous board</summary>
+    ${attention ? '<p class="warning">Check the affected archive weeks against the weekly results before relying on a score.</p>' : ""}
+    ${table(["File week", "Added", "Lost", "Revised", "Different matchup"], cells, "Changes to original archive score rows")}
+    <p>Each row compares the same archive file and game key across two boards. Revised means the score changed for the same event, kickoff and team order. A different matchup takes precedence over a score change.</p>
+    <p>Added and lost count complete scores with a known kickoff and team codes in original records. A move between files or keys can count both ways. These counts cannot verify a result or change a grade.</p></details>`;
+}
+
 function sameMinutePanel(changes) {
   if (!changes) return "";
   const entries = (rows, label) => rows.map(({ id, away, home, time }) => [
@@ -3834,6 +3845,7 @@ function scheduleSummary() {
   ${missingPreviousPanel(a.missingPreviousStarts)}
   ${startTable(a)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}
+  ${archiveScorePanel(a.archiveScoreChanges)}
   ${archiveWeekReview(a)}
   ${duplicateScheduleReview(a.archiveDuplicates)}
   ${listingPanel("later", later, laterCounts)}

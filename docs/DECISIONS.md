@@ -1229,3 +1229,9 @@ Git stores whole seconds. Ignore fractions only for this upper bound. Keep exact
 A weekly final can arrive after the football board snapshot. Agreement could otherwise let a score already present at kickoff confirm that later final. Carry the selected board committer time in the temporary revisions mapping as `boardCommittedAt`. Check it during archive replay before recording score availability. A timing conflict stops the review and preserves the caller’s previous evidence. Existing duplicate and reconstruction exclusions run first.
 
 The check uses the selected revision, even when comparing against an earlier board. An older local folder without this metadata retains its existing replay behavior. A supplied timestamp must parse with a UTC offset. The board generation minute and the weekly file update cannot date an archive result.
+
+## Compare archived scores without carrying forward results · December 29, 2026
+
+A weekly final can stay fixed while the archive changes. Comparing total scores can also hide an addition and a withdrawal in the same file. For two distinct board commits, use Git’s changed paths with rename detection disabled. Fetch earlier bytes only for changed archive files on the existing allowlist. Compare the same file and game key, checking event ID, exact kickoff and ordered team codes before comparing scores. Preserve decimal precision and the existing score validity rules.
+
+Only aggregate counts by file week enter the temporary revision metadata and private review. A difference in identity takes precedence over a revised score. A key or week move stays separate on each side. No prior score supplies a missing result. The evaluation still checks identities across the current archive and requires weekly agreement. A warning counts each affected file once, separately from game alerts.

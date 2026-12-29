@@ -227,6 +227,39 @@ def archive_entry(game, results):
     return ArchiveEntry(label, kickoff, game.get("away"), game.get("home"))
 
 
+def archive_score_changes(previous, current, league, season):
+    """Compare original score rows within one archive path. Never join across keys."""
+    def records(raw):
+        if raw is None:
+            return {}
+        week = source_json(raw, parse_float=_archive_decimal)
+        results = week.get("results")
+        rows = {}
+        for gid, event_id, game in archive_games(week, league, season):
+            if game.get("backfilled"):
+                continue
+            entry = archive_entry(game, results)
+            if (entry.label != "Score recorded" or entry.kickoff is None
+                    or not resolved_codes(entry.away, entry.home)):
+                continue
+            result = results[gid]
+            identity = event_id, entry.kickoff, entry.away, entry.home
+            rows[gid] = identity, (result["away_score"], result["home_score"])
+        return rows
+
+    before, after = records(previous), records(current)
+    counts = dict(added=len(after.keys() - before.keys()), lost=len(before.keys() - after.keys()),
+                  revised=0, differentMatchup=0)
+    for gid in before.keys() & after.keys():
+        old_match, old_score = before[gid]
+        new_match, new_score = after[gid]
+        if old_match != new_match:
+            counts["differentMatchup"] += 1
+        elif old_score != new_score:
+            counts["revised"] += 1
+    return counts
+
+
 def archive_match_issue(entry, kickoff, codes):
     if not kickoff or entry.kickoff != kickoff or [entry.away, entry.home] != codes:
         return "Different kickoff or teams"

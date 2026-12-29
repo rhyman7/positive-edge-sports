@@ -403,6 +403,10 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual((folder / "fb-value-board" / path).read_bytes(), header + current)
             self.assertEqual((folder / "previous-board").exists(), since not in (None, revision))
             refs = json.loads((folder / "revisions.json").read_text())
+            if since not in (None, revision):
+                self.assertEqual(refs["archiveScoreChanges"], {"nfl": [], "cfb": []})
+            else:
+                self.assertNotIn("archiveScoreChanges", refs)
             self.assertEqual(refs["boardCommittedAt"],
                              (forward.CUTOFF + timedelta(seconds=current_seconds)).isoformat())
             return self.html
@@ -1086,6 +1090,140 @@ class PrivateOutput(unittest.TestCase):
         for bad in (dict(game, id="private"), dict(game, kickoff="private")):
             with self.assertRaises(ValueError):
                 season.same_minute_changes("nfl", board(bad), board())
+
+    def test_archive_score_changes_use_only_approved_changed_files(self):
+        previous, current = "b" * 40, "a" * 40
+        old = "docs/archive/2026_w01.json"
+        new = "docs/archive/2026_w02.json"
+        changed = "docs/cfb/archive/2026_w20.json"
+        ignored = ["docs/archive/2025_w01.json", "docs/archive/2026_w01.json.bak",
+                   "docs/cfb/archive/2026_w20.json\nprivate", "docs/archive/../data.json"]
+        paths = [("D", old), ("A", new), ("M", changed), *(("M", path) for path in ignored)]
+        diff = "".join(f"{status}\0{path}\0" for status, path in paths).encode()
+
+        def archive(home):
+            gid = "2026_01_A_B"
+            game = dict(id=gid, away="A", home="B", game_id=37, backfilled=False,
+                        kickoff="2026-12-12T01:00Z", unused="private")
+            return json.dumps(dict(season=2026, games={gid: game},
+                                   results={gid: dict(away_score=14, home_score=home)})).encode()
+
+        for path in (new, changed):
+            (self.folder / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / path).write_bytes(archive(21))
+        with patch("refresh.git", side_effect=[diff, archive(21), archive(20)]) as git:
+            result = refresh.changed_archive_weeks(None, self.folder, previous, current)
+        self.assertEqual(git.call_args_list[0].args[-5:], (previous, current, "--", "docs/archive", "docs/cfb/archive"))
+        self.assertIn("--no-renames", git.call_args_list[0].args)
+        self.assertEqual(git.call_args_list[1:], [call(None, "show", previous + ":" + p) for p in (old, changed)])
+        empty = dict(added=0, lost=0, revised=0, differentMatchup=0)
+        self.assertEqual(result, dict(nfl=[dict(empty, week=1, lost=1), dict(empty, week=2, added=1)],
+                                      cfb=[dict(empty, week=20, revised=1)]))
+        with patch("refresh.git", side_effect=[diff, b'{"private":42}']):
+            with self.assertRaisesRegex(refresh.SourceFormatError, "^Cannot compare NFL archive week 1$"):
+                refresh.changed_archive_weeks(None, self.folder, previous, current)
+
+    def test_archive_score_changes_never_hide_offsetting_losses(self):
+        games = {f"2026_01_{team}_B": dict(away=team, home="B", kickoff="2026-12-10T12:00Z")
+                 for team in "ACD"}
+        for key, game in games.items():
+            game["id"] = key
+
+        def archive(a, b, c):
+            results = {key: dict(away_score=0, home_score=value)
+                       for key, value in zip(games, (a, b, c)) if value is not None}
+            return json.dumps(dict(season=2026, games=games, results=results))
+
+        before = archive(0, None, 10)
+        after = archive(None, 7, 14)
+        self.assertEqual(refresh.archive_score_changes(before, after, "nfl", 2026),
+                         dict(added=1, lost=1, revised=1, differentMatchup=0))
+        self.assertFalse(any(refresh.archive_score_changes(before, before, "nfl", 2026).values()))
+
+    def test_archive_score_changes_distinguish_identity_and_keep_exact_scores(self):
+        gid = "2026_01_A_B"
+        original = dict(id=gid, game_id="03", kickoff="2026-12-10T12:00Z",
+                        away="A", home="B", backfilled=False)
+
+        def raw(score="21", **updates):
+            game = dict(original, **updates)
+            fields = dict(away_score=14, home_score="SCORE")
+            return json.dumps(dict(season=2026, games={gid: game}, results={gid: fields})).replace('"SCORE"', score)
+
+        for league in ("cfb", "nfl"):
+            for after, field in (
+                (raw("21.0", kickoff="2026-12-10T07:00-05:00"), None),
+                (raw("20"), "revised"), (raw("14"), "revised"),
+                (raw("0", away="B", home="A"), "differentMatchup"),
+                (raw(game_id=3), "differentMatchup" if league == "cfb" else None),
+                (raw(kickoff="2026-12-10T12:00:00.000001Z"), "differentMatchup"),
+                (raw("20.9999999999999999999"), "lost"), (raw("null"), "lost"),
+                (raw("false"), "lost"), (raw(backfilled=True), "lost"), (raw(away="TBD"), "lost"),
+            ):
+                with self.subTest(league=league, expected=field):
+                    counts = refresh.archive_score_changes(raw(), after, league, 2026)
+                    self.assertEqual({k: n for k, n in counts.items() if n}, {field: 1} if field else {})
+
+    def test_archive_score_changes_reach_review_without_replacing_current_evidence(self):
+        def write(name, value):
+            path = self.folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(value if isinstance(value, bytes) else json.dumps(value).encode())
+
+        now = forward.CUTOFF + timedelta(hours=1)
+        kickoff, updated = "2026-12-12T12:00Z", "2026-12-12T19:00Z"
+        gid = "2026_01_A_B"
+        game = dict(id=gid, away="Alpha", home="Beta", awayScore=14, homeScore=21, start=kickoff)
+        write("nfl/data/season.json", dict(season=2026, weeks=[dict(week=1, games=1)]))
+        write("nfl/data/weeks/1.json", dict(season=2026, week=1, generatedAt=updated,
+                                           schedule=dict(week=1, games=[game], byes=[])))
+        side = dict(raw=0, adj=0, rush=0, sr=50)
+        side["pass"] = 0
+        team = {"net": 0, "rk": {"net": 1}, "off": side, "def": side}
+        write("nfl/data/epa.json", dict(season=2026, generatedAt=updated, teamCount=2,
+                                        teams={"Alpha": team, "Beta": team}, playsUsed=1, throughWeek=1))
+        write("fb-value-board/docs/data.json", slate("13:00"))
+        write("previous-board/nfl.json", slate("12:00"))
+        write("fb-value-board/data/forecast_log/nfl_2026.csv", LOG_HEADER)
+        write("fb-value-board/data/forecast_log/known_bad.csv", b"league,at,reason\n")
+        record = dict(id=gid, away="A", home="B", week=1, kickoff=kickoff)
+        week = dict(season=2026, week=1, games={gid: record},
+                    results={gid: dict(away_score=14, home_score=21)})
+        write("fb-value-board/docs/archive/2026_w01.json", week)
+        baseline = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(baseline["audit"]["verified"], 1)
+        row = dict(week=1, added=0, lost=0, revised=1, differentMatchup=0)
+        write("revisions.json", dict(archiveScoreChanges=dict(nfl=[row], cfb=[])))
+        review = season.integrate(self.folder, "nfl", now)
+        self.assertTrue(any("revised 1" in line for line in season.coverage_lines("nfl", review, now)))
+        self.assertEqual(review["audit"].pop("archiveScoreChanges"), [row])
+        self.assertEqual(review, baseline)
+
+    def test_archive_score_changes_alert_by_week_without_grading(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        before = deepcopy(nfl)
+        row = dict(week=1, added=1, lost=0, revised=0, differentMatchup=0)
+        nfl["audit"]["archiveScoreChanges"] = [
+            row, dict(row, week=2, lost=1, revised=2), dict(row, week=3, differentMatchup=1)
+        ]
+        cfb["audit"]["archiveScoreChanges"] = [row]
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(["--since-board", "b" * 40, "--check-football", "--fail-on-gaps"])
+            self.assertEqual(caught.exception.code, 3)
+            self.assertIn("file week 2 | added 1, lost 1, revised 2, different matchup 0", log.getvalue())
+            self.assertIn("NFL attention | archive weeks needing score review 2", log.getvalue())
+            self.assertNotIn("CFB attention", log.getvalue())
+        for bad in ([row, row], [dict(row, week=100)], [dict(row, lost=True)], [dict(row, private=1)]):
+            nfl["audit"]["archiveScoreChanges"] = bad
+            with self.assertRaises(ValueError):
+                season.coverage_lines("nfl", nfl, now)
+        del nfl["audit"]["archiveScoreChanges"]
+        self.assertEqual(nfl, before)
 
     def test_same_minute_board_alert_is_separate_from_game_counts(self):
         now = forward.CUTOFF - timedelta(days=1)

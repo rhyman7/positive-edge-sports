@@ -236,6 +236,24 @@ delete fields.bookBoardFilter;
 assert.deepEqual(shown(),[true,false,true]);
 """)
 
+    def test_archive_score_changes_warn_only_on_prior_evidence_changes(self):
+        self.run_script(r"""
+assert.equal(archiveScorePanel(undefined),"");
+assert.equal(archiveScorePanel([]),"");
+const added={week:1,added:4,lost:0,revised:0,differentMatchup:0};
+assert.doesNotMatch(archiveScorePanel([added]),/details open|class="warning"/);
+for (const key of ["lost","revised","differentMatchup"]) {
+  const rows=[added,{...added,week:2,[key]:1}];
+  const before=JSON.stringify(rows);
+  const html=archiveScorePanel(rows);
+  assert.match(html,/details open.*Archive score changes/s);
+  assert.match(html,/class="warning".*role="region".*scope="row">2<\/th>/s);
+  assert.match(html,/cannot verify a result or change a grade/);
+  assert.equal(JSON.stringify(rows),before);
+}
+assert.doesNotMatch(archiveScorePanel([{...added,week:"<unsafe>"}]),/<unsafe>/);
+""")
+
     def test_same_minute_board_rows_show_both_sources_without_inferring_replacements(self):
         self.run_script(r"""
 assert.equal(sameMinutePanel(undefined),"");

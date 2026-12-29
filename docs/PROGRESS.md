@@ -2636,3 +2636,11 @@ Current and pinned football refreshes now reject a complete score in a unique or
 The build and 523 tests passed, including public-file checks. Chromium was unavailable. A separate timestamp check passed on 16 college and 11 NFL archive files at board revision `090bd216e7`. NFL archive paths for weeks 1 through 5 returned 404. This was a targeted source check. No full private refresh or new grading was performed.
 
 At 12:54 a.m. Eastern, all 17 upcoming college Week 20 and 16 NFL Week 17 starts within seven days matched the board by ID, ordered teams and kickoff. Both overdue college starts still lacked weekly and archive scores. Next, recheck those sources when they change and verify identities across the full archive before grading. A later archive commit alone cannot establish when a score first appeared.
+
+## Find changed archive scores by week · December 29, 2026
+
+With `--since-board SHA`, Data health and coverage now count added, lost and revised archive scores and changes in matchup by file week. The gap check flags each week with a loss, revision or different matchup once. No prior score is used for verification. The original 67 games, exclusions, adverse evidence and models remain unchanged.
+
+The build and 529 tests passed, including synthetic review integration, Node rendering and public-file checks. A synthetic review with an archive warning preserved the verified result and every other review field. Chromium was unavailable for visual and keyboard checks.
+
+At 1:48 a.m. Eastern, all 17 upcoming Week 20 college starts in the next seven days matched. Both overdue games lacked weekly and archive scores. The college Week 20 and NFL Week 16 archive files were unchanged between board revisions `090bd216e7` and `90be038a93`. This was a targeted comparison. No full private refresh or new grading was performed. Next, check the first revision with new score evidence against the earlier archive, scan the full current archive for duplicates and require weekly agreement.
