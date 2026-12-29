@@ -1450,3 +1450,9 @@ Check **Review all** in Week 0 with existing filters and a current gap outside t
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k score_arrivals -k score_rechecks -k schedule_checkpoint`. Compare verified, missing, invalid and conflicting archive scores. Confirm a moved game is counted in its current week, while the event change stays under its earlier week. At 24 hours and one microsecond before it, require one result alert per unresolved game, including frozen games. Check exit 3 with an older arrival alone. Reject changed join keys and inconsistent counts. Remove the comparison and compare the remaining review to the baseline.
 
 With no overdue games, use each **Added weekly scores** shortcut in Week 0. Include a previously unverified game in the same week and another in a different week. Check row counts, focus on the evidence filter, return to the original button and dismissal of the return action after a week change.
+
+## Next-day refresh filters · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k refresh -k matched_limit -k matched_alerts`. Include board-only, schedule-only, withheld and matched games across the autumn clock change. A kickoff exactly 24 hours away qualifies for the rolling day. A file exactly 24 hours old at kickoff still covers it. Check a game requiring both files, Week 0, a mismatched weekly listing and a file that enters the day one microsecond later.
+
+Check that **Refresh needed for kickoffs in next 24h** respects unsaved edits, clears unrelated filters and focuses Kickoff priority. Compare board and week option counts with their deadlines before applying a search. At kickoff, check that a focused row leaving the selection returns focus to the filter. When the last affected game starts, a focused shortcut should return focus to **Check 7-day coverage**.

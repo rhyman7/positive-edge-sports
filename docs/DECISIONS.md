@@ -1287,3 +1287,9 @@ Preserve the aggregate comparison boundary. The shortcut opens all current gaps 
 An overdue alert used to disappear when a weekly final arrived at least 24 hours after kickoff, even when the archive still lacked a matching result. During a schedule comparison, keep a result alert for that case. Give existing conflict, recent and frozen result alerts priority. Keep the checkpoint fixed to track older unresolved arrivals across updates.
 
 Join the comparison to validated current outcomes in memory. Check the earlier week totals and current listing, file time and result status. Retain only counts by current week. The comparison cannot supply scores, change an exclusion or qualify a forecast for grading.
+
+## Link refresh deadlines to affected games · December 29, 2026
+
+Several games can share a file limit even when only one starts in the next day. Show a rolling count on Matchups and use the same set of scheduled starts for file deadlines and filters in Data health. Count a game once in the shortcut and once per file it needs. A withheld game uses its weekly listing. A board-only game uses the board.
+
+Keep file choices stable across clock updates so the selection cannot silently switch to a different source after kickoff. Require an exact weekly listing and update time for a week filter. Keep unknown assignments out of the named weeks and show a warning when they affect the plan. Compute these groups locally from the existing review.

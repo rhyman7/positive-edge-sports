@@ -68,6 +68,10 @@ Look for **Next unmatched kickoff** in the coverage report. It groups games at t
 
 The scheduled starts table in **Data health** shows the same guidance under **Files to refresh in the next 24 hours**. The list advances with the device clock and includes games hidden by filters. A game needing both files counts under each. A newer file still needs to pass schedule and score checks.
 
+On **Matchups**, choose **Refresh needed for kickoffs in next 24h** to open all affected starts in **Data health**. The shortcut shows the first affected kickoff in Eastern time and counts each game once. It covers all dates and searches, including games missing from Matchups. It disappears when no remaining kickoff in the next day needs an update.
+
+Under **Kickoff priority → Files needed in next 24 hours**, choose **Board** or a specific week. Choose **Board** to see only games that need a newer board, even when their weekly files are current. Choose a week to see which games need that weekly file. Each count covers the full day before other filters. A selected file stays selected when its count reaches zero. **Clear filters** returns to the full schedule.
+
 In **Data health**, open the scheduled starts table and choose **Kickoff priority → Next kickoff needing refresh** or **Affected kickoffs in next 24h**. A game counts once even if both files will be over 24 hours old. A withheld game uses the weekly kickoff and file. A board-only game uses the board. Both choices work even when every weekly start matches the board.
 
 On **Matchups**, choose **Next 24-hour limit** to review the matched starts that will lose freshness first. **Review stale matches** opens those already affected. Both shortcuts cover the original seven-day window across all searches and dates. They open Data health with **Kickoff priority** focused and other filters cleared. Times advance with the device clock. The snapshot itself does not refresh.

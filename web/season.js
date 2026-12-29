@@ -1520,7 +1520,23 @@ function matchedPriorities(starts, now) {
   return { groups: { matchStale, matchLimit, matchExpiring }, old, first, firstStart, source };
 }
 
+function updateRefreshDayShortcut(button, now) {
+  const { starts } = d.audit;
+  const { refresh } = scheduleSources(d.audit);
+  const { groups, first } = kickoffGroups(starts, now, (row) => refresh.has(row));
+  if (groups.day.size) {
+    setTiming(button, `Refresh needed for kickoffs in next 24h (${groups.day.size}) · First ${stamp(first)}`);
+    if (button.hidden) button.hidden = false;
+    return true;
+  }
+  if (document.activeElement === button) $("browseStarts").focus();
+  if (!button.hidden) button.hidden = true;
+  return false;
+}
+
 function updateMatchShortcuts(now) {
+  const dayButton = $("browseRefreshDay");
+  if (dayButton) updateRefreshDayShortcut(dayButton, now);
   const staleButton = $("browseStaleMatches");
   const nextButton = $("browseMatchLimit");
   if (!staleButton || !nextButton) return;
@@ -1568,30 +1584,48 @@ function startPriorities(starts, now, refresh) {
   return { groups, summary: summaries.join(" ") };
 }
 
-// Use the same rolling day as the priority filter. Each file must still
-// be recent at its last affected kickoff, even after a clock change.
-function refreshFileText(starts, indexes, refresh, weeks) {
+// Index the whole build window once. Keep the choices stable as games
+// enter and leave the rolling day, even when the selected count reaches zero.
+function refreshFiles(starts, refresh, weeks) {
   const files = new Map();
-  function add(key, at) {
-    const file = files.get(key) || { key, first: at, last: at, count: 0 };
-    if (at < file.first) file.first = at;
-    if (at > file.last) file.last = at;
-    file.count++;
+  function add(key, i) {
+    const file = files.get(key) || {
+      key, id: key === -1 ? "refreshBoard" : "refreshWeek" + key,
+      source: key === -1 ? "Board" : "Week " + key, indexes: [],
+    };
+    file.indexes.push(i);
     files.set(key, file);
   }
-  for (const i of indexes) {
-    const at = preciseInstant(starts[i].time);
-    const source = refresh.get(starts[i]);
-    if (source === "board" || source === "both") add(-1, at);
+  starts.forEach((row, i) => {
+    const source = refresh.get(row);
+    if (source === "board" || source === "both") add(-1, i);
     if (source === "weekly" || source === "both") {
-      if (!Number.isInteger(weeks[i])) return "Check weekly file assignments before refreshing.";
-      add(weeks[i], at);
+      const week = weeks[i];
+      add(Number.isInteger(week) && week >= 0 && week <= 99 ? week : null, i);
     }
+  });
+  return [...files.values()].sort((a, b) => a.key - b.key);
+}
+
+// The source filters and the replacement deadlines use exactly the same rows.
+function refreshFilePlan(starts, files, groups) {
+  const due = [];
+  let missing = false;
+  for (const { key, id, source, indexes } of files) {
+    const selected = new Set(indexes.filter((i) => groups.refreshDay.has(i)));
+    if (key === null) {
+      missing ||= selected.size > 0;
+      continue;
+    }
+    groups[id] = selected;
+    if (!selected.size) continue;
+    const times = [...selected].map((i) => preciseInstant(starts[i].time)).sort();
+    due.push({ key, source, first: times[0], last: times.at(-1), count: selected.size });
   }
-  return [...files.values()]
+  if (missing) return "Check weekly file assignments before refreshing.";
+  return due
     .sort((a, b) => a.first.localeCompare(b.first) || a.key - b.key)
-    .map(({ key, first, last, count }) => {
-      const source = key === -1 ? "Board" : `Week ${key}`;
+    .map(({ source, first, last, count }) => {
       const minimum = preciseInstant(last, -24);
       return `${source} · ${count} ${count === 1 ? "start" : "starts"} · Refresh before ${stamp(first)} (${bookUTC(first)}). Use a file generated at or after ${bookUTC(minimum)}.`;
     }).join("\n");
@@ -1615,19 +1649,19 @@ function filterStarts(ages, now) {
   const missing = $("onlyMissing")?.checked;
   let count = 0;
   const starts = d.audit.starts;
-  const { revisions, conflicts, sourceAges, refresh, weeks } = scheduleGroups.get(starts) || {};
+  const { revisions, conflicts, sourceAges, refresh, files = [], labels } = scheduleGroups.get(starts) || {};
   const priority = $("startPriority");
   let selectedStarts;
   if (priority) {
     const { groups, summary } = startPriorities(starts, now, refresh);
     setTiming($("startPriorityHelp"), summary);
-    const files = $("startRefreshFiles");
-    if (files) {
-      const text = refreshFileText(starts, groups.refreshDay, refresh, weeks);
-      setTiming(files, text);
-      files.parentElement.hidden = !text;
+    const text = refreshFilePlan(starts, files, groups);
+    const plan = $("startRefreshFiles");
+    if (plan) {
+      setTiming(plan, text);
+      plan.parentElement.hidden = !text;
     }
-    selectedStarts = updateKickoffOptions(priority, priorityLabels, groups);
+    selectedStarts = updateKickoffOptions(priority, labels || priorityLabels, groups);
   }
   // Keep the original indexes so age and kickoff labels stay linked.
   document.querySelectorAll("#scheduleStarts tbody tr").forEach((tr, i) => {
@@ -1956,6 +1990,18 @@ function unmatchedSourceAges(starts) {
   };
 }
 
+function scheduleSources({ starts, matched }) {
+  const ages = matchedSourceAges(starts, matched);
+  const unmatched = unmatchedSourceAges(starts);
+  const sourceAges = unmatched.groups.map((group, i) => group?.key ?? ages.groups?.[i]);
+  const refresh = new Map();
+  starts.forEach((row, i) => {
+    const source = refreshSource(row, sourceAges[i]);
+    if (source) refresh.set(row, source);
+  });
+  return { ages, unmatched, sourceAges, refresh };
+}
+
 function startTable({ starts, hidden, matched }) {
   if (!starts.length) return "";
   const dates = [...new Set(starts.map((r) => day(r.time)))];
@@ -1987,22 +2033,19 @@ function startTable({ starts, hidden, matched }) {
   );
   const frozen = frozenStarts(starts);
   const conflicts = starts.map((row, i) => boardConflict(row, weeks[i]));
-  const ages = matchedSourceAges(starts, matched);
+  const { ages, unmatched, sourceAges, refresh } = scheduleSources({ starts, matched });
   const hasGaps = starts.some(unmatchedStart);
-  const unmatched = unmatchedSourceAges(starts);
-  const sourceAges = unmatched.groups.map((group, i) => group?.key ?? ages.groups?.[i]);
   const shared = sharedWeeklyStarts(starts);
-  const refresh = new Map();
-  starts.forEach((row, i) => {
-    const source = refreshSource(row, sourceAges[i]);
-    if (source) refresh.set(row, source);
-  });
+  const refreshList = refreshFiles(starts, refresh, weeks);
+  const fileChoices = refreshList.filter((file) => file.key !== null)
+    .map(({ id, source }) => [id, `${source} · Refresh in next 24h`]);
+  const labels = { ...priorityLabels, ...Object.fromEntries(fileChoices) };
   const hasMatchRefresh = starts.some((row) => row.status === "Shown" && refresh.has(row));
   const priorities = Object.entries(priorityLabels).filter(([key]) => {
     if (key.startsWith("match")) return hasMatchRefresh;
     return !key || (key.startsWith("refresh") ? refresh.size : hasGaps);
   });
-  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, refresh, weeks });
+  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, refresh, files: refreshList, labels });
   return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}
     ${refresh.size ? "<p>A start needs a refresh if a schedule file would be over 24 hours old at kickoff without an update. Games needing both files count once. Check the board status column for the affected source.</p>" : ""}
@@ -2010,7 +2053,7 @@ function startTable({ starts, hidden, matched }) {
     ${refresh.size ? `<div hidden>
       <strong>Files to refresh in the next 24 hours</strong>
       <p id="startRefreshFiles"></p>
-      <p>Times cover all affected starts before filtering. A game can appear under both files. File age alone cannot verify a schedule or score.</p>
+      <p>Choose a file under <strong>Kickoff priority</strong> to see its affected starts. A game needing both files appears under each. Counts and deadlines include starts hidden by other filters. File age alone cannot verify a schedule or score.</p>
     </div>` : ""}
     ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games.</p>" : ""}
     ${unmatched.choices ? "<p>Under Board status, unmatched starts use the weekly file for schedule-only and hidden games, and the board for board-only games. <strong>Expires before kickoff</strong> means the file was within 24 hours at build but would exceed that limit by kickoff without an update.</p>" : ""}
@@ -2028,7 +2071,7 @@ function startTable({ starts, hidden, matched }) {
     <label>Team name, code or event ID<input type="search" id="startQuery"></label>
     <label>Kickoff date (ET)<select id="startDate">${options([["", "All dates"], ...dates.map((s) => [s, dateText(s)])])}</select></label>
     <label>Board status<select id="startStatus">${options([["", "All statuses"], ...statuses.map((s) => [s, s])])}${ages.choices}${unmatched.choices}</select></label>
-    ${priorities.length > 1 ? `<label class="startGroupFilter">Kickoff priority<select id="startPriority" aria-describedby="startPriorityHelp">${options(priorities)}</select></label>` : ""}
+    ${priorities.length > 1 ? `<label class="startGroupFilter">Kickoff priority<select id="startPriority" aria-describedby="startPriorityHelp">${options(priorities)}${fileChoices.length ? `<optgroup label="Files needed in next 24 hours">${options(fileChoices)}</optgroup>` : ""}</select></label>` : ""}
     ${frozen ? `<label class="startGroupFilter">Frozen matchup in schedule<select id="startFrozen" aria-describedby="startFrozenHelp">${options(frozen.choices)}</select></label>` : ""}
     ${choices.length ? `<label>Weekly kickoffs<select id="startUpcoming">${options([["", "All starts"], ...choices.map((w) => [w, "Week " + w + " · upcoming"])])}</select></label>` : ""}
     <label>Weekly file age<select id="startFreshness">${options(Object.entries(startAgeLabels))}</select></label>
@@ -5814,7 +5857,7 @@ function render() {
         scoreGapShortcuts(d.audit) +
         '<span class="warning" id="scoreReminder"></span>' +
         (page === "Board" && d.audit.starts.length
-          ? ' · <button id="browseStarts">Check 7-day coverage</button>'
+          ? ' · <button id="browseStarts">Check 7-day coverage</button> <button type="button" id="browseRefreshDay" hidden></button>'
           : ' · <button data-page="Health">Check coverage</button>') +
         (page === "Board" &&
         d.audit.inventory?.lastStart &&
@@ -6186,6 +6229,13 @@ document.addEventListener("click", (e) => {
       configure();
     }
     openListings("later", "", { timing: b.id === "browseSoon" ? "soon" : "entry" });
+    return;
+  }
+  if (b.id === "browseRefreshDay") {
+    if (!updateRefreshDayShortcut(b, reviewClock())) return;
+    page = "Health";
+    configure();
+    showStarts("", "", { priority: "refreshDay" });
     return;
   }
   if (b.id === "browseStaleMatches" || b.id === "browseMatchLimit") {

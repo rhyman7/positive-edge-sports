@@ -2730,3 +2730,13 @@ The build and all 568 automated tests passed, including public-file checks, synt
 At 10:57 a.m. Eastern, a private replay checked 18 indexed NFL weeks, 16 indexed college weeks, 12 NFL and 16 college archive files, forecast history, original exclusions and both frozen panels (30 NFL and 37 college games). The review rendered in memory. NFL revision `92bda82d38` updated Weeks 16–18 since `3f75d51669`. The previously missing Week 16 score matched its unique original archive entry on board `d299de4021`. All 16 Week 16 scores agreed. Later NFL revision `42fb7399b9` left the selected data files unchanged. All 16 upcoming NFL Week 17 and 17 college Week 20 starts checked matched by ID, team order and kickoff. Two overdue college games still lacked both scores at college revision `6d7982b1c2`.
 
 Next, recheck the college schedule and board before the first 2 p.m. Eastern kickoff and compare the next Week 20 update with `6d7982b1c2`. Verify any new weekly score against a unique original archive result. Run browser checks when Chromium is available.
+
+## Find the games behind each refresh deadline · December 29, 2026
+
+Matchups now opens all starts in the next 24 hours that would use a file over 24 hours old at kickoff. In Data health, Kickoff priority can narrow this list to the board or a specific weekly file. The filters and deadlines use the same games. The shortcut counts each game once, including hidden starts. Models, the original 67 games, exclusions and adverse results are unchanged.
+
+The build and all 570 tests passed, including public-file checks and keyboard focus tests. A separate check compared the filters and shortcut with 2,400 synthetic combinations of source age, status, kickoff and clock movement. Chromium was unavailable for visual checks.
+
+At 11:52 a.m. Eastern, a private replay of NFL `42fb7399b9`, college `6d7982b1c2` and board `153c425ccf` checked forecast history, exclusions and both frozen panels. All 16 NFL and 17 college upcoming starts matched. The rendered JavaScript and coverage report agreed that one college start needed both files refreshed before its December 30 kickoff at 11:30 a.m. Eastern. The other three college starts in the next day had recent enough files. Two overdue college games still lacked both scores.
+
+Next, recheck college Week 20 and the board before the December 29 games begin at 2 p.m. Eastern. For the December 30 morning start, verify that both replacement files were generated at or after 11:30 a.m. Eastern on December 29. Check the two missing results against original archive evidence and run visual checks when Chromium is available.

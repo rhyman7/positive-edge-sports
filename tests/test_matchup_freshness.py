@@ -896,6 +896,120 @@ assert.equal(old.hidden,true);
 assert.equal(document.activeElement,all);
 """)
 
+    def test_refresh_file_priorities_share_counts_and_keep_week_zero_across_dst(self):
+        self.run_script(r"""
+const row={away:"A",home:"B",hidden:false,status:"Shown",reason:"Example",
+  weeklyAt:game.weeklyAt,time:"2026-11-01T07:00:00.000001-05:00"};
+const starts=[
+  row, // Both files
+  {...row,weeklyAt:data.built}, // Board alone
+  {...row,status:"Board only",weeklyAt:null},
+  {...row,status:"Withheld",hidden:true,time:"2026-11-01T10:30:00Z"},
+  {...row,status:"Absent",time:"2026-11-01T12:00:00.000002Z"},
+  {...row,time:"2026-11-01T10:00:00.000001Z"}, // Exactly 24h old at kickoff
+].map((r,i)=>({...r,id:String(i+1)}));
+d.games=[];
+d.audit={starts,matched:3,hidden:1,expected:5,
+  inventory:{weeks:[{week:0,updated:game.weeklyAt},{week:1,updated:data.built},{week:2,updated:game.weeklyAt}]}};
+d.weeklyV1=starts.filter(r=>r.weeklyAt).map(r=>[r.id,r.id==="5"?2:r.id==="2"?1:0,"A","B",r.time,null]);
+const original=JSON.stringify(d);
+const html=startTable(d.audit);
+assert.match(html,/Files needed in next 24 hours.*refreshBoard.*refreshWeek0.*refreshWeek2/);
+assert.doesNotMatch(html,/refreshWeek1"/);
+const priority={value:"refreshDay",options:["refreshDay","refreshBoard","refreshWeek0","refreshWeek2"]
+  .map(value=>({value})),focus(){document.activeElement=this;}};
+const fields={startPriority:priority,startPriorityHelp:{},startQuery:{value:""},startDate:{value:""},
+  startRefreshFiles:{parentElement:{}}, startStatus:{value:""},startFreshness:{value:""},startCount:{}};
+const rows=starts.map(()=>({hidden:false,contains(el){return el===this;}}));
+document.getElementById=id=>fields[id];
+document.querySelectorAll=q=>q==="#scheduleStarts tbody tr"?rows:[];
+function shown(key,now=built){
+  priority.value=key;
+  filterStarts([],preciseInstant(now));
+  return rows.flatMap((tr,i)=>tr.hidden?[]:[i]);
+}
+assert.deepEqual(shown("refreshDay"),[0,1,2,3]);
+assert.deepEqual(shown("refreshBoard"),[0,1,2]);
+assert.deepEqual(shown("refreshWeek0"),[0,3]);
+assert.deepEqual(shown("refreshWeek2"),[]);
+fields.startQuery.value="Event 4";
+assert.deepEqual(shown("refreshWeek0"),[3]);
+assert.match(priority.options[2].textContent,/Week 0.*[(]2[)]/);
+assert.match(fields.startRefreshFiles.textContent,/Week 0 · 2 starts.*\nBoard · 3 starts/);
+document.activeElement=rows[3];
+assert.deepEqual(shown("refreshWeek0",starts[3].time),[]);
+assert.equal(document.activeElement,priority);
+assert.match(priority.options[2].textContent,/Week 0.*[(]1[)]/);
+fields.startQuery.value="";
+assert.deepEqual(shown("refreshWeek2","2026-10-31T12:00:00.000002Z"),[4]);
+assert.deepEqual(shown("refreshBoard",row.time),[]);
+assert.deepEqual(shown("refreshWeek0",row.time),[]);
+assert.deepEqual(shown("refreshWeek2",row.time),[4]);
+assert.deepEqual(shown("refreshWeek2",starts[4].time),[]);
+assert.ok(fields.startRefreshFiles.parentElement.hidden);
+assert.equal(JSON.stringify(d),original);
+// A mismatched current week cannot be linked from the plan.
+d.weeklyV1.find(r=>r[0]==="5")[2]="X";
+assert.doesNotMatch(startTable(d.audit),/refreshWeek2/);
+priority.options=priority.options.filter(o=>o.value!=="refreshWeek2");
+shown("refreshDay",row.time);
+assert.match(fields.startRefreshFiles.textContent,/Check weekly file assignments/);
+""")
+
+    def test_refresh_day_shortcut_opens_all_sources_and_rechecks_before_navigation(self):
+        self.run_script(r"""
+const row={...game,away:"A",home:"B",hidden:false,status:"Shown"};
+const starts=[row,{...row,id:"two",status:"Withheld",hidden:true},
+  {...row,id:"three",status:"Board only",weeklyAt:null},
+  {...row,id:"four",time:"2026-11-01T12:00:00.000002Z"}];
+d.games=[];
+d.audit={starts,matched:2,expected:3,hidden:1};
+let now=built;
+reviewClock=()=>now;
+const button=id=>({id,hidden:true,dataset:{},focus(){document.activeElement=this;}});
+const dayButton=button("browseRefreshDay"), all=button("browseStarts");
+const fields={browseRefreshDay:dayButton,browseStarts:all,weeklyAge:{classList:{toggle(){}}},
+  scheduleStarts:{},startPriorityHelp:{},startCount:{},startPriority:{value:"",options:[{value:"refreshDay"}]},
+  startQuery:{value:"old search"},startDate:{value:"old date"},onlyMissing:{checked:true},
+  startStatus:{value:"Absent"},startFreshness:{value:"old",options:[]}};
+fields.startPriority.focus=()=>document.activeElement=fields.startPriority;
+const rows=starts.map(()=>({hidden:false,contains(){return false;}}));
+document.getElementById=id=>fields[id];
+document.querySelectorAll=q=>q==="#scheduleStarts tbody tr"?rows:[];
+configure=()=>startTable(d.audit);
+const click=b=>handlers.click({target:{closest:()=>b}});
+updateMatchShortcuts(now);
+assert.equal(dayButton.hidden,false);
+assert.match(dayButton.textContent,/next 24h.*[(]3[)]/);
+dirty=true;
+save=()=>false;
+click(dayButton);
+assert.equal(page,"Board");
+assert.equal(fields.startQuery.value,"old search");
+dirty=false;
+click(dayButton);
+assert.equal(page,"Health");
+assert.ok(fields.scheduleStarts.open);
+assert.equal(fields.startPriority.value,"refreshDay");
+assert.equal(document.activeElement,fields.startPriority);
+assert.deepEqual(rows.map(r=>r.hidden),[false,false,false,true]);
+page="Board";
+now=preciseInstant(starts[0].time);
+updateMatchShortcuts(now);
+assert.match(dayButton.textContent,/[(]1[)]/);
+dayButton.focus();
+now=preciseInstant(starts[3].time);
+click(dayButton);
+assert.equal(page,"Board");
+assert.ok(dayButton.hidden);
+assert.equal(document.activeElement,all);
+// Even without matched starts a board-only kickoff can require a refresh.
+d.audit={starts:[starts[2]],matched:0,expected:0,hidden:0};
+updateMatchShortcuts(built);
+assert.equal(dayButton.hidden,false);
+assert.match(dayButton.textContent,/[(]1[)]/);
+""")
+
     def test_refresh_files_follow_the_whole_day_across_dst_before_filters(self):
         self.run_script(r"""
 const row = {away:"A", home:"B", hidden:false, status:"Shown", reason:"Example",
