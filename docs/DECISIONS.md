@@ -1317,3 +1317,9 @@ Count games across the full list. Reapply the reminder filters when the next fil
 Two archive records can each show a pregame freeze while one freeze reaches or passes the other record’s kickoff. Compare these times only within the same file and game key, and only when event ID and ordered teams still match. Count identity changes separately even if the scheduled time also changes.
 
 Use exact kickoff instants and recorded UTC freeze minutes. Keep the direction counts inside the existing Different matchup total. Each freeze warning is a subset of one direction. A revised schedule cannot establish actual start time or forecast availability. Keep the existing file warning, score comparison, model, exclusions and grading rules.
+
+## Preview the next group entering the refresh plan · December 29, 2026
+
+Keep starts exactly 24 hours away in the active plan. Preview the first affected kickoff strictly beyond that boundary in the same seven-day window. Use 24 elapsed hours in UTC, preserving fractions through clock changes. A refresh generated too early to cover a later start may still be necessary for an earlier one.
+
+Count each game once in the preview and separately under every file it needs. A withheld game uses its weekly listing. If a weekly assignment cannot be validated, retain the affected games and withhold the file breakdown. The preview does not add alerts or change the current plan, result status or forecast evidence.

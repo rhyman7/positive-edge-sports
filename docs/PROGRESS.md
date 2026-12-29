@@ -2772,3 +2772,13 @@ With `--since-board`, coverage and Data health now separate changed event IDs or
 At 4:50 p.m. Eastern, targeted checks of NFL Weeks 17 and 18 at `75bf278519` and college Week 20 at `64c88198de` matched 16 NFL and 16 college starts to board `2faa29f9cb` by ID, ordered codes and kickoff in the next seven days. Compared with `698426e819`, the college Week 20 archive had 16 forecast edits between pregame commits, no changed matchups and no score changes. Two overdue games and the 2 p.m. start lacked scores in both Week 20 files. No result was inferred.
 
 The weekly file was identical to the one at `f735514fc8`. The board covers all four college starts in the next day under the 24-hour rule. The weekly file still needs an update generated at or after 3 p.m. Eastern on December 29 to cover both December 30 starts in that window. Next, check the 5:30 p.m. kickoff transition and recheck the 2 p.m. game at 8 p.m. if still unscored. Require current weekly and unique original archive evidence before confirming a final.
+
+## Preview the next games entering the refresh plan · December 29, 2026
+
+Coverage and Data health now show when the next group of kickoffs will enter the 24-hour refresh plan, which files they need and how many games are affected. The Kickoff priority filter advances at the exact entry time. Current deadlines, grades, exclusions, adverse results and the original 67 games remain unchanged.
+
+The build, 582 tests and public-file checks passed. The command-line and JavaScript previews agreed in 360 synthetic cases and two private Week 20 checks. Chromium was unavailable for visual testing.
+
+At 5:53 p.m. Eastern, board `e3d7e2ce4e` matched 16 NFL starts in Weeks 17 and 18 at `75bf278519` and 15 college starts in Week 20 at `64c88198de`. A replay at the 5:30 p.m. kickoff reduced the college count from 16 to 15. Two overdue games and two in their first six hours still lacked scores in both Week 20 files. Compared with board `2faa29f9cb`, the Week 20 archive showed 16 forecast edits between pregame commits and no score changes.
+
+Next, recheck coverage at 7:30 p.m. Eastern on December 29. Two December 30 games already need a newer weekly file. The 7:30 p.m. December 30 game will enter the plan needing both files if unchanged. Copies generated at or after entry would meet the age limit for that start. Recheck the 2 p.m. game at 8 p.m. and the 5:30 p.m. game at 11:30 p.m. if still unscored. Require matching weekly and unique original archive evidence before confirming a result.

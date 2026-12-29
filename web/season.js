@@ -1443,6 +1443,7 @@ const priorityLabels = {
   day: "Unmatched in next 24 hours",
   refreshNext: "Next kickoff needing refresh",
   refreshDay: "Affected kickoffs in next 24h",
+  refreshEntry: "Next to enter 24h refresh plan",
   matchStale: "Matches · Stale now",
   matchLimit: "Matches · Next 24-hour file limit",
   matchExpiring: "Matches · Expiring by kickoff in next 24h",
@@ -1585,7 +1586,37 @@ function updateMatchShortcuts(now) {
   if (!first && !nextButton.hidden) nextButton.hidden = true;
 }
 
-function startPriorities(starts, now, refresh) {
+// Use the same source assignments as the current plan. An earlier board
+// time on a withheld game must not move a weekly listing into this group.
+function nextRefreshEntry(starts, affected, files) {
+  const indexes = new Set();
+  let kickoff;
+  for (const i of affected.upcoming) {
+    if (affected.day.has(i)) continue;
+    const at = preciseInstant(starts[i].time);
+    if (!kickoff || at < kickoff) {
+      kickoff = at;
+      indexes.clear();
+    }
+    if (at === kickoff) indexes.add(i);
+  }
+  if (!kickoff) return { indexes };
+  const entry = preciseInstant(kickoff, -24);
+  const sources = [];
+  for (const file of files) {
+    const count = file.indexes.filter((i) => indexes.has(i)).length;
+    if (!count) continue;
+    if (file.key === null)
+      return { indexes, summary: "Check weekly file assignments before planning the next refresh." };
+    sources.push(`${file.source} (${count})`);
+  }
+  return {
+    indexes,
+    summary: `Next entry into 24h refresh plan · ${stamp(entry)} (${bookUTC(entry)}). Kickoff · ${stamp(kickoff)} (${bookUTC(kickoff)}) · ${indexes.size} ${indexes.size === 1 ? "start" : "starts"} · ${sources.join(", ")}.`,
+  };
+}
+
+function startPriorities(starts, now, refresh, files) {
   const groups = {};
   const summaries = [];
   if (starts.some(unmatchedStart)) {
@@ -1602,6 +1633,10 @@ function startPriorities(starts, now, refresh) {
     summaries.push(first
       ? `Next kickoff needing refresh · ${stamp(first)} (${bookUTC(first)}) · Weekly file alone (${counts.weekly}), board alone (${counts.board}), both files (${counts.both}). Affected kickoffs in the next 24 hours (${affected.day.size}).`
       : "No upcoming starts need a file refresh in this build window.");
+
+    const preview = nextRefreshEntry(starts, affected, files);
+    groups.refreshEntry = preview.indexes;
+    if (preview.summary) summaries.push(preview.summary);
 
     const { groups: matched, old, first: limit, firstStart, source } = matchedPriorities(starts, now);
     Object.assign(groups, matched);
@@ -1682,7 +1717,7 @@ function filterStarts(ages, now) {
   const priority = $("startPriority");
   let selectedStarts;
   if (priority) {
-    const { groups, summary } = startPriorities(starts, now, refresh);
+    const { groups, summary } = startPriorities(starts, now, refresh, files);
     setTiming($("startPriorityHelp"), summary);
     const text = refreshFilePlan(starts, files, groups);
     const plan = $("startRefreshFiles");
@@ -2070,7 +2105,10 @@ function startTable({ starts, hidden, matched }) {
     .map(({ id, source }) => [id, `${source} · Refresh in next 24h`]);
   const labels = { ...priorityLabels, ...Object.fromEntries(fileChoices) };
   const hasMatchRefresh = starts.some((row) => row.status === "Shown" && refresh.has(row));
+  const through = preciseInstant(data.built, 24);
+  const hasPreview = [...refresh.keys()].some((row) => preciseInstant(row.time) > through);
   const priorities = Object.entries(priorityLabels).filter(([key]) => {
+    if (key === "refreshEntry") return hasPreview;
     if (key.startsWith("match")) return hasMatchRefresh;
     return !key || (key.startsWith("refresh") ? refresh.size : hasGaps);
   });
@@ -2078,6 +2116,7 @@ function startTable({ starts, hidden, matched }) {
   return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}
     ${refresh.size ? "<p>A start needs a refresh if a schedule file would be over 24 hours old at kickoff without an update. Games needing both files count once. Check the board status column for the affected source.</p>" : ""}
+    ${hasPreview ? "<p><strong>Next to enter 24h refresh plan</strong> previews the first affected games beyond the next 24 hours. A file generated before the entry time will be too old at that kickoff. Keep earlier refresh deadlines.</p>" : ""}
     ${hasMatchRefresh ? "<p><strong>Next 24-hour file limit</strong> shows which matches will go stale first if the files stay unchanged. A file is still recent at exactly 24 hours. Games starting at that instant are excluded.</p><p><strong>Stale now</strong> includes upcoming matches anywhere in this window with either file over 24 hours old. <strong>Expiring by kickoff</strong> includes only matches in the next 24 hours where both files are still recent and at least one will exceed the limit by kickoff.</p>" : ""}
     ${refresh.size ? `<div hidden>
       <strong>Files to refresh in the next 24 hours</strong>

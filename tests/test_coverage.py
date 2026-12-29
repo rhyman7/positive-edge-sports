@@ -125,6 +125,8 @@ class RefreshCoverage(unittest.TestCase):
             "  Schedule freshness | Week 2 | 24-hour limit 2026-12-13T12:00:00+00:00 | 1 start affected",
             "  Next kickoff needing refresh | 2026-12-13T13:00:00+00:00 | weekly only 1, board only 1, "
             "both 0 | 4 affected in next 24 hours",
+            "  Next entry into 24h refresh plan | 2026-12-19T12:00:00+00:00 | "
+            "kickoff 2026-12-20T12:00:00+00:00 | 1 start | Week 2 (1)",
             "  Refresh in next 24h | Board | 2 starts | before 2026-12-13T13:00:00+00:00 | "
             "generated at or after 2026-12-12T14:00:00+00:00",
             "  Refresh in next 24h | Week 1 | 2 starts | before 2026-12-13T13:00:00+00:00 | "
@@ -354,6 +356,40 @@ class RefreshCoverage(unittest.TestCase):
             "board only 1, both 1 | 3 affected in next 24 hours",
             schedule_coverage_lines("cfb", data, NOW),
         )
+
+    def test_next_refresh_entry_counts_each_game_once_across_files(self):
+        tick = timedelta(microseconds=1)
+        first = event(24)["time"] + tick
+        rows = {
+            "MATCH": dict(event(24), week=0, time=first),
+            "HIDDEN": dict(event(24), week=10, time=first),
+            "LATER": dict(event(24), week=2, time=first + tick),
+        }
+        games = [dict(game("MATCH", 24), time=first.isoformat()),
+                 dict(game("BOARD", 24, False), time=first.astimezone(timezone(timedelta(hours=-5))).isoformat()),
+                 game("TODAY", 24, False)]
+        data = score_evidence(rows, {})
+        board_ids = {g["id"] for g in games} | {"HIDDEN"}
+        data["audit"].update(schedule_audit(rows, games, board_ids, NOW,
+                                             {"HIDDEN": "withheld", "LATER": "missing"}))
+        data["audit"]["starts"].reverse()
+        data["audit"].update(weeklyCount=len(rows), excludedBoard=[
+            dict(id="HIDDEN", time=event(25)["time"].isoformat(), reason="withheld"),
+        ])
+        data.update(games=games, generated=(NOW - tick).isoformat(), weeklyListings=[], undatedBoard=0, conflicts=1)
+        original = deepcopy(data)
+        lines = schedule_coverage_lines("cfb", data, NOW)
+        self.assertEqual([s for s in lines if "Next entry into 24h refresh plan" in s], [
+            "  Next entry into 24h refresh plan | 2026-12-13T12:00:00.000001+00:00 | "
+            "kickoff 2026-12-14T12:00:00.000001+00:00 | 3 starts | Board (2), Week 0 (1), Week 10 (1)"
+        ])
+        self.assertEqual([s for s in lines if "Refresh in next 24h" in s], [
+            "  Refresh in next 24h | Board | 1 start | before 2026-12-14T12:00:00+00:00 | "
+            "generated at or after 2026-12-13T12:00:00+00:00"
+        ])
+        self.assertEqual(data, original)
+        self.assertFalse(any("Next entry into 24h refresh plan" in s
+                             for s in schedule_coverage_lines("nfl", self.schedule_data(), NOW)))
 
     def test_refresh_by_file_uses_first_affected_start_and_covers_the_last(self):
         data = self.schedule_data()

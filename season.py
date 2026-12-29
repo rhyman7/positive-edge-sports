@@ -1717,7 +1717,7 @@ def _matched_age_lines(matches, board, now):
     return lines
 
 
-def _next_refresh_lines(matches, gaps, board, now):
+def _next_refresh_lines(matches, gaps, board, now, deadlines):
     """Group starts by the files that would exceed 24 hours at kickoff."""
     affected = defaultdict(Counter)
     for start, updated in matches:
@@ -1732,10 +1732,27 @@ def _next_refresh_lines(matches, gaps, board, now):
     if affected:
         first = min(affected)
         counts = affected[first]
-        day = sum(c.total() for start, c in affected.items() if start <= now + timedelta(days=1))
+        through = now + FILE_LIMIT
+        day = sum(c.total() for start, c in affected.items() if start <= through)
         yield (f"  Next kickoff needing refresh | {first.isoformat()} | "
                f"weekly only {counts[True, False]}, board only {counts[False, True]}, "
                f"both {counts[True, True]} | {day} affected in next 24 hours")
+
+        # Preview only the first tie beyond the inclusive rolling day. A
+        # matched game can need both files, but counts once in the total.
+        upcoming = min((start for start in affected if start > through), default=None)
+        if upcoming is not None:
+            count = affected[upcoming].total()
+            files = []
+            for (_, week), starts in deadlines.items():
+                if n := starts.count(upcoming):
+                    source = "Board" if week is None else f"Week {week}"
+                    files.append((-1 if week is None else week, f"{source} ({n})"))
+            sources = ", ".join(label for _, label in sorted(files))
+            entry = upcoming - FILE_LIMIT
+            noun = "start" if count == 1 else "starts"
+            yield (f"  Next entry into 24h refresh plan | {entry.isoformat()} | "
+                   f"kickoff {upcoming.isoformat()} | {count} {noun} | {sources}")
 
 
 def _refresh_file_lines(deadlines, now):
@@ -1942,7 +1959,7 @@ def schedule_coverage_lines(league, data, now):
         count = len(deadlines[limit, week])
         noun = "start" if count == 1 else "starts"
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
-    lines.extend(_next_refresh_lines(matches, gaps, board, now))
+    lines.extend(_next_refresh_lines(matches, gaps, board, now, deadlines))
     lines.extend(_refresh_file_lines(deadlines, now))
     lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))

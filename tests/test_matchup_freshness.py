@@ -930,6 +930,64 @@ assert.equal(old.hidden,true);
 assert.equal(document.activeElement,all);
 """)
 
+    def test_next_refresh_entry_moves_into_day_at_exact_instant(self):
+        self.run_script(r"""
+const row={away:"A",home:"B",hidden:false,status:"Shown",reason:"Example",
+  weeklyAt:game.weeklyAt,time:"2026-11-01T12:00:00.000002Z"};
+const starts=[
+  {...row,status:"Absent",time:"2026-11-01T12:00:00.000003Z"},
+  {...row,status:"Board only",weeklyAt:null,time:"2026-11-01T07:00:00.000002-05:00"},
+  {...row,status:"Withheld",hidden:true},
+  row,
+  {...row,time:"2026-11-01T12:00:00.000001Z"},
+].map((r,i)=>({...r,id:String(i+1)}));
+d.games=[];
+d.audit={starts,matched:2,hidden:1,inventory:{weeks:[0,2,10].map(week=>({week,updated:game.weeklyAt}))}};
+d.weeklyV1=starts.filter(r=>r.weeklyAt).map(r=>[r.id,r.id==="3"?10:r.id==="1"?2:0,"A","B",r.time,null]);
+const original=JSON.stringify(d);
+const html=startTable(d.audit);
+assert.match(html, /value="refreshEntry"/);
+assert.match(html, /A file generated before the entry time/);
+assert.doesNotMatch(startTable({starts:[starts[4]],matched:1}), /value="refreshEntry"/);
+const priority={value:"refreshEntry",options:["refreshEntry","refreshDay"].map(value=>({value})),
+  focus(){document.activeElement=this;}};
+const fields={startPriority:priority,startPriorityHelp:{},startQuery:{value:""},startDate:{value:""},
+  startRefreshFiles:{parentElement:{}},startStatus:{value:""},startFreshness:{value:""},startCount:{}};
+const rows=starts.map(()=>({hidden:false,contains(el){return el===this;}}));
+document.getElementById=id=>fields[id];
+document.querySelectorAll=q=>q==="#scheduleStarts tbody tr"?rows:[];
+function shown(now=built){
+  filterStarts([],preciseInstant(now));
+  return rows.flatMap((tr,i)=>tr.hidden?[]:[i]);
+}
+assert.deepEqual(shown(),[1,2,3]);
+assert.match(fields.startPriorityHelp.textContent,/Next entry into 24h refresh plan.*8:00 AM ET.*12:00:00.000002 UTC.*7:00 AM ET.*Board \(2\), Week 0 \(1\), Week 10 \(1\)/);
+assert.doesNotMatch(fields.startRefreshFiles.textContent,/Week 10/);
+fields.startQuery.value="Event 3";
+assert.deepEqual(shown(),[2]);
+assert.match(priority.options[0].textContent,/\(3\)/);
+document.activeElement=rows[2];
+const entered="2026-10-31T12:00:00.000002Z";
+assert.deepEqual(shown(entered),[]);
+assert.equal(document.activeElement,priority);
+fields.startQuery.value="";
+assert.deepEqual(shown(entered),[0]);
+assert.match(fields.startPriorityHelp.textContent,/Next entry into 24h refresh plan.*12:00:00.000003 UTC.*Week 2 \(1\)/);
+assert.match(fields.startRefreshFiles.textContent,/Week 10/);
+priority.value="refreshDay";
+assert.deepEqual(shown(entered),[1,2,3,4]);
+priority.value="refreshEntry";
+assert.deepEqual(shown("2026-10-31T12:00:00.000003Z"),[]);
+assert.doesNotMatch(fields.startPriorityHelp.textContent,/Next entry into 24h refresh plan/);
+assert.deepEqual(shown(),[1,2,3]);
+assert.equal(JSON.stringify(d),original);
+d.weeklyV1.push(d.weeklyV1[1]);
+startTable(d.audit);
+assert.deepEqual(shown(),[1,2,3]);
+assert.match(fields.startPriorityHelp.textContent,/Check weekly file assignments/);
+assert.doesNotMatch(fields.startPriorityHelp.textContent,/Week 10/);
+""")
+
     def test_refresh_file_priorities_share_counts_and_keep_week_zero_across_dst(self):
         self.run_script(r"""
 const row={away:"A",home:"B",hidden:false,status:"Shown",reason:"Example",

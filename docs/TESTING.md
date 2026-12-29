@@ -1480,3 +1480,9 @@ In a browser, select **Within 24 hours now** and focus a forecast button. Advanc
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast -k archive_score`. Move a kickoff earlier and later in both leagues. Put the opposite kickoff one microsecond before, exactly at and one microsecond after the freeze. Equality requires review. Check a reversed pair, a changed team, college IDs 02 and 2, a reconstructed record and a file containing both score and forecast changes.
 
 In Data health, compare **Review changed kickoffs and identities** with the coverage lines. Identity changes plus the two directions must total Different matchup. Each freeze count must fit its direction. Reject partial groups, invalid counts and extra fields. Check Week 0, older summaries, escaped text and one forecast warning per affected file. Confirm that score counts and the frozen sample are unchanged.
+
+## Next entry into the refresh plan · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh -k weekly_visibility`. Check unsorted ties across the board, Week 0 and another weekly file. Include a withheld start, an equivalent offset timestamp, a game exactly 24 hours away and one a microsecond beyond it. Verify each game counts once overall. Check that a duplicate listing hides uncertain file assignments.
+
+In Data health, select **Next to enter 24h refresh plan**, search for an exact event and advance through entry. Check the total before search, keyboard focus as the selected row leaves, the next group and the new active file counts. Rewind and repeat across the autumn clock change. Confirm the coverage lines agree at build time and neither view changes the underlying records.
