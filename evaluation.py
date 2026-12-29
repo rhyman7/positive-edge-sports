@@ -312,6 +312,28 @@ def _archive_records(raw, league, season, *, checkpoint=None, compare=True):
     return scores, forecasts
 
 
+FORECAST_MATCHUP_FIELDS = frozenset({
+    "changedIdentity", "kickoffEarlier", "kickoffLater",
+    "oldFreezeAtOrAfterNewStart", "newFreezeAtOrAfterOldStart",
+})
+
+
+def _compare_forecast_starts(counts, old, new):
+    """Compare freezes across schedules only for the same event and ordered teams."""
+    old_id, old_start, old_away, old_home = old.matchup
+    new_id, new_start, new_away, new_home = new.matchup
+    if (old_id, old_away, old_home) != (new_id, new_away, new_home):
+        counts["changedIdentity"] += 1
+    elif new_start < old_start:
+        counts["kickoffEarlier"] += 1
+        if old.frozen >= new_start:
+            counts["oldFreezeAtOrAfterNewStart"] += 1
+    else:
+        counts["kickoffLater"] += 1
+        if new.frozen >= old_start:
+            counts["newFreezeAtOrAfterOldStart"] += 1
+
+
 def _archive_changes(before, after, *, previous_time=None, current_time=None):
     """Count differences within one archive file, never across game keys."""
     added = after.keys() - before.keys()
@@ -336,10 +358,13 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
                           lostBefore=losses["bothBefore"], lostCrossedKickoff=losses["crossedKickoff"],
                           lostAtOrAfter=losses["bothAtOrAfter"])
             counts.update(bothBefore=0, crossedKickoff=0, bothAtOrAfter=0)
+            counts.update(dict.fromkeys(sorted(FORECAST_MATCHUP_FIELDS), 0))
     for gid in before.keys() & after.keys():
         old, new = before[gid], after[gid]
         if old.matchup != new.matchup:
             counts["differentMatchup"] += 1
+            if current_time is not None:
+                _compare_forecast_starts(counts, old, new)
             continue
         if old.frozen != new.frozen:
             counts["retimed" if old.values == new.values else "retimedAndRevised"] += 1

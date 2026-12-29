@@ -1311,3 +1311,9 @@ Reuse the exact event filters. Reveal a result gap by clearing only incompatible
 Compare each reminder with the generation time of its weekly file. A newer repository commit can contain an unchanged weekly file. Separate files already over 24 hours old at the check from those that passed the limit later. Use strict comparisons so equality remains recent. The device clock can change which reminders appear without changing the evidence captured at build time.
 
 Count games across the full list. Reapply the reminder filters when the next file passes its limit or the clock moves back. Keep the rows in place and move keyboard focus to the age filter if it hides the focused game. Hide and clear the age filter when the weekly inventory cannot be validated.
+
+## Check forecast freezes against both listed kickoffs · December 29, 2026
+
+Two archive records can each show a pregame freeze while one freeze reaches or passes the other record’s kickoff. Compare these times only within the same file and game key, and only when event ID and ordered teams still match. Count identity changes separately even if the scheduled time also changes.
+
+Use exact kickoff instants and recorded UTC freeze minutes. Keep the direction counts inside the existing Different matchup total. Each freeze warning is a subset of one direction. A revised schedule cannot establish actual start time or forecast availability. Keep the existing file warning, score comparison, model, exclusions and grading rules.

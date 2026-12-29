@@ -13,6 +13,7 @@ from pathlib import Path
 from build import ROOT, season_page
 from evaluation import (
     ArchiveWeeks,
+    FORECAST_MATCHUP_FIELDS,
     archive_status,
     evaluate,
     finite,
@@ -2110,7 +2111,12 @@ def archive_revision_lines(audit):
             timed = label == "forecast" and "bothBefore" in row
             changes_timed = timed and "addedBefore" in row
             expected = fields | {"week"} | (timing if timed else set())
-            check(set(row) == expected | (turnover if changes_timed else set()))
+            if changes_timed:
+                expected.update(turnover)
+            has_matchups = changes_timed and "changedIdentity" in row
+            if has_matchups:
+                expected.update(FORECAST_MATCHUP_FIELDS)
+            check(set(row) == expected)
             check(all(type(n) is int and n >= 0 for n in row.values()))
             week = row["week"]
             check(week <= 99 and week not in seen_weeks and any(row[key] for key in fields))
@@ -2132,6 +2138,17 @@ def archive_revision_lines(audit):
                              f'crossed kickoff {row["addedCrossedKickoff"]}, both at or after {row["addedAfterStart"]}'
                              f' | losses by commit time · both before {row["lostBefore"]}, '
                              f'crossed kickoff {row["lostCrossedKickoff"]}, both at or after {row["lostAtOrAfter"]}')
+                if has_matchups:
+                    check(row["changedIdentity"] + row["kickoffEarlier"] + row["kickoffLater"]
+                          == row["differentMatchup"])
+                    check(row["oldFreezeAtOrAfterNewStart"] <= row["kickoffEarlier"])
+                    check(row["newFreezeAtOrAfterOldStart"] <= row["kickoffLater"])
+                    if row["differentMatchup"]:
+                        line += (f' | changed event ID or teams {row["changedIdentity"]}'
+                                 f' | kickoff changes · earlier {row["kickoffEarlier"]}, '
+                                 f'previous freeze at or after new kickoff {row["oldFreezeAtOrAfterNewStart"]}, '
+                                 f'later {row["kickoffLater"]}, '
+                                 f'new freeze at or after previous kickoff {row["newFreezeAtOrAfterOldStart"]}')
             yield line
 
 

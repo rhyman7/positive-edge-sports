@@ -1474,3 +1474,9 @@ Open an early check one microsecond before the deadline, then at the deadline wi
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k reminder -k score -k early`. Use three files reaching 24 hours just before, exactly at and just after the six-hour check. Advance and rewind the clock without changing the list. Verify whole-list counts, row identity, focus when a game disappears, combined archive filtering and restoration after a forecast review. Opening an exact game clears incompatible filters. Missing weekly evidence must still allow search.
 
 In a browser, select **Within 24 hours now** and focus a forecast button. Advance one microsecond past the file limit with the same games due. Check focus on **Weekly file age for reminders** and find the game under **Recent at check, over 24 hours now**. Confirm the build-time gaps and grades are unchanged.
+
+## Freeze checks across kickoff changes · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast -k archive_score`. Move a kickoff earlier and later in both leagues. Put the opposite kickoff one microsecond before, exactly at and one microsecond after the freeze. Equality requires review. Check a reversed pair, a changed team, college IDs 02 and 2, a reconstructed record and a file containing both score and forecast changes.
+
+In Data health, compare **Review changed kickoffs and identities** with the coverage lines. Identity changes plus the two directions must total Different matchup. Each freeze count must fit its direction. Reject partial groups, invalid counts and extra fields. Check Week 0, older summaries, escaped text and one forecast warning per affected file. Confirm that score counts and the frozen sample are unchanged.

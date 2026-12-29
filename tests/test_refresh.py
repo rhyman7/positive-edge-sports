@@ -1654,6 +1654,93 @@ class PrivateOutput(unittest.TestCase):
         with self.assertRaises(refresh.SourceFormatError):
             refresh.archive_changes(archive(False), archive(True), "nfl", 2026, later, current_time=earlier)
 
+    def test_archive_forecast_freezes_against_both_kickoffs(self):
+        boundary = refresh.utc("2026-12-13T20:00Z")
+        later = boundary + timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+
+        def archive(start, freeze, **updates):
+            gid = "2026_00_A_B"
+            game = dict(id=gid, game_id="02", away="A", home="B", backfilled=False,
+                        kickoff=start.isoformat(), frozen_at="2026-12-13 " + freeze,
+                        win=dict(raw=0.3, adj=0.4, market=0.5), note="private")
+            game.update(updates)
+            return json.dumps(dict(season=2026, games={gid: game}))
+
+        def compare(a, b, league):
+            return refresh.archive_changes(a, b, league, 2026, later, current_time=later)["archiveForecastChanges"]
+
+        for league in ("nfl", "cfb"):
+            for short, conflict in [(boundary - tick, 1), (boundary, 1), (boundary + tick, 0)]:
+                early = archive(short, "19:00")
+                late = archive(later, "20:00")
+                for a, b, direction in [(early, late, "Later"), (late, early, "Earlier")]:
+                    with self.subTest(league=league, direction=direction, short=short):
+                        counts = compare(a, b, league)
+                        self.assertEqual(counts["differentMatchup"], 1)
+                        self.assertEqual(counts["kickoff" + direction], 1)
+                        self.assertEqual(counts["newFreezeAtOrAfterOldStart"], conflict if direction == "Later" else 0)
+                        self.assertEqual(counts["oldFreezeAtOrAfterNewStart"], conflict if direction == "Earlier" else 0)
+                        self.assertEqual(sum(counts.values()), 2 + conflict)
+                        data = self.football_snapshot(later)
+                        baseline = deepcopy(data)
+                        data["audit"]["archiveForecastChanges"] = [dict(week=0, **counts)]
+                        line, = season.archive_revision_lines(data["audit"])
+                        self.assertIn("kickoff changes", line)
+                        self.assertNotIn("2026_00", line)
+                        self.assertNotIn("private", line)
+                        self.assertEqual(season.current_football_gaps(data, later),
+                                         {"archive weeks needing forecast review": 1})
+                        del data["audit"]["archiveForecastChanges"]
+                        self.assertEqual(data, baseline)
+            for changed in [dict(away="B", home="A"), dict(home="C")]:
+                counts = compare(early, archive(later, "20:00", **changed), league)
+                self.assertEqual(counts["changedIdentity"], 1)
+                self.assertEqual(sum(counts.values()), 2)
+            loss = compare(early, archive(later, "20:00", backfilled=True), league)
+            self.assertEqual((loss["lost"], loss["differentMatchup"]), (1, 0))
+        replaced = compare(early, archive(later, "20:00", game_id=2), "cfb")
+        self.assertEqual(replaced["changedIdentity"], 1)
+        self.assertEqual(sum(replaced.values()), 2)
+        row = dict(week=0, **compare(early, late, "cfb"))
+        for bad in [dict(row, changedIdentity=1), dict(row, kickoffLater=0),
+                    dict(row, newFreezeAtOrAfterOldStart=2), dict(row, oldFreezeAtOrAfterNewStart=1),
+                    dict(row, kickoffEarlier=False), {k: v for k, v in row.items() if k != "changedIdentity"}]:
+            with self.assertRaises(ValueError):
+                list(season.archive_revision_lines(dict(archiveForecastChanges=[bad])))
+
+    def test_archive_forecast_mixed_moves_keep_score_changes_separate(self):
+        def archive(current):
+            games, results = {}, {}
+            for code, previous, updated in [("A", "20:00", "21:00"), ("B", "21:00", "20:00"),
+                                             ("C", "20:00", "21:00"), ("D", "21:00", "21:00")]:
+                gid = f"2026_00_{code}_H"
+                kickoff = updated if current else previous
+                freeze = "19:00" if kickoff == "20:00" else "20:00"
+                games[gid] = dict(id=gid, game_id=ord(code), backfilled=False,
+                                  away="X" if current and code == "C" else code, home="H",
+                                  kickoff="2026-12-13T" + kickoff + "Z", frozen_at="2026-12-13 " + freeze,
+                                  win=dict(raw=0.7 if current else 0.6, adj=0.6, market=0.5))
+                results[gid] = dict(away_score=14 if current else 7, home_score=3)
+            return json.dumps(dict(season=2026, games=games, results=results))
+
+        now = refresh.utc("2026-12-14T06:00Z")
+        changes = refresh.archive_changes(archive(False), archive(True), "cfb", 2026,
+                                          now - timedelta(hours=1), current_time=now)
+        self.assertEqual(changes["archiveScoreChanges"], dict(added=0, lost=0, revised=1, differentMatchup=3))
+        forecasts = changes["archiveForecastChanges"]
+        self.assertEqual((forecasts["differentMatchup"], forecasts["revised"], forecasts["bothAtOrAfter"]),
+                         (3, 1, 1))
+        data = self.football_snapshot(now, frozen=False)
+        data["audit"].update({name: [dict(week=0, **counts)] for name, counts in changes.items()})
+        score, forecast = season.archive_revision_lines(data["audit"])
+        self.assertNotIn("kickoff changes", score)
+        self.assertIn("changed event ID or teams 1", forecast)
+        self.assertIn("earlier 1, previous freeze at or after new kickoff 1", forecast)
+        self.assertIn("later 1, new freeze at or after previous kickoff 1", forecast)
+        self.assertEqual(season.current_football_gaps(data, now),
+                         {"archive weeks needing score review": 1, "archive weeks needing forecast review": 1})
+
     def test_archive_forecast_additions_and_losses_use_the_recorded_kickoff(self):
         earlier = refresh.utc("2026-12-13T20:00Z")
         later = earlier + timedelta(hours=1)

@@ -3278,6 +3278,21 @@ function archiveScorePanel(rows) {
     <p>Added and lost count complete scores with a known kickoff and team codes in original records. A move between files or keys can count both ways. These counts cannot verify a result or change a grade.</p></details>`;
 }
 
+function forecastKickoffChanges(rows) {
+  const changes = rows.filter((r) => r.differentMatchup && r.changedIdentity !== undefined);
+  if (!changes.length) return "";
+  const cells = changes.map((r) => [
+    esc(r.week),
+    `Changed event ID or teams · ${esc(r.changedIdentity)}`,
+    `Earlier · ${esc(r.kickoffEarlier)}<br>Previous freeze at or after new kickoff · ${esc(r.oldFreezeAtOrAfterNewStart)}`,
+    `Later · ${esc(r.kickoffLater)}<br>New freeze at or after previous kickoff · ${esc(r.newFreezeAtOrAfterOldStart)}`,
+  ]);
+  return `<h4>Review changed kickoffs and identities</h4>
+    <p>These counts explain the <strong>Different matchup</strong> column. When the event ID or team order changes, only the identity change counts. Each forecast was frozen before the kickoff listed in its own snapshot.</p>
+    ${table(["File week", "Identity", "Moved earlier", "Moved later"], cells, "Forecast freezes across changed kickoffs")}
+    <p>Freeze counts are part of each move total. Check the schedule history and live log to establish which kickoff applied when the forecast was recorded. A schedule change alone cannot establish when play began.</p>`;
+}
+
 function archiveForecastPanel(rows) {
   if (!rows?.length) return "";
   const timed = rows.some((r) => r.bothBefore !== undefined);
@@ -3305,6 +3320,7 @@ function archiveForecastPanel(rows) {
   return `<details${attention ? " open" : ""}><summary>Archive forecast changes since the previous board</summary>
     ${attention ? '<p class="warning">Compare the archive revisions and live log before interpreting retrospective performance.</p>' : ""}
     ${table(["File week", "Forecast records", "Same matchup", ...(timed ? ["Same matchup by commit time"] : []), "Different matchup"], cells, "Changes to original archive forecasts")}
+    ${forecastKickoffChanges(rows)}
     ${changes.length ? `<h4>Additions and losses by commit time</h4>
       <p>This table groups all additions, including late additions, by the new record’s kickoff. It groups losses by the earlier record’s kickoff. When an addition crosses kickoff, check for independent evidence that the forecast existed before the game.</p>
       ${table(["File week", "Change", "Board commits relative to kickoff"], changes, "Additions and losses by commit time")}` : ""}

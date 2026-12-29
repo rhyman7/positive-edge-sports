@@ -394,6 +394,23 @@ assert.match(archiveForecastPanel([lost]),/Lost.*Both before · 1.*Crossed kicko
 assert.doesNotMatch(archiveForecastPanel([{...row,lostBefore:"<bad>",addedCrossedKickoff:"<bad>"}]),/<bad>/);
 """)
 
+    def test_archive_forecast_kickoff_changes_show_both_freeze_checks(self):
+        self.run_script(r"""
+const legacy={week:0,added:0,lost:0,revised:0,differentMatchup:5,addedAfterStart:0,retimed:0,retimedAndRevised:0};
+assert.doesNotMatch(archiveForecastPanel([legacy]), /Review changed kickoffs/);
+const row={...legacy,changedIdentity:1,kickoffEarlier:2,kickoffLater:2,
+  oldFreezeAtOrAfterNewStart:1,newFreezeAtOrAfterOldStart:2,private:"secret"};
+const before=JSON.stringify(row);
+const html=archiveForecastPanel([row]);
+assert.match(html,/details open.*Review changed kickoffs.*aria-label="Forecast freezes across changed kickoffs"/s);
+assert.match(html,/Earlier · 2.*Previous freeze at or after new kickoff · 1/s);
+assert.match(html,/Later · 2.*New freeze at or after previous kickoff · 2/s);
+assert.match(html,/Changed event ID or teams · 1/);
+assert.doesNotMatch(html,/secret/);
+assert.doesNotMatch(archiveForecastPanel([{...row,kickoffLater:"<bad>",changedIdentity:"<bad>"}]), /<bad>/);
+assert.equal(JSON.stringify(row),before);
+""")
+
     def test_archive_score_changes_warn_only_on_prior_evidence_changes(self):
         self.run_script(r"""
 assert.equal(archiveScorePanel(undefined),"");
