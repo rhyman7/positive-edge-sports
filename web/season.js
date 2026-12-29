@@ -498,8 +498,19 @@ const scoreFileAges = [
   ["recent", "Within 24 hours at check"],
 ];
 
-function scoreFileAge(limit, now, check) {
+const reminderFileAges = [
+  ["", "All file ages"],
+  ["old", "Over 24 hours at check"],
+  ["since", "Recent at check, over 24 hours now"],
+  ["recent", "Within 24 hours now"],
+];
+
+function scoreFileAge(limit, now, check, early) {
   if (!limit) return "";
+  if (!early) {
+    if (check > limit) return "old";
+    return now > limit ? "since" : "recent";
+  }
   if (now > limit) return "old";
   return check > limit ? "expiring" : "recent";
 }
@@ -507,8 +518,9 @@ function scoreFileAge(limit, now, check) {
 function filterScoreChecks(prefix = "score") {
   const early = prefix === "earlyScore";
   const windowFilter = early && $("earlyScoreWindow");
-  const ageFilter = early && $("earlyScoreAge");
-  const ages = { old: 0, expiring: 0, recent: 0 };
+  const ageFilter = $(prefix + "Age");
+  const ageOptions = early ? scoreFileAges : reminderFileAges;
+  const ages = { old: 0, expiring: 0, since: 0, recent: 0 };
   const timing = $(prefix + "Timing").value;
   const archive = $(prefix + "Archive").value;
   const filter = $(prefix + "Frozen");
@@ -521,35 +533,42 @@ function filterScoreChecks(prefix = "score") {
   const items = panel.querySelectorAll("li");
   let soon = 0,
     next = 0;
+  let nextLimit = "";
   let shown = 0,
     matched = 0;
   for (const item of items) {
     const { reminder, revision } = reminderRows.get(item);
     const bucket = early && (reminder.check <= panel.dataset.nextHour ? "soon" : "later");
-    const age = early &&
-      scoreFileAge(item.dataset.fileLimit, panel.dataset.now, reminder.check);
+    const limit = item.dataset.fileLimit;
+    const age = scoreFileAge(limit, panel.dataset.now, reminder.check, early);
+    if (!early && age === "recent" && (!nextLimit || limit < nextLimit))
+      nextLimit = limit;
     if (age) ages[age]++;
     const atNext = early && reminder.check === panel.dataset.nextCheck;
     if (bucket === "soon") soon++;
     if (atNext) next++;
     const found = matchesWeeklyEvent(reminder, revision, query, exactId);
     if (found) matched++;
-    item.hidden =
+    const hidden =
       !found ||
-      Boolean(ageFilter?.value && ageFilter.value !== age) ||
+      Boolean(ageFilter.value && ageFilter.value !== age) ||
       (windowFilter?.value === "next"
         ? !atNext
         : Boolean(windowFilter?.value && windowFilter.value !== bucket)) ||
       Boolean(group && item.dataset.group !== group) ||
       Boolean(archive && item.dataset.archive !== archive) ||
       Boolean(timing && item.dataset.timingGroup !== timing);
-    if (!item.hidden) shown++;
+    if (!early && hidden && !item.hidden && item.contains(document.activeElement))
+      ageFilter.focus();
+    item.hidden = hidden;
+    if (!hidden) shown++;
   }
+  if (!early) panel.dataset.nextLimit = nextLimit;
+  const count = items.length;
+  for (const [index, [key, label]] of ageOptions.entries())
+    setTiming(ageFilter.options[index], `${label} (${key ? ages[key] : count})`);
   if (early) {
-    const count = items.length;
     const totals = { "": count, soon, later: count - soon, next };
-    for (const [index, [key, label]] of scoreFileAges.entries())
-      setTiming(ageFilter.options[index], `${label} (${key ? ages[key] : count})`);
     for (const [index, [key, label]] of checkWindows.entries())
       setTiming(windowFilter.options[index], `${label} (${totals[key]})`);
     setTiming(
@@ -670,6 +689,7 @@ function openScoreReview(button, reminder, original) {
   const group = $("scoreFrozen").value;
   const search = $("scoreQuery").value;
   const timing = $("scoreTiming").value;
+  const age = $("scoreAge").value;
   const archive = $("scoreArchive").value;
   page = "Performance";
   configure();
@@ -687,6 +707,7 @@ function openScoreReview(button, reminder, original) {
       const filter = $("scoreFrozen");
       if (filter && !filter.closest("label").hidden) filter.value = group;
       $("scoreQuery").value = search;
+      if (!$("scoreAge").closest("label").hidden) $("scoreAge").value = age;
       if (!$("scoreTiming").closest("label").hidden)
         $("scoreTiming").value = timing;
       if (
@@ -736,12 +757,11 @@ function scoreCheckItem(reminder, files, early) {
     age,
     ` · Scheduled kickoff ${bookUTC(start)} · Archive · ${archive}`,
   );
-  if (early) {
-    const limit = preciseInstant(file.updatedText, 24);
-    item.dataset.fileLimit = limit;
-    item.append(" · " + resultFileLimit(limit));
-    if (check > limit) item.append(" · Over 24 hours at check if unchanged");
-  }
+  const limit = preciseInstant(file.updatedText, 24);
+  item.dataset.fileLimit = limit;
+  item.append(" · " + resultFileLimit(limit));
+  if (check > limit)
+    item.append(early ? " · Over 24 hours at check if unchanged" : " · Over 24 hours at check");
   if (archive === "Score recorded")
     item.append(" · Check for a matching weekly final in a newer review.");
   return item;
@@ -783,12 +803,17 @@ function updateScoreChecks(now) {
   const earlyPanel = $("earlyScoreChecks");
   const waiting = earlyPanel.querySelector("ol");
   // Keep the filter on the same clock as list membership between ticks.
+  const { now: previous, nextLimit } = panel.dataset;
+  panel.dataset.now = now;
   earlyPanel.dataset.now = now;
   earlyPanel.dataset.nextHour = preciseInstant(now, 1);
   earlyPanel.dataset.nextCheck = next || "";
   // In a fixed snapshot a check can leave the early list at the same
   // instant another enters. The due count catches that replacement.
   const dueChanged = list.childElementCount !== count;
+  // A weekly file can pass 24 hours after its reminder has appeared.
+  if (!dueChanged && count && (now < previous || (nextLimit && now > nextLimit)))
+    filterScoreChecks();
   if (!dueChanged && waiting.childElementCount === early.length) {
     // A file can age out or a game can enter the last hour without a list change.
     if (early.length) filterScoreChecks("earlyScore");
@@ -883,11 +908,9 @@ function renderScoreList(prefix, rows, files, roster, validated) {
       return item;
     }),
   );
-  if (early) {
-    const age = $("earlyScoreAge");
-    age.closest("label").hidden = !files;
-    if (!files) age.value = "";
-  }
+  const age = $(prefix + "Age");
+  age.closest("label").hidden = !files;
+  if (!files) age.value = "";
   const archiveFilter = $(prefix + "Archive");
   const selected = archiveFilter.value;
   archiveFilter.closest("label").hidden = !files;
@@ -3048,14 +3071,14 @@ function scoreFilters(prefix) {
       : ""
   }
   <div class="row">
-    ${early ? `<label>Time until score check<select id="earlyScoreWindow" aria-describedby="nextScoreCheck">${options(checkWindows)}</select></label>
-    <label>Weekly file age in first six hours<select id="earlyScoreAge" aria-describedby="earlyScoreTimeHelp">${options(scoreFileAges)}</select></label>` : ""}
+    ${early ? `<label>Time until score check<select id="earlyScoreWindow" aria-describedby="nextScoreCheck">${options(checkWindows)}</select></label>` : ""}
+    <label>Weekly file age ${period}<select id="${prefix}Age" aria-describedby="${prefix}TimeHelp">${options(early ? scoreFileAges : reminderFileAges)}</select></label>
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
     <label>Search ${early ? "first six hours" : "score reminders"}<input type="search" id="${prefix}Query" aria-describedby="${prefix}QueryHelp"></label>
     <button type="button" id="${early ? "clearEarlyScoreQuery" : "clearScoreQuery"}" hidden>Clear ${early ? "first six hours" : "reminder"} search</button>
   </div>
-  <p id="${prefix}TimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.${early ? " File age at the six-hour check assumes no update. Refresh before the 24-hour limit if it comes first." : ""}</p>
+  <p id="${prefix}TimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.${early ? " File age at the six-hour check assumes no update. Refresh before the 24-hour limit if it comes first." : " Compare the weekly file age at the six-hour check with its age now. Exactly 24 hours still counts as recent."}</p>
   <p id="${prefix}TimeMissing" hidden>Weekly file time unavailable. This review has no validated weekly inventory.</p>
   <p id="${prefix}QueryHelp">Enter a team code or part of an event ID. For an exact match, type Event followed by a space and the full ID.</p>
   <p role="status" id="${prefix}CheckCount"></p>
@@ -6389,11 +6412,11 @@ document.addEventListener("change", (e) => {
     filter.dataset.applied = filter.value;
     return render();
   }
-  if (["earlyScoreWindow", "earlyScoreAge"].includes(e.target.id))
+  if (e.target.id === "earlyScoreWindow")
     return filterScoreChecks("earlyScore");
   for (const prefix of ["score", "earlyScore"]) {
     if (
-      ["Frozen", "Timing", "Archive"].some(
+      ["Frozen", "Timing", "Archive", "Age"].some(
         (key) => e.target.id === prefix + key,
       )
     )

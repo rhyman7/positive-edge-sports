@@ -1385,7 +1385,7 @@ assert.equal(age.value, "");
         self.run_script("""
 const fields = {nextScoreCheck:{}, scoreReminder:{}, clearScoreQuery:{}, clearEarlyScoreQuery:{}};
 document.getElementById = id => fields[id];
-document.createElement = () => ({dataset:{}, parts:[], append(...parts) {this.parts.push(...parts);}});
+document.createElement = () => ({dataset:{}, parts:[], contains:()=>false, append(...parts) {this.parts.push(...parts);}});
 function Option(textContent, value) { Object.assign(this, {textContent, value}); }
 for (const prefix of ["score", "earlyScore"]) {
   const list = {rows:[], get childElementCount() { return this.rows.length; },
@@ -1401,6 +1401,12 @@ const picker = fields.earlyScoreWindow = {value:"next",
 const ageLabel = {};
 const agePicker = fields.earlyScoreAge = {id:"earlyScoreAge", value:"", closest:()=>ageLabel,
   options:["", "old", "expiring", "recent"].map(value=>({value}))};
+const dueLabel = {};
+const dueAge = fields.scoreAge = {id:"scoreAge", value:"", closest:()=>dueLabel,
+  focus(){document.activeElement=this;},
+  options:["", "old", "since", "recent"].map(value=>({value}))};
+const dueRows = () => fields.scoreChecks.querySelectorAll("li");
+const shownDue = () => dueRows().filter(item=>!item.hidden).map(item=>reminderRows.get(item).reminder.id);
 const rows = () => fields.earlyScoreChecks.querySelectorAll("li");
 const visible = () => rows().filter(item=>!item.hidden).map(item=>reminderRows.get(item).reminder.id);
 const tick = time => updateScoreChecks(preciseInstant("2026-10-31T"+time+"Z"));
@@ -2118,6 +2124,93 @@ for (const prefix of ["earlyScore","score"]) {
     .map(r=>reminderRows.get(r).reminder.id),["10"]);
 }
 assert.equal(JSON.stringify(d), before);
+""")
+
+    def test_reminder_file_age_at_check_and_after_check(self):
+        self.run_score_script("""
+league = "cfb";
+data.built = "2026-10-31T12:00:00.000001+00:00";
+const weeks = ["13:00:00", "13:00:00.000001", "13:00:00.000002"].map((time,week)=>({
+  week,games:1,verified:0,missing:1,unverified:0,updated:"2026-10-30T"+time+"+00:00"}));
+d.audit = {weeklyCount:3, verified:0, inventory:{weeks}};
+d.evaluation = {finals:0};
+const kickoffAt = "2026-10-31T07:00:00.000001+00:00";
+d.weeklyV1 = weeks.map(({week})=>[String(week+1),week,"A","B",kickoffAt,null]);
+d.notebookChecks = Object.fromEntries(d.weeklyV1.map(([id,w])=>
+  [id,{time:kickoffAt,updated:weeks[w].updated,overdue:false,archive:w===1?"Score recorded":"No score"}]));
+const before = JSON.stringify(d);
+assert.match(scoreFilters("score"), /id="scoreAge"/);
+tick("13:00:00");
+assert.equal(dueRows().length,0);
+tick("13:00:00.000001");
+assert.equal(dueLabel.hidden,false);
+assert.deepEqual(dueAge.options.map(o=>o.textContent),[
+  "All file ages (3)", "Over 24 hours at check (1)", "Recent at check, over 24 hours now (0)",
+  "Within 24 hours now (2)"]);
+assert.match(dueRows()[0].parts.join(""), /24-hour limit.*13:00:00 UTC.*Over 24 hours at check/);
+assert.doesNotMatch(dueRows()[1].parts.join(""), /Over 24 hours at check/);
+dueAge.value="recent";
+handlers.change({target:dueAge});
+assert.deepEqual(shownDue(),["2","3"]);
+const row=dueRows()[1];
+const button={dataset:{scoreEvent:"2"}};
+row.contains=el=>el===button;
+document.activeElement=button;
+tick("13:00:00.000002");
+assert.equal(dueRows()[1],row);
+assert.equal(document.activeElement,dueAge);
+assert.deepEqual(shownDue(),["3"]);
+tick("13:00:00.000003");
+assert.deepEqual(shownDue(),[]);
+dueAge.value="since";
+handlers.change({target:dueAge});
+assert.deepEqual(shownDue(),["2","3"]);
+fields.scoreArchive.value="Score recorded";
+filterScoreChecks();
+assert.deepEqual(shownDue(),["2"]);
+assert.equal(dueAge.options[2].textContent,"Recent at check, over 24 hours now (2)");
+// Recreate the controls as the Performance round trip would.
+const {reminder} = reminderRows.get(row);
+const original={time:kickoffAt,away:"A",home:"B",status:"Unverified",weeklyAt:weeks[1].updated};
+performanceRoster=()=>new Map([["2",{event:{...reminder,result:null},row:original}]]);
+reviewClock=()=>preciseInstant("2026-10-31T13:00:00.000003Z");
+fields.scoreFrozen={value:"",closest:()=>({hidden:false})};
+fields.scoreArchive.options=[{value:"Score recorded"}];
+fields.forwardAudit={};
+fields.auditQuery={};
+fields.auditRows={after(){},querySelector(){return {focus(){}};}};
+let goBack, returned;
+document.createElement=()=>({addEventListener(type,fn){goBack=fn;}});
+configure=()=>{dueAge.value=fields.scoreArchive.value="";};
+auditFilter=()=>{};
+focusReminder=id=>{returned=id;};
+openScoreReview({...button,isConnected:true},reminder,original);
+assert.equal(fields.auditQuery.value,"Event 2");
+goBack();
+assert.equal(returned,"2");
+assert.equal(dueAge.value,"since");
+assert.equal(fields.scoreArchive.value,"Score recorded");
+assert.deepEqual(shownDue(),["2"]);
+tick("13:00:00.000001");
+assert.deepEqual(shownDue(),[]);
+assert.equal(dueAge.value,"since");
+fields.scoreQuery.focus=()=>{};
+showScoreCheck("1");
+assert.equal(dueAge.value,"");
+assert.deepEqual(shownDue(),["1"]);
+assert.equal(JSON.stringify(d),before);
+""")
+
+    def test_reminder_age_unavailable_without_weekly_evidence(self):
+        self.run_score_script("""
+d.audit={};
+d.weeklyV1=[["10",0,"A","B","2026-10-31T07:00:00Z",null]];
+dueAge.value="old";
+tick("13:00:00");
+assert.equal(dueLabel.hidden,true);
+assert.equal(dueAge.value,"");
+assert.deepEqual(shownDue(),["10"]);
+assert.doesNotMatch(dueRows()[0].parts.join(""),/24-hour limit/);
 """)
 
     def test_early_file_age_changes_without_replacing_games(self):

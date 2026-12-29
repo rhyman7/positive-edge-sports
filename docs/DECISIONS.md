@@ -1305,3 +1305,9 @@ Use the kickoff on the side that contains the comparable forecast. An incomplete
 Use the validated weekly ID for navigation, including leading zeros. Teams and start times alone cannot distinguish every listing. Only unresolved games get a link. Keep the recent kickoff list on the build clock and recheck the device clock before opening a six-hour reminder. An offline reminder cannot change the saved result status.
 
 Reuse the exact event filters. Reveal a result gap by clearing only incompatible filters. For score checks, reset the destination list’s filters so an earlier selection cannot hide the game. If the last early check leaves while that panel has focus, return to its linked kickoff without overwriting an independent reminder search.
+
+## Keep weekly file age visible after the six-hour check · December 29, 2026
+
+Compare each reminder with the generation time of its weekly file. A newer repository commit can contain an unchanged weekly file. Separate files already over 24 hours old at the check from those that passed the limit later. Use strict comparisons so equality remains recent. The device clock can change which reminders appear without changing the evidence captured at build time.
+
+Count games across the full list. Reapply the reminder filters when the next file passes its limit or the clock moves back. Keep the rows in place and move keyboard focus to the age filter if it hides the focused game. Hide and clear the age filter when the weekly inventory cannot be validated.

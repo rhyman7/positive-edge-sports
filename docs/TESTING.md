@@ -1468,3 +1468,9 @@ An addition crossing kickoff alone must trigger exit 3 with `--fail-on-gaps`. An
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k recent_results -k early -k score -k gap`. Check simultaneous starts with IDs 2, 02 and 20, including Week 0. Verify an exact search clears an incompatible evidence filter while retaining the correct week. Confirm verified scores, ties and invalid reviews offer no result links.
 
 Open an early check one microsecond before the deadline, then at the deadline without an intervening timer update. Confirm the appropriate list opens, a similar ID stays hidden, and keyboard focus reaches the search field. Test the return action with both kickoff sections closed. When a focused panel loses its last early game, verify that focus returns to the game without replacing another reminder search. Confirm the review data remains unchanged.
+
+## Weekly file age for reminders · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k reminder -k score -k early`. Use three files reaching 24 hours just before, exactly at and just after the six-hour check. Advance and rewind the clock without changing the list. Verify whole-list counts, row identity, focus when a game disappears, combined archive filtering and restoration after a forecast review. Opening an exact game clears incompatible filters. Missing weekly evidence must still allow search.
+
+In a browser, select **Within 24 hours now** and focus a forecast button. Advance one microsecond past the file limit with the same games due. Check focus on **Weekly file age for reminders** and find the game under **Recent at check, over 24 hours now**. Confirm the build-time gaps and grades are unchanged.
