@@ -292,6 +292,50 @@ assert.equal(fields.returnScoreRecheck.hidden,true);
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_score_arrivals_filter_current_week_and_restore_focus_without_overdue(self):
+        self.run_script(r"""
+const counts={week:0,verified:1,unconfirmed:1,conflict:1,additional:1};
+const info={previous:"abcdef1234",added:0,newer:1,same:0,conflicts:[],scoreArrivals:[counts]};
+const base={week:0,updated:"2026-10-31T11:00:00Z",final:true,away:"A",home:"B",
+  time:"2026-10-30T06:00:00Z",archive:"No score",reason:"Missing"};
+const gaps=[{...base,id:"new"},{...base,id:"existing",archive:"Invalid score"},
+  {...base,id:"other",week:1},{...base,id:"disagree",archive:"Score recorded",reason:"Score conflict"}];
+d.audit={gaps,overdue:0,scheduleComparison:info};
+const before=JSON.stringify(d);
+const html=weeklyRevisionPanel(info,gaps);
+assert.match(html,/details open.*Added weekly scores.*data-arrival-source="archive".*Review all 2/s);
+assert.match(html,/data-arrival-source="conflict".*Review all 1/s);
+assert.doesNotMatch(weeklyRevisionPanel({...info,scoreArrivals:[{...counts,unconfirmed:0,conflict:0}]},gaps),
+  /details open|data-score-arrival/);
+assert.doesNotMatch(scoreArrivalTable([{...counts,week:"<bad>",verified:"<bad>"}],gaps),/<bad>/);
+const fields={gapRows:{querySelectorAll:()=>[]},resultGaps:{open:false},returnScoreArrival:{},weeklyRevision:{},
+  gapAge:{value:"old",options:[]},gapPage:{value:"",selectedIndex:0},gapPages:{},
+  gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{}};
+for(const id of ["gapEvidence","gapWeek","gapTeam","gapReason","gapArchive","gapKeys"])
+  fields[id]={value:"prior"};
+for(const field of Object.values(fields)) field.focus=()=>document.activeElement=field;
+document.getElementById=id=>fields[id];
+const click=b=>handlers.click({target:{closest:()=>b}});
+for(const [kind,ids] of [["archive",["new","existing"]],["conflict",["disagree"]]]){
+  const button={dataset:{scoreArrival:"0",arrivalSource:kind},focus:()=>document.activeElement=button};
+  fields["arrival-0-"+kind]=button;
+  click(button);
+  assert.ok(fields.resultGaps.open);
+  assert.equal(fields.gapWeek.value,"0");
+  assert.equal(fields.gapEvidence.value,kind);
+  assert.deepEqual(displayedGaps.get(fields.gapRows).map(r=>r.id),ids);
+  assert.equal(document.activeElement,fields.gapEvidence);
+  assert.equal(fields.returnScoreArrival.hidden,false);
+  click({id:"returnScoreArrival",dataset:{}});
+  assert.ok(fields.weeklyRevision.open);
+  assert.equal(document.activeElement,button);
+  fields.gapWeek.value="1";
+  filterGaps();
+  assert.equal(fields.returnScoreArrival.hidden,true);
+}
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_schedule_checkpoint_weekly_change_table(self):
         self.run_script(r"""
 const info={previous:"abcdef1234",added:1,newer:4,same:0,conflicts:[]};

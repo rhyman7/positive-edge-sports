@@ -44,6 +44,7 @@ For a script that needs to distinguish current gaps from a failed refresh, run `
 - **Previous board IDs now without kickoff times** requires `--since-board SHA`. It flags an earlier timed ID that remains listed but has no kickoff on either current schedule. A frozen alert for the same ID takes precedence.
 - **Previous board IDs absent from both schedules** requires `--since-board SHA`. It flags an earlier ID immediately if it has vanished from both the current board and every indexed weekly file. Existing frozen alerts take precedence for the same ID.
 - **Results** include every weekly score missing six hours after kickoff and every disagreement between recorded scores for the same matchup, regardless of age. The check counts other unverified weekly finals for starts in the past 24 hours and other unresolved frozen games at least six hours past kickoff. Each result appears in one alert category.
+- **Other added weekly scores needing archive confirmation** uses `--since-nfl` or `--since-cfb`. It flags newly scored matchups at least 24 hours past kickoff that still lack archive confirmation and have no frozen result alert. Keep the earlier checkpoint to follow unresolved additions across refreshes.
 
 Exit **0** means none of these checks fired. Review untimed games, gaps in week numbering and older finals lacking archive confirmation separately. Even an empty upcoming slate can return 0. Exit **1** indicates a read or validation failure and **2** indicates invalid arguments.
 
@@ -138,6 +139,8 @@ Matchup checks separate unscored changes from cases with a score in either revis
 Under **Weekly schedule since revision**, open **Weekly score rechecks** to see what happened when a newer file was generated at least six hours after kickoff. The table separates missing scores where only the newer file reached six hours from missing scores where both files did. It also counts weekly scores added after the earlier file already reached six hours. An update can leave a score missing even when no listing changed.
 
 Choose **Review all** to open the current week's overdue games with weekly files updated six hours or more after kickoff. The button counts all such games, including new or changed matchups outside the comparison. Use **Evidence needed** to check whether the archive has a score. **Back to weekly score rechecks** returns to the week you selected. Rechecks leave existing gap alerts and grades unchanged.
+
+Check **Added weekly scores** for every matching game that went from unscored to scored, including those last seen before kickoff. The table uses the current week and separates verified results, missing archive confirmation and conflicting scores. **Review all** opens all current gaps in that week for the selected kind of evidence. Its count can include scores already present in the earlier revision. A verified score still needs an eligible forecast for grading.
 
 To protect entries recorded after December 13, keep the full 40-character ID from the `fb-value-board` input line of a successful current review. On the next refresh, add `--since-board SHA`, replacing `SHA` with that ID. For example, `python3 refresh.py --check-football --fail-on-gaps --since-board SHA` checks both football logs and exclusions without saving a page. Use the same option when saving a review. It works only for current 2026 data.
 

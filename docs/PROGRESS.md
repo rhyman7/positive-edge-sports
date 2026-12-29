@@ -2720,3 +2720,13 @@ The build and all 565 tests passed, including public-file checks and synthetic f
 At 9:57 a.m. Eastern, a replay of all 16 indexed college weeks from `058078dde0` to `6d7982b1c2` found one newer weekly file. Week 20 was generated about 21 seconds after the earlier file reached 24 hours. Two previously unscored starts still lacked scores after the update passed six hours from kickoff. The corresponding archive also lacked both scores. All 17 college Week 20 and 16 NFL Week 17 upcoming starts checked matched board `2e73751ba5` by ID, team order and kickoff. One NFL Week 16 archive score still lacked weekly confirmation. This was a targeted replay without a full private refresh or new grading.
 
 Next, check NFL Weeks 16 and 17 at the 10:51 a.m. Eastern file limit and check college coverage again before the first 2 p.m. Eastern kickoff. For any arriving final, confirm identity and agreement with a unique original archive entry before grading.
+
+## Reconcile added weekly scores with the archive · December 29, 2026
+
+Schedule comparisons now report verified additions, scores needing archive confirmation and conflicting scores by current week. Data health links to all current gaps for that week and evidence type. With a schedule checkpoint, an unconfirmed addition at least 24 hours past kickoff still triggers exit 3 under `--fail-on-gaps`. The check counts each unresolved result once. The comparison retains only aggregate counts and leaves models, exclusions and grading unchanged.
+
+The build and all 568 automated tests passed, including public-file checks, synthetic checkpoint comparisons, alert boundaries and keyboard focus tests. Chromium was unavailable for visual checks.
+
+At 10:57 a.m. Eastern, a private replay checked 18 indexed NFL weeks, 16 indexed college weeks, 12 NFL and 16 college archive files, forecast history, original exclusions and both frozen panels (30 NFL and 37 college games). The review rendered in memory. NFL revision `92bda82d38` updated Weeks 16–18 since `3f75d51669`. The previously missing Week 16 score matched its unique original archive entry on board `d299de4021`. All 16 Week 16 scores agreed. Later NFL revision `42fb7399b9` left the selected data files unchanged. All 16 upcoming NFL Week 17 and 17 college Week 20 starts checked matched by ID, team order and kickoff. Two overdue college games still lacked both scores at college revision `6d7982b1c2`.
+
+Next, recheck the college schedule and board before the first 2 p.m. Eastern kickoff and compare the next Week 20 update with `6d7982b1c2`. Verify any new weekly score against a unique original archive result. Run browser checks when Chromium is available.

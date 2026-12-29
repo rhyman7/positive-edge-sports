@@ -2897,6 +2897,12 @@ function filterGaps({
     if (!recheckBack.hidden)
       setTiming(recheckBack, `Back to weekly score rechecks for week ${week}`);
   }
+  const arrivalBack = $("returnScoreArrival");
+  if (arrivalBack) {
+    arrivalBack.hidden = !$("arrival-" + week + "-" + source);
+    if (!arrivalBack.hidden)
+      setTiming(arrivalBack, `Back to added weekly scores for week ${week}`);
+  }
   const archiveBack = $("returnArchiveWeek");
   if (archiveBack) {
     archiveBack.hidden =
@@ -3114,10 +3120,35 @@ function scoreRecheckTable(rows, gaps) {
     <p><strong>Review all</strong> shows every missing weekly score in that week with an update at least six hours after kickoff, including listings outside the comparison. Check the archive before treating an added score as verified.</p>`;
 }
 
+function scoreArrivalTable(rows, gaps) {
+  if (!rows.length) return "";
+  const counts = new Map();
+  for (const gap of gaps) {
+    if (!gap.final) continue;
+    const key = gap.week + "-" + gapEvidence(gap);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const review = (week, kind, count) => {
+    const key = week + "-" + kind;
+    const n = counts.get(key);
+    if (!count || !n) return esc(count);
+    return `${esc(count)} <button type="button" id="arrival-${esc(key)}" data-score-arrival="${esc(week)}" data-arrival-source="${kind}" aria-controls="resultGaps" aria-label="${evidenceLabels[kind]} · Review all ${n} in week ${esc(week)}">Review all ${n}</button>`;
+  };
+  const cells = rows.map(({ week, verified, unconfirmed, conflict }) => [
+    esc(week), esc(verified), review(week, "archive", unconfirmed), review(week, "conflict", conflict),
+  ]);
+  return `<h4>Added weekly scores</h4>
+    <p>These matchups had no weekly score in the earlier revision. Verification requires matching scores for the same game in the current weekly file and original archive. A verified score alone does not qualify a forecast for grading.</p>
+    ${table(["Current week", "Verified", evidenceLabels.archive, evidenceLabels.conflict], cells, "Added weekly scores by current week")}
+    <p><strong>Review all</strong> opens every game in that week needing the selected evidence, including scores present before the comparison.</p>`;
+}
+
 function weeklyRevisionPanel(summary, gaps = []) {
   if (!summary) return "";
   const { previous, added, newer, same, conflicts, events = [], scoreRechecks = [] } = summary;
-  const pending = scoreRechecks.some((r) => r.crossed || r.repeated);
+  const { scoreArrivals = [] } = summary;
+  const pending = scoreRechecks.some((r) => r.crossed || r.repeated)
+    || scoreArrivals.some((r) => r.unconfirmed || r.conflict);
   const review = events.filter((r) => r.missing || r.different || r.withdrawn || r.revised);
   const warning = conflicts.length
     ? `<p class="warning">Weekly records changed without a newer timestamp in weeks ${conflicts.map(esc).join(", ")}. Compare listings, teams, kickoffs and scores with the earlier files before relying on them.</p>`
@@ -3128,6 +3159,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${review.length ? `<p class="warning">Check missing listings or changed score evidence in these weeks · ${review.map((r) => esc(r.week)).join(", ")}.</p>` : ""}
     ${weeklyEventTable(events)}
     ${scoreRecheckTable(scoreRechecks, gaps)}
+    ${scoreArrivalTable(scoreArrivals, gaps)}
     <p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
 }
 
@@ -3283,6 +3315,7 @@ function resultSummary(a) {
     <button type="button" id="returnScoreGap" hidden>Back to score alert</button>
     <button type="button" id="returnOverdueWeek" hidden>Back to overdue scores</button>
     <button type="button" id="returnScoreRecheck" hidden>Back to weekly score rechecks</button>
+    <button type="button" id="returnScoreArrival" hidden>Back to added weekly scores</button>
     <button type="button" id="returnArchiveWeek" hidden>Back to missing entries</button>
     <button type="button" id="returnKeyWeek" hidden>Back to weekly files</button></details>`
       : ""
@@ -5953,6 +5986,16 @@ document.addEventListener("click", (e) => {
   if (b.id === "returnDueStarts") {
     $("overdueWeeks").open = true;
     $("due-starts-" + $("startUpcoming").value).focus();
+    return;
+  }
+  if (x.scoreArrival !== undefined) {
+    showGaps(x.scoreArrival, { evidence: x.arrivalSource });
+    $("gapEvidence").focus();
+    return;
+  }
+  if (b.id === "returnScoreArrival") {
+    $("weeklyRevision").open = true;
+    $("arrival-" + $("gapWeek").value + "-" + $("gapEvidence").value).focus();
     return;
   }
   if (x.scoreRecheck !== undefined) {

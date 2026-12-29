@@ -1281,3 +1281,9 @@ Report when the two snapshots fall relative to kickoff for edits to the same mat
 A fresh file can omit scores long after kickoff. Compare the two generation times with the scheduled start so a missing score can surface even if all event fields are unchanged. Require the same identity checks as a weekly score revision. Count a late arrival only if the earlier file itself reached six hours without a score. Use current week numbers to direct follow-up.
 
 Preserve the aggregate comparison boundary. The shortcut opens all current gaps for the week with updates at least six hours after kickoff and displays their actual count. Keep existing alerts, archive verification and grading independent of this comparison.
+
+## Check new weekly scores against current archive evidence · December 29, 2026
+
+An overdue alert used to disappear when a weekly final arrived at least 24 hours after kickoff, even when the archive still lacked a matching result. During a schedule comparison, keep a result alert for that case. Give existing conflict, recent and frozen result alerts priority. Keep the checkpoint fixed to track older unresolved arrivals across updates.
+
+Join the comparison to validated current outcomes in memory. Check the earlier week totals and current listing, file time and result status. Retain only counts by current week. The comparison cannot supply scores, change an exclusion or qualify a forecast for grading.

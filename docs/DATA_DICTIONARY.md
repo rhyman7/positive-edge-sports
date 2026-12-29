@@ -847,3 +847,14 @@ Optional private `audit.scheduleComparison.scoreRechecks` groups counts by curre
 - `arrived` counts weekly score candidates added after an earlier update at least six hours after kickoff.
 
 The first two groups are subsets of current overdue gaps. Arrivals overlap the ordinary weekly additions, which use the earlier week for moved games. The comparison retains only counts and current week numbers. Review all uses the current gap list independently of earlier membership.
+
+### Verification of added weekly scores
+
+Optional private `audit.scheduleComparison.scoreArrivals` groups `events.arrived` by **current** `week`. The earlier file can predate kickoff. An unchanged generation time still triggers the separate file conflict check. Games with a new ID or changed matchup stay outside this comparison.
+
+- `verified` counts current weekly finals that agree with a unique original archive score for the same matchup.
+- `conflict` counts two usable scores that disagree.
+- `unconfirmed` counts the remaining arrivals without usable archive confirmation.
+- `additional` is the subset of `unconfirmed` at least 24 hours past kickoff without an unresolved frozen result alert.
+
+The first three counts sum across weeks to the number of weekly additions. Within each week they include any `scoreRechecks.arrived` games. Only `additional` contributes a new result alert.

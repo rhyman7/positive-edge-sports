@@ -559,7 +559,7 @@ def weekly_score_rechecks(previous, current):
     ]
 
 
-def weekly_event_changes(previous, current):
+def weekly_event_changes(previous, current, *, arrivals=None):
     """Compare the full season by ID so a move is not a disappearance."""
     changes = defaultdict(Counter)
     for gid in previous.keys() - current.keys():
@@ -581,6 +581,10 @@ def weekly_event_changes(previous, current):
             kind = "different"
         elif before is None:
             kind = "arrived"
+            if arrivals is not None:
+                # Temporary join keys only. Never copy an earlier result or
+                # provider reference into the current review.
+                arrivals[gid] = (week, new["week"], new["codes"], new["time"], new["generated"])
         elif after is None:
             kind = "withdrawn"
         else:

@@ -177,7 +177,7 @@ def check_week_clocks(folder, league, indexed, committed):
     return times
 
 
-def compare_schedule(cache, folder, league, previous, current, committed, manifest, times):
+def compare_schedule(cache, folder, league, previous, current, committed, manifest, times, *, arrivals=None):
     """Check the prior index and compare only canonical weeks from that revision."""
     if not re.fullmatch("[0-9a-f]{40}", previous):
         raise SourceFormatError(f"Invalid previous {league} revision")
@@ -229,7 +229,7 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
             conflicts.append(number)
     summary = dict(added=len(times) - len(indexed), newer=newer,
                    same=len(indexed) - newer, conflicts=conflicts)
-    changes = weekly_event_changes(before_season.events, after_season.events)
+    changes = weekly_event_changes(before_season.events, after_season.events, arrivals=arrivals)
     if changes:
         summary["events"] = changes
     rechecks = weekly_score_rechecks(before_season.events, after_season.events)
@@ -331,7 +331,7 @@ def check_board_clocks(tmp, current_time, previous_time=None):
             earlier = generated
 
 
-def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedules=None):
+def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedules=None, arrivals=None):
     since_schedules = since_schedules or {}
     if since_schedules.keys() - BOARD_PATHS.keys():
         raise SourceFormatError("Invalid schedule league")
@@ -396,8 +396,11 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
             folder = tmp / repo / "data"
             times = check_week_clocks(folder, repo.upper(), indexed, committed)
             if repo in since_schedules:
+                candidates = {}
                 summary = compare_schedule(cache, folder, repo.upper(), since_schedules[repo],
-                                           sha, committed, schedule, times)
+                                           sha, committed, schedule, times, arrivals=candidates)
+                if arrivals is not None:
+                    arrivals[repo] = candidates
                 refs.setdefault("scheduleComparisons", {})[repo] = dict(summary, previous=since_schedules[repo][:10])
         if repo == "fb-value-board":
             board_commit = _commit_time(cache, sha, "board")
@@ -448,9 +451,11 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
 def check_football(pinned, *, fail_on_gaps=False, since_board=None, since_schedules=None):
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
+        comparison = dict(arrivals={}) if since_schedules else {}
         week_names = collect(inputs, pinned, football_only=True, since_board=since_board,
-                             since_schedules=since_schedules)
-        snapshot, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names)
+                             since_schedules=since_schedules, **comparison)
+        snapshot, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names,
+                                              **comparison)
     alerts = []
     if fail_on_gaps:
         for league in ("nfl", "cfb"):
@@ -471,12 +476,13 @@ def run_refresh(output, pinned, *, coverage=False, football_only=False, since_bo
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
+        comparison = dict(arrivals={}) if since_schedules else {}
         week_names = collect(inputs, pinned, football_only=football_only, since_board=since_board,
-                             since_schedules=since_schedules)
+                             since_schedules=since_schedules, **comparison)
         lines = []
         html = render_review(
             inputs, coverage=lines if coverage else None, require_forward=not pinned,
-            week_names=week_names,
+            week_names=week_names, **comparison,
         )
     write_review(output, html)
     if lines:

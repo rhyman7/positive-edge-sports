@@ -858,6 +858,8 @@ def integrate(base, league, now):
     )
     comparisons = refs.get("scheduleComparisons", {})
     if league in comparisons:
+        # Arrival outcomes must be derived from this review, never supplied.
+        check("scoreArrivals" not in comparisons[league])
         audit["scheduleComparison"] = comparisons[league]
     earlier = base / "previous-board"
     if earlier.exists():
@@ -1986,11 +1988,80 @@ def _score_recheck_lines(audit, summary):
     return lines
 
 
+def _frozen_result_due(row, now):
+    return row["status"] == "Unverified" and now - utc(row["time"]) >= SCORE_DELAY
+
+
+def reconcile_arrivals(data, arrivals, now):
+    """Join new weekly candidates to current verification without retaining the IDs."""
+    audit = data["audit"]
+    summary = audit["scheduleComparison"]
+    expected = Counter({r["week"]: r["arrived"] for r in summary.get("events", [])})
+    check(Counter(old for old, *_ in arrivals.values()) == expected)
+    if not arrivals:
+        return
+    files = _coverage_weeks(audit)
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    gaps = {row["id"]: row for row in audit["gaps"]}
+    frozen = {row["id"] for row in (data["forward"] or {}).get("audit", [])
+              if _frozen_result_due(row, now)}
+    counts = defaultdict(Counter)
+    for gid, (_, week, codes, kickoff, updated) in arrivals.items():
+        _, current, away, home, start, score = weekly[gid]
+        check(week == current and codes == [away, home] and kickoff == utc(start))
+        check(files[week]["updated"] == updated)
+        if score != "unverified":
+            check(valid_weekly_pair(score) and gid not in gaps)
+            counts[week]["verified"] += 1
+        else:
+            gap = gaps[gid]
+            check(gap["final"] and gap["week"] == week)
+            if _final_gap_label(gap) == "Score conflict":
+                counts[week]["conflict"] += 1
+            else:
+                counts[week]["unconfirmed"] += 1
+                # Recent finals and unresolved frozen games have their own alerts.
+                if kickoff <= now - timedelta(days=1) and gid not in frozen:
+                    counts[week]["additional"] += 1
+    summary["scoreArrivals"] = [
+        dict(week=week, verified=c["verified"], conflict=c["conflict"],
+             unconfirmed=c["unconfirmed"], additional=c["additional"])
+        for week, c in sorted(counts.items())
+    ]
+
+
+def _arrival_lines(audit, summary):
+    rows = summary["scoreArrivals"]
+    check(isinstance(rows, list) and rows)
+    files = _coverage_weeks(audit)
+    available = Counter((r["week"], _final_gap_label(r) == "Score conflict")
+                        for r in audit["gaps"] if r["final"])
+    late = {r["week"]: r["arrived"] for r in summary.get("scoreRechecks", []) if r["arrived"]}
+    lines = []
+    total, last = 0, -1
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == {"week", "verified", "unconfirmed", "conflict", "additional"})
+        check(all(type(n) is int and n >= 0 for n in row.values()))
+        week = row["week"]
+        check(week in files and week > last)
+        last = week
+        check(row["verified"] <= files[week]["verified"])
+        check(row["additional"] <= row["unconfirmed"] <= available[week, False])
+        check(row["conflict"] <= available[week, True])
+        count = row["verified"] + row["unconfirmed"] + row["conflict"]
+        check(count > 0 and count >= late.pop(week, 0))
+        total += count
+        lines.append(f'  Added weekly scores | current week {week} | verified {row["verified"]}, '
+                     f'archive confirmation needed {row["unconfirmed"]}, scores disagree {row["conflict"]}')
+    check(not late and total == sum(r["arrived"] for r in summary.get("events", [])))
+    return lines
+
+
 def weekly_revision_lines(audit):
     if "scheduleComparison" not in audit:
         return []
     summary = audit["scheduleComparison"]
-    check(isinstance(summary, dict) and set(summary) - {"events", "scoreRechecks"} ==
+    check(isinstance(summary, dict) and set(summary) - {"events", "scoreRechecks", "scoreArrivals"} ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
     inventory = audit["inventory"]
@@ -2018,6 +2089,8 @@ def weekly_revision_lines(audit):
                      f'| scores added {row["arrived"]}, withdrawn {row["withdrawn"]}, revised {row["revised"]}')
     if "scoreRechecks" in summary:
         lines.extend(_score_recheck_lines(audit, summary))
+    if "scoreArrivals" in summary:
+        lines.extend(_arrival_lines(audit, summary))
     return lines
 
 
@@ -2078,6 +2151,9 @@ def current_football_gaps(data, now):
     if audit.get("sameMinuteChanges"):
         counts["board timestamp conflicts"] = 1
     comparison = audit.get("scheduleComparison", {})
+    additional = sum(row["additional"] for row in comparison.get("scoreArrivals", []))
+    if additional:
+        counts["other added weekly scores needing archive confirmation"] = additional
     affected = sum(any(row[k] for k in WEEK_REVIEW_FIELDS) for row in comparison.get("events", []))
     if affected:
         counts["weeks needing listing or score review"] = affected
@@ -2130,8 +2206,7 @@ def current_football_gaps(data, now):
             start = utc(row["time"])
             if row["status"] == "Pending" and row["weeklyAt"] is None and start <= end:
                 unmatched.add(row["id"])
-            if (row["status"] == "Unverified" and now - start >= SCORE_DELAY
-                    and row["id"] not in reported):
+            if _frozen_result_due(row, now) and row["id"] not in reported:
                 counts["other unresolved frozen results"] += 1
                 reported.add(row["id"])
     # Use the latest elapsed time for the reminder only. An existing
@@ -2157,7 +2232,7 @@ def current_football_gaps(data, now):
     return counts
 
 
-def football_review(folder, *, require_forward=False, week_names=None):
+def football_review(folder, *, require_forward=False, week_names=None, arrivals=None):
     """Validate both football leagues together at one instant."""
     now = datetime.now(timezone.utc)
     snapshot = {l: integrate(folder, l, now) for l in ("nfl", "cfb")}
@@ -2183,6 +2258,8 @@ def football_review(folder, *, require_forward=False, week_names=None):
                 inventory["unlisted"], inventory["gaps"] = week_file_coverage(
                     indexed, week_names[league]
                 )
+            if arrivals is not None and league in arrivals:
+                reconcile_arrivals(data, arrivals[league], now)
             lines.extend(coverage_lines(league, data, now))
         if all(panels):
             for league, data in snapshot.items():
@@ -2192,8 +2269,9 @@ def football_review(folder, *, require_forward=False, week_names=None):
     return snapshot, now, lines
 
 
-def render_review(folder, *, coverage=None, require_forward=False, week_names=None):
-    snapshot, now, lines = football_review(folder, require_forward=require_forward, week_names=week_names)
+def render_review(folder, *, coverage=None, require_forward=False, week_names=None, arrivals=None):
+    snapshot, now, lines = football_review(folder, require_forward=require_forward, week_names=week_names,
+                                         arrivals=arrivals)
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"
         if path.exists():
