@@ -1217,3 +1217,9 @@ Index the two prior-board warnings by exact event ID within the active league an
 Editing text on a revised card used to assign the card’s teams and kickoff to a note without an estimate. That could activate a weekly reminder for a different matchup. Preserve saved identity through text edits and navigation, including absent fields in older backups. Allow an explicit move for notes without estimates. Entering a new probability creates a new estimate for the current card. A text edit alone cannot transfer or redate a forecast.
 
 Compare notes with a known saved matchup against the result schedule when present, otherwise the football weekly listing. Show changes without quoting the note, result or an estimate time. Keep the Note only classification and use the existing strict checks for reminders.
+
+## Check weekly football files against their own Git revision · December 28, 2026
+
+A review run after kickoff could previously accept a weekly file claiming a postgame update even if its source commit preceded kickoff. On current and pinned refreshes, read each schedule repository’s committer time once from the exact commit used to collect its files. Reject a future commit or any indexed week generated beyond that UTC second, including an empty NFL playoff round. Stop before building coverage or saving a page.
+
+Git stores whole seconds. Ignore fractions only for this upper bound. Keep exact instants for kickoff, age and final eligibility. A consistent clock cannot prove when a score was observed or authenticate a commit. Standalone preflight on local files has no Git evidence and keeps its existing checks.

@@ -2620,3 +2620,11 @@ Text edits and navigation now preserve the teams and kickoff of a note without a
 The build and 515 tests passed, including public-file checks. All 64 additional synthetic NFL and college import, editor, autosave and reimport cases passed. A moved start received a reminder only after explicit reassignment. Chromium was unavailable for visual and keyboard checks.
 
 At 10:53 p.m. Eastern on December 28 all 17 upcoming college Week 20 starts in the seven-day window matched by ID, team order and kickoff. The weekly file and Week 20 archive still lacked two scores, one past its six-hour check and the other due at 11 p.m. Eastern. No new grades were assigned. Next, check both sources after that deadline and check for duplicate IDs across all archive weeks before accepting any final.
+
+## Reject weekly updates dated after their schedule commit · December 28, 2026
+
+Current and pinned refreshes now reject an indexed NFL or college week generated beyond the second of its schedule commit. A synthetic pregame commit with a purported postgame final demonstrated why checking only the later review clock was insufficient. The original 67-game cohort, exclusions, adverse evidence, models and grades are unchanged.
+
+The build and 518 tests passed, including public-file checks. The weekly timestamp and schedule checks passed on 18 current and 18 pinned NFL files, plus 16 current and 15 pinned college files, using GitHub revision timestamps. These were file checks. A full private refresh was not run. Chromium was unavailable for browser checks.
+
+At 11:52 p.m. Eastern all 17 upcoming Week 20 college starts in the seven-day window matched by event ID, team order and kickoff. Both six-hour deadlines had passed. Each overdue ID appeared once across the 16 indexed college archive files, with no score there or in the weekly file. No new grades were assigned. Next, recheck when either source updates, scan the full archive for duplicate identities and require matching weekly and original archive evidence before accepting a final.

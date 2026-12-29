@@ -1380,3 +1380,9 @@ Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k notebook_boar
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k note_only`. Cover navigation, a one-microsecond move, reversed teams, equivalent offsets, missing identity in an older backup, invalid probability input and a zero estimate. Verify that editing text alone cannot activate a reminder for a changed kickoff. Select the move option and check the reminder again. Compare the saved schedule with a revised weekly listing and a result. Expect no grade or estimate time for a note.
 
 In a browser, tab to the checkbox on a changed note, toggle it with Space and save. Check the label at 360, 768 and 1280 pixels. Verify that the warning clears and the saved teams and time survive export and import. Existing estimates must never show the move checkbox.
+
+## Weekly schedule commit times · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh -k weekly_commit`. Use a synthetic weekly final that passes standalone inspection at a later review time. A schedule commit before kickoff must reject that file. Check both leagues in coverage, football-only, full and pinned refreshes. An equivalent offset with fractional seconds within the commit second must pass. The next second must stop the refresh before evaluation or output.
+
+Check a pending NFL playoff round, missing and duplicate timestamps, an invalid Git clock and a commit one microsecond ahead of the review. Error messages must omit source values. The existing collection tests also verify that unlisted weekly files remain unread.

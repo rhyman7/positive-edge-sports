@@ -16,6 +16,7 @@ from unittest.mock import call, patch
 import forward
 import refresh
 import season
+from preflight import inspect_week
 
 
 LOG_PATHS = {league: f"data/forecast_log/{league}_2026.csv" for league in ("nfl", "cfb")}
@@ -185,6 +186,87 @@ class PrivateOutput(unittest.TestCase):
                 season.schedules(self.folder, "nfl", manifest, None)
             read.assert_not_called()
 
+    def test_weekly_commit_limits_before_review(self):
+        # Both timestamps are in the past at review. Only the second file
+        # crosses into the second after the selected Git commit.
+        revision = "c" * 40
+        committed = b"1797163200"  # 2026-12-13 12:00:00 UTC
+        weeks = [{"week": 1, "games": 1, "ids": ["1"]},
+                 {"week": 2, "games": 1, "ids": ["2"]}]
+
+        def source(cache, op, *args):
+            if op == "rev-parse":
+                return revision.encode()
+            if op == "ls-tree":
+                return b"data/season.json\ndata/weeks/1.json\ndata/weeks/2.json"
+            if op == "show":
+                if "--format=%ct" in args:
+                    self.assertEqual(args[-1], revision)
+                    return committed
+                if args[0].endswith("season.json"):
+                    return json.dumps(dict(season=2026, weeks=weeks)).encode()
+                if args[0].endswith("1.json"):
+                    return b'{"generatedAt":"2026-12-13T07:00:00.999999-05:00"}'
+                return b'{"generatedAt":"2026-12-13T12:00:01Z","private":"hidden"}'
+            return b""
+
+        for repo in ("nfl", "cfb"):
+            for args in (["--check-football"], ["--football-only"], [], ["--pinned"]):
+                with self.subTest(repo=repo, args=args), patch.dict(
+                    refresh.SOURCES, {repo: revision}, clear=True
+                ), patch("refresh.git", side_effect=source), patch(
+                    "refresh.render_review"
+                ) as render, patch("refresh.football_review") as check, redirect_stdout(StringIO()) as log:
+                    opts = [] if "--check-football" in args else ["--output", str(self.output)]
+                    with self.assertRaises(SystemExit) as stop:
+                        refresh.main([*args, *opts])
+                    self.assertIn(repo.upper() + " week 2 generated after commit", str(stop.exception))
+                    self.assertNotRegex(log.getvalue() + str(stop.exception), "hidden|private|12:00")
+                    render.assert_not_called()
+                    check.assert_not_called()
+                    self.assertFalse(self.output.exists())
+
+    def test_weekly_commit_before_kickoff_cannot_supply_a_later_final(self):
+        game = dict(id="2026_01_A_B", away="Alpha", home="Beta", awayScore=7, homeScore=10,
+                    start="2026-12-13T14:00Z")
+        week = dict(season=2026, week=1, generatedAt="2026-12-13T18:00Z",
+                    schedule=dict(week=1, games=[game]))
+        manifest = dict(season=2026, weeks=[dict(week=1, games=1)])
+        folder = self.folder / "weeks"
+        folder.mkdir()
+        (folder / "1.json").write_text(json.dumps(week))
+        report, _ = inspect_week("NFL", manifest, week, refresh.utc("2026-12-14T00:00Z"))
+        self.assertEqual(report["weekly_finals"], 1)
+        with self.assertRaisesRegex(refresh.SourceFormatError, "NFL week 1 generated after commit"):
+            refresh.check_week_clocks(self.folder, "NFL", [1], refresh.utc("2026-12-13T12:00Z"))
+        refresh.check_week_clocks(self.folder, "NFL", [1], refresh.utc("2026-12-13T18:00Z"))
+
+    def test_weekly_commit_includes_empty_rounds_and_rejects_bad_clocks(self):
+        folder = self.folder / "weeks"
+        folder.mkdir()
+        file = folder / "19.json"
+        committed = refresh.utc("2026-12-13T12:00Z")
+        week = dict(season=2026, week=19, generatedAt="2026-12-13T12:00:01Z",
+                    schedule=dict(week=19, games=[], byes=[]))
+        file.write_text(json.dumps(week))
+        with self.assertRaisesRegex(refresh.SourceFormatError, "NFL week 19 generated after commit"):
+            refresh.check_week_clocks(self.folder, "NFL", [19], committed)
+        for raw in ('{}', 'null', '{"generatedAt":"private"}',
+                    '{"generatedAt":1,"generatedAt":"2026-12-13T12:00Z"}'):
+            file.write_text(raw)
+            with self.subTest(raw=raw), self.assertRaisesRegex(
+                refresh.SourceFormatError, "^Invalid NFL week 19 timestamp or file$"
+            ):
+                refresh.check_week_clocks(self.folder, "NFL", [19], committed)
+        with patch("refresh.datetime", wraps=datetime) as clock:
+            clock.now.return_value = committed - timedelta(microseconds=1)
+            with self.assertRaisesRegex(refresh.SourceFormatError, "Invalid NFL schedule commit time"):
+                refresh.check_week_clocks(self.folder, "NFL", [19], committed)
+        with patch("refresh.git", return_value=b"private"), self.assertRaisesRegex(
+            refresh.SourceFormatError, "^Invalid CFB schedule commit time$"
+        ):
+            refresh._commit_time(None, "b" * 40, "CFB schedule")
+
     def test_collection_reads_only_indexed_weeks_and_preserves_names(self):
         revision = "b" * 40
         reads = []
@@ -197,12 +279,15 @@ class PrivateOutput(unittest.TestCase):
             if operation == "ls-tree":
                 return "\n".join(paths).encode()
             if operation == "show":
+                if "--format=%ct" in args:
+                    return b"1797163200"
                 path = args[0].split(":")[1]
                 reads.append(path)
                 if path == "data/season.json":
                     return b'{"season":2026,"weeks":[{"week":1,"games":1},{"week":4,"games":1}]}'
                 if path not in ("data/weeks/1.json", "data/weeks/4.json"):
                     self.fail("Read unlisted file")
+                return b'{"generatedAt":"2026-12-13T12:00:00Z"}'
             return b""
 
         with patch.dict(refresh.SOURCES, {"nfl": revision}, clear=True), patch(
@@ -271,6 +356,8 @@ class PrivateOutput(unittest.TestCase):
             if op == "rev-parse" and args == ("FETCH_HEAD^{commit}",):
                 return since.encode()
             if op == "show" and "--format=%ct" in args:
+                if cache.name == "nfl":
+                    return str(int(forward.CUTOFF.timestamp())).encode()
                 self.assertIn(args[-1], (since, revision))
                 seconds = current_seconds if args[-1] == revision else 3600
                 if seconds is None:
@@ -289,7 +376,7 @@ class PrivateOutput(unittest.TestCase):
                 if spec == revision + ":data/season.json":
                     return b'{"season":2026,"weeks":[{"week":1,"games":1}]}'
                 if spec == revision + ":data/weeks/1.json":
-                    return b"{}"
+                    return b'{"generatedAt":"2026-12-13T12:00:00Z"}'
                 ref, name = spec.split(":", 1)
                 if name in SLATES:
                     if ref == revision:
@@ -802,6 +889,8 @@ class PrivateOutput(unittest.TestCase):
             if op == "show":
                 if "--format=%ct" in args:
                     return str(int(forward.CUTOFF.timestamp())).encode()
+                if args[0].endswith("weeks/1.json"):
+                    return b'{"generatedAt":"2026-12-13T12:00:00Z"}'
                 if args[0].endswith(SLATES):
                     return slate("12:00")
                 if args[0].endswith("_2026.csv"):

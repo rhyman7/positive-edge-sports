@@ -16,7 +16,7 @@ import time
 
 from evaluation import POINT_FIELDS, flagged_builds, forecast_rows, stamp
 from forward import CUTOFF, REVISION
-from preflight import SourceFormatError, manifest_weeks, source_json, week_file_coverage
+from preflight import SourceFormatError, manifest_weeks, source_json, utc, week_file_coverage
 from season import (
     OutputPathError, current_football_gaps, football_review, render_review, review_path, write_review,
 )
@@ -147,11 +147,27 @@ def check_original_logs(cache, board, *, current_time, revision=REVISION, cutoff
     return renumbered
 
 
-def _board_time(cache, revision):
+def _commit_time(cache, revision, label):
     raw = git(cache, "show", "-s", "--format=%ct", revision).strip()
     if not re.fullmatch(rb"[0-9]{1,10}", raw):
-        raise SourceFormatError("Invalid board commit time")
+        raise SourceFormatError(f"Invalid {label} commit time")
     return datetime.fromtimestamp(int(raw), timezone.utc)
+
+
+def check_week_clocks(folder, league, indexed, committed):
+    """Check every indexed file, including empty playoff rounds, before review."""
+    if committed > datetime.now(timezone.utc):
+        raise SourceFormatError(f"Invalid {league} schedule commit time")
+    for number in sorted(indexed):
+        raw = (folder / "weeks" / f"{number}.json").read_bytes()
+        try:
+            generated = utc(source_json(raw)["generatedAt"])
+        except (KeyError, TypeError, ValueError):
+            raise SourceFormatError(f"Invalid {league} week {number} timestamp or file") from None
+        # Git records whole seconds. Retain full precision for freshness and
+        # comparisons with kickoff, including the weekly final eligibility test.
+        if generated.replace(microsecond=0) > committed:
+            raise SourceFormatError(f"{league} week {number} generated after commit")
 
 
 def check_previous_board(cache, board, previous, current, *, current_time):
@@ -162,7 +178,7 @@ def check_previous_board(cache, board, previous, current, *, current_time):
         git(cache, "fetch", "-q", "--depth=1", "--filter=blob:none", "origin", previous)
         if git(cache, "rev-parse", "FETCH_HEAD^{commit}").strip() != previous.encode():
             raise SourceFormatError("Unexpected previous board revision")
-    cutoff = _board_time(cache, previous)
+    cutoff = _commit_time(cache, previous, "board")
     if not CUTOFF <= cutoff <= current_time:
         raise SourceFormatError("Invalid previous board time")
     try:
@@ -256,6 +272,9 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
             remaining = selected
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(materialize, remaining))
+        if repo in ("nfl", "cfb"):
+            committed = _commit_time(cache, sha, repo.upper() + " schedule")
+            check_week_clocks(tmp / repo / "data", repo.upper(), indexed, committed)
         if repo == "fb-value-board" and not pinned:
             if sha != REVISION:
                 git(
@@ -269,7 +288,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
                 )
             current_time = previous_time = None
             if manifest["season"] == CUTOFF.year:
-                current_time = _board_time(cache, sha)
+                current_time = _commit_time(cache, sha, "board")
                 if not CUTOFF <= current_time <= datetime.now(timezone.utc):
                     raise SourceFormatError("Invalid current board time")
                 check_original_exclusions(cache, tmp / repo)
