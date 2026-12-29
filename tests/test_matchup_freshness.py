@@ -179,7 +179,8 @@ d.outcomes = {"02":[game.time,"Alpha","Beta",3,7]};
 d.audit = {sameMinuteChanges:{
   previous:[row,row,{...row,id:"3"},{...row,id:null}],
   current:[{...row,id:"2",time:null},{...row,id:"4"}]},
-  missingPreviousStarts:[{id:"02",times:[built,game.time]}]};
+  missingPreviousStarts:[{id:"02",times:[built,game.time]}],
+  untimedPreviousStarts:[{id:"2",times:[built],board:true,week:null}]};
 const before = JSON.stringify([notes,d]);
 const entries = bookBoardWarnings("cfb/2026/");
 assert.deepEqual([...entries.keys()].sort(),["02","2"]);
@@ -188,7 +189,8 @@ assert.match(html,/3 saved · 1 graded/);
 assert.match(html,/Mean Brier score 0.0400/);
 assert.match(html,/Any board warning \(2\)/);
 assert.match(html,/data-board-flags="missing conflict"[^>]*data-event-id="02"/);
-assert.match(html,/data-board-flags="conflict"[^>]*data-event-id="2"/);
+assert.match(html,/data-board-flags="untimed conflict"[^>]*data-event-id="2"/);
+assert.match(html,/Kickoff no longer listed \(1\)/);
 assert.match(html,/Timestamp conflict \(2\)/);
 assert.match(html,/Missing from both schedules \(1\)/);
 assert.match(html,/Previous · &lt;A&gt; vs B/);
@@ -296,6 +298,27 @@ assert.match(html,/Different schedules at the same timestamp/);
 assert.match(html,/Previous.*Event &lt;id&gt;.*&lt;A&gt;.*12:00:00.000001 UTC.*Current.*ID unavailable.*Kickoff unavailable/s);
 assert.doesNotMatch(html,/<id>|<A>|Verified final/);
 assert.equal(JSON.stringify(changes),before);
+""")
+
+    def test_lost_kickoffs_label_sources_and_filter_only_exact_saved_ids(self):
+        self.run_script(r"""
+assert.equal(untimedPreviousPanel([]),"");
+const rows=[{id:"<old>",times:[built],board:true,week:null},
+  {id:"2",times:[built,"2026-10-31T12:00:00.000002Z"],board:false,week:0},
+  {id:"3",times:[built],board:true,week:2}];
+const before=JSON.stringify(rows);
+const html=untimedPreviousPanel(rows);
+assert.match(html,/details open.*Previous board IDs now without kickoff times · 3/s);
+assert.match(html,/aria-label="Earlier starts with no current kickoff"/);
+assert.match(html,/Event &lt;old&gt;.*Board.*Elapsed.*Event 2.*Week 0.*12:00:00.000002 UTC.*Upcoming/s);
+assert.match(html,/Event 3.*Board and Week 2/s);
+assert.doesNotMatch(html,/<old>|Verified final|Weekly final needed/);
+d.audit={untimedPreviousStarts:rows};
+notes={"cfb/2026/2":{},"cfb/2026/02":{},"nfl/2026/3":{}};
+const warnings=bookBoardWarnings("cfb/2026/");
+assert.deepEqual([...warnings.keys()],["2"]);
+assert.match(boardComparisonControl(warnings),/Kickoff no longer listed \(1\)/);
+assert.equal(JSON.stringify(rows),before);
 """)
 
     def test_missing_previous_starts_are_separate_from_the_current_slate(self):

@@ -1408,3 +1408,9 @@ With equal file timestamps, change a kickoff, weekly score, NFL provider referen
 Also advance each league’s weekly timestamp and revise a score. Expect a revision count even with no timestamp conflict. Balance a missing ID against a new one and a withdrawn score against an arrival. Move a college game from Week 0 into a newly indexed week, then introduce an overlapping kickoff. The move should count once under Week 0 and the overlap should stop the comparison.
 
 Check that multiple warnings in a week trigger one affected week and exit 3 with `--fail-on-gaps`. New listings, moves, unscored schedule changes and score arrivals alone should leave this alert clear. Confirm the labeled table escapes values, expands for each warning and contains only counts and week numbers. Reject unexpected fields, duplicate week rows and invalid counts.
+
+## Earlier board games that lose their kickoff · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k lost_kickoffs -k previous_board -k missing_previous -k notebook_board`. Cover board-only, weekly-only and shared untimed IDs, a Week 0 file, leading zeros, duplicate copies and a superseding time outside the window. Check the exact 24-hour and seven-day limits and adjacent microseconds. Reject inconsistent week references and duplicate warning IDs.
+
+Check exit 3 with `--check-football --since-board SHA --fail-on-gaps`, aggregate output, frozen alert precedence and an unchanged synthetic verified result. In Data health, check the source labels and earlier times. In the notebook, select **Kickoff no longer listed** and check the same ID with a timestamp conflict counts once under **Any board warning**. Verify estimates and grades stay unchanged. Repeat with a keyboard when browser testing is available.

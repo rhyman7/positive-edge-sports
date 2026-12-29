@@ -1247,3 +1247,9 @@ For matching update instants compare validated weekly events by ID, ignoring ord
 An updated schedule can lose a game while adding another, or withdraw a score as a new one arrives. Compare exact listing IDs across the entire indexed season, including newly added files. Apply cross-week assignment checks separately to each revision. A shared ID moving between weeks stays linked. A different ID requires separate counts even when an external reference matches.
 
 Count a score change only when both revisions agree on the ordered teams, their mappings, any NFL provider reference and kickoff. Flag a change involving a score and uncertain identity for review. Count affected earlier weeks once for this alert, independently of timestamp conflicts. Keep only aggregate counts by week. Grading still requires current evidence.
+
+## Distinguish missing kickoffs from missing football IDs · December 29, 2026
+
+An ID can remain on the board or weekly schedule after its last known kickoff disappears. Keep that case separate from a missing ID. Compare the earlier board's past day and next seven days with both complete current schedules. One timed copy anywhere on either schedule clears this specific warning. The usual team, kickoff and score checks still apply.
+
+Use the latest earlier time only to describe the previous listing at build time. Never fill a current kickoff, infer a cancellation or change a forecast, saved estimate or grade. Count a retained ID once across sources, yield to existing frozen alerts and show only aggregate counts in command-line output.

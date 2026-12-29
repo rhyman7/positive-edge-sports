@@ -3096,6 +3096,21 @@ function missingPreviousPanel(rows) {
     ${table(["Earlier ID", "Earlier kickoff times", "At build"], entries, "Earlier starts missing from both schedules")}</details>`;
 }
 
+function untimedPreviousPanel(rows) {
+  if (!rows?.length) return "";
+  const built = preciseInstant(data.built);
+  const entries = rows.map(({ id, times, board, week }) => [
+    eventList([id]),
+    [board && "Board", week !== null && "Week " + esc(week)].filter(Boolean).join(" and "),
+    times.map(bookUTC).join("<br>"),
+    preciseInstant(times.at(-1)) <= built ? "Elapsed" : "Upcoming",
+  ]);
+  return `<details open><summary>Previous board IDs now without kickoff times · ${rows.length}</summary>
+    <p class="warning">These IDs are still listed, but neither current schedule gives a kickoff. Check for a rescheduled game before using the earlier time.</p>
+    <p>Elapsed and upcoming refer to the latest earlier kickoff at build time. These times cannot confirm a start or a result.</p>
+    ${table(["Event ID", "Still listed in", "Earlier kickoff times", "Earlier status"], entries, "Earlier starts with no current kickoff")}</details>`;
+}
+
 function recentBoardPanel(rows) {
   if (!rows?.length) return "";
   const built = preciseInstant(data.built);
@@ -3872,6 +3887,7 @@ function scheduleSummary() {
   ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
   ${sameMinutePanel(a.sameMinuteChanges)}
   ${missingPreviousPanel(a.missingPreviousStarts)}
+  ${untimedPreviousPanel(a.untimedPreviousStarts)}
   ${startTable(a)}
   ${weeklyRevisionPanel(a.scheduleComparison)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}

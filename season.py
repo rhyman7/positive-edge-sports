@@ -761,14 +761,21 @@ def same_minute_changes(league, previous, board):
     return dict(previous=unmatched(old - new), current=unmatched(new - old))
 
 
-def missing_previous_starts(league, previous, board, events, now, season):
-    """Look for vanished IDs without importing earlier teams, forecasts or results."""
+def previous_start_gaps(league, previous, board, events, now, season):
+    """Distinguish vanished IDs from retained IDs that lost all kickoff times."""
     meta = previous["meta"]
     check(type(meta["season"]) is int and meta["season"] == season)
     generated = stamp(meta["generated"])
     check(generated <= now)
-    present = set(events)
-    present.update(board_event_id(league, game) for game in board["slate"]["games"])
+    timed = {gid for gid, event in events.items() if event["time"] is not None}
+    untimed_board = set()
+    for game in board["slate"]["games"]:
+        gid = board_event_id(league, game)
+        if game.get("kickoff") is None:
+            untimed_board.add(gid)
+        else:
+            # A timed copy anywhere on the current board takes precedence.
+            timed.add(gid)
     starts = defaultdict(set)
     cutoff = now - timedelta(days=1)
     for game in previous["slate"]["games"]:
@@ -779,14 +786,20 @@ def missing_previous_starts(league, previous, board, events, now, season):
         if gid is None:
             check(start <= now)
             continue
-        if gid not in present and start > cutoff:
+        if gid not in timed and start > cutoff:
             starts[gid].add(start)
-    # A later listing outside the window supersedes an elapsed copy.
-    return [
-        dict(id=gid, times=[t.isoformat() for t in sorted(times)])
-        for gid, times in sorted(starts.items(), key=lambda item: (max(item[1]), item[0]))
-        if max(times) <= now + SCHEDULE_WINDOW
-    ]
+    gaps = defaultdict(list)
+    for gid, times in sorted(starts.items(), key=lambda item: (max(item[1]), item[0])):
+        # A later listing outside the window supersedes an elapsed copy.
+        if max(times) > now + SCHEDULE_WINDOW:
+            continue
+        row = dict(id=gid, times=[t.isoformat() for t in sorted(times)])
+        if gid in events or gid in untimed_board:
+            row.update(board=gid in untimed_board, week=events[gid]["week"] if gid in events else None)
+            gaps["untimedPreviousStarts"].append(row)
+        else:
+            gaps["missingPreviousStarts"].append(row)
+    return dict(gaps)
 
 
 def integrate(base, league, now):
@@ -850,12 +863,10 @@ def integrate(base, league, now):
         if changes_by_week:
             audit["archiveScoreChanges"] = changes_by_week
         previous = read(earlier / (league + ".json"))
-        missing = missing_previous_starts(league, previous, board, events, now, season)
+        audit.update(previous_start_gaps(league, previous, board, events, now, season))
         changes = same_minute_changes(league, previous, board)
         if changes:
             audit["sameMinuteChanges"] = changes
-        if missing:
-            audit["missingPreviousStarts"] = missing
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
     if pending_updates:
         audit["inventory"]["pendingUpdates"] = pending_updates
@@ -1154,10 +1165,11 @@ def recent_board_lines(league, data, now):
     """Keep earlier disappearances separate from elapsed IDs still on the board."""
     rows = data["audit"].get("recentBoardOnly", [])
     missing = data["audit"].get("missingPreviousStarts", [])
-    if not rows and not missing:
+    untimed = data["audit"].get("untimedPreviousStarts", [])
+    if not rows and not missing and not untimed:
         return []
-    seen = {row[0] for row in data["weeklyV1"]}
-    seen.update(game["id"] for game in data["games"])
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    seen = {game["id"] for game in data["games"]}
     seen.update(game["id"] for game in data["audit"].get("excludedBoard", []))
     key = "game_id" if league == "cfb" else "id"
 
@@ -1171,6 +1183,23 @@ def recent_board_lines(league, data, now):
         return times
 
     lines = []
+    if untimed:
+        elapsed = 0
+        sources = Counter()
+        for row in untimed:
+            check(set(row) == {"id", "times", "week", "board"} and type(row["board"]) is bool)
+            elapsed += checked_times(row, now + SCHEDULE_WINDOW)[-1] <= now
+            event = weekly.get(row["id"])
+            if event is None:
+                check(row["week"] is None and row["board"])
+            else:
+                check(type(row["week"]) is int and row["week"] == event[1] and event[4] is None)
+            sources[row["board"], event is not None] += 1
+        check(sources[True, False] + sources[True, True] <= data["undatedBoard"])
+        lines.append(f"  Previous board IDs now without kickoff times | {elapsed} elapsed, "
+                     f"{len(untimed) - elapsed} upcoming by earlier time | board only {sources[True, False]}, "
+                     f"weekly only {sources[False, True]}, both {sources[True, True]}")
+    seen.update(weekly)
     if rows:
         deadlines = Counter()
         multiple = 0
@@ -2028,6 +2057,9 @@ def current_football_gaps(data, now):
     for row in audit.get("missingPreviousStarts", []):
         if row["id"] not in reported and row["id"] not in unmatched:
             counts["previous board IDs absent from both schedules"] += 1
+    for row in audit.get("untimedPreviousStarts", []):
+        if row["id"] not in reported and row["id"] not in unmatched:
+            counts["previous board IDs now without kickoff times"] += 1
     if unmatched:
         counts["unmatched schedule IDs"] = len(unmatched)
     return counts

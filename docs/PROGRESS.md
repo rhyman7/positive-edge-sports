@@ -2660,3 +2660,13 @@ The NFL and college checkpoint checks now compare event IDs across every indexed
 The build and all 538 tests passed, including synthetic comparisons, table markup and public-file checks. Chromium was unavailable for browser testing. Local comparisons of GitHub files found no changes in weekly timestamps, listings or score evidence across 18 NFL weeks from `b7238e0d90` to `3f75d51669` and 16 college weeks from `c26fe5ddcf` to `058078dde0`. All 34 current weekly files passed validation.
 
 At 3:55 a.m. Eastern, the 17 upcoming college Week 20 and 16 NFL Week 17 starts checked for the next seven days matched the board by ID, ordered teams and kickoff. Two college games and one NFL Week 16 game still lacked a score in both the weekly and corresponding archive files at board revision `90be038a93`. This was a targeted check without a full private refresh or new grading. Next, compare the first changed files against these checkpoints, check the full archive for duplicate originals and require matching current scores before grading.
+
+## Flag football IDs that lose every kickoff time · December 29, 2026
+
+With `--since-board SHA`, the review now flags earlier starts whose IDs remain on one or both schedules without a current kickoff. Data health identifies the source and earlier times. The notebook filters affected saved IDs and the gap check counts each once, preserving frozen alert precedence. No earlier time is reused to establish a result. The original 67 games, exclusions, adverse evidence and models remain unchanged.
+
+The build and all 543 tests passed, including public-file checks. A synthetic private review retained its verified result and all other fields when the warning appeared. Node tests covered the table, saved entries and overlapping warnings. Chromium was unavailable for visual and keyboard checks.
+
+At 4:59 a.m. Eastern, all 18 NFL and 16 college weekly files passed validation. Comparing board `90be038a93` with `4d228b2fe3` found no lost kickoffs or vanished IDs in the review window. All 16 NFL and 17 college upcoming starts matched by ID, ordered teams and kickoff. Two college Week 20 games and one NFL Week 16 game still lacked scores in the weekly and corresponding archive files. This targeted replay did not refresh the entire private build or assign grades.
+
+Next, recheck college Week 20 before the December 29 kickoff at 2 p.m. Eastern. The weekly file reaches 24 hours at 9:36 a.m. Eastern, ahead of all three starts in the next day. Check new result evidence against unique original entries across the full archive before grading.

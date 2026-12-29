@@ -395,6 +395,8 @@ function bookBoardWarnings(prefix) {
   };
   for (const { id, times } of d.audit.missingPreviousStarts || [])
     add(id, "missing", "Earlier kickoffs · " + times.map(bookUTC).join(" · "));
+  for (const { id, times } of d.audit.untimedPreviousStarts || [])
+    add(id, "untimed", "Earlier kickoffs · " + times.map(bookUTC).join(" · "));
   const changes = d.audit.sameMinuteChanges;
   if (changes) {
     for (const [label, rows] of [
@@ -412,6 +414,7 @@ function bookBoardWarnings(prefix) {
 
 const bookBoardLabels = {
   missing: "Missing from both schedules",
+  untimed: "Kickoff no longer listed",
   conflict: "Timestamp conflict",
 };
 

@@ -1415,7 +1415,7 @@ class PrivateOutput(unittest.TestCase):
                     counts = refresh.archive_score_changes(raw(), after, league, 2026)
                     self.assertEqual({k: n for k, n in counts.items() if n}, {field: 1} if field else {})
 
-    def test_archive_score_changes_reach_review_without_replacing_current_evidence(self):
+    def verified_nfl_fixture(self):
         def write(name, value):
             path = self.folder / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1441,6 +1441,27 @@ class PrivateOutput(unittest.TestCase):
         week = dict(season=2026, week=1, games={gid: record},
                     results={gid: dict(away_score=14, home_score=21)})
         write("fb-value-board/docs/archive/2026_w01.json", week)
+        return write, now
+
+    def test_lost_kickoffs_in_private_review_leave_current_results_intact(self):
+        write, now = self.verified_nfl_fixture()
+        current = json.loads(slate("13:00"))
+        current["slate"]["games"] = [dict(id="2026_02_C_D", kickoff=None)]
+        write("fb-value-board/docs/data.json", current)
+        baseline = season.integrate(self.folder, "nfl", now)
+        earlier = json.loads(slate("12:00"))
+        start = (now + timedelta(hours=3)).isoformat()
+        earlier["slate"]["games"] = [dict(id="2026_02_C_D", kickoff=start, note="private")]
+        write("previous-board/nfl.json", earlier)
+        review = season.integrate(self.folder, "nfl", now)
+        self.assertTrue(any("now without kickoff times" in line for line in season.coverage_lines("nfl", review, now)))
+        self.assertEqual(review["audit"].pop("untimedPreviousStarts"), [
+            dict(id="2026_02_C_D", times=[start], board=True, week=None)
+        ])
+        self.assertEqual(review, baseline)
+
+    def test_archive_score_changes_reach_review_without_replacing_current_evidence(self):
+        write, now = self.verified_nfl_fixture()
         baseline = season.integrate(self.folder, "nfl", now)
         self.assertEqual(baseline["audit"]["verified"], 1)
         row = dict(week=1, added=0, lost=0, revised=1, differentMatchup=0)
@@ -1523,8 +1544,11 @@ class PrivateOutput(unittest.TestCase):
         previous = dict(meta=dict(season=2026, generated="2026-12-13 10:00"), slate=dict(games=rows))
         for order in (rows, rows[::-1]):
             previous["slate"]["games"] = order
-            result = season.missing_previous_starts("cfb", previous, board, {"11": {}}, now, 2026)
-            self.assertEqual(result, [
+            result = season.previous_start_gaps("cfb", previous, board, {"11": {"time": now}}, now, 2026)
+            self.assertEqual(result["untimedPreviousStarts"], [
+                dict(id="8", times=[now.isoformat()], board=True, week=None)
+            ])
+            self.assertEqual(result["missingPreviousStarts"], [
                 dict(id="02", times=[(old + tick).isoformat()]),
                 dict(id="3", times=[now.isoformat(), (now + tick).isoformat()]),
                 dict(id="4", times=[end.isoformat()]),
@@ -1532,10 +1556,80 @@ class PrivateOutput(unittest.TestCase):
         for field, value in (("season", 2025), ("season", 2026.0), ("generated", "2026-12-14 00:00")):
             bad = dict(previous, meta=dict(previous["meta"], **{field: value}))
             with self.assertRaises(ValueError):
-                season.missing_previous_starts("cfb", bad, board, {}, now, 2026)
+                season.previous_start_gaps("cfb", bad, board, {}, now, 2026)
         for game in (entry(1.5, now), entry(None, end), dict(game_id=2, kickoff="private")):
             with self.assertRaises(ValueError):
-                season.missing_previous_starts("cfb", dict(previous, slate=dict(games=[game])), board, {}, now, 2026)
+                season.previous_start_gaps("cfb", dict(previous, slate=dict(games=[game])), board, {}, now, 2026)
+
+    def test_lost_kickoffs_separate_untimed_ids_from_missing_and_rescheduled_games(self):
+        now = forward.CUTOFF
+        first = now - timedelta(days=1)
+        last = now + timedelta(days=7)
+        tick = timedelta(microseconds=1)
+
+        def game(gid, start=None):
+            return dict(game_id=gid, kickoff=start.isoformat() if start else None, extra="private")
+
+        old = [game(1, first), game("02", first + tick), game(2, now), game(2, now + tick),
+               game(2, now), game(3, last), game(4, last + tick), game(4, now),
+               game(5, now), game(6, now), game(7, now), game(8)]
+        previous = dict(meta=dict(season=2026, generated="2026-12-13 10:00"), slate=dict(games=old))
+        current = [game(1), game("02"), game(3), game(3), game(4), game(5), game(6), game(6, last + tick)]
+        events = {"2": dict(time=None, week=0), "3": dict(time=None, week=1), "5": dict(time=first)}
+        for order in (current, current[::-1]):
+            result = season.previous_start_gaps("cfb", previous, dict(slate=dict(games=order)), events, now, 2026)
+            self.assertEqual(result, dict(
+                missingPreviousStarts=[dict(id="7", times=[now.isoformat()])],
+                untimedPreviousStarts=[
+                    dict(id="02", times=[(first + tick).isoformat()], board=True, week=None),
+                    dict(id="2", times=[now.isoformat(), (now + tick).isoformat()], board=False, week=0),
+                    dict(id="3", times=[last.isoformat()], board=True, week=1),
+                ],
+            ))
+
+    def test_lost_kickoffs_flag_once_and_preserve_frozen_alerts(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        earlier, later = now - timedelta(hours=7), now + timedelta(hours=1)
+        old = [dict(id=gid, kickoff=start.isoformat()) for gid, start in (("OLD", earlier), ("NEXT", later))]
+        previous = dict(meta=dict(season=2026, generated="2026-12-11 10:00"), slate=dict(games=old))
+        board = dict(slate=dict(games=[dict(id="OLD"), dict(id="NEXT")]))
+        nfl["undatedBoard"] = 2
+        nfl["audit"].update(season.previous_start_gaps("nfl", previous, board, {}, now, 2026))
+        before = deepcopy(nfl)
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(["--since-board", "b" * 40, "--check-football", "--fail-on-gaps"])
+            self.assertEqual(caught.exception.code, 3)
+            self.assertIn("1 elapsed, 1 upcoming by earlier time | board only 2, weekly only 0, both 0", log.getvalue())
+            self.assertIn("NFL attention | previous board IDs now without kickoff times 2", log.getvalue())
+            self.assertNotRegex(log.getvalue(), "OLD|NEXT")
+        self.assertEqual(nfl, before)
+        nfl["forward"] = dict(audit=[dict(id="OLD", time=earlier.isoformat(), status="Unverified"),
+                                     dict(id="NEXT", time=later.isoformat(), status="Pending", weeklyAt=None)])
+        self.assertEqual(season.current_football_gaps(nfl, now), {
+            "other unresolved frozen results": 1, "unmatched schedule IDs": 1,
+        })
+
+    def test_lost_kickoffs_require_matching_untimed_week_and_unique_ids(self):
+        now = forward.CUTOFF
+        data = self.football_snapshot(now, frozen=False)
+        row = dict(id="1", times=[now.isoformat()], board=False, week=0)
+        data["weeklyV1"].append(["1", 0, "A", "B", None, None])
+        data["audit"]["untimedPreviousStarts"] = [row]
+        self.assertIn("board only 0, weekly only 1, both 0", season.recent_board_lines("cfb", data, now)[0])
+        for bad in ([row, row], [dict(row, week=1)], [dict(row, board=True)], [dict(row, week=False)],
+                    [dict(row, id="2", week=None)], [dict(row, times=[])]):
+            data["audit"]["untimedPreviousStarts"] = bad
+            with self.assertRaises(ValueError):
+                season.recent_board_lines("cfb", data, now)
+        data["audit"]["untimedPreviousStarts"] = [row]
+        data["weeklyV1"][-1][4] = now.isoformat()
+        with self.assertRaises(ValueError):
+            season.recent_board_lines("cfb", data, now)
 
     def test_previous_board_alert_cannot_overlap_other_evidence(self):
         now = forward.CUTOFF
