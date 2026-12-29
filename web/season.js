@@ -3027,15 +3027,33 @@ function recentResults() {
     ${ordered.map(recentKickoff).join("")}</details>`;
 }
 
+function weeklyEventTable(rows) {
+  if (!rows.length) return "";
+  const cells = rows.map((r) => [
+    esc(r.week),
+    `New · ${esc(r.listed)}<br>Missing · ${esc(r.missing)}<br>Moved · ${esc(r.moved)}`,
+    `Unscored · ${esc(r.schedule)}<br>With score · ${esc(r.different)}`,
+    `Added · ${esc(r.arrived)}<br>Withdrawn · ${esc(r.withdrawn)}<br>Revised · ${esc(r.revised)}`,
+  ]);
+  return `${table(["Week", "Listing IDs", "Matchup checks", "Weekly scores"], cells, "Weekly changes since the earlier schedule")}
+    <p>Changes appear under the earlier week. New IDs use their current week. A shared ID that moved weeks can also have another change. A replacement ID counts separately as missing and new.</p>
+    <p>Matchup checks cover changes to teams, kickoff or source references. With score means either file had a score and the matchup could not be confirmed across both. Compare the files before treating a change as a correction.</p>
+    <p>Weekly score changes require the same ID and matching teams, references and kickoff. Only the current weekly and archive evidence can verify a result.</p>`;
+}
+
 function weeklyRevisionPanel(summary) {
   if (!summary) return "";
-  const { previous, added, newer, same, conflicts } = summary;
+  const { previous, added, newer, same, conflicts, events = [] } = summary;
+  const review = events.filter((r) => r.missing || r.different || r.withdrawn || r.revised);
   const warning = conflicts.length
     ? `<p class="warning">Weekly records changed without a newer timestamp in weeks ${conflicts.map(esc).join(", ")}. Compare listings, teams, kickoffs and scores with the earlier files before relying on them.</p>`
     : "";
-  return `<details${warning ? " open" : ""}><summary>Weekly schedule since revision ${esc(previous)}</summary>
+  return `<details${warning || review.length ? " open" : ""}><summary>Weekly schedule since revision ${esc(previous)}</summary>
     <p>Newly indexed weeks · ${esc(added)} · Newer file times · ${esc(newer)} · Same file times · ${esc(same)}</p>
-    ${warning}<p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
+    ${warning}
+    ${review.length ? `<p class="warning">Check missing listings or changed score evidence in these weeks · ${review.map((r) => esc(r.week)).join(", ")}.</p>` : ""}
+    ${weeklyEventTable(events)}
+    <p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
 }
 
 function archiveScorePanel(rows) {

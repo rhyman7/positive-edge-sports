@@ -16,7 +16,10 @@ import time
 
 from evaluation import POINT_FIELDS, archive_score_changes, flagged_builds, forecast_rows, stamp
 from forward import CUTOFF, REVISION
-from preflight import SourceFormatError, manifest_weeks, source_json, utc, week_evidence, week_file_coverage
+from preflight import (
+    SourceFormatError, WeeklyEvidence, manifest_weeks, source_json, utc, week_file_coverage,
+    weekly_event_changes,
+)
 from season import (
     OutputPathError, current_football_gaps, football_review, render_review, review_path, write_review,
 )
@@ -187,7 +190,8 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
     if earlier > committed:
         raise SourceFormatError(f"Previous {league} schedule commit is newer")
     prior = source_json(git(cache, "show", previous + ":data/season.json"))
-    indexed = manifest_weeks(league, prior)
+    before_season = WeeklyEvidence(league, prior, earlier.replace(microsecond=999999))
+    indexed = before_season.indexed
     if prior["season"] != manifest["season"]:
         raise SourceFormatError(f"Different {league} schedule season")
     removed = indexed.keys() - times.keys()
@@ -196,7 +200,16 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
 
     newer = 0
     conflicts = []
-    for number in sorted(indexed):
+    after_season = WeeklyEvidence(league, manifest, committed.replace(microsecond=999999))
+    if after_season.indexed.keys() != times.keys():
+        raise SourceFormatError(f"Incomplete current {league} weekly timestamps")
+    for number in sorted(times):
+        latest = source_json((folder / "weeks" / f"{number}.json").read_bytes())
+        if utc(latest["generatedAt"]) != times[number]:
+            raise SourceFormatError(f"Invalid current {league} week {number}")
+        after = after_season.add(number, latest)
+        if number not in indexed:
+            continue
         raw = git(cache, "show", f"{previous}:data/weeks/{number}.json")
         old = source_json(raw)
         if type(old["week"]) is not int or old["week"] != number:
@@ -208,16 +221,17 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
             raise SourceFormatError(f"{league} week {number} generation moved backward")
         # The earlier snapshot must stand on its own. Its scores never enter
         # the new evaluation, even when the current file has lost a final.
-        before = week_evidence(league, prior, old, earlier.replace(microsecond=999999))
+        before = before_season.add(number, old)
         if times[number] > updated:
             newer += 1
-            continue
-        latest = source_json((folder / "weeks" / f"{number}.json").read_bytes())
-        after = week_evidence(league, manifest, latest, committed.replace(microsecond=999999))
-        if before != after:
+        elif before != after:
             conflicts.append(number)
-    return dict(added=len(times) - len(indexed), newer=newer,
-                same=len(indexed) - newer, conflicts=conflicts)
+    summary = dict(added=len(times) - len(indexed), newer=newer,
+                   same=len(indexed) - newer, conflicts=conflicts)
+    changes = weekly_event_changes(before_season.events, after_season.events)
+    if changes:
+        summary["events"] = changes
+    return summary
 
 
 def check_previous_board(cache, board, previous, current, *, current_time):

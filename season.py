@@ -21,8 +21,8 @@ from evaluation import (
 )
 from preflight import (
     FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCHEDULE_WINDOW, SCORE_DELAY, SourceFormatError,
-    checked_weeks, in_window, overdue, pending_nfl_round, resolved_codes, score_file_timing,
-    source_json, utc, valid_college_id, valid_weekly_pair, validate_weekly_final, week_files,
+    WEEK_CHANGE_FIELDS, WEEK_REVIEW_FIELDS, checked_weeks, in_window, overdue, pending_nfl_round,
+    resolved_codes, score_file_timing, source_json, utc, valid_college_id, valid_weekly_pair, validate_weekly_final, week_files,
     week_file_coverage, window_entry_24h,
 )
 
@@ -1898,7 +1898,7 @@ def weekly_revision_lines(audit):
     if "scheduleComparison" not in audit:
         return []
     summary = audit["scheduleComparison"]
-    check(isinstance(summary, dict) and set(summary) == {"previous", "added", "newer", "same", "conflicts"})
+    check(isinstance(summary, dict) and set(summary) - {"events"} == {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
     inventory = audit["inventory"]
     weeks = {row["week"] for row in inventory["weeks"]} | set(inventory.get("pendingRounds", []))
@@ -1912,6 +1912,17 @@ def weekly_revision_lines(audit):
     if conflicts:
         lines.append("  Weekly records changed without a newer timestamp | weeks " +
                      ", ".join(map(str, conflicts)))
+    rows = summary.get("events", [])
+    check(isinstance(rows, list))
+    last = -1
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == set(WEEK_CHANGE_FIELDS) | {"week"})
+        check(all(type(n) is int and n >= 0 for n in row.values()))
+        check(row["week"] in weeks and row["week"] > last and any(row[k] for k in WEEK_CHANGE_FIELDS))
+        last = row["week"]
+        lines.append(f'  Weekly changes | week {last} | new IDs {row["listed"]}, missing {row["missing"]}, '
+                     f'moved {row["moved"]} | matchup checks unscored {row["schedule"]}, with score {row["different"]} '
+                     f'| scores added {row["arrived"]}, withdrawn {row["withdrawn"]}, revised {row["revised"]}')
     return lines
 
 
@@ -1950,7 +1961,11 @@ def current_football_gaps(data, now):
     # One source warning per league, independent of event-level gaps.
     if audit.get("sameMinuteChanges"):
         counts["board timestamp conflicts"] = 1
-    conflicts = audit.get("scheduleComparison", {}).get("conflicts")
+    comparison = audit.get("scheduleComparison", {})
+    affected = sum(any(row[k] for k in WEEK_REVIEW_FIELDS) for row in comparison.get("events", []))
+    if affected:
+        counts["weeks needing listing or score review"] = affected
+    conflicts = comparison.get("conflicts")
     if conflicts:
         counts["weekly timestamp conflicts"] = len(conflicts)
     # Count affected files separately from event gaps. Moves can span two files.

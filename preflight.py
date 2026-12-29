@@ -502,10 +502,65 @@ def _comparison_events(league, week, events):
         yield gid, row
 
 
-def week_evidence(league, manifest, week, clock):
-    """Compare validated schedule and result fields independent of row order."""
-    _, events = inspect_week(league, manifest, week, clock)
-    return dict(_comparison_events(league, week, events))
+class WeeklyEvidence:
+    """Apply the same cross-week checks to each independent schedule revision."""
+
+    def __init__(self, league, manifest, clock):
+        self.league = league
+        self.season = manifest["season"]
+        self.indexed = manifest_weeks(league, manifest)
+        self.clock = clock
+        self.assignments = _assignments(league)
+        self.events = {}
+
+    def add(self, number, week):
+        _, events = _inspect_entry(
+            self.league, self.season, self.indexed[number], week, self.clock, assignments=self.assignments
+        )
+        rows = dict(_comparison_events(self.league, week, events))
+        self.events.update(rows)
+        return rows
+
+
+# These are counts of weekly listings and candidate scores, never grades.
+WEEK_CHANGE_FIELDS = ("listed", "missing", "moved", "schedule", "different", "arrived", "withdrawn", "revised")
+WEEK_REVIEW_FIELDS = ("missing", "different", "withdrawn", "revised")
+
+
+def weekly_event_changes(previous, current):
+    """Compare the full season by ID so a move is not a disappearance."""
+    changes = defaultdict(Counter)
+    for gid in previous.keys() - current.keys():
+        changes[previous[gid]["week"]]["missing"] += 1
+    for gid in current.keys() - previous.keys():
+        changes[current[gid]["week"]]["listed"] += 1
+    for gid in previous.keys() & current.keys():
+        old, new = previous[gid], current[gid]
+        week = old["week"]
+        if new["week"] != week:
+            changes[week]["moved"] += 1
+        # Keep identity changes separate from a correction to the same score.
+        before, after = old["score"], new["score"]
+        identity_changed = any(old.get(k) != new.get(k) for k in ("codes", "mapping", "time", "provider"))
+        if identity_changed:
+            kind = "schedule" if before is None and after is None else "different"
+        elif before == after:
+            continue
+        elif not resolved_codes(*old["codes"]) or any(
+            not key or key.strip().upper() in {"TBD", "TBA"} for key in old["mapping"]
+        ):
+            kind = "different"
+        elif before is None:
+            kind = "arrived"
+        elif after is None:
+            kind = "withdrawn"
+        else:
+            kind = "revised"
+        changes[week][kind] += 1
+    return [
+        dict(week=week, **{field: counts[field] for field in WEEK_CHANGE_FIELDS})
+        for week, counts in sorted(changes.items())
+    ]
 
 
 def _changed_side(previous, current):

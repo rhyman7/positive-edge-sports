@@ -33,6 +33,7 @@ For a script that needs to distinguish current gaps from a failed refresh, run `
 
 - **Schedule** covers the next seven days. Check unmatched IDs, including rejected board starts and frozen games missing their weekly listing. For matched games, refresh if either file is over 24 hours old now or will exceed that age by a kickoff in the next 24 hours.
 - **Recent board IDs still missing weekly listings** flags a separate schedule gap six hours after a board kickoff, until 24 hours have elapsed. An existing frozen alert for the same ID takes precedence.
+- **Weeks needing listing or score review** counts weeks with a missing listing, a withdrawn or revised weekly score, or a scored matchup that could no longer be confirmed across revisions. This warning works with either schedule checkpoint, even after a file update. A week can also have a separate timestamp warning.
 - **Weekly timestamp conflicts** requires `--since-nfl SHA` or `--since-cfb SHA`. It counts file weeks with schedule or result changes despite an unchanged update time. Check the listed weeks against the earlier revision.
 - **Archive weeks needing score review** requires `--since-board SHA`. It counts each file week with a lost score, revised score or different matchup once. New scores alone do not trigger this alert. Review weekly evidence separately.
 - **Board timestamp conflicts** requires `--since-board SHA`. If two schedules differ despite the same generation minute, the check flags the affected league once. Open **Data health → Different schedules at the same timestamp** to compare the rows.
@@ -118,6 +119,10 @@ To check weekly schedules against a previous successful refresh, save the full 4
 These options also work when saving a review and alongside `--since-board`. Use them for current reviews of the same season. In **Data health → Weekly schedule since revision**, check how many weeks were added, updated or retained the same file time. The comparison includes empty NFL playoff rounds. A new Git commit can leave all weekly files unchanged.
 
 If a week disappears from the season index or its update time moves backward, the refresh stops before saving. Keep the earlier review and check both source revisions. For an unchanged update time, the review flags changes to event IDs, kickoff times, team codes and mappings, NFL provider references and weekly final candidates. The warning compares the two files only. Use the weekly and archive checks for result verification.
+
+For each changed week, compare listing IDs and score counts separately. Check missing IDs even if the total number of games stayed the same. A game that keeps its ID when moving weeks appears under its earlier week. A replacement ID appears as missing and new. A move can coincide with a changed kickoff or score. A new listing appears under its current week.
+
+Matchup checks separate unscored changes from cases with a score in either revision. Only a matching ID, ordered teams, source references and kickoff allow a score change to count as added, withdrawn or revised. These counts cannot supply a missing result. Check the current weekly file against the unique original archive entry before grading.
 
 To protect entries recorded after December 13, keep the full 40-character ID from the `fb-value-board` input line of a successful current review. On the next refresh, add `--since-board SHA`, replacing `SHA` with that ID. For example, `python3 refresh.py --check-football --fail-on-gaps --since-board SHA` checks both football logs and exclusions without saving a page. Use the same option when saving a review. It works only for current 2026 data.
 

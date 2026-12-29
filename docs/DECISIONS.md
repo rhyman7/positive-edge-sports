@@ -1241,3 +1241,9 @@ Only aggregate counts by file week enter the temporary revision metadata and pri
 A new commit can reuse old weekly files. Accept an optional full commit ID from each schedule repository, independently of the board checkpoint. Require the same season, a verified earlier or equal commit time and all previously indexed weeks. Reject a weekly update that moves backward, even by one microsecond. Apply the existing whole-second Git upper bound to each earlier file, including empty NFL playoff rounds.
 
 For matching update instants compare validated weekly events by ID, ignoring order, equivalent time offsets and unrelated fields. A change merits a warning and an affected week count. The current snapshot still supplies all evidence for evaluation. Earlier scores, event keys and provider references stay out of the comparison output. Only the earlier revision prefix, counts and affected week numbers enter the private page. A newer file time alone says nothing about the correctness of a score.
+
+## Check weekly listings and scores even after a newer update · December 29, 2026
+
+An updated schedule can lose a game while adding another, or withdraw a score as a new one arrives. Compare exact listing IDs across the entire indexed season, including newly added files. Apply cross-week assignment checks separately to each revision. A shared ID moving between weeks stays linked. A different ID requires separate counts even when an external reference matches.
+
+Count a score change only when both revisions agree on the ordered teams, their mappings, any NFL provider reference and kickoff. Flag a change involving a score and uncertain identity for review. Count affected earlier weeks once for this alert, independently of timestamp conflicts. Keep only aggregate counts by week. Grading still requires current evidence.

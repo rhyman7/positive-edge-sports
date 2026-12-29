@@ -250,6 +250,23 @@ assert.equal(JSON.stringify(changed),before);
 assert.doesNotMatch(weeklyRevisionPanel({...info,previous:"<bad>",conflicts:["<bad>"]}),/<bad>/);
 """)
 
+    def test_schedule_checkpoint_weekly_change_table(self):
+        self.run_script(r"""
+const info={previous:"abcdef1234",added:1,newer:4,same:0,conflicts:[]};
+const row={week:0,listed:1,missing:0,moved:1,schedule:1,different:0,arrived:2,withdrawn:0,revised:0};
+const panel=(events)=>weeklyRevisionPanel({...info,events});
+const plain=panel([row]);
+assert.doesNotMatch(plain,/details open|class="warning"/);
+assert.match(plain,/aria-label="Weekly changes since the earlier schedule"/);
+assert.match(plain,/<th scope="col">Weekly scores.*<th scope="row">0.*Moved · 1.*Added · 2/s);
+for(const key of ["missing","different","withdrawn","revised"]){
+  const changed=panel([{...row,[key]:1},{...row,week:2}]);
+  assert.match(changed,/details open.*class="warning".*weeks · 0\./s);
+  assert.doesNotMatch(changed,/weeks · 0, 2/);
+}
+assert.doesNotMatch(panel([{...row,missing:"<bad>",week:"<bad>"}]),/<bad>/);
+""")
+
     def test_archive_score_changes_warn_only_on_prior_evidence_changes(self):
         self.run_script(r"""
 assert.equal(archiveScorePanel(undefined),"");
