@@ -21,6 +21,8 @@ from season import (
     OutputPathError, current_football_gaps, football_review, render_review, review_path, write_review,
 )
 
+BOARD_PATHS = {"nfl": "docs/data.json", "cfb": "docs/cfb/data.json"}
+
 SOURCES = {
     "nfl": "d93f9bc82ee3285f35b589c724460bb55c765dac",
     "cfb": "75d5758282826aba890d88bea0bbbb03f96580ea",
@@ -170,6 +172,32 @@ def check_previous_board(cache, board, previous, current, *, current_time):
         raise SourceFormatError(f"Cannot verify previous board. {exc}") from None
     print(f"Forecast history checked through {cutoff.isoformat()} | previous board {previous} | "
           f"CFB week-only ID changes {moved}", flush=True)
+    return cutoff
+
+
+def check_board_clocks(tmp, current_time, previous_time=None):
+    """Check each league independently using only the already selected files."""
+    for league, path in BOARD_PATHS.items():
+        name = league + ".json"
+        snapshots = [("original", tmp / "forward" / name, CUTOFF)]
+        if previous_time is not None:
+            snapshots.append(("previous", tmp / "previous-board" / name, previous_time))
+        snapshots.append(("current", tmp / "fb-value-board" / path, current_time))
+
+        earlier = None
+        for label, file, committed in snapshots:
+            try:
+                meta = source_json(file.read_bytes())["meta"]
+                if type(meta["season"]) is not int or meta["season"] != CUTOFF.year:
+                    raise ValueError
+                generated = stamp(meta["generated"])
+            except (FileNotFoundError, KeyError, TypeError, ValueError):
+                raise SourceFormatError(f"Invalid {league.upper()} {label} board metadata") from None
+            if generated > committed:
+                raise SourceFormatError(f"{league.upper()} {label} board generated after commit")
+            if earlier is not None and generated < earlier:
+                raise SourceFormatError(f"{league.upper()} board generation moved backward at {label} revision")
+            earlier = generated
 
 
 def collect(tmp, pinned, *, football_only=False, since_board=None):
@@ -239,6 +267,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
                     "origin",
                     REVISION,
                 )
+            current_time = previous_time = None
             if manifest["season"] == CUTOFF.year:
                 current_time = _board_time(cache, sha)
                 if not CUTOFF <= current_time <= datetime.now(timezone.utc):
@@ -248,7 +277,9 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
                 if renumbered:
                     print(f"CFB forecast history | week-only ID changes {renumbered}", flush=True)
                 if since_board is not None:
-                    check_previous_board(cache, tmp / repo, since_board, sha, current_time=current_time)
+                    previous_time = check_previous_board(
+                        cache, tmp / repo, since_board, sha, current_time=current_time
+                    )
             elif since_board is not None:
                 raise SourceFormatError("Unsupported previous board season")
             snapshots = {"forward": REVISION}
@@ -257,8 +288,10 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
             for folder, ref in snapshots.items():
                 target = tmp / folder
                 target.mkdir()
-                for league, path in (("nfl", "docs/data.json"), ("cfb", "docs/cfb/data.json")):
+                for league, path in BOARD_PATHS.items():
                     (target / (league + ".json")).write_bytes(git(cache, "show", ref + ":" + path))
+            if current_time is not None:
+                check_board_clocks(tmp, current_time, previous_time if "previous-board" in snapshots else None)
         displayed = sha if repo == "fb-value-board" and not pinned else sha[:10]
         print(repo, len(selected), "input files", displayed, flush=True)
     (tmp / "revisions.json").write_text(json.dumps(refs))
@@ -309,7 +342,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--since-board", metavar="SHA",
-        help="Check 2026 forecast history and missing schedule IDs against a previous full board commit ID",
+        help="Check 2026 forecast history, board times and missing schedule IDs against a previous full board commit ID",
     )
     parser.add_argument("--output", type=Path)
     mode = parser.add_mutually_exclusive_group()

@@ -25,6 +25,14 @@ ENTRY = (b"2026,9,2026_09_A_B,A,B,2026-12-13 14:07,2026-12-14T00:00:00Z,"
          b"live,1,2,3,4,5,6,private\n")
 
 
+SLATES = ("docs/data.json", "docs/cfb/data.json")
+
+
+def slate(minute, season=2026):
+    return json.dumps(dict(meta=dict(season=season, generated="2026-12-13 " + minute),
+                           slate=dict(games=[]))).encode()
+
+
 class ReadFailures(unittest.TestCase):
     def setUp(self):
         self.directory = Path("objects/nfl")
@@ -250,7 +258,7 @@ class PrivateOutput(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def run_with_exclusions(self, original, current, *, pinned=False, before=None, after=None,
-                            since=None, prior_logs=None, prior_flags=b"", current_seconds=7200):
+                            since=None, prior_logs=None, prior_flags=b"", current_seconds=7200, slates=None):
         logs = {path: LOG_HEADER + ENTRY for path in LOG_PATHS.values()}
         originals = {**logs, **(before or {})}
         latest = {**logs, **(after or {})}
@@ -264,7 +272,7 @@ class PrivateOutput(unittest.TestCase):
                 return since.encode()
             if op == "show" and "--format=%ct" in args:
                 self.assertIn(args[-1], (since, revision))
-                seconds = 3600 if args[-1] == since else current_seconds
+                seconds = current_seconds if args[-1] == revision else 3600
                 if seconds is None:
                     return b"private"
                 return str(int(forward.CUTOFF.timestamp()) + seconds).encode()
@@ -274,7 +282,7 @@ class PrivateOutput(unittest.TestCase):
                 if cache.name == "nfl":
                     return b"data/season.json\ndata/weeks/1.json"
                 files = [key for key, raw in latest.items() if raw is not None]
-                return "\n".join(files + ([] if current is None else [path])).encode()
+                return "\n".join(files + list(SLATES) + ([] if current is None else [path])).encode()
             if op == "show":
                 spec, = args
                 calls.append(spec)
@@ -282,12 +290,17 @@ class PrivateOutput(unittest.TestCase):
                     return b'{"season":2026,"weeks":[{"week":1,"games":1}]}'
                 if spec == revision + ":data/weeks/1.json":
                     return b"{}"
-                if spec == revision + ":docs/data.json":
-                    return b"{}"
                 ref, name = spec.split(":", 1)
+                if name in SLATES:
+                    if ref == revision:
+                        label, minute = "current", "15:30" if since else "14:07"
+                    elif ref == forward.REVISION:
+                        label, minute = "original", "12:00"
+                    else:
+                        self.assertEqual(ref, since)
+                        label, minute = "previous", "14:30"
+                    return (slates or {}).get((label, name), slate(minute))
                 if ref == since:
-                    if name in ("docs/data.json", "docs/cfb/data.json"):
-                        return b'{"meta":{"season":2026,"generated":"2026-12-13 14:30"},"slate":{"games":[]}}'
                     return header + prior_flags if name == path else {**logs, **(prior_logs or {})}[name]
                 if name in logs:
                     self.assertIn(ref, (revision, forward.REVISION))
@@ -296,13 +309,12 @@ class PrivateOutput(unittest.TestCase):
                     return header + current
                 if spec == forward.REVISION + ":" + path:
                     return header + original
-                if spec in (forward.REVISION + ":docs/data.json", forward.REVISION + ":docs/cfb/data.json"):
-                    return b"{}"
                 self.fail("Unexpected source read")
             return b""
 
         def render(folder, **kwargs):
             self.assertEqual((folder / "fb-value-board" / path).read_bytes(), header + current)
+            self.assertEqual((folder / "previous-board").exists(), since not in (None, revision))
             return self.html
 
         sources = {"nfl": revision, "fb-value-board": revision}
@@ -321,10 +333,60 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(calls.count(forward.REVISION + ":" + path), int(not pinned))
 
         if since:
-            for name in [path, *logs, "docs/data.json", "docs/cfb/data.json"]:
-                self.assertEqual(calls.count(since + ":" + name), 1)
+            for name in [path, *logs, *SLATES]:
+                reads = 2 if since == revision and name not in SLATES else 1
+                self.assertEqual(calls.count(since + ":" + name), reads)
         for name in logs:
             self.assertEqual(calls.count(forward.REVISION + ":" + name), int(not pinned))
+
+    def test_board_clocks_reject_rollback_in_either_league_even_if_other_advances(self):
+        for league, path in zip(("NFL", "CFB"), SLATES):
+            for since, overrides in (
+                (None, {("current", path): slate("11:59")}),
+                ("b" * 40, {("previous", path): slate("11:59")}),
+                ("b" * 40, {("current", path): slate("14:29")}),
+            ):
+                with self.subTest(path=path, since=since, overrides=overrides), redirect_stdout(StringIO()) as log:
+                    with self.assertRaisesRegex(refresh.SourceFormatError, league + " board generation moved backward"):
+                        self.run_with_exclusions(b"", b"", since=since, slates=overrides)
+                    self.assertNotIn("fb-value-board", log.getvalue())
+                    self.assertFalse(self.output.exists())
+
+    def test_board_clocks_bound_each_snapshot_by_its_own_commit(self):
+        for path in SLATES:
+            for label, minute, since in (
+                ("original", "14:08", None), ("previous", "15:08", "b" * 40),
+                ("current", "16:08", None), ("current", "16:08", "b" * 40),
+            ):
+                with self.subTest(path=path, label=label, since=since), redirect_stdout(StringIO()):
+                    with self.assertRaisesRegex(refresh.SourceFormatError, label + " board generated after commit"):
+                        self.run_with_exclusions(b"", b"", since=since, slates={(label, path): slate(minute)})
+                    self.assertFalse(self.output.exists())
+
+    def test_board_clocks_allow_same_minute_and_independent_updates(self):
+        overrides = {("original", SLATES[0]): slate("14:07 UTC"),
+                     ("previous", SLATES[0]): slate("15:07 UTC"),
+                     ("current", SLATES[0]): slate("15:07"),
+                     ("current", SLATES[1]): slate("16:07 UTC")}
+        with redirect_stdout(StringIO()):
+            self.run_with_exclusions(b"", b"", since="b" * 40, slates=overrides)
+
+    def test_board_clocks_reject_unusable_metadata_without_printing_values(self):
+        for raw in (b"private", b"{}", b'{"meta":null}', b'{"meta":{},"meta":"private"}',
+                    slate("private"), slate("12:00", 2025), slate("12:00", 2026.0)):
+            with self.subTest(raw=raw), redirect_stdout(StringIO()) as log:
+                with self.assertRaisesRegex(refresh.SourceFormatError, "^Invalid CFB previous board metadata$"):
+                    self.run_with_exclusions(b"", b"", since="b" * 40, slates={("previous", SLATES[1]): raw})
+                self.assertNotIn("private", log.getvalue())
+                self.assertFalse(self.output.exists())
+
+    def test_board_clocks_same_revision_reuses_current_files(self):
+        with redirect_stdout(StringIO()):
+            self.run_with_exclusions(b"", b"", since="a" * 40)
+
+    def test_board_clocks_pinned_replay_skips_current_comparison(self):
+        with redirect_stdout(StringIO()):
+            self.run_with_exclusions(b"", b"", pinned=True, slates={("current", SLATES[0]): slate("11:59")})
 
     def test_current_checkpoint_accepts_commit_minute_and_future_kickoff(self):
         # Commit is exactly 16:07:00. A forecast may precede its game by days.
@@ -373,7 +435,7 @@ class PrivateOutput(unittest.TestCase):
             self.run_with_exclusions(b"", flag, after=after, since=previous,
                                      prior_logs=before, prior_flags=flag)
         self.assertIn("Forecast history checked through 2026-12-13T15:07:16+00:00", out.getvalue())
-        self.assertIn("fb-value-board 3 input files " + "a" * 40, out.getvalue())
+        self.assertIn("fb-value-board 5 input files " + "a" * 40, out.getvalue())
         self.assertNotIn("private", out.getvalue())
 
     def test_since_board_rejects_later_rewrites_and_removed_flags_before_render(self):
@@ -735,11 +797,13 @@ class PrivateOutput(unittest.TestCase):
                 return refresh.SOURCES[cache.name].encode()
             if op == "ls-tree":
                 if cache.name == "fb-value-board":
-                    return "\n".join(["data/forecast_log/known_bad.csv", *LOG_PATHS.values()]).encode()
+                    return "\n".join(["data/forecast_log/known_bad.csv", *LOG_PATHS.values(), *SLATES]).encode()
                 return b"data/season.json\ndata/weeks/1.json"
             if op == "show":
                 if "--format=%ct" in args:
                     return str(int(forward.CUTOFF.timestamp())).encode()
+                if args[0].endswith(SLATES):
+                    return slate("12:00")
                 if args[0].endswith("_2026.csv"):
                     return LOG_HEADER + ENTRY
                 if args[0].endswith(".csv"):

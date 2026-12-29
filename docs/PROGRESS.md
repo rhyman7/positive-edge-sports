@@ -2588,3 +2588,11 @@ Current 2026 refreshes now reject forecast minutes after the board commit and in
 The build and 498 tests passed, including the public-file checks. Both logs and shared flags from December 28 at 6:41 p.m. Eastern passed comparison with the December 13 snapshot. All 14,316 current rows passed the timestamp and key checks. The comparison retained 38 college week-only ID changes without transferring grades. Source file hashes matched GitHub. Chromium was unavailable for the browser test.
 
 At 6:48 p.m. Eastern the college Week 20 file still lacked two weekly finals. Both starts followed the file update. Recheck at 8 p.m. and 11 p.m. Eastern and require archive agreement before grading. This was a single-week check. No new results were graded. Next, compare current board generation times by league with the previous review to catch older schedules in newer commits.
+
+## Detect older schedules in newer football board commits · December 28, 2026
+
+The current 2026 refresh checks each league against the original board and the optional previous board. It stops before producing coverage or saving a review if a generation time moves backward or exceeds its own commit minute. No extra source downloads are needed. Equal minutes remain valid. The original 67 games, exclusions, adverse evidence, models and grading are unchanged.
+
+The build and 504 tests passed, including the public-file checks. An independent comparison matched all 1,458 synthetic timestamp combinations, accepting 110 and rejecting 1,348. Verified copies of the December 13 and two December 28 snapshots passed. Between the 6:41 and 7:37 p.m. Eastern commits the NFL generation time advanced 162 minutes and the college time advanced 45 minutes. Chromium could not launch because the executable was missing.
+
+At 7:51 p.m. Eastern, the college Week 20 check found two outstanding weekly finals, neither overdue. Recheck at 8 p.m. and 11 p.m. Eastern and require archive agreement before grading. No new results were graded. The next schedule issue is identifying changes to event IDs or kickoff times when two boards carry an identical generation minute.

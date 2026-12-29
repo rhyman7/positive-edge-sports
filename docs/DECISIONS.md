@@ -1199,3 +1199,7 @@ When comparing distinct board commits, read both earlier slates from the same ap
 ## Validate new football entries on first read · December 28, 2026
 
 A post-cutoff row could pass refresh yet fail when the same board became the next comparison point. Apply the same timestamp and game key checks to all current rows, including backfills and flagged entries. Compare row histories only through the applicable earlier cutoff. Use the current commit time once for both leagues and both comparisons. The commit bounds what a file can claim about its own contents. It cannot establish when a prediction first became available or rule out edits between snapshots.
+
+## Detect football schedule rollbacks before accepting a refresh · December 28, 2026
+
+Git orders board revisions but each league has its own generation time. Validate the original, optional previous and current files independently for each league before producing coverage or a private page. Use the files already collected for the forecast review. Reject a backward step even if both schedules are less than 24 hours old. Equal minutes are possible when only one league updates or two builds share the same minute. This check cannot establish that schedules with equal timestamps contain identical games.
