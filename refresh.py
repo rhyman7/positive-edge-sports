@@ -14,14 +14,15 @@ import sys
 import tempfile
 import time
 
-from evaluation import POINT_FIELDS, archive_score_changes, flagged_builds, forecast_rows, stamp
+from evaluation import POINT_FIELDS, archive_changes, flagged_builds, forecast_rows, stamp
 from forward import CUTOFF, REVISION
 from preflight import (
     SourceFormatError, WeeklyEvidence, manifest_weeks, source_json, utc, week_file_coverage,
     weekly_event_changes,
 )
 from season import (
-    OutputPathError, current_football_gaps, football_review, render_review, review_path, write_review,
+    ARCHIVE_COMPARISONS, OutputPathError, current_football_gaps, football_review, render_review,
+    review_path, write_review,
 )
 
 BOARD_PATHS = {"nfl": "docs/data.json", "cfb": "docs/cfb/data.json"}
@@ -255,14 +256,14 @@ def check_previous_board(cache, board, previous, current, *, current_time):
     return cutoff
 
 
-def changed_archive_weeks(cache, board, previous, current):
+def changed_archive_weeks(cache, board, previous, current, previous_time):
     """Read earlier blobs only for changed, approved football archive paths."""
     diff = git(cache, "diff-tree", "-r", "--no-commit-id", "--no-renames", "--name-status",
                "-z", previous, current, "--", "docs/archive", "docs/cfb/archive")
     fields = diff.split(b"\0")
     if fields.pop() or len(fields) % 2:
         raise SourceFormatError("Invalid archive comparison")
-    changes = {"nfl": [], "cfb": []}
+    changes = {name: {"nfl": [], "cfb": []} for name in ARCHIVE_COMPARISONS}
     pattern = PATTERNS["fb-value-board"].replace("SEASON", str(CUTOFF.year))
     for status, name in zip(fields[::2], fields[1::2]):
         path = os.fsdecode(name)
@@ -275,11 +276,12 @@ def changed_archive_weeks(cache, board, previous, current):
         old = None if status == b"A" else git(cache, "show", previous + ":" + path)
         new = None if status == b"D" else (board / path).read_bytes()
         try:
-            counts = archive_score_changes(old, new, league, CUTOFF.year)
+            summaries = archive_changes(old, new, league, CUTOFF.year, previous_time)
         except (KeyError, TypeError, ValueError, AttributeError):
             raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
-        if any(counts.values()):
-            changes[league].append(dict(week=week, **counts))
+        for category, counts in summaries.items():
+            if any(counts.values()):
+                changes[category][league].append(dict(week=week, **counts))
     return changes
 
 
@@ -408,7 +410,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
             snapshots = {"forward": REVISION}
             if since_board is not None and since_board != sha:
                 snapshots["previous-board"] = since_board
-                refs["archiveScoreChanges"] = changed_archive_weeks(cache, tmp / repo, since_board, sha)
+                refs.update(changed_archive_weeks(cache, tmp / repo, since_board, sha, previous_time))
             for folder, ref in snapshots.items():
                 target = tmp / folder
                 target.mkdir()

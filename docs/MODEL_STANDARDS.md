@@ -106,3 +106,9 @@ The check rebuilds the paired sample from the original matchups and the verified
 Before replacing result evidence, compare each unrounded Brier score, log loss and calibration group with a separate calculation over the immutable paired sample. Verify the raw, adjusted and market columns in display order. An empty sample must have no metrics. Check that every included game has one UTC date and that the date agrees with the archive kickoff.
 
 For at least two UTC calendar weeks, check the number of weeks, full adjusted minus market Brier difference and both ends of the range after dropping each week in turn. Use Monday dates to verify the ISO week calculation across year boundaries. Retain each game's weight when weeks have different numbers of games. Fewer than two weeks must yield no sensitivity estimate. This checks the reported arithmetic on the selected games. It cannot establish input provenance, independent training or predictive advantage.
+
+## Archive forecast comparisons
+
+The optional board comparison checks original retrospective probability records before any requirement for a verified final. Require a resolved team pair, known kickoff, strictly earlier recorded freeze minute and valid raw, adjusted and market probabilities. Compare the exact recorded numbers within each file and game key. A changed event ID, kickoff or team order prevents a direct forecast comparison. A new comparable record counts separately if the earlier commit was already at or past kickoff.
+
+This diagnostic checks records, including those that may fail the live log, uniqueness or exclusion checks for grading. It cannot prove when a forecast became available, establish a prediction history between commits or authorize any grade. Never insert a previous probability into the current evaluation. The original prospective cohort remains independent.

@@ -1253,3 +1253,9 @@ Count a score change only when both revisions agree on the ordered teams, their 
 An ID can remain on the board or weekly schedule after its last known kickoff disappears. Keep that case separate from a missing ID. Compare the earlier board's past day and next seven days with both complete current schedules. One timed copy anywhere on either schedule clears this specific warning. The usual team, kickoff and score checks still apply.
 
 Use the latest earlier time only to describe the previous listing at build time. Never fill a current kickoff, infer a cancellation or change a forecast, saved estimate or grade. Count a retained ID once across sources, yield to existing frozen alerts and show only aggregate counts in command-line output.
+
+## Detect changed archived forecasts independently of results · December 29, 2026
+
+A score and live log can stay unchanged while an archive revision changes the recorded probability or freeze time. Read each changed archive once per revision for both comparisons. Report only counts by file week. Distinguish probability edits, freeze edits and simultaneous edits on matching events. Check for an addition against the earlier commit clock because the new record's claimed freeze time alone cannot establish earlier availability.
+
+A gap warning calls for review. Keep the existing retrospective selection rules, exclusions, verified scores and frozen prospective panel intact.

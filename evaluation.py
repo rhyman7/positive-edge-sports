@@ -227,37 +227,74 @@ def archive_entry(game, results):
     return ArchiveEntry(label, kickoff, game.get("away"), game.get("home"))
 
 
-def archive_score_changes(previous, current, league, season):
-    """Compare original score rows within one archive path. Never join across keys."""
-    def records(raw):
-        if raw is None:
-            return {}
-        week = source_json(raw, parse_float=_archive_decimal)
-        results = week.get("results")
-        rows = {}
-        for gid, event_id, game in archive_games(week, league, season):
-            if game.get("backfilled"):
-                continue
-            entry = archive_entry(game, results)
-            if (entry.label != "Score recorded" or entry.kickoff is None
-                    or not resolved_codes(entry.away, entry.home)):
-                continue
-            result = results[gid]
-            identity = event_id, entry.kickoff, entry.away, entry.home
-            rows[gid] = identity, (result["away_score"], result["home_score"])
-        return rows
+@dataclass(frozen=True, repr=False)
+class _ArchiveRecord:
+    matchup: tuple
+    values: tuple
+    frozen: datetime | None = None
 
-    before, after = records(previous), records(current)
-    counts = dict(added=len(after.keys() - before.keys()), lost=len(before.keys() - after.keys()),
-                  revised=0, differentMatchup=0)
+
+def _archive_records(raw, league, season):
+    """Collect comparable original records in memory, independent of grading."""
+    scores, forecasts = {}, {}
+    if raw is None:
+        return scores, forecasts
+    week = source_json(raw, parse_float=_archive_decimal)
+    results = week.get("results")
+    for gid, event_id, game in archive_games(week, league, season):
+        if game.get("backfilled"):
+            continue
+        entry = archive_entry(game, results)
+        if entry.kickoff is None or not resolved_codes(entry.away, entry.home):
+            continue
+        identity = event_id, entry.kickoff, entry.away, entry.home
+        if entry.label == "Score recorded":
+            result = results[gid]
+            scores[gid] = _ArchiveRecord(identity, (result["away_score"], result["home_score"]))
+
+        # A final need not be available for a forecast to have changed.
+        win = game.get("win")
+        if _archive_probabilities(win) is None or not game.get("frozen_at"):
+            continue
+        try:
+            frozen = stamp(game["frozen_at"])
+        except SourceFormatError:
+            continue
+        if frozen < entry.kickoff:
+            # Compare exact recorded decimals before conversion for scoring.
+            forecasts[gid] = _ArchiveRecord(identity, (win["raw"], win["adj"], win["market"]), frozen)
+    return scores, forecasts
+
+
+def _archive_changes(before, after, *, previous_time=None):
+    """Count differences within one archive file, never across game keys."""
+    added = after.keys() - before.keys()
+    counts = dict(added=len(added), lost=len(before.keys() - after.keys()), revised=0, differentMatchup=0)
+    if previous_time is not None:
+        # A checkpoint can establish absence without dating first publication.
+        late = sum(after[gid].matchup[1] <= previous_time for gid in added)
+        counts.update(added=len(added) - late, addedAfterStart=late, retimed=0, retimedAndRevised=0)
     for gid in before.keys() & after.keys():
-        old_match, old_score = before[gid]
-        new_match, new_score = after[gid]
-        if old_match != new_match:
+        old, new = before[gid], after[gid]
+        if old.matchup != new.matchup:
             counts["differentMatchup"] += 1
-        elif old_score != new_score:
+        elif old.frozen != new.frozen:
+            counts["retimed" if old.values == new.values else "retimedAndRevised"] += 1
+        elif old.values != new.values:
             counts["revised"] += 1
     return counts
+
+
+def archive_changes(previous, current, league, season, previous_time):
+    """Parse each revision once. Only counts leave the comparison."""
+    if not isinstance(previous_time, datetime) or previous_time.utcoffset() is None:
+        raise SourceFormatError("Invalid previous archive clock")
+    old_scores, old_forecasts = _archive_records(previous, league, season)
+    scores, forecasts = _archive_records(current, league, season)
+    return dict(
+        archiveScoreChanges=_archive_changes(old_scores, scores),
+        archiveForecastChanges=_archive_changes(old_forecasts, forecasts, previous_time=previous_time),
+    )
 
 
 def archive_match_issue(entry, kickoff, codes):

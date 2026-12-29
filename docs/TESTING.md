@@ -1414,3 +1414,9 @@ Check that multiple warnings in a week trigger one affected week and exit 3 with
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k lost_kickoffs -k previous_board -k missing_previous -k notebook_board`. Cover board-only, weekly-only and shared untimed IDs, a Week 0 file, leading zeros, duplicate copies and a superseding time outside the window. Check the exact 24-hour and seven-day limits and adjacent microseconds. Reject inconsistent week references and duplicate warning IDs.
 
 Check exit 3 with `--check-football --since-board SHA --fail-on-gaps`, aggregate output, frozen alert precedence and an unchanged synthetic verified result. In Data health, check the source labels and earlier times. In the notebook, select **Kickoff no longer listed** and check the same ID with a timestamp conflict counts once under **Any board warning**. Verify estimates and grades stay unchanged. Repeat with a keyboard when browser testing is available.
+
+## Football archive forecast changes · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast_changes -k archive_score_changes -k since_board`. Use synthetic archives without scores. Compare exact decimal changes, equivalent offsets and freeze minute labels, changes to either or both fields, missing probabilities, reconstructed entries and changed matchup identities. Check additions one microsecond before, at and after the earlier commit time. Count simultaneous additions and losses separately.
+
+Require exit 3 with `--check-football --fail-on-gaps --since-board SHA` for affected file weeks. Ordinary additions alone should leave this alert clear. Check that aggregate output excludes raw values and that the private table opens for warnings. Reject extra fields, duplicate weeks and invalid counts. Confirm the full synthetic review matches the baseline after removing only the warning counts.

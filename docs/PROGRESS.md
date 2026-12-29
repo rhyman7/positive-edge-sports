@@ -2670,3 +2670,13 @@ The build and all 543 tests passed, including public-file checks. A synthetic pr
 At 4:59 a.m. Eastern, all 18 NFL and 16 college weekly files passed validation. Comparing board `90be038a93` with `4d228b2fe3` found no lost kickoffs or vanished IDs in the review window. All 16 NFL and 17 college upcoming starts matched by ID, ordered teams and kickoff. Two college Week 20 games and one NFL Week 16 game still lacked scores in the weekly and corresponding archive files. This targeted replay did not refresh the entire private build or assign grades.
 
 Next, recheck college Week 20 before the December 29 kickoff at 2 p.m. Eastern. The weekly file reaches 24 hours at 9:36 a.m. Eastern, ahead of all three starts in the next day. Check new result evidence against unique original entries across the full archive before grading.
+
+## Check archived forecasts separately from scores · December 29, 2026
+
+With `--since-board SHA`, Data health and coverage now distinguish probability revisions, freeze changes, changed matchups, losses and additions by archive file week. The gap check flags additions since a checkpoint at or after kickoff separately from ordinary additions. Only counts leave the comparison. The original 67-game panel, exclusions, adverse evidence, models and scoring rules are unchanged.
+
+The build and all 547 tests passed, including synthetic archive comparisons, Node rendering and public-file checks. A synthetic private review retained every field outside the warning counts. Chromium was unavailable for browser checks.
+
+At 5:58 a.m. Eastern, the college Week 20 and NFL Week 16 archives matched byte for byte between board revisions `090bd216e7` and `4d228b2fe3`. Both file paths returned 404 at the original December 13 checkpoint, so that earlier pair could not be compared directly. All 17 upcoming college Week 20 and 16 NFL Week 17 starts checked matched the board by ID, team order and kickoff. Two college starts and one NFL start were overdue with no score in the weekly or corresponding archive file. This was a targeted check without a full private refresh or new grading.
+
+Next, check for a newer college Week 20 file before the first 2 p.m. Eastern kickoff. The current file reaches 24 hours at 9:36 a.m. Eastern. When results arrive, check for duplicate IDs across the full archive and require matching weekly evidence before grading.

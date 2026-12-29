@@ -27,6 +27,7 @@ from preflight import (
 )
 
 SIDES = ("away", "home")
+ARCHIVE_COMPARISONS = {"archiveScoreChanges": "score", "archiveForecastChanges": "forecast"}
 
 
 def check(condition):
@@ -859,9 +860,10 @@ def integrate(base, league, now):
         audit["scheduleComparison"] = comparisons[league]
     earlier = base / "previous-board"
     if earlier.exists():
-        changes_by_week = refs.get("archiveScoreChanges", {}).get(league, [])
-        if changes_by_week:
-            audit["archiveScoreChanges"] = changes_by_week
+        for name in ARCHIVE_COMPARISONS:
+            changes_by_week = refs.get(name, {}).get(league, [])
+            if changes_by_week:
+                audit[name] = changes_by_week
         previous = read(earlier / (league + ".json"))
         audit.update(previous_start_gaps(league, previous, board, events, now, season))
         changes = same_minute_changes(league, previous, board)
@@ -1955,22 +1957,36 @@ def weekly_revision_lines(audit):
     return lines
 
 
+def archive_revision_lines(audit):
+    """Allow only file weeks and validated counts into the review."""
+    for name, label in ARCHIVE_COMPARISONS.items():
+        seen_weeks = set()
+        fields = {"added", "lost", "revised", "differentMatchup"}
+        if label == "forecast":
+            fields.update(("addedAfterStart", "retimed", "retimedAndRevised"))
+        rows = audit.get(name, [])
+        check(isinstance(rows, list))
+        for row in rows:
+            check(isinstance(row, dict) and set(row) == fields | {"week"})
+            check(all(type(n) is int and n >= 0 for n in row.values()))
+            week = row["week"]
+            check(week <= 99 and week not in seen_weeks and any(row[key] for key in fields))
+            seen_weeks.add(week)
+            line = (f'  Archive {label} changes | file week {week} | added {row["added"]}, '
+                    f'lost {row["lost"]}, revised {row["revised"]}, different matchup {row["differentMatchup"]}')
+            if label == "forecast":
+                line += (f' | added since checkpoint at or after kickoff {row["addedAfterStart"]}, '
+                         f'freeze only {row["retimed"]}, freeze and probabilities {row["retimedAndRevised"]}')
+            yield line
+
+
 def coverage_lines(league, data, now):
     """Aggregate the same football review used for the page. Never print records."""
     lines = schedule_coverage_lines(league, data, now)
     lines.extend(weekly_revision_lines(data["audit"]))
     lines.extend(result_coverage_lines(data, now))
     lines.extend(recent_result_lines(data, now))
-    seen_weeks = set()
-    fields = {"added", "lost", "revised", "differentMatchup"}
-    for row in data["audit"].get("archiveScoreChanges", []):
-        check(isinstance(row, dict) and set(row) == fields | {"week"})
-        check(all(type(n) is int and n >= 0 for n in row.values()))
-        week = row["week"]
-        check(week <= 99 and week not in seen_weeks and any(row[key] for key in fields))
-        seen_weeks.add(week)
-        lines.append(f'  Archive score changes | file week {week} | added {row["added"]}, '
-                     f'lost {row["lost"]}, revised {row["revised"]}, different matchup {row["differentMatchup"]}')
+    lines.extend(archive_revision_lines(data["audit"]))
     changes = data["audit"].get("sameMinuteChanges")
     if changes:
         lines.append(f'  Different schedules at the same timestamp | previous rows {len(changes["previous"])}, '
@@ -1998,12 +2014,13 @@ def current_football_gaps(data, now):
     if conflicts:
         counts["weekly timestamp conflicts"] = len(conflicts)
     # Count affected files separately from event gaps. Moves can span two files.
-    changed_weeks = sum(
-        1 for row in audit.get("archiveScoreChanges", [])
-        if row["lost"] or row["revised"] or row["differentMatchup"]
-    )
-    if changed_weeks:
-        counts["archive weeks needing score review"] = changed_weeks
+    for name, label in ARCHIVE_COMPARISONS.items():
+        changed_weeks = sum(
+            any(n for key, n in row.items() if key not in ("week", "added"))
+            for row in audit.get(name, [])
+        )
+        if changed_weeks:
+            counts[f"archive weeks needing {label} review"] = changed_weeks
     # A withheld weekly start can also have a rejected board time in the window.
     unmatched = {row["id"] for row in audit.get("excludedBoard", []) if utc(row["time"]) <= end}
     for row in audit["starts"]:

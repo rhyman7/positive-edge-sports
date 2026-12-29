@@ -269,6 +269,24 @@ for(const key of ["missing","different","withdrawn","revised"]){
 assert.doesNotMatch(panel([{...row,missing:"<bad>",week:"<bad>"}]),/<bad>/);
 """)
 
+    def test_archive_forecast_changes_separate_late_additions_and_freeze_edits(self):
+        self.run_script(r"""
+assert.equal(archiveForecastPanel(undefined),"");
+assert.equal(archiveForecastPanel([]),"");
+const row={week:0,added:1,lost:0,revised:0,differentMatchup:0,addedAfterStart:0,retimed:0,retimedAndRevised:0};
+assert.doesNotMatch(archiveForecastPanel([row]),/details open|class="warning"/);
+for(const key of ["lost","revised","differentMatchup","addedAfterStart","retimed","retimedAndRevised"]){
+  const changes=[{...row,[key]:2,private:"secret"}];
+  const before=JSON.stringify(changes);
+  const html=archiveForecastPanel(changes);
+  assert.match(html,/details open.*class="warning".*aria-label="Changes to original archive forecasts"/s);
+  assert.match(html,/<th scope="row">0.*Added · 1.*Late additions.*Freeze time only/s);
+  assert.doesNotMatch(html,/secret/);
+  assert.equal(JSON.stringify(changes),before);
+}
+assert.doesNotMatch(archiveForecastPanel([{...row,retimed:"<bad>",week:"<bad>"}]),/<bad>/);
+""")
+
     def test_archive_score_changes_warn_only_on_prior_evidence_changes(self):
         self.run_script(r"""
 assert.equal(archiveScorePanel(undefined),"");
