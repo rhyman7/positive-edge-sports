@@ -1366,3 +1366,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh -k current_checkpoint`. Ac
 ## Football board generation order · December 28, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh -k board_clocks`. Start with both schedules empty and valid logs. Move just one league backward at either comparison, including a current schedule that still improves on the original. Move each snapshot one minute past its own commit while keeping the review clock later. Require a fixed diagnostic before rendering or saving. Accept equal UTC minutes and different update times by league. Check malformed or repeated metadata, wrong seasons, identical revisions and pinned replay.
+
+## Schedule changes with the same generation minute · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k same_minute`. Compare reordered games, equivalent UTC instants, additional copies, reversed teams, missing IDs and times, a microsecond change and college IDs with leading zeroes. Verify that unrelated fields stay out of the comparison. Check that the command prints only counts and returns exit 3 with `--fail-on-gaps` for a conflict alone. Verify the private table escapes values, handles unavailable fields, separates earlier and current records and leaves its inputs unchanged.

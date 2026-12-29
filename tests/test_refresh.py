@@ -952,6 +952,67 @@ class PrivateOutput(unittest.TestCase):
                 refresh.main(args)
             self.assertNotIn("attention", clean.getvalue())
 
+    def test_same_minute_compares_schedule_rows_without_pairing_replacements(self):
+        def board(*games, minute="12:30"):
+            return dict(meta=dict(generated="2026-12-13 " + minute), slate=dict(games=games))
+
+        start = "2026-12-14T00:00:00Z"
+        game = dict(game_id=7, away="A", home="B", kickoff=start, note="private")
+        earlier = dict(game, game_id="07", kickoff=None)
+        equivalent = dict(game, game_id="7", kickoff="2026-12-13T19:00:00-05:00", note="other")
+        old = board(game, earlier, game)
+        self.assertIsNone(season.same_minute_changes(
+            "cfb", old, board(earlier, game, equivalent, minute="12:30 UTC")
+        ))
+        self.assertIsNone(season.same_minute_changes("cfb", old, board(minute="12:31")))
+        new = board(equivalent, dict(earlier, game_id="7"), minute="12:30 UTC")
+        before = deepcopy((old, new))
+        diff = season.same_minute_changes("cfb", old, new)
+        self.assertEqual(diff, dict(
+            previous=[dict(id="07", away="A", home="B", time=None),
+                      dict(id="7", away="A", home="B", time="2026-12-14T00:00:00+00:00")],
+            current=[dict(id="7", away="A", home="B", time=None)],
+        ))
+        self.assertEqual((old, new), before)
+        self.assertEqual(season.same_minute_changes("cfb", board(game, game, earlier), new), diff)
+
+    def test_same_minute_detects_team_order_time_identity_and_multiplicity(self):
+        def board(*games):
+            return dict(meta=dict(generated="2026-12-13 10:30"), slate=dict(games=games))
+
+        game = dict(id="ONE", away="A", home="B", kickoff="2026-12-13T11:00:00Z")
+        for change in (dict(id="TWO"), dict(away="B", home="A"), dict(kickoff=None),
+                       dict(kickoff="2026-12-13T11:00:00.000001Z")):
+            with self.subTest(change=change):
+                diff = season.same_minute_changes("nfl", board(game), board(dict(game, **change)))
+                self.assertEqual((len(diff["previous"]), len(diff["current"])), (1, 1))
+        unknown = dict(id=None, away=[], home=" " * 50)
+        diff = season.same_minute_changes("nfl", board(), board(unknown, unknown))
+        self.assertEqual(diff, dict(previous=[], current=[dict(id=None, away=None, home=None, time=None)] * 2))
+        for bad in (dict(game, id="private"), dict(game, kickoff="private")):
+            with self.assertRaises(ValueError):
+                season.same_minute_changes("nfl", board(bad), board())
+
+    def test_same_minute_board_alert_is_separate_from_game_counts(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        before = deepcopy(nfl)
+        nfl["audit"]["sameMinuteChanges"] = dict(
+            previous=[dict(id="PRIVATE", time=None, away="X", home="Y")], current=[]
+        )
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(["--since-board", "b" * 40, "--check-football", "--fail-on-gaps"])
+            self.assertEqual(caught.exception.code, 3)
+            self.assertIn("Different schedules at the same timestamp | previous rows 1, current rows 0", log.getvalue())
+            self.assertIn("NFL attention | board timestamp conflicts 1", log.getvalue())
+            self.assertNotIn("PRIVATE", log.getvalue())
+        del nfl["audit"]["sameMinuteChanges"]
+        self.assertEqual(nfl, before)
+
     def test_previous_board_checks_only_ids_absent_from_both_current_sources(self):
         now = forward.CUTOFF
         tick = timedelta(microseconds=1)

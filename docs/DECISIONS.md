@@ -1203,3 +1203,7 @@ A post-cutoff row could pass refresh yet fail when the same board became the nex
 ## Detect football schedule rollbacks before accepting a refresh · December 28, 2026
 
 Git orders board revisions but each league has its own generation time. Validate the original, optional previous and current files independently for each league before producing coverage or a private page. Use the files already collected for the forecast review. Reject a backward step even if both schedules are less than 24 hours old. Equal minutes are possible when only one league updates or two builds share the same minute. This check cannot establish that schedules with equal timestamps contain identical games.
+
+## Compare schedules with identical generation minutes · December 28, 2026
+
+Two different board commits can legitimately share the same UTC minute. When the owner supplies the previous board, compare each league’s complete schedule if both generation times match. Remove matching occurrences in pairs, retaining extra copies, missing times and the original order of the teams. Show only the unmatched rows in the private review. Count one timestamp conflict per league because an ID change can affect both sides. Keep this separate from weekly gaps and frozen alerts. No matching rule can infer a cancellation, transfer a grade or decide which schedule is correct from the minute alone.

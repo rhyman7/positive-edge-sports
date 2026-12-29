@@ -3032,6 +3032,22 @@ function recentResults() {
     ${ordered.map(recentKickoff).join("")}</details>`;
 }
 
+function sameMinutePanel(changes) {
+  if (!changes) return "";
+  const entries = (rows, label) => rows.map(({ id, away, home, time }) => [
+    label,
+    id === null ? "ID unavailable" : eventList([id]),
+    schedulePair(away, home),
+    time === null ? "Kickoff unavailable" : bookUTC(time),
+  ]);
+  return `<details open><summary>Different schedules at the same timestamp</summary>
+    <p class="warning">Both boards show ${bookUTC(d.generated)}. Check the differing rows against the weekly schedule before relying on a matchup.</p>
+    <p>The full schedules differ by ${changes.previous.length} previous and ${changes.current.length} current rows, including games without kickoff times. A rescheduled game can appear twice. Verify cancellations or replacements separately.</p>
+    ${table(["Board", "Event ID", "Away vs home", "Kickoff"], [
+      ...entries(changes.previous, "Previous"), ...entries(changes.current, "Current"),
+    ], "Schedule differences at the same board time")}</details>`;
+}
+
 function missingPreviousPanel(rows) {
   if (!rows?.length) return "";
   const built = preciseInstant(data.built);
@@ -3819,6 +3835,7 @@ function scheduleSummary() {
   <p>${gaps ? `${a.absent} absent from the timed board · ${a.withheld} withheld after identity or timing checks.` : a.expected ? "All indexed weekly starts in this window match the board." : "Weekly coverage cannot be established."} Board-only games have a single schedule source. The files may omit games entirely.</p>
   ${d.weeklyListings?.length ? "<p>Matchups also lists weekly games with two identified teams and no board entry. These schedule-only listings stay outside the board match count.</p>" : ""}
   ${a.hidden ? `<p class="warning">${a.hidden} of ${a.expected} weekly starts unavailable in Matchups. Review the first failed check for each start below.</p>` : ""}
+  ${sameMinutePanel(a.sameMinuteChanges)}
   ${missingPreviousPanel(a.missingPreviousStarts)}
   ${startTable(a)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}

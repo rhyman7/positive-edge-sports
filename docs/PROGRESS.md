@@ -2596,3 +2596,11 @@ The current 2026 refresh checks each league against the original board and the o
 The build and 504 tests passed, including the public-file checks. An independent comparison matched all 1,458 synthetic timestamp combinations, accepting 110 and rejecting 1,348. Verified copies of the December 13 and two December 28 snapshots passed. Between the 6:41 and 7:37 p.m. Eastern commits the NFL generation time advanced 162 minutes and the college time advanced 45 minutes. Chromium could not launch because the executable was missing.
 
 At 7:51 p.m. Eastern, the college Week 20 check found two outstanding weekly finals, neither overdue. Recheck at 8 p.m. and 11 p.m. Eastern and require archive agreement before grading. No new results were graded. The next schedule issue is identifying changes to event IDs or kickoff times when two boards carry an identical generation minute.
+
+## Review schedule changes at identical board timestamps · December 28, 2026
+
+With `--since-board`, a change to the schedule at the same generation minute now produces one warning per affected league. Data health shows unmatched rows from each board. Coverage prints counts only. The gap check returns exit 3 while ordinary reviews remain available for investigation. No changes to models, scoring, the original 67 games, exclusions or adverse evidence.
+
+The build and 508 tests passed, including public-file checks and Node tests for the private table. Chromium could not launch because its executable was missing. The 7:37 and 7:59 p.m. Eastern board commits shared the college generation minute. All 19 college rows matched. In temporary copies, 95 individual changes to IDs, kickoff times, team order and row counts produced the expected differences. The NFL board advanced 38 minutes.
+
+At 8:52 p.m. Eastern, all 17 upcoming college Week 20 listings in the seven-day window matched the board by ID, kickoff and team codes. The weekly file and Week 20 archive both lacked scores for two starts. One weekly check was overdue and the next is due at 11 p.m. Eastern. Neither game was graded. Next, compare the next weekly update with the archive, checking for duplicate IDs across archive weeks before accepting results. Review the impact of schedule differences on saved matchups.

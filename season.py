@@ -737,6 +737,30 @@ def matchups(league, board, events, names, teams, now):
     return games, listings, audit, len(excluded), undated
 
 
+def same_minute_changes(league, previous, board):
+    """Show only unmatched schedule rows. A changed ID is never a scoring join."""
+    if stamp(previous["meta"]["generated"]) != stamp(board["meta"]["generated"]):
+        return None
+
+    def rows(snapshot):
+        counts = Counter()
+        for game in snapshot["slate"]["games"]:
+            gid = board_event_id(league, game)
+            start = utc(game["kickoff"]).isoformat() if game.get("kickoff") is not None else None
+            counts[gid, start, archive_code(game.get("away")), archive_code(game.get("home"))] += 1
+        return counts
+
+    def unmatched(counts):
+        # Retain duplicate occurrences without depending on either file's order.
+        ordered = sorted(counts.elements(), key=lambda row: tuple(value or "" for value in row))
+        return [dict(id=gid, time=start, away=away, home=home) for gid, start, away, home in ordered]
+
+    old, new = rows(previous), rows(board)
+    if old == new:
+        return None
+    return dict(previous=unmatched(old - new), current=unmatched(new - old))
+
+
 def missing_previous_starts(league, previous, board, events, now, season):
     """Look for vanished IDs without importing earlier teams, forecasts or results."""
     meta = previous["meta"]
@@ -815,9 +839,11 @@ def integrate(base, league, now):
     )
     earlier = base / "previous-board"
     if earlier.exists():
-        missing = missing_previous_starts(
-            league, read(earlier / (league + ".json")), board, events, now, season
-        )
+        previous = read(earlier / (league + ".json"))
+        missing = missing_previous_starts(league, previous, board, events, now, season)
+        changes = same_minute_changes(league, previous, board)
+        if changes:
+            audit["sameMinuteChanges"] = changes
         if missing:
             audit["missingPreviousStarts"] = missing
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
@@ -1863,6 +1889,10 @@ def coverage_lines(league, data, now):
     lines = schedule_coverage_lines(league, data, now)
     lines.extend(result_coverage_lines(data, now))
     lines.extend(recent_result_lines(data, now))
+    changes = data["audit"].get("sameMinuteChanges")
+    if changes:
+        lines.append(f'  Different schedules at the same timestamp | previous rows {len(changes["previous"])}, '
+                     f'current rows {len(changes["current"])}')
     lines.extend(recent_board_lines(league, data, now))
     lines.extend(cohort_coverage_lines(data, now))
     return lines
@@ -1875,6 +1905,9 @@ def current_football_gaps(data, now):
     end = utc(audit["end"])
     day = timedelta(days=1)
     counts = Counter()
+    # One source warning per league, independent of event-level gaps.
+    if audit.get("sameMinuteChanges"):
+        counts["board timestamp conflicts"] = 1
     # A withheld weekly start can also have a rejected board time in the window.
     unmatched = {row["id"] for row in audit.get("excludedBoard", []) if utc(row["time"]) <= end}
     for row in audit["starts"]:

@@ -29,6 +29,19 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_same_minute_board_rows_show_both_sources_without_inferring_replacements(self):
+        self.run_script(r"""
+assert.equal(sameMinutePanel(undefined),"");
+const changes={previous:[{id:"<id>",away:"<A>",home:"B",time:built}],
+  current:[{id:null,time:null,away:null,home:null}]};
+const before=JSON.stringify(changes);
+const html=sameMinutePanel(changes);
+assert.match(html,/Different schedules at the same timestamp/);
+assert.match(html,/Previous.*Event &lt;id&gt;.*&lt;A&gt;.*12:00:00.000001 UTC.*Current.*ID unavailable.*Kickoff unavailable/s);
+assert.doesNotMatch(html,/<id>|<A>|Verified final/);
+assert.equal(JSON.stringify(changes),before);
+""")
+
     def test_missing_previous_starts_are_separate_from_the_current_slate(self):
         self.run_script(r"""
 assert.equal(missingPreviousPanel(undefined),"");
