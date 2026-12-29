@@ -391,6 +391,65 @@ class PrivateOutput(unittest.TestCase):
                  arrived=1, withdrawn=1, revised=1)
         ])
 
+    def test_score_rechecks_use_newer_files_and_exact_matchups(self):
+        at = refresh.utc("2026-12-12T00:00Z")
+        due = at + timedelta(hours=6)
+        tick = timedelta(microseconds=1)
+        old = dict(week=0, codes=["A", "B"], mapping=("alpha", "beta"), provider="15",
+                   time=at, score=None, generated=due - tick)
+        new = dict(old, generated=due)
+        repeat = dict(new, generated=due + tick)
+        final = dict(repeat, score=[0, 0])
+        pairs = [(old, new), (new, repeat), (new, final), (old, dict(new, week=2)),
+                 (old, final), (new, new), (repeat, new), (final, dict(repeat, generated=due + 2 * tick)),
+                 (dict(old, generated=at), old), (old, dict(new, time=None)),
+                 (old, dict(new, time=at - tick)), (old, dict(new, provider="16")),
+                 (old, dict(new, mapping=("a", "beta"))), (old, dict(new, codes=["B", "A"]))]
+        for edit in [dict(mapping=(None, "beta")), dict(codes=["A", "TBD"]), dict(time=None)]:
+            pairs.append((dict(old, **edit), dict(new, **edit)))
+        before = {str(k): pair[0] for k, pair in enumerate(pairs)}
+        after = {str(k): pair[1] for k, pair in enumerate(pairs)}
+        before["01"] = new
+        after["001"] = final
+        self.assertEqual(refresh.weekly_score_rechecks(before, after), [
+            dict(week=0, crossed=1, repeated=1, arrived=1),
+            dict(week=2, crossed=1, repeated=0, arrived=0),
+        ])
+
+    def test_score_rechecks_survive_refresh_without_an_event_change(self):
+        old, current = "b" * 40, "a" * 40
+        game = dict(id="2026_01_A_B", start="2026-12-13T06:00Z", away="Alpha", home="Beta",
+                    awayScore=None, homeScore=None, espnId="123456")
+        manifest = dict(season=2026, weeks=[dict(week=1, games=1)])
+        now = refresh.utc("2026-12-13T12:00Z")
+        week = dict(season=2026, week=1, generatedAt=now.isoformat(),
+                    schedule=dict(week=1, games=[game], byes=[]))
+        folder = self.folder / "weeks"
+        folder.mkdir()
+        (folder / "1.json").write_text(json.dumps(week))
+        previous = dict(week, generatedAt="2026-12-13T05:00Z")
+        source = [b"", old.encode(), b"1797163200", json.dumps(manifest).encode(), json.dumps(previous).encode()]
+        with patch("refresh.git", side_effect=source):
+            report = refresh.compare_schedule(None, self.folder, "NFL", old, current, now, manifest, {1: now})
+        row = dict(week=1, crossed=1, repeated=0, arrived=0)
+        self.assertEqual(report, dict(newer=1, same=0, added=0, conflicts=[], scoreRechecks=[row]))
+        report["previous"] = old[:10]
+        gap = dict(week=1, final=False, time=game["start"], updated=week["generatedAt"])
+        audit = dict(scheduleComparison=report, gaps=[gap], inventory=dict(weeks=[
+            dict(week=1, updated=week["generatedAt"], verified=0, unverified=0, overdue=1)]))
+        lines = season.weekly_revision_lines(audit)
+        self.assertIn("Weekly score recheck | week 1 | missing after crossing 6h 1, missing in both 6h+ files 0", lines[-1])
+        self.assertNotRegex(str(lines), "Alpha|2026_01|123456")
+        for bad in ([row, row], [dict(row, week=2)], [dict(row, crossed=True)], [dict(row, extra=0)],
+                    [dict(row, repeated=1)], [dict(row, arrived=1)], [dict(row, crossed=0)], None):
+            report["scoreRechecks"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                season.weekly_revision_lines(audit)
+        report["scoreRechecks"] = [row]
+        gap["time"] = "2026-12-13T06:00:00.000001Z"
+        with self.assertRaises(ValueError):
+            season.weekly_revision_lines(audit)
+
     def test_schedule_checkpoint_newer_file_alerts_and_summary_validation(self):
         now = forward.CUTOFF - timedelta(days=1)
         nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
@@ -1654,6 +1713,31 @@ class PrivateOutput(unittest.TestCase):
                     results={gid: dict(away_score=14, home_score=21)})
         write("fb-value-board/docs/archive/2026_w01.json", week)
         return write, now
+
+    def test_score_rechecks_preserve_verification_and_single_gap_alert(self):
+        write, now = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        week = json.loads((self.folder / path).read_bytes())
+        game = week["schedule"]["games"][0]
+        for arrived in (0, 1):
+            game.update(awayScore=14 if arrived else None, homeScore=21 if arrived else None)
+            write(path, week)
+            write("revisions.json", {})
+            baseline = season.integrate(self.folder, "nfl", now)
+            counts = dict(week=1, crossed=0, repeated=1-arrived, arrived=arrived)
+            summary = dict(previous="a" * 10, added=0, newer=1, same=0, conflicts=[], scoreRechecks=[counts])
+            if arrived:
+                summary["events"] = [dict(week=1, **{k: int(k == "arrived") for k in season.WEEK_CHANGE_FIELDS})]
+            write("revisions.json", dict(scheduleComparisons=dict(nfl=summary)))
+            review = season.integrate(self.folder, "nfl", now)
+            season.check_week_inventory("nfl", review, now)
+            lines = season.coverage_lines("nfl", review, now)
+            self.assertTrue(any(f"scores added after a 6h+ gap {arrived}" in line for line in lines))
+            self.assertEqual(season.current_football_gaps(review, now),
+                             {} if arrived else {"overdue needing weekly only": 1})
+            self.assertEqual(review["audit"]["verified"], arrived)
+            self.assertEqual(review["audit"].pop("scheduleComparison"), summary)
+            self.assertEqual(review, baseline)
 
     def test_recent_board_untimed_week_cannot_verify_an_archive_score(self):
         write, now = self.verified_nfl_fixture()

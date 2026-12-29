@@ -1954,11 +1954,44 @@ def schedule_coverage_lines(league, data, now):
     return lines
 
 
+def _score_recheck_lines(audit, summary):
+    rows = summary["scoreRechecks"]
+    check(isinstance(rows, list) and rows)
+    files = _coverage_weeks(audit)
+    missing = Counter()
+    for gap in audit["gaps"]:
+        if gap["final"]:
+            continue
+        updated = files[gap["week"]]["updated"]
+        check(updated == utc(gap["updated"]))
+        if updated - utc(gap["time"]) >= SCORE_DELAY:
+            missing[gap["week"]] += 1
+    arrivals = 0
+    last = -1
+    lines = []
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == {"week", "crossed", "repeated", "arrived"})
+        check(all(type(n) is int and n >= 0 for n in row.values()))
+        week = row["week"]
+        check(week in files and week > last)
+        last = week
+        pending = row["crossed"] + row["repeated"]
+        check(pending + row["arrived"] > 0 and pending <= missing[week])
+        check(row["arrived"] <= files[week]["verified"] + files[week]["unverified"])
+        arrivals += row["arrived"]
+        lines.append(f'  Weekly score recheck | week {week} | missing after crossing 6h {row["crossed"]}, '
+                     f'missing in both 6h+ files {row["repeated"]}, scores added after a 6h+ gap {row["arrived"]}')
+    # Week moves put the ordinary arrival count under the earlier week.
+    check(arrivals <= sum(row["arrived"] for row in summary.get("events", [])))
+    return lines
+
+
 def weekly_revision_lines(audit):
     if "scheduleComparison" not in audit:
         return []
     summary = audit["scheduleComparison"]
-    check(isinstance(summary, dict) and set(summary) - {"events"} == {"previous", "added", "newer", "same", "conflicts"})
+    check(isinstance(summary, dict) and set(summary) - {"events", "scoreRechecks"} ==
+          {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
     inventory = audit["inventory"]
     weeks = {row["week"] for row in inventory["weeks"]} | set(inventory.get("pendingRounds", []))
@@ -1983,6 +2016,8 @@ def weekly_revision_lines(audit):
         lines.append(f'  Weekly changes | week {last} | new IDs {row["listed"]}, missing {row["missing"]}, '
                      f'moved {row["moved"]} | matchup checks unscored {row["schedule"]}, with score {row["different"]} '
                      f'| scores added {row["arrived"]}, withdrawn {row["withdrawn"]}, revised {row["revised"]}')
+    if "scoreRechecks" in summary:
+        lines.extend(_score_recheck_lines(audit, summary))
     return lines
 
 

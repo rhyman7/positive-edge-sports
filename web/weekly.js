@@ -2359,7 +2359,7 @@ function showDelays(lookup, earlierReview, currentReview, roster, grades) {
             "Before kickoff",
             "At kickoff",
             "First six hours",
-            "6+ hours after kickoff",
+            lateWeeklyUpdate,
             "Time unknown",
           ],
         },
@@ -2482,10 +2482,12 @@ function reviewUTC(value) {
   return esc(value.replace("T", " ").replace("+00:00", " UTC"));
 }
 
+const lateWeeklyUpdate = "6+ hours after kickoff";
+
 function weeklyFileTiming(kickoff, updated) {
   if (updated === kickoff) return "At kickoff";
   const phase = scoreWindow(kickoff, updated);
-  return phase === "Overdue" ? "6+ hours after kickoff" : phase;
+  return phase === "Overdue" ? lateWeeklyUpdate : phase;
 }
 
 function earlierTiming(game, built, week) {

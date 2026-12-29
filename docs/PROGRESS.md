@@ -2710,3 +2710,13 @@ The build and all 561 tests passed, including synthetic timestamp, exclusion, re
 At 8:58 a.m. Eastern, a targeted replay compared 12 NFL and 16 college archive files between `0b8b6cbeba` and `b7d7c9d515`. Both revisions passed the timestamp checks. All 16 NFL Week 17 and 17 college Week 20 forecast edits were between pregame commits. The 33 upcoming starts checked matched the board by ID, team order and kickoff. One NFL Week 16 archive score still lacked a weekly final. Two college Week 20 games still lacked both scores. No full private refresh or new grading was performed.
 
 Next, recheck the college Week 20 file at its 9:36 a.m. Eastern freshness limit and before the first 2 p.m. kickoff. Check NFL Weeks 16 and 17 at 10:51 a.m. Eastern. Require matching weekly and unique original archive evidence before grading.
+
+## Follow overdue scores through weekly updates · December 29, 2026
+
+With a schedule checkpoint, coverage and Data health now distinguish a missing score when only the newer file reached six hours after kickoff, a score missing in both updates past that mark and a late weekly score arrival. Review all opens the current week's gaps with updates at least six hours after kickoff. The original 67 games, exclusions, adverse results, models and alert counts remain unchanged.
+
+The build and all 565 tests passed, including public-file checks and synthetic filter and focus tests. A separate comparison matched expectations in 392 combinations of timestamps, score availability and week moves. Chromium was unavailable for visual browser checks.
+
+At 9:57 a.m. Eastern, a replay of all 16 indexed college weeks from `058078dde0` to `6d7982b1c2` found one newer weekly file. Week 20 was generated about 21 seconds after the earlier file reached 24 hours. Two previously unscored starts still lacked scores after the update passed six hours from kickoff. The corresponding archive also lacked both scores. All 17 college Week 20 and 16 NFL Week 17 upcoming starts checked matched board `2e73751ba5` by ID, team order and kickoff. One NFL Week 16 archive score still lacked weekly confirmation. This was a targeted replay without a full private refresh or new grading.
+
+Next, check NFL Weeks 16 and 17 at the 10:51 a.m. Eastern file limit and check college coverage again before the first 2 p.m. Eastern kickoff. For any arriving final, confirm identity and agreement with a unique original archive entry before grading.

@@ -135,6 +135,10 @@ For each changed week, compare listing IDs and score counts separately. Check mi
 
 Matchup checks separate unscored changes from cases with a score in either revision. Only a matching ID, ordered teams, source references and kickoff allow a score change to count as added, withdrawn or revised. These counts cannot supply a missing result. Check the current weekly file against the unique original archive entry before grading.
 
+Under **Weekly schedule since revision**, open **Weekly score rechecks** to see what happened when a newer file was generated at least six hours after kickoff. The table separates missing scores where only the newer file reached six hours from missing scores where both files did. It also counts weekly scores added after the earlier file already reached six hours. An update can leave a score missing even when no listing changed.
+
+Choose **Review all** to open the current week's overdue games with weekly files updated six hours or more after kickoff. The button counts all such games, including new or changed matchups outside the comparison. Use **Evidence needed** to check whether the archive has a score. **Back to weekly score rechecks** returns to the week you selected. Rechecks leave existing gap alerts and grades unchanged.
+
 To protect entries recorded after December 13, keep the full 40-character ID from the `fb-value-board` input line of a successful current review. On the next refresh, add `--since-board SHA`, replacing `SHA` with that ID. For example, `python3 refresh.py --check-football --fail-on-gaps --since-board SHA` checks both football logs and exclusions without saving a page. Use the same option when saving a review. It works only for current 2026 data.
 
 The comparison includes the previous commit minute, even if neither log had a forecast that minute. If the comparison fails, keep the earlier review and check both revisions before advancing the saved ID. A successful comparison can still return exit 3 for schedule or result gaps. The original December 13 check runs independently, including when you omit the option.

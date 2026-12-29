@@ -252,6 +252,46 @@ assert.equal(JSON.stringify(changed),before);
 assert.doesNotMatch(weeklyRevisionPanel({...info,previous:"<bad>",conflicts:["<bad>"]}),/<bad>/);
 """)
 
+    def test_score_rechecks_open_current_week_and_restore_focus(self):
+        self.run_script(r"""
+const info={previous:"abcdef1234",added:0,newer:1,same:0,conflicts:[],
+  scoreRechecks:[{week:0,crossed:1,repeated:0,arrived:0}]};
+const base={week:0,updated:"2026-10-31T12:00:00.000001+00:00",final:false,away:"A",home:"B",
+  time:"2026-10-31T06:00:00.000001+00:00",archive:"No score",reason:"Missing"};
+const gaps=[{...base,id:"one"},{...base,id:"other"},{...base,id:"early",time:"2026-10-31T06:00:00.000002+00:00"},
+  {...base,id:"later",week:1},{...base,id:"candidate",final:true}];
+d.audit={gaps,overdue:4,scheduleComparison:info};
+const before=JSON.stringify(d);
+const html=weeklyRevisionPanel(info,gaps);
+assert.match(html,/details open.*Weekly score rechecks.*data-score-recheck="0".*Review all 2/s);
+const arrived=weeklyRevisionPanel({...info,scoreRechecks:[{week:0,crossed:0,repeated:0,arrived:1}]},gaps);
+assert.doesNotMatch(arrived,/details open|data-score-recheck/);
+assert.doesNotMatch(weeklyRevisionPanel({...info,scoreRechecks:[{week:"<bad>",crossed:"<bad>"}]},[]),/<bad>/);
+const button={dataset:{scoreRecheck:"0"}};
+const fields={gapRows:{querySelectorAll:()=>[]},resultGaps:{open:false},returnScoreRecheck:{},weeklyRevision:{},
+  "score-recheck-0":button,gapAge:{value:"old",options:[]},gapPage:{value:"",selectedIndex:0},gapPages:{},
+  gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{}};
+for(const id of ["gapEvidence","gapWeek","gapTeam","gapReason","gapArchive","gapTiming","gapKeys"])
+  fields[id]={value:"prior"};
+for(const field of Object.values(fields)) field.focus=()=>document.activeElement=field;
+document.getElementById=id=>fields[id];
+const click=b=>handlers.click({target:{closest:()=>b}});
+click(button);
+assert.ok(fields.resultGaps.open);
+assert.equal(fields.gapWeek.value,"0");
+assert.equal(fields.gapTiming.value,"6+ hours after kickoff");
+assert.deepEqual(displayedGaps.get(fields.gapRows).map(r=>r.id),["one","other"]);
+assert.equal(document.activeElement,fields.gapTiming);
+assert.equal(fields.returnScoreRecheck.hidden,false);
+click({id:"returnScoreRecheck",dataset:{}});
+assert.ok(fields.weeklyRevision.open);
+assert.equal(document.activeElement,button);
+fields.gapTiming.value="";
+filterGaps();
+assert.equal(fields.returnScoreRecheck.hidden,true);
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_schedule_checkpoint_weekly_change_table(self):
         self.run_script(r"""
 const info={previous:"abcdef1234",added:1,newer:4,same:0,conflicts:[]};

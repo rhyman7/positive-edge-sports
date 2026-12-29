@@ -1275,3 +1275,9 @@ A weekly ID can still be present after its time becomes unconfirmed. The listing
 A later commit can make a pregame score or future freeze look plausible even when the file never changed. Check each revision against its own clock and resolve ambiguous identities separately. Use the already downloaded bytes for unchanged weeks. Fetch earlier blobs only for allowed paths that changed or disappeared.
 
 Report when the two snapshots fall relative to kickoff for edits to the same matchup. This gives reviewers context while retaining every forecast warning. A comparison that spans kickoff cannot date the edit precisely.
+
+## Follow missing scores across newer weekly files · December 29, 2026
+
+A fresh file can omit scores long after kickoff. Compare the two generation times with the scheduled start so a missing score can surface even if all event fields are unchanged. Require the same identity checks as a weekly score revision. Count a late arrival only if the earlier file itself reached six hours without a score. Use current week numbers to direct follow-up.
+
+Preserve the aggregate comparison boundary. The shortcut opens all current gaps for the week with updates at least six hours after kickoff and displays their actual count. Keep existing alerts, archive verification and grading independent of this comparison.

@@ -837,3 +837,13 @@ A missing ID has no weekly file age and cannot contribute to weekly overdue coun
 ### Timing of archive forecast revisions
 
 In private `audit.archiveForecastChanges` rows, `bothBefore`, `crossedKickoff` and `bothAtOrAfter` partition the sum of `revised`, `retimed` and `retimedAndRevised` by file week. These counts use the two Git committer timestamps and shared scheduled kickoff. Equality with kickoff goes on the at-or-after side. Exclude additions, losses and different matchups from this partition. Older reviews may omit all three fields. Reject incomplete groups, negative or noninteger counts and inconsistent totals.
+
+### Weekly score rechecks
+
+Optional private `audit.scheduleComparison.scoreRechecks` groups counts by current `week`. Compare the same ID only when ordered team codes and mappings are resolved and agree, the optional provider reference agrees and the same scheduled kickoff is known. Require an earlier listing without a score, a strictly later weekly generation time and a current update at least six hours after kickoff. Compare the generation times of the two listings even when a game moves weeks.
+
+- `crossed` counts missing scores when the earlier update was less than six hours after kickoff, including pregame updates.
+- `repeated` counts missing scores when both updates were at least six hours after kickoff.
+- `arrived` counts weekly score candidates added after an earlier update at least six hours after kickoff.
+
+The first two groups are subsets of current overdue gaps. Arrivals overlap the ordinary weekly additions, which use the earlier week for moved games. The comparison retains only counts and current week numbers. Review all uses the current gap list independently of earlier membership.

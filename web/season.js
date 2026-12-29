@@ -2506,7 +2506,7 @@ function gapTimingFilter(a) {
     "Before kickoff",
     "At kickoff",
     "First six hours",
-    "6+ hours after kickoff",
+    lateWeeklyUpdate,
     "Unverified final",
   ].filter((label) => counts.has(label));
   const before = counts.get("Before kickoff") || 0;
@@ -2520,7 +2520,7 @@ function gapTimingFilter(a) {
       ["", "All result gaps"],
       ["overdue", "All overdue (" + a.overdue + ")"],
       ...kickoffOptions,
-      ...(counts.has("First six hours") && counts.has("6+ hours after kickoff")
+      ...(counts.has("First six hours") && counts.has(lateWeeklyUpdate)
         ? [["after", "All after kickoff (" + after + ")"]]
         : []),
       ...groups.map((label) => [label, label + " (" + counts.get(label) + ")"]),
@@ -2727,7 +2727,7 @@ function renderGapPage(fileAge) {
 
 function showGaps(
   week = "",
-  { archive = "", keys = "", reason = "", evidence = "" } = {},
+  { archive = "", keys = "", reason = "", evidence = "", timing = "" } = {},
 ) {
   $("resultGaps").open = true;
   $("gapWeek").value = week;
@@ -2736,7 +2736,7 @@ function showGaps(
   $("gapReason").value = reason;
   $("gapAge").value = "";
   $("gapTeam").value = "";
-  if ($("gapTiming")) $("gapTiming").value = "";
+  if ($("gapTiming")) $("gapTiming").value = timing;
   if ($("gapKeys")) $("gapKeys").value = keys;
   if ($("gapFrozen")) $("gapFrozen").value = "";
   filterGaps({ resetRange: true });
@@ -2890,6 +2890,12 @@ function filterGaps({
     dueBack.hidden = !$("due-" + week + "-" + source);
     if (!dueBack.hidden)
       setTiming(dueBack, `Back to overdue scores for week ${week}`);
+  }
+  const recheckBack = $("returnScoreRecheck");
+  if (recheckBack) {
+    recheckBack.hidden = $("gapTiming")?.value !== lateWeeklyUpdate || !$("score-recheck-" + week);
+    if (!recheckBack.hidden)
+      setTiming(recheckBack, `Back to weekly score rechecks for week ${week}`);
   }
   const archiveBack = $("returnArchiveWeek");
   if (archiveBack) {
@@ -3088,18 +3094,40 @@ function weeklyEventTable(rows) {
     <p>Weekly score changes require the same ID and matching teams, references and kickoff. Only the current weekly and archive evidence can verify a result.</p>`;
 }
 
-function weeklyRevisionPanel(summary) {
+function scoreRecheckTable(rows, gaps) {
+  if (!rows.length) return "";
+  const counts = new Map();
+  for (const gap of gaps) {
+    if (gapTiming(gap) === lateWeeklyUpdate)
+      counts.set(gap.week, (counts.get(gap.week) || 0) + 1);
+  }
+  const cells = rows.map(({ week, crossed, repeated, arrived }) => {
+    const n = counts.get(week);
+    const link = n && (crossed || repeated)
+      ? `<button type="button" id="score-recheck-${esc(week)}" data-score-recheck="${esc(week)}" aria-controls="resultGaps" aria-label="Review all ${n} missing weekly scores in week ${esc(week)} with files updated at least six hours after kickoff">Review all ${n}</button>`
+      : "—";
+    return [esc(week), esc(crossed), esc(repeated), esc(arrived), link];
+  });
+  return `<h4>Weekly score rechecks</h4>
+    <p>These matchups had no score in the earlier file. The newer file was updated at least six hours after kickoff. A score can still be missing even when the file is fresh.</p>
+    ${table(["Current week", "Missing · only newer file reached 6h", "Missing · both files reached 6h", "Score added after a 6h gap", "Current gaps"], cells, "Weekly score rechecks by current week")}
+    <p><strong>Review all</strong> shows every missing weekly score in that week with an update at least six hours after kickoff, including listings outside the comparison. Check the archive before treating an added score as verified.</p>`;
+}
+
+function weeklyRevisionPanel(summary, gaps = []) {
   if (!summary) return "";
-  const { previous, added, newer, same, conflicts, events = [] } = summary;
+  const { previous, added, newer, same, conflicts, events = [], scoreRechecks = [] } = summary;
+  const pending = scoreRechecks.some((r) => r.crossed || r.repeated);
   const review = events.filter((r) => r.missing || r.different || r.withdrawn || r.revised);
   const warning = conflicts.length
     ? `<p class="warning">Weekly records changed without a newer timestamp in weeks ${conflicts.map(esc).join(", ")}. Compare listings, teams, kickoffs and scores with the earlier files before relying on them.</p>`
     : "";
-  return `<details${warning || review.length ? " open" : ""}><summary>Weekly schedule since revision ${esc(previous)}</summary>
+  return `<details${warning || review.length || pending ? " open" : ""} id="weeklyRevision"><summary>Weekly schedule since revision ${esc(previous)}</summary>
     <p>Newly indexed weeks · ${esc(added)} · Newer file times · ${esc(newer)} · Same file times · ${esc(same)}</p>
     ${warning}
     ${review.length ? `<p class="warning">Check missing listings or changed score evidence in these weeks · ${review.map((r) => esc(r.week)).join(", ")}.</p>` : ""}
     ${weeklyEventTable(events)}
+    ${scoreRecheckTable(scoreRechecks, gaps)}
     <p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
 }
 
@@ -3254,6 +3282,7 @@ function resultSummary(a) {
     <div id="gapRows"></div>
     <button type="button" id="returnScoreGap" hidden>Back to score alert</button>
     <button type="button" id="returnOverdueWeek" hidden>Back to overdue scores</button>
+    <button type="button" id="returnScoreRecheck" hidden>Back to weekly score rechecks</button>
     <button type="button" id="returnArchiveWeek" hidden>Back to missing entries</button>
     <button type="button" id="returnKeyWeek" hidden>Back to weekly files</button></details>`
       : ""
@@ -3968,7 +3997,7 @@ function scheduleSummary() {
   ${missingPreviousPanel(a.missingPreviousStarts)}
   ${untimedPreviousPanel(a.untimedPreviousStarts)}
   ${startTable(a)}
-  ${weeklyRevisionPanel(a.scheduleComparison)}
+  ${weeklyRevisionPanel(a.scheduleComparison, a.gaps)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}
   ${archiveScorePanel(a.archiveScoreChanges)}
   ${archiveForecastPanel(a.archiveForecastChanges)}
@@ -5924,6 +5953,16 @@ document.addEventListener("click", (e) => {
   if (b.id === "returnDueStarts") {
     $("overdueWeeks").open = true;
     $("due-starts-" + $("startUpcoming").value).focus();
+    return;
+  }
+  if (x.scoreRecheck !== undefined) {
+    showGaps(x.scoreRecheck, { timing: lateWeeklyUpdate });
+    $("gapTiming").focus();
+    return;
+  }
+  if (b.id === "returnScoreRecheck") {
+    $("weeklyRevision").open = true;
+    $("score-recheck-" + $("gapWeek").value).focus();
     return;
   }
   if (x.dueWeek !== undefined) {

@@ -527,6 +527,38 @@ WEEK_CHANGE_FIELDS = ("listed", "missing", "moved", "schedule", "different", "ar
 WEEK_REVIEW_FIELDS = ("missing", "different", "withdrawn", "revised")
 
 
+def _same_weekly_listing(old, new):
+    return all(old.get(k) == new.get(k) for k in ("codes", "mapping", "time", "provider"))
+
+
+def _known_weekly_teams(event):
+    return resolved_codes(*event["codes"]) and all(
+        key and key.strip().upper() not in {"TBD", "TBA"} for key in event["mapping"]
+    )
+
+
+def weekly_score_rechecks(previous, current):
+    """Use the file clocks, independent of when the two revisions were read."""
+    weeks = defaultdict(Counter)
+    for gid in previous.keys() & current.keys():
+        old, new = previous[gid], current[gid]
+        if old["score"] is not None or old["time"] is None:
+            continue
+        if not _same_weekly_listing(old, new) or not _known_weekly_teams(old):
+            continue
+        if new["generated"] <= old["generated"] or new["generated"] - new["time"] < SCORE_DELAY:
+            continue
+        was_due = overdue(old, old["generated"])
+        if new["score"] is None:
+            weeks[new["week"]]["repeated" if was_due else "crossed"] += 1
+        elif was_due:
+            weeks[new["week"]]["arrived"] += 1
+    return [
+        dict(week=week, crossed=c["crossed"], repeated=c["repeated"], arrived=c["arrived"])
+        for week, c in sorted(weeks.items())
+    ]
+
+
 def weekly_event_changes(previous, current):
     """Compare the full season by ID so a move is not a disappearance."""
     changes = defaultdict(Counter)
@@ -541,14 +573,11 @@ def weekly_event_changes(previous, current):
             changes[week]["moved"] += 1
         # Keep identity changes separate from a correction to the same score.
         before, after = old["score"], new["score"]
-        identity_changed = any(old.get(k) != new.get(k) for k in ("codes", "mapping", "time", "provider"))
-        if identity_changed:
+        if not _same_weekly_listing(old, new):
             kind = "schedule" if before is None and after is None else "different"
         elif before == after:
             continue
-        elif not resolved_codes(*old["codes"]) or any(
-            not key or key.strip().upper() in {"TBD", "TBA"} for key in old["mapping"]
-        ):
+        elif not _known_weekly_teams(old):
             kind = "different"
         elif before is None:
             kind = "arrived"
