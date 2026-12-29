@@ -195,6 +195,10 @@ The notebook supports portable JSON backup, import and personal scoring. Export 
 
 In **Notebook**, use **Search saved teams or event ID** to find an entry even after its game leaves the board. A partial ID can match several games. For one game, paste the displayed **Event** label and full ID together. Search uses team names and IDs only. You can combine it with the result filter. If that filter hides the game, choose **Clear result filter** to keep your search. **Clear notebook search** keeps your result filter. The overall Brier score covers all graded entries for the selected league and season.
 
+For a football review built with `--since-board SHA`, **Board comparison** appears when an earlier schedule warning affects a saved event ID. Choose **Missing from both schedules** for an earlier ID absent from the current board and indexed weekly files, or **Timestamp conflict** for differing rows on boards with the same update minute. Expand an entry to compare the listed times and team codes with your saved matchup. **Any board warning** counts each saved entry once. Select **All entries** to clear this filter while keeping your result, search and weekly recheck selections.
+
+A warning follows the ID within this league and season. It cannot establish that the teams still match or that a game was cancelled. A revised listing under another ID stays separate. The warnings leave notes, estimates and scores unchanged.
+
 Use **Weekly schedule recheck** for saved football games without a weekly score. A reminder requires the same event ID, teams in order and exact kickoff, even for notes without estimates. Missing or uncertain matches cannot establish freshness.
 
 - Before kickoff, **All pregame rechecks** combines **Recheck before kickoff** for files that would pass 24 hours before game time and **File over 24 hours old** for files already past that mark.

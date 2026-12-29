@@ -2604,3 +2604,11 @@ With `--since-board`, a change to the schedule at the same generation minute now
 The build and 508 tests passed, including public-file checks and Node tests for the private table. Chromium could not launch because its executable was missing. The 7:37 and 7:59 p.m. Eastern board commits shared the college generation minute. All 19 college rows matched. In temporary copies, 95 individual changes to IDs, kickoff times, team order and row counts produced the expected differences. The NFL board advanced 38 minutes.
 
 At 8:52 p.m. Eastern, all 17 upcoming college Week 20 listings in the seven-day window matched the board by ID, kickoff and team codes. The weekly file and Week 20 archive both lacked scores for two starts. One weekly check was overdue and the next is due at 11 p.m. Eastern. Neither game was graded. Next, compare the next weekly update with the archive, checking for duplicate IDs across archive weeks before accepting results. Review the impact of schedule differences on saved matchups.
+
+## Find saved events affected by board warnings · December 28, 2026
+
+Notebook now filters saved football IDs missing from both schedules or affected by conflicting listings at one generation minute. Expand the entry for earlier kickoff times or previous and current rows. The comparison works alongside search, results and weekly rechecks. It requires an earlier board supplied at refresh. Warnings never update saved entries or scores. The original 67 games, exclusions, models and adverse evidence remain unchanged.
+
+The build and 510 tests passed, including Node checks of the generated script and public-file checks. In a separate 5,000-entry synthetic notebook, the rendered HTML matched every expected ID and warning. The combined filter counted 1,104 distinct entries, with 64 in both groups. Chromium was unavailable, so keyboard and visual browser checks remain open.
+
+At 9:49 p.m. Eastern on December 28, all 17 upcoming college Week 20 starts matched the board by ID, kickoff and team codes. The weekly file and Week 20 archive still lacked two scores. One check was overdue and the next is due at 11 p.m. Eastern. No new results were graded. Next, recheck both sources, screen the full archive for duplicate IDs before grading, and check whether schedule changes affect any saved research reminders.

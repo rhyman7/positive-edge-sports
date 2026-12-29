@@ -1370,3 +1370,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh -k board_clocks`. Start wi
 ## Schedule changes with the same generation minute · December 28, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k same_minute`. Compare reordered games, equivalent UTC instants, additional copies, reversed teams, missing IDs and times, a microsecond change and college IDs with leading zeroes. Verify that unrelated fields stay out of the comparison. Check that the command prints only counts and returns exit 3 with `--fail-on-gaps` for a conflict alone. Verify the private table escapes values, handles unavailable fields, separates earlier and current records and leaves its inputs unchanged.
+
+## Board comparison in Notebook · December 28, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k notebook_board`. Cover duplicate rows, overlapping alerts, missing times, escaped team codes, leading-zero event IDs and entries from other seasons and leagues. Verify one count per saved ID, unchanged grades and no mutations. Exercise the change handler with exact ID search, result and weekly recheck filters. For browser review, expand a warning by keyboard, remove a flagged entry and check that a vanished selection returns to All entries. Switch leagues and confirm comparison selections stay local.

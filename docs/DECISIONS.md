@@ -1207,3 +1207,7 @@ Git orders board revisions but each league has its own generation time. Validate
 ## Compare schedules with identical generation minutes · December 28, 2026
 
 Two different board commits can legitimately share the same UTC minute. When the owner supplies the previous board, compare each league’s complete schedule if both generation times match. Remove matching occurrences in pairs, retaining extra copies, missing times and the original order of the teams. Show only the unmatched rows in the private review. Count one timestamp conflict per league because an ID change can affect both sides. Keep this separate from weekly gaps and frozen alerts. No matching rule can infer a cancellation, transfer a grade or decide which schedule is correct from the minute alone.
+
+## Keep board warnings separate from Notebook results · December 28, 2026
+
+Index the two prior-board warnings by exact event ID within the active league and season. Include notes without estimates. One saved entry can have both warnings and multiple unmatched source rows. Keep each source row visible and count the entry only once in the combined filter. Show the warning independently of the grading verdict and weekly reminders. The current review supplies all comparisons. No warnings go into saved notes or backups.

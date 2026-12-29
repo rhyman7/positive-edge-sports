@@ -5628,6 +5628,7 @@ function render() {
   // the current league and season across board edits, searches and imports.
   const priorQuery = $("bookQuery"),
     priorResult = $("bookFilter")?.value,
+    priorComparison = $("bookBoardFilter")?.value,
     priorRefresh = $("bookRefresh")?.value;
   $("view").innerHTML = {
     Board: board,
@@ -5646,6 +5647,11 @@ function render() {
     const result = $("bookFilter");
     result.value = priorResult;
     if (result.selectedIndex < 0) result.value = "";
+    const comparison = $("bookBoardFilter");
+    if (comparison) {
+      comparison.value = priorComparison || "";
+      if (comparison.selectedIndex < 0) comparison.value = "";
+    }
     if ($("bookRefresh")) $("bookRefresh").value = priorRefresh || "";
     filterNotebook();
   }
@@ -6090,7 +6096,7 @@ document.addEventListener("change", (e) => {
     ].includes(e.target.id)
   )
     return auditFilter();
-  if (["bookFilter", "bookRefresh"].includes(e.target.id))
+  if (["bookFilter", "bookRefresh", "bookBoardFilter"].includes(e.target.id))
     return filterNotebook();
   if (e.target.id === "importBook") {
     importBook(e.target);

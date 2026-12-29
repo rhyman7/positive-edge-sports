@@ -350,11 +350,57 @@ function updateBookRefresh(now) {
   if (changed && select.value) filterNotebook();
 }
 
+// Board rows are keyed by event ID, not by the saved teams or kickoff.
+// Keep this source comparison independent of weekly evidence and scoring.
+function bookBoardWarnings(prefix) {
+  const warnings = new Map();
+  if (!football || !d.audit) return warnings;
+  const add = (id, flag, text) => {
+    if (typeof id !== "string" || !Object.hasOwn(notes, prefix + id)) return;
+    if (!warnings.has(id)) warnings.set(id, { flags: new Set(), lines: [] });
+    const entry = warnings.get(id);
+    entry.flags.add(flag);
+    entry.lines.push(text);
+  };
+  for (const { id, times } of d.audit.missingPreviousStarts || [])
+    add(id, "missing", "Earlier kickoffs · " + times.map(bookUTC).join(" · "));
+  const changes = d.audit.sameMinuteChanges;
+  if (changes) {
+    for (const [label, rows] of [
+      ["Previous", changes.previous],
+      ["Current", changes.current],
+    ]) {
+      for (const { id, time, away, home } of rows) {
+        const start = bookUTC(time) ?? "Kickoff unavailable";
+        add(id, "conflict", label + " · " + schedulePair(away, home) + " · " + start);
+      }
+    }
+  }
+  return warnings;
+}
+
+const bookBoardLabels = {
+  missing: "Missing from both schedules",
+  conflict: "Timestamp conflict",
+};
+
+function boardComparisonControl(warnings) {
+  if (!warnings.size) return "";
+  const items = [["", "All entries"], ["any", "Any board warning (" + warnings.size + ")"]];
+  for (const [flag, label] of Object.entries(bookBoardLabels)) {
+    let count = 0;
+    for (const entry of warnings.values()) if (entry.flags.has(flag)) count++;
+    if (count) items.push([flag, label + " (" + count + ")"]);
+  }
+  return `<label>Board comparison<select id="bookBoardFilter">${options(items)}</select></label>`;
+}
+
 const unverifiedGroup = "All unverified finals";
 
 function filterNotebook() {
   const filter = $("bookFilter").value;
   const refresh = $("bookRefresh")?.value;
+  const comparison = $("bookBoardFilter")?.value;
   const q = $("bookQuery").value.trim().toLowerCase();
   const exactId = exactEventId(q);
   const rows = document.querySelectorAll("#bookRows tbody tr");
@@ -362,8 +408,11 @@ function filterNotebook() {
     visible = 0;
   // Match only the displayed identity. A note may mention another game.
   for (const row of rows) {
-    const { eventId, teams, verdict, unverified } =
+    const { eventId, teams, verdict, unverified, boardFlags } =
       row.querySelector("details").dataset;
+    const boardMatch =
+      !comparison ||
+      (comparison === "any" ? boardFlags : boardFlags?.split(" ").includes(comparison));
     const id = eventId.toLowerCase();
     const match = exactId
       ? id === exactId
@@ -373,6 +422,7 @@ function filterNotebook() {
       refresh && row.querySelector("[data-book-limit]")?.dataset.refresh;
     const hidden =
       !match ||
+      !boardMatch ||
       (filter === unverifiedGroup
         ? !unverified
         : filter !== "" && verdict !== filter) ||
@@ -390,7 +440,7 @@ function filterNotebook() {
       " · Choose All entries under Weekly schedule recheck to see unverified finals.";
   else if (exactId && !visible)
     status += matches
-      ? refresh
+      ? refresh || comparison
         ? " · This event is hidden by the selected filters."
         : " · This event is hidden by the result filter."
       : " · This event is not saved for this league and season.";
@@ -403,6 +453,7 @@ function notebook() {
   const counts = new Map();
   const prefix = league + "/" + d.season + "/";
   const plans = notebookRefreshPlans(prefix);
+  const warnings = bookBoardWarnings(prefix);
   let unverifiedCount = 0;
   const rows = [],
     scores = [];
@@ -410,6 +461,8 @@ function notebook() {
     if (!id.startsWith(prefix)) continue;
     const game = id.slice(prefix.length);
     const plan = plans.get(game);
+    const warning = warnings.get(game);
+    const flags = warning ? [...warning.flags] : [];
     const verdict = notebookVerdict(game, r);
     // Keep each reason as its own result. Only linked weekly finals join the group.
     const unverified = verdict.evidence?.gap.final === true;
@@ -423,11 +476,13 @@ function notebook() {
       ? teams + "<br><small>Event " + esc(game) + "</small>"
       : "Event " + esc(game);
     rows.push([
-      `<details${unverified ? ' data-unverified="true"' : ""} data-verdict="${esc(status)}" data-event-id="${esc(game)}" data-teams="${teams}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
+      `<details${warning ? ` data-board-flags="${flags.join(" ")}"` : ""}${unverified ? ' data-unverified="true"' : ""} data-verdict="${esc(status)}" data-event-id="${esc(game)}" data-teams="${teams}"><summary>${match}</summary><p class="plain">${esc(r.note || "No note")}</p>
       <p>${r.forecastAt && r.chance !== "" ? "Estimate saved " + (bookUTC(r.forecastAt) ?? "Unverified time") : "No dated estimate"}</p>
       ${r.start ? `<p>Saved start · ${bookUTC(r.start) ?? "Unverified time"}</p>` : ""}
       ${plan ? `<p>Weekly file · ${bookUTC(plan.updated)}<br>Reaches 24 hours · ${bookUTC(plan.limit)}<br>Score check · ${bookUTC(plan.due)}</p>` : ""}
+      ${warning ? `<p><strong>Board comparison by event ID</strong><br>${warning.lines.join("<br>")}</p>` : ""}
       <button data-remove="${esc(id)}">Remove entry</button></details>
+      ${warning ? `<div class="warning">${flags.map((flag) => bookBoardLabels[flag]).join(" · ")}</div>` : ""}
       ${plan ? `<span class="warning" data-book-limit="${plan.limit}" data-kickoff="${plan.kickoff}" data-due="${plan.due}" data-overdue="${plan.overdue}"></span>` : ""}`,
       r.chance === "" ? "—" : esc(r.chance) + "%",
       esc(verdict.label) +
@@ -463,6 +518,7 @@ function notebook() {
     <button type="button" id="clearBookSearch" hidden>Clear notebook search</button>
     <label>Filter saved entries by result<select id="bookFilter">${options(results)}</select></label>
     <button type="button" id="clearBookResult" hidden>Clear result filter</button>
+    ${boardComparisonControl(warnings)}
     ${plans.size ? `<label>Weekly schedule recheck<select id="bookRefresh"><option value="">All entries</option>${options(Object.entries(bookRefreshGroups))}</select></label>` : ""}
     </div>
     ${
@@ -471,6 +527,7 @@ function notebook() {
     <p id="bookScoreChecks" role="status"></p>`
         : ""
     }
+    ${warnings.size ? `<p>Expand a flagged entry to compare board listings by event ID. A timestamp conflict means two boards show different listings at the same update time. A missing ID appeared earlier and is now absent from both the board and weekly schedule. These warnings leave grades unchanged.</p>` : ""}
     <p role="status" id="bookCount">${rows.length} of ${rows.length} entries</p>
     <div id="bookRows">${table(["Matchup and note", "Second team wins", "Result", "Brier"], rows, "Saved research entries")}</div>`
         : ""

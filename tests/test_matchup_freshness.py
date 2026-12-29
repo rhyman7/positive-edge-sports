@@ -29,6 +29,77 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_notebook_board_warnings_use_exact_saved_ids_without_changing_scores(self):
+        self.run_script(r"""
+board = () => "";
+league = "cfb";
+const saved = {away:"Alpha",home:"Beta",note:"personal",chance:"80",forecastAt:built,start:game.time};
+const note = {...saved,chance:""};
+notes = {"cfb/2026/02":saved, "cfb/2026/2":note, "cfb/2026/20":note,
+         "nfl/2026/3":note, "cfb/2025/4":note};
+const row = {id:"02",away:"<A>",home:"B",time:game.time};
+d.games = [];
+d.outcomes = {"02":[game.time,"Alpha","Beta",3,7]};
+d.audit = {sameMinuteChanges:{
+  previous:[row,row,{...row,id:"3"},{...row,id:null}],
+  current:[{...row,id:"2",time:null},{...row,id:"4"}]},
+  missingPreviousStarts:[{id:"02",times:[built,game.time]}]};
+const before = JSON.stringify([notes,d]);
+const entries = bookBoardWarnings("cfb/2026/");
+assert.deepEqual([...entries.keys()].sort(),["02","2"]);
+const html = notebook();
+assert.match(html,/3 saved · 1 graded/);
+assert.match(html,/Mean Brier score 0.0400/);
+assert.match(html,/Any board warning \(2\)/);
+assert.match(html,/data-board-flags="missing conflict"[^>]*data-event-id="02"/);
+assert.match(html,/data-board-flags="conflict"[^>]*data-event-id="2"/);
+assert.match(html,/Timestamp conflict \(2\)/);
+assert.match(html,/Missing from both schedules \(1\)/);
+assert.match(html,/Previous · &lt;A&gt; vs B/);
+assert.equal(html.match(/Previous · &lt;A&gt; vs B/g).length,2);
+assert.match(html,/Current · &lt;A&gt; vs B · Kickoff unavailable/);
+assert.match(html,/Earlier kickoffs · 2026-10-31 12:00:00.000001 UTC/);
+assert.doesNotMatch(html,/<A>/);
+assert.equal(JSON.stringify([notes,d]),before);
+football=false;
+assert.doesNotMatch(notebook(),/bookBoardFilter|Earlier kickoffs/);
+football=true;
+delete d.audit;
+assert.doesNotMatch(notebook(),/bookBoardFilter/);
+""")
+
+    def test_notebook_board_warning_filter_combines_with_result_search_and_recheck(self):
+        self.run_script(r"""
+const fields = {bookQuery:{value:""},bookFilter:{value:""},bookRefresh:{value:""},
+  bookBoardFilter:{value:"any"},bookCount:{},clearBookResult:{},clearBookSearch:{}};
+document.getElementById=id=>fields[id];
+const make=(id,flags,verdict,refresh)=>({
+  querySelector:q=>q==="details"?{dataset:{eventId:id,teams:"Alpha",verdict,boardFlags:flags}}:
+    {dataset:{refresh}},contains:()=>false
+});
+const rows=[make("02","missing conflict","Note only","due"),
+            make("2","conflict","Graded",""),make("20",undefined,"Note only","due")];
+document.querySelectorAll=()=>rows;
+const shown=()=>{handlers.change({target:{id:"bookBoardFilter"}});return rows.map(r=>!r.hidden)};
+assert.deepEqual(shown(),[true,true,false]);
+fields.bookBoardFilter.value="missing";
+assert.deepEqual(shown(),[true,false,false]);
+fields.bookQuery.value="Event 2";
+assert.deepEqual(shown(),[false,false,false]);
+assert.match(fields.bookCount.textContent,/hidden by the selected filters/);
+fields.bookBoardFilter.value="conflict";
+assert.deepEqual(shown(),[false,true,false]);
+fields.bookQuery.value="";
+fields.bookFilter.value="Note only";
+assert.deepEqual(shown(),[true,false,false]);
+fields.bookRefresh.value="old";
+assert.deepEqual(shown(),[false,false,false]);
+fields.bookRefresh.value="due";
+assert.deepEqual(shown(),[true,false,false]);
+delete fields.bookBoardFilter;
+assert.deepEqual(shown(),[true,false,true]);
+""")
+
     def test_same_minute_board_rows_show_both_sources_without_inferring_replacements(self):
         self.run_script(r"""
 assert.equal(sameMinutePanel(undefined),"");
