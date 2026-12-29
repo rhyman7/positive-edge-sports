@@ -2628,3 +2628,11 @@ Current and pinned refreshes now reject an indexed NFL or college week generated
 The build and 518 tests passed, including public-file checks. The weekly timestamp and schedule checks passed on 18 current and 18 pinned NFL files, plus 16 current and 15 pinned college files, using GitHub revision timestamps. These were file checks. A full private refresh was not run. Chromium was unavailable for browser checks.
 
 At 11:52 p.m. Eastern all 17 upcoming Week 20 college starts in the seven-day window matched by event ID, team order and kickoff. Both six-hour deadlines had passed. Each overdue ID appeared once across the 16 indexed college archive files, with no score there or in the weekly file. No new grades were assigned. Next, recheck when either source updates, scan the full archive for duplicate identities and require matching weekly and original archive evidence before accepting a final.
+
+## Check archive scores against the selected board commit · December 29, 2026
+
+Current and pinned football refreshes now reject a complete score in a unique original archive entry when the selected board commit is dated at or before its recorded kickoff. This also protects the missing-result queue before a weekly final arrives. Older local inputs without a commit time cannot perform this check. The original 67 games, exclusions, adverse evidence and models remain unchanged.
+
+The build and 523 tests passed, including public-file checks. Chromium was unavailable. A separate timestamp check passed on 16 college and 11 NFL archive files at board revision `090bd216e7`. NFL archive paths for weeks 1 through 5 returned 404. This was a targeted source check. No full private refresh or new grading was performed.
+
+At 12:54 a.m. Eastern, all 17 upcoming college Week 20 and 16 NFL Week 17 starts within seven days matched the board by ID, ordered teams and kickoff. Both overdue college starts still lacked weekly and archive scores. Next, recheck those sources when they change and verify identities across the full archive before grading. A later archive commit alone cannot establish when a score first appeared.

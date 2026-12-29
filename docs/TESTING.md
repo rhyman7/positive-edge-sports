@@ -1386,3 +1386,9 @@ In a browser, tab to the checkbox on a changed note, toggle it with Space and sa
 Run `PYTHONPATH=tests python -m unittest test_refresh -k weekly_commit`. Use a synthetic weekly final that passes standalone inspection at a later review time. A schedule commit before kickoff must reject that file. Check both leagues in coverage, football-only, full and pinned refreshes. An equivalent offset with fractional seconds within the commit second must pass. The next second must stop the refresh before evaluation or output.
 
 Check a pending NFL playoff round, missing and duplicate timestamps, an invalid Git clock and a commit one microsecond ahead of the review. Error messages must omit source values. The existing collection tests also verify that unlisted weekly files remain unread.
+
+## Archive scores and board commit time · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation -k archive_commit` and `PYTHONPATH=tests python -m unittest test_refresh`. Confirm both current and pinned collection use the selected board commit. With synthetic NFL and college archives, reject scores in commits before or exactly at kickoff, including equivalent offsets. A later commit can proceed to normal verification. Check a missing weekly score, duplicate event IDs, a reconstructed entry, incomplete and invalid scores, a null timestamp and a future commit.
+
+Give a second week a zero-zero score and a kickoff one microsecond after the commit. A failure must preserve the earlier review’s conflict even if the first week now agrees. Check that errors omit event IDs and scores.

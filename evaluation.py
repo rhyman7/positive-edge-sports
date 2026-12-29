@@ -638,16 +638,22 @@ def _check_probability_columns(win, selected):
 
 def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
-    *, archive_weeks=None,
+    *, archive_weeks=None, archive_commit=None,
 ):
     """Replace optional evidence outputs only after the whole review succeeds."""
     if checks is not None and checks is archive:
         raise ValueError("Use separate outputs for checks and archive entries")
+    if archive_commit is not None and (
+        not isinstance(archive_commit, datetime) or archive_commit.utcoffset() is None
+        or archive_commit > now
+    ):
+        raise SourceFormatError("Invalid archive commit time")
     current_checks = {}
     current_archive = {} if archive is not None else None
     current_weeks = ArchiveWeeks() if archive_weeks is not None else None
     report, used = _evaluate(
-        league, root, docs, season, events, now, current_checks, current_archive, current_weeks
+        league, root, docs, season, events, now, current_checks, current_archive, current_weeks,
+        archive_commit,
     )
     # A corrected or withdrawn score must lose its earlier verification.
     for target, current in ((verified, used), (checks, current_checks), (archive, current_archive)):
@@ -659,7 +665,7 @@ def evaluate(
     return report
 
 
-def _evaluate(league, root, docs, season, events, now, checks, archive, archive_weeks):
+def _evaluate(league, root, docs, season, events, now, checks, archive, archive_weeks, archive_commit):
     # Direct replays can use an earlier clock than the schedule adapter.
     # Check every candidate, including those absent from the archive.
     finals = 0
@@ -747,6 +753,11 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 reasons[checks[event_id]] += 1
                 continue
             entry = archive_entry(g, w.get("results"))
+            # A later weekly update cannot legitimize an earlier pregame score.
+            # Check before reporting even archive-only evidence for a missing final.
+            if (archive_commit is not None and entry.label == "Score recorded"
+                    and entry.kickoff is not None and archive_commit <= entry.kickoff):
+                raise SourceFormatError(f"{league.upper()} archive score at or before kickoff")
             if archive is not None:
                 archive[event_id] = entry
             event = events.get(event_id)

@@ -12,6 +12,8 @@ NFL and college football checks compare confirmed starts with each week's publis
 
 If a refresh reports a week **generated after commit**, keep the last successful review. Compare that week’s `generatedAt` in UTC with the committer time of the selected NFL or college schedule revision. A weekly file dated beyond that second can make an old schedule look current or put a final in a pregame snapshot. Retry with a corrected revision. Waiting for the displayed time to pass cannot resolve the inconsistency.
 
+If a refresh reports **archive score at or before kickoff**, keep the last successful review. Compare the archived kickoff with the selected football board commit time in UTC. A complete score was already present in a revision dated at or before that start. Check the game identity, start time and source history before retrying. A later weekly final alone cannot resolve this conflict.
+
 If you see **Overlapping NFL kickoffs**, check whether the same club appears in two weekly files at the same instant. A moved game can have different IDs because the NFL ID includes the week. Compare the original and destination weeks from the same revision. Keep the previous review until the source resolves the conflict.
 
 If you see **Overlapping college kickoffs**, check for one school listed in two games at the same instant. Compare the team keys on both sides of each game and check for a rescheduled game left in another week. A missing opponent does not prevent checking the named school. Keep the last good review and wait for corrected weekly files before grading.

@@ -275,6 +275,9 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
         if repo in ("nfl", "cfb"):
             committed = _commit_time(cache, sha, repo.upper() + " schedule")
             check_week_clocks(tmp / repo / "data", repo.upper(), indexed, committed)
+        if repo == "fb-value-board":
+            board_commit = _commit_time(cache, sha, "board")
+            refs["boardCommittedAt"] = board_commit.isoformat()
         if repo == "fb-value-board" and not pinned:
             if sha != REVISION:
                 git(
@@ -288,7 +291,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
                 )
             current_time = previous_time = None
             if manifest["season"] == CUTOFF.year:
-                current_time = _commit_time(cache, sha, "board")
+                current_time = board_commit
                 if not CUTOFF <= current_time <= datetime.now(timezone.utc):
                     raise SourceFormatError("Invalid current board time")
                 check_original_exclusions(cache, tmp / repo)

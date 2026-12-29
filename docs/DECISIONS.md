@@ -1223,3 +1223,9 @@ Compare notes with a known saved matchup against the result schedule when presen
 A review run after kickoff could previously accept a weekly file claiming a postgame update even if its source commit preceded kickoff. On current and pinned refreshes, read each schedule repository’s committer time once from the exact commit used to collect its files. Reject a future commit or any indexed week generated beyond that UTC second, including an empty NFL playoff round. Stop before building coverage or saving a page.
 
 Git stores whole seconds. Ignore fractions only for this upper bound. Keep exact instants for kickoff, age and final eligibility. A consistent clock cannot prove when a score was observed or authenticate a commit. Standalone preflight on local files has no Git evidence and keeps its existing checks.
+
+## Reject scores in pregame archive revisions · December 29, 2026
+
+A weekly final can arrive after the football board snapshot. Agreement could otherwise let a score already present at kickoff confirm that later final. Carry the selected board committer time in the temporary revisions mapping as `boardCommittedAt`. Check it during archive replay before recording score availability. A timing conflict stops the review and preserves the caller’s previous evidence. Existing duplicate and reconstruction exclusions run first.
+
+The check uses the selected revision, even when comparing against an earlier board. An older local folder without this metadata retains its existing replay behavior. A supplied timestamp must parse with a UTC offset. The board generation minute and the weekly file update cannot date an archive result.

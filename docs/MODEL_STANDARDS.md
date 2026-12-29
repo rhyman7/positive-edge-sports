@@ -55,6 +55,8 @@ Check the archive origin flags across all weeks before accepting a final. Colleg
 
 College archive event IDs must be JSON integers or strings of one to 40 ASCII digits. Validate the type before matching to weekly IDs. Decimal and exponent notation can render as an integer string and cannot establish identity.
 
+For current and pinned Git refreshes, use the selected board revision’s committer time as an upper bound for the presence of an archive score. A unique original entry with a complete valid score and parseable kickoff requires a commit strictly after that kickoff and no later than review. Apply this check even when the weekly score is missing. The commit time cannot establish when the score first appeared, whether it is final or whether it is correct. Continue to require schedule, identity and weekly score agreement.
+
 Require exact whole archive scores within the supported range before comparing either side to the weekly final. Check the three retrospective probabilities against the inclusive range from zero to one before conversion to floating point. A missing or malformed probability group receives the existing Invalid probability exclusion if the game passes the earlier checks. Preserve any verified final and independent point evaluation.
 
 ### Point forecast arithmetic

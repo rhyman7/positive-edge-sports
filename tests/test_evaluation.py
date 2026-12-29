@@ -15,7 +15,7 @@ from evaluation import (
 from forward import review
 from preflight import SourceFormatError, utc
 from build import season_page
-from season import duplicate_schedules, ratings
+from season import duplicate_schedules, integrate, ratings
 
 
 class WeekCoverage(unittest.TestCase):
@@ -159,7 +159,8 @@ class Archive(unittest.TestCase):
         self.bad = "league,at,reason\n"
         self.rows = [self.row]
 
-    def run_eval(self, scores=(21, 17), *, extra=None, extra_results=None, league="cfb"):
+    def run_eval(self, scores=(21, 17), *, extra=None, extra_results=None, league="cfb",
+                 archive_commit=None):
         self.checks = {}
         self.archive = {}
         self.weeks = ArchiveWeeks()
@@ -186,7 +187,7 @@ class Archive(unittest.TestCase):
             self.verified,
             self.checks,
             self.archive,
-            archive_weeks=self.weeks,
+            archive_weeks=self.weeks, archive_commit=archive_commit,
         )
 
     def assert_rejected(self, path, text, message):
@@ -494,6 +495,95 @@ class Archive(unittest.TestCase):
         event["score"][:] = [17, 21]
         with self.assertRaises(SourceFormatError):
             frozen()
+
+    def test_archive_commit_must_follow_kickoff_for_either_league(self):
+        start = utc(self.ko)
+        event = self.outcome["123"]
+        for league, gid in (("nfl", FIRST_ID), ("cfb", "123")):
+            self.outcome = {gid: event}
+            self.run_eval(league=league)
+            self.assertEqual(self.verified, {gid})
+            for clock in (start - timedelta(seconds=1), start, start.astimezone(timezone(timedelta(hours=-5)))):
+                with self.subTest(league=league, clock=clock), self.assertRaisesRegex(
+                    SourceFormatError, "^" + league.upper() + " archive score at or before kickoff$"
+                ):
+                    self.run_eval(league=league, archive_commit=clock)
+                self.assertFalse(self.verified or self.archive or self.checks or self.weeks.files)
+            self.run_eval(league=league, archive_commit=start + timedelta(seconds=1))
+            self.assertEqual(self.verified, {gid})
+
+    def test_archive_commit_from_revision_metadata_reaches_both_leagues(self):
+        for league, gid in (("nfl", FIRST_ID), ("cfb", "123")):
+            with self.subTest(league=league):
+                self.outcome = {gid: next(iter(self.outcome.values()))}
+                self.run_eval(league=league)
+                base = self.root / league
+                folder = base / league / "data"
+                folder.mkdir(parents=True)
+                (folder / "season.json").write_text('{"season":2026}')
+                (folder / "epa.json").write_text('{}')
+                board = base / "fb-value-board"
+                shutil.copytree(self.log, board / "data/forecast_log")
+                docs = board / "docs" / ("cfb" if league == "cfb" else "")
+                shutil.copytree(self.docs, docs)
+                (docs / "data.json").write_text('{"meta":{"season":2026,"generated":"2026-11-12 17:55"}}')
+                refs = base / "revisions.json"
+                with patch("season.schedules", return_value=(self.outcome, {}, 0)), patch(
+                    "season.ratings", return_value={}
+                ), patch("season.football_history") as history:
+                    refs.write_text(json.dumps({"fb-value-board": "a" * 40, "boardCommittedAt": self.ko}))
+                    with self.assertRaisesRegex(SourceFormatError, "archive score at or before kickoff"):
+                        integrate(base, league, self.now)
+                    refs.write_text('{"boardCommittedAt":null}')
+                    with self.assertRaisesRegex(SourceFormatError, "Invalid source timestamp"):
+                        integrate(base, league, self.now)
+                    history.assert_not_called()
+
+    def test_archive_commit_checks_before_weekly_final_and_keeps_exclusions(self):
+        start = utc(self.ko)
+        self.outcome["123"]["score"] = None
+        with self.assertRaisesRegex(SourceFormatError, "archive score at or before kickoff"):
+            self.run_eval(archive_commit=start)
+        for pair, expected in (((None, None), "No score"), ((0, None), "Incomplete score"),
+                               ((False, 1), "Invalid score")):
+            self.run_eval(pair, archive_commit=start)
+            self.assertEqual(self.archive["123"].label, expected)
+        self.game["backfilled"] = True
+        self.run_eval(archive_commit=start)
+        self.assertEqual(self.checks["123"], "Reconstructed archive")
+        self.game["backfilled"] = False
+        self.run_eval(extra={SECOND_ID: dict(self.game, id=SECOND_ID)}, archive_commit=start)
+        self.assertEqual(self.checks["123"], "Ambiguous event identity")
+        self.assertFalse(self.verified)
+
+    def test_archive_commit_failure_in_later_week_cannot_replace_prior_evidence(self):
+        self.run_eval((18, 17))
+        prior = (self.checks.copy(), self.archive.copy(), self.weeks.files.copy())
+        first = self.docs / "archive/2026_w01.json"
+        corrected = json.loads(first.read_text())
+        corrected["results"][FIRST_ID]["home_score"] = 21
+        first.write_text(json.dumps(corrected))
+        second = dict(self.game, id=SECOND_ID, game_id=124, kickoff="2026-11-12T19:00:00.000001Z")
+        (self.docs / "archive/2026_w02.json").write_text(json.dumps(dict(
+            season=2026, week=2, games={SECOND_ID: second},
+            results={SECOND_ID: dict(away_score=0, home_score=0)},
+        )))
+        with self.assertRaisesRegex(SourceFormatError, "archive score at or before kickoff"):
+            evaluate("cfb", self.root, self.docs, 2026, self.outcome, self.now,
+                     self.verified, self.checks, self.archive, archive_weeks=self.weeks,
+                     archive_commit=utc("2026-11-12T19:00Z"))
+        self.assertFalse(self.verified)
+        self.assertEqual((self.checks, self.archive, self.weeks.files), prior)
+
+    def test_archive_commit_rejects_bad_clocks_and_preserves_prior_review(self):
+        self.run_eval()
+        before = (self.verified.copy(), self.archive.copy(), self.checks.copy(), self.weeks.files.copy())
+        for clock in (self.now + timedelta(seconds=1), self.now.replace(tzinfo=None), "private", False):
+            with self.subTest(clock=clock), self.assertRaisesRegex(SourceFormatError, "^Invalid archive commit time$"):
+                evaluate("cfb", self.root, self.docs, 2026, self.outcome, self.now,
+                         self.verified, self.checks, self.archive, archive_weeks=self.weeks,
+                         archive_commit=clock)
+            self.assertEqual((self.verified, self.archive, self.checks, self.weeks.files), before)
 
     def test_retrospective_scores_require_a_valid_weekly_clock(self):
         tick = timedelta(microseconds=1)

@@ -811,9 +811,13 @@ def integrate(base, league, now):
     checks = {}
     archive = {}
     archive_weeks = ArchiveWeeks()
+    # Older local input folders can have revision IDs without a Git clock.
+    revisions = base / "revisions.json"
+    refs = read(revisions) if revisions.exists() else {}
+    archive_commit = utc(refs["boardCommittedAt"]) if "boardCommittedAt" in refs else None
     evaluation = evaluate(
         league, root, docs, season, events, now, verified, checks, archive,
-        archive_weeks=archive_weeks,
+        archive_weeks=archive_weeks, archive_commit=archive_commit,
     )
     history, pairs = football_history(events, names, teams, verified)
     outcomes = notebook_outcomes(events, names, teams, verified)

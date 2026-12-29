@@ -402,6 +402,9 @@ class PrivateOutput(unittest.TestCase):
         def render(folder, **kwargs):
             self.assertEqual((folder / "fb-value-board" / path).read_bytes(), header + current)
             self.assertEqual((folder / "previous-board").exists(), since not in (None, revision))
+            refs = json.loads((folder / "revisions.json").read_text())
+            self.assertEqual(refs["boardCommittedAt"],
+                             (forward.CUTOFF + timedelta(seconds=current_seconds)).isoformat())
             return self.html
 
         sources = {"nfl": revision, "fb-value-board": revision}
@@ -907,7 +910,9 @@ class PrivateOutput(unittest.TestCase):
                 with patch("refresh.check_original_exclusions", wraps=refresh.check_original_exclusions) as check:
                     refresh.collect(folder, pinned, football_only=True)
                 self.assertEqual(repos, ["nfl", "cfb", "fb-value-board"])
-                self.assertEqual(set(json.loads((folder / "revisions.json").read_text())), set(repos))
+                refs = json.loads((folder / "revisions.json").read_text())
+                self.assertEqual(refs.pop("boardCommittedAt"), forward.CUTOFF.isoformat())
+                self.assertEqual(set(refs), set(repos))
                 self.assertEqual(check.call_count, int(not pinned))
                 for league in ("nfl", "cfb"):
                     self.assertEqual((folder / "forward" / (league + ".json")).exists(), not pinned)
