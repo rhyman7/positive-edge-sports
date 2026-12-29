@@ -3176,23 +3176,29 @@ function untimedPreviousPanel(rows) {
     ${table(["Event ID", "Still listed in", "Earlier kickoff times", "Earlier status"], entries, "Earlier starts with no current kickoff")}</details>`;
 }
 
-function recentBoardPanel(rows) {
+function recentBoardPanel(rows, untimed = false) {
   if (!rows?.length) return "";
   const built = preciseInstant(data.built);
+  const missing = untimed ? "kickoff times" : "listings";
+  const status = untimed
+    ? "the weekly files listed these IDs without kickoff times"
+    : "these board IDs had no weekly listing";
   let due = 0;
-  const entries = rows.map(({ id, times }) => {
+  const entries = rows.map(({ id, times, week }) => {
     const deadline = preciseInstant(times.at(-1), 6);
     const ready = deadline <= built;
     if (ready) due++;
     return [
       eventList([id]),
+      ...(untimed ? ["Week " + esc(week)] : []),
       times.map(bookUTC).join("<br>"),
       (ready ? "Due since " : "Check from ") + bookUTC(deadline),
     ];
   });
-  return `<details><summary>Board starts without weekly listings in past 24h · ${rows.length} ${rows.length === 1 ? "ID" : "IDs"} · ${due} due</summary>
-    <p>At ${bookUTC(data.built)}, these board IDs had no weekly listing. Recheck the schedule six hours after the latest listed time. A board time cannot confirm that a game took place. These IDs stay outside the weekly results.</p>
-    ${table(["Board ID", "Listed kickoff times", "Schedule check"], entries, "Recent board starts missing from weekly files")}</details>`;
+  const headers = ["Board ID", ...(untimed ? ["Weekly file"] : []), "Board kickoff times", "Schedule check"];
+  return `<details><summary>Board starts without weekly ${missing} in past 24h · ${rows.length} ${rows.length === 1 ? "ID" : "IDs"} · ${due} due</summary>
+    <p>At ${bookUTC(data.built)}, ${status}. Recheck the schedule six hours after the latest board time. A board time cannot confirm that a game took place. These IDs stay outside the weekly results.</p>
+    ${table(headers, entries, "Recent board starts without weekly " + missing)}</details>`;
 }
 
 function resultSummary(a) {
@@ -3203,6 +3209,7 @@ function resultSummary(a) {
   return `<h3>Weekly results across the season</h3>
   ${recentResults()}
   ${recentBoardPanel(a.recentBoardOnly)}
+  ${recentBoardPanel(a.recentBoardUntimed, true)}
   <p id="nextScoreCheck" tabindex="-1"></p>
   <details id="earlyScoreChecks" hidden><summary></summary>
   <p>These games have no weekly score in this file. The device clock places them between scheduled kickoff and the six-hour check. Choose <strong>Next check</strong> to see games due at the earliest check time. The selection advances as each deadline passes. Check a newer review at the listed time. Archive evidence alone cannot confirm a final.</p>

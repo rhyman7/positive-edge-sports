@@ -1551,6 +1551,33 @@ class PrivateOutput(unittest.TestCase):
         write("fb-value-board/docs/archive/2026_w01.json", week)
         return write, now
 
+    def test_recent_board_untimed_week_cannot_verify_an_archive_score(self):
+        write, now = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        week = json.loads((self.folder / path).read_bytes())
+        game = week["schedule"]["games"][0]
+        start = (now - timedelta(hours=6)).isoformat()
+        archive = "fb-value-board/docs/archive/2026_w01.json"
+        original = json.loads((self.folder / archive).read_bytes())
+        original["games"][game["id"]]["kickoff"] = start
+        write(archive, original)
+        game.update(start=start, gametime="TBD", awayScore=None, homeScore=None)
+        write(path, week)
+        baseline = season.integrate(self.folder, "nfl", now)
+        current = json.loads(slate("13:00"))
+        current["slate"]["games"] = [dict(id=game["id"], kickoff=start, extra="omit")]
+        write("fb-value-board/docs/data.json", current)
+        review = season.integrate(self.folder, "nfl", now)
+        season.check_week_inventory("nfl", review, now)
+        season.coverage_lines("nfl", review, now)
+        self.assertEqual(season.current_football_gaps(review, now),
+                         {"recent board IDs without weekly kickoff times": 1})
+        self.assertEqual(review["audit"].pop("recentBoardUntimed"), [
+            dict(id=game["id"], times=[start], week=1)
+        ])
+        self.assertFalse(review["outcomes"] or review["audit"]["gaps"] or review["audit"]["verified"])
+        self.assertEqual(review, baseline)
+
     def test_lost_kickoffs_in_private_review_leave_current_results_intact(self):
         write, now = self.verified_nfl_fixture()
         current = json.loads(slate("13:00"))
@@ -1811,6 +1838,58 @@ class PrivateOutput(unittest.TestCase):
             self.assertNotRegex(log.getvalue(), "PRIVATE|SECOND|OTHER")
         nfl["forward"] = dict(audit=[dict(id="SECOND", time=due.isoformat(), status="Unverified")])
         self.assertEqual(season.current_football_gaps(nfl, now), {"other unresolved frozen results": 1})
+
+    def test_recent_board_untimed_week_gets_its_own_six_hour_check(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        due = now - timedelta(hours=6)
+        tick = timedelta(microseconds=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        nfl["weeklyV1"].extend([[gid, 1, "C", "D", None, None] for gid in ("PRIVATE", "SECOND")])
+        audit = nfl["audit"]
+        audit.update(weeklyCount=3, undated=2)
+        audit["inventory"]["weeks"][0].update(games=3, missing=2, undated=2)
+        rows = [dict(id=gid, week=1, times=[due.isoformat(), (due + tick).isoformat()])
+                for gid in ("PRIVATE", "SECOND")]
+        audit["recentBoardUntimed"] = rows
+        args = ["--check-football", "--fail-on-gaps"]
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb, nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            refresh.main(args)
+            self.assertIn(f"Next weekly kickoff check | {(now + tick).isoformat()} | IDs 2", log.getvalue())
+            rows[0]["times"].pop()
+            before = deepcopy(nfl)
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(args)
+            self.assertEqual(caught.exception.code, 3)
+            self.assertEqual(nfl, before)
+            self.assertIn("without weekly kickoff times in past 24h | under 6 hours 1, check due 1", log.getvalue())
+            self.assertEqual(log.getvalue().splitlines()[-1],
+                             "NFL attention | recent board IDs without weekly kickoff times 1")
+            self.assertNotRegex(log.getvalue(), "PRIVATE|SECOND|overdue needing")
+        nfl["forward"] = dict(audit=[dict(id="PRIVATE", time=due.isoformat(), status="Unverified")])
+        self.assertEqual(season.current_football_gaps(nfl, now), {"other unresolved frozen results": 1})
+
+    def test_recent_board_untimed_week_requires_distinct_pending_id(self):
+        now = forward.CUTOFF
+        data = self.football_snapshot(now, frozen=False)
+        row = dict(id="1", week=0, times=[now.isoformat()])
+        data["weeklyV1"].append(["1", 0, "A", "B", None, None])
+        audit = data["audit"]
+        for rows in ([row, row], [dict(row, week=False)], [dict(row, week=1)], [dict(row, id="01")],
+                     [dict(row, extra=True)], [dict(row, times=[(now + timedelta(microseconds=1)).isoformat()])]):
+            audit["recentBoardUntimed"] = rows
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                season.recent_board_lines("cfb", data, now)
+        audit["recentBoardUntimed"] = [row]
+        audit["untimedPreviousStarts"] = [dict(row, board=False)]
+        with self.assertRaises(ValueError):
+            season.recent_board_lines("cfb", data, now)
+        del audit["untimedPreviousStarts"]
+        data["weeklyV1"][-1][4] = now.isoformat()
+        with self.assertRaises(ValueError):
+            season.recent_board_lines("cfb", data, now)
 
     def test_invalid_recent_board_evidence_stops_coverage(self):
         now = forward.CUTOFF

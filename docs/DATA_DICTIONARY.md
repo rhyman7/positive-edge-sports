@@ -696,11 +696,13 @@ After each league's schedule counts, `--coverage` reports result evidence at the
 
 These views overlap. Do not add their totals together. The six-hour reminder does not establish completion or change any result.
 
-### Recent board IDs missing from weekly files
+### Recent board IDs without a weekly listing or kickoff
 
 The optional private `audit.recentBoardOnly` contains one row per board ID absent from every indexed week. Each row retains only the ID and distinct UTC kickoff times within the 24 hours ending at build, excluding the lower bound. Omit untimed and unidentified entries. Any future timed board copy supersedes the elapsed copies, including when the future game is withheld. A weekly listing with a pending time also removes the ID from this check.
 
-The latest listed time determines the six-hour reminder. Coverage counts each ID once, reports how many had multiple times and gives the next check with its simultaneous ID count. The gap check skips IDs already flagged by the frozen review. The weekly counts, score verification and forecast grading never use these rows.
+The separate private `audit.recentBoardUntimed` uses the same time window and replacement rules. It retains the ID, times and integer week for an exact weekly ID with no confirmed kickoff or final. The ID stays in the weekly untimed count. A timed weekly listing anywhere in the schedule removes it from this group. A timed current board row also rules out an earlier board disappearance or lost-time warning for this ID.
+
+Within each group the latest listed time determines the six-hour reminder. Coverage counts each ID once, reports how many had multiple times and gives the next check with its simultaneous ID count. The gap check skips IDs already flagged by the frozen review. The weekly counts, score verification and forecast grading never use these rows.
 
 ### Missing weekly scores by source needed
 

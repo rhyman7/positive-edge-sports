@@ -669,7 +669,7 @@ def matchups(league, board, events, names, teams, now):
         if ko <= now:
             if gid is not None and gid not in ids:
                 blocked[gid] = "Board kickoff already passed"
-                if gid not in events and ko > cutoff:
+                if ko > cutoff and (gid not in events or events[gid]["time"] is None):
                     recent[gid].add(ko)
             continue
         if gid is None:
@@ -729,12 +729,13 @@ def matchups(league, board, events, names, teams, now):
     audit["excludedBoard"] = sorted(excluded, key=lambda r: (utc(r["time"]), r["id"]))
     # Keep elapsed IDs out of weekly result counts. Even a rejected future
     # board copy supersedes the older time, regardless of input order.
-    missing = recent.keys() - ids
-    if missing:
-        audit["recentBoardOnly"] = [
-            dict(id=gid, times=[t.isoformat() for t in sorted(recent[gid])])
-            for gid in sorted(missing, key=lambda k: (max(recent[k]), k))
-        ]
+    for gid in sorted(recent.keys() - ids, key=lambda k: (max(recent[k]), k)):
+        row = dict(id=gid, times=[t.isoformat() for t in sorted(recent[gid])])
+        if gid in events:
+            row["week"] = events[gid]["week"]
+            audit.setdefault("recentBoardUntimed", []).append(row)
+        else:
+            audit.setdefault("recentBoardOnly", []).append(row)
     return games, listings, audit, len(excluded), undated
 
 
@@ -1166,9 +1167,10 @@ def _listing_priorities(deadlines, now):
 def recent_board_lines(league, data, now):
     """Keep earlier disappearances separate from elapsed IDs still on the board."""
     rows = data["audit"].get("recentBoardOnly", [])
+    pending = data["audit"].get("recentBoardUntimed", [])
     missing = data["audit"].get("missingPreviousStarts", [])
     untimed = data["audit"].get("untimedPreviousStarts", [])
-    if not rows and not missing and not untimed:
+    if not rows and not pending and not missing and not untimed:
         return []
     weekly = {row[0]: row for row in data["weeklyV1"]}
     seen = {game["id"] for game in data["games"]}
@@ -1201,19 +1203,29 @@ def recent_board_lines(league, data, now):
         lines.append(f"  Previous board IDs now without kickoff times | {elapsed} elapsed, "
                      f"{len(untimed) - elapsed} upcoming by earlier time | board only {sources[True, False]}, "
                      f"weekly only {sources[False, True]}, both {sources[True, True]}")
-    seen.update(weekly)
-    if rows:
+
+    def reminders(group, description, subject):
         deadlines = Counter()
         multiple = 0
-        for row in rows:
+        for row in group:
             times = checked_times(row, now)
             multiple += len(times) > 1
             deadlines[times[-1] + SCORE_DELAY] += 1
         due, upcoming = _listing_priorities(deadlines, now)
-        lines.append(f"  Board IDs without weekly listings in past 24h | under 6 hours {len(rows) - due}, "
+        lines.append(f"  Board IDs without weekly {description} in past 24h | under 6 hours {len(group) - due}, "
                      f"check due {due} | multiple kickoff times {multiple}")
         if upcoming:
-            lines.append(f"    Next weekly listing check | {upcoming.isoformat()} | IDs {deadlines[upcoming]}")
+            lines.append(f"    Next weekly {subject} check | {upcoming.isoformat()} | IDs {deadlines[upcoming]}")
+
+    if pending:
+        for row in pending:
+            check(set(row) == {"id", "times", "week"} and type(row["week"]) is int)
+            event = weekly.get(row["id"])
+            check(event is not None and event[1] == row["week"] and event[4] is None and event[5] is None)
+        reminders(pending, "kickoff times", "kickoff")
+    seen.update(weekly)
+    if rows:
+        reminders(rows, "listings", "listing")
     if missing:
         elapsed = sum(checked_times(row, now + SCHEDULE_WINDOW)[-1] <= now for row in missing)
         lines.append(f"  Previous board IDs absent from both schedules | "
@@ -2080,12 +2092,16 @@ def current_football_gaps(data, now):
                     and row["id"] not in reported):
                 counts["other unresolved frozen results"] += 1
                 reported.add(row["id"])
-    for row in audit.get("recentBoardOnly", []):
-        # Use the latest elapsed time for the reminder only. An existing
-        # frozen alert takes precedence and retains its own kickoff clock.
-        if (row["id"] not in reported and row["id"] not in unmatched
-                and now - utc(row["times"][-1]) >= SCORE_DELAY):
-            counts["recent board IDs still missing weekly listings"] += 1
+    # Use the latest elapsed time for the reminder only. An existing
+    # frozen alert takes precedence and retains its own kickoff clock.
+    for group, label in (
+        ("recentBoardOnly", "recent board IDs still missing weekly listings"),
+        ("recentBoardUntimed", "recent board IDs without weekly kickoff times"),
+    ):
+        for row in audit.get(group, []):
+            if (row["id"] not in reported and row["id"] not in unmatched
+                    and now - utc(row["times"][-1]) >= SCORE_DELAY):
+                counts[label] += 1
     # Disappearance from both schedules needs an immediate identity check.
     # Leave any existing frozen reminder on its own clock.
     for row in audit.get("missingPreviousStarts", []):

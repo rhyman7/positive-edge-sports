@@ -1426,3 +1426,9 @@ Require exit 3 with `--check-football --fail-on-gaps --since-board SHA` for affe
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k matched_limit -k matched_alerts -k kickoff_priority_returns`. Include tied board and weekly limits, an earlier kickoff that stays fresh, a later kickoff outside the next day and an already stale game. Check exact 24-hour boundaries and microseconds across the Eastern time change. Exclude hidden, single-source and elapsed starts.
 
 Use both Matchups shortcuts with a search and date applied. Check the Data health priority selection, cleared filters, row counts and keyboard focus. Let a file pass its limit between timer ticks, then reach kickoff. Verify focus stays on a visible control and an unsaved invalid estimate blocks navigation. Repeat in a browser when available.
+
+## Recent board starts with unconfirmed weekly kickoffs · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness -k recent_board -k lost_kickoffs`. Include a pending Week 0 ID, a different missing ID with a leading zero, conflicting elapsed times and a later withheld replacement in both orders. Check the exact six-hour and 24-hour boundaries. Require a matching untimed weekly ID and week. Reject duplicate reminders and extra fields.
+
+In Data health, verify the two schedule groups have separate counts, UTC times and deadlines. The pending group shows the week. Coverage must omit event IDs. Check exit 3 when due and a single alert when a frozen game already requires attention. With an original archive score and an untimed weekly listing, verify the entire review matches the baseline after removing the new reminder.

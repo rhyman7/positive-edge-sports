@@ -1265,3 +1265,7 @@ A gap warning calls for review. Keep the existing retrospective selection rules,
 The first kickoff that needs an update and the first file to reach 24 hours can belong to different games. Use the older of the two source timestamps for each matched game in the original seven-day window. Group all games at the earliest remaining limit before kickoff. Include the exact limit while the file is still recent. Count each game once when both files reach it together.
 
 Keep already stale matches separate. Apply searches after selecting the group so filters do not redefine the next limit. Advance the private page using the review clock and keep command-line coverage fixed at build time. This comparison does not change gap exit codes, schedules or result eligibility.
+
+## Retain elapsed board times when a weekly kickoff is unknown · December 29, 2026
+
+A weekly ID can still be present after its time becomes unconfirmed. The listing prevents a missing-ID alert, and the weekly file supplies no clock for a score check. Use the latest elapsed board time to schedule a separate reminder after six hours. Retire it after 24 hours or on a replacement time. Keep the weekly kickoff unknown until that source confirms it. Existing frozen alerts take priority and keep their original clock.

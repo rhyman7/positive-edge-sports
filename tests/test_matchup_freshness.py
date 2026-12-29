@@ -365,6 +365,23 @@ assert.doesNotMatch(html,/<test>|Verified final|Weekly final needed/);
 assert.equal(JSON.stringify(rows),before);
 """)
 
+    def test_recent_board_untimed_week_remains_separate_from_missing_listing(self):
+        self.run_script(r"""
+d.evaluation={finals:0};
+recentResults=()=>"";
+const rows=[{id:"02",week:0,times:[preciseInstant(built,-6)]},
+            {id:"<test>",week:4,times:[preciseInstant(built,-7),"2026-10-31T06:00:00.000002Z"]}];
+const audit={gaps:[],overdue:0,recentBoardUntimed:rows,recentBoardOnly:[{id:"2",times:[built]}]};
+const before=JSON.stringify(audit);
+const html=resultSummary(audit).split('<p id="nextScoreCheck"')[0];
+assert.match(html,/Board starts without weekly listings in past 24h · 1 ID · 0 due/);
+assert.match(html,/Board starts without weekly kickoff times in past 24h · 2 IDs · 1 due/);
+assert.match(html,/Event 02.*Week 0.*Due since.*12:00:00.000001 UTC/s);
+assert.match(html,/Event &lt;test&gt;.*Week 4.*05:00:00.000001 UTC.*Check from.*12:00:00.000002 UTC/s);
+assert.doesNotMatch(html,/<test>|Verified final|Weekly final needed/);
+assert.equal(JSON.stringify(audit),before);
+""")
+
     def test_unknown_kickoffs_keep_search_and_focus_as_weekly_files_age(self):
         self.run_script("""
 const weeks = [

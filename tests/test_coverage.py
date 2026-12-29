@@ -2203,6 +2203,30 @@ class MatchupReasons(unittest.TestCase):
             ])
             self.assertEqual((audit["overdue"], audit["onlyBoard"], audit["expected"]), (0, 1, 1))
 
+    def test_recent_board_untimed_week_is_a_schedule_check_only(self):
+        self.events["ONE"].update(time=None, week=0)
+        first = NOW - timedelta(days=1)
+        last = NOW - timedelta(hours=6)
+        rows = [dict(game_id=1, kickoff=t.isoformat(), extra="omit")
+                for t in (first, first + timedelta(microseconds=1), last, last)]
+        rows.extend([dict(game_id="01", kickoff=NOW.isoformat()), dict(game_id=1)])
+        for order in (rows, rows[::-1]):
+            games, listings, audit, _, _ = self.college(*order)
+            self.assertFalse(games or listings)
+            self.assertEqual(audit["recentBoardUntimed"], [
+                dict(id="1", week=0, times=[(first + timedelta(microseconds=1)).isoformat(), last.isoformat()])
+            ])
+            self.assertEqual(audit["recentBoardOnly"], [dict(id="01", times=[NOW.isoformat()])])
+            self.assertEqual((audit["undated"], audit["overdue"], audit["expected"]), (1, 0, 0))
+        future = dict(self.game, game_id=1)
+        for copies in ((future, *rows), (*rows, future)):
+            _, _, audit, conflicts, _ = self.college(*copies)
+            self.assertEqual(conflicts, 1)
+            self.assertNotIn("recentBoardUntimed", audit)
+        for start in (last, NOW, NOW + timedelta(hours=1)):
+            self.events["ONE"]["time"] = start
+            self.assertNotIn("recentBoardUntimed", self.college(*rows)[2])
+
     def test_rejected_future_board_copy_also_supersedes_elapsed_id(self):
         old = dict(id="UNKNOWN", kickoff=NOW.isoformat())
         later = dict(self.game, id="UNKNOWN")

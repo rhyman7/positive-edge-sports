@@ -2690,3 +2690,13 @@ The build and all 551 tests passed, including public-file checks and synthetic n
 At 6:57 a.m. Eastern, a targeted replay against board `0b8b6cbeba` matched 17 college Week 20 and 16 NFL Week 17 starts by ID, team order and kickoff. The weekly file reaches 24 hours first for each group, at 9:36 a.m. and 10:51 a.m. Eastern respectively. The two overdue college games and one NFL Week 16 game still lacked scores in the weekly and corresponding archive files. No full private refresh or new grading was performed.
 
 Next, check for newer files at those limits and recheck the college board and Week 20 before the first 2 p.m. Eastern kickoff. For new results, verify unique original archive evidence and matching weekly scores before grading.
+
+## Recheck elapsed board starts with no weekly kickoff · December 29, 2026
+
+Data health and command-line coverage now distinguish a missing weekly kickoff from a missing listing. Six hours after the latest elapsed board time the gap check flags the ID unless an existing frozen alert takes precedence. A future board replacement clears the reminder. The board time never supplies a weekly start or a result. The original 67 games, exclusions, adverse evidence and models are unchanged.
+
+The build and all 556 tests passed, including public-file checks and synthetic Node rendering. A synthetic review with an archive score and a pending weekly kickoff matched its baseline after removing only the reminder. A separate check of 2,940 board order and timing combinations matched the expected reminders. Chromium was unavailable for browser verification.
+
+At 7:57 a.m. Eastern, 17 college Week 20 and 16 NFL Week 17 starts matched board revision `76ce07e281` by ID, team order and kickoff. The NFL Week 16 archive gained one score since `0b8b6cbeba` with no forecast changes in that file. The 12 NFL archive files checked for Weeks 6 through 17 had no duplicate IDs. The overdue NFL game still lacked a weekly score. Two overdue college games lacked scores in both Week 20 files. This was a targeted comparison without a full private refresh or new grading.
+
+Next, recheck NFL Week 16 for a matching weekly final and confirm unique original evidence across the full archive before grading. Check for new weekly files at the 9:36 a.m. college and 10:51 a.m. NFL Eastern freshness limits and confirm college schedule coverage before the first 2 p.m. Eastern kickoff.
