@@ -1682,6 +1682,23 @@ def _matched_age_lines(matches, board, now):
             f"over 24h · weekly only {counts[True, False]}, board only {counts[False, True]}, "
             f"both {counts[True, True]}"
         )
+    # A match first loses freshness when the older of its two files
+    # crosses the limit. Exactly 24 hours at kickoff is still sufficient.
+    limits = defaultdict(Counter)
+    first_start = {}
+    for start, updated in matches:
+        limit = min(updated, board) + FILE_LIMIT
+        if now <= limit < start:
+            limits[limit][updated <= board, board <= updated] += 1
+            first_start[limit] = min(start, first_start.get(limit, start))
+    if limits:
+        first = min(limits)
+        group = limits[first]
+        lines.append(
+            f"  Next matched file limit | {first.isoformat()} | {group.total()} affected | "
+            f"weekly first {group[True, False]}, board first {group[False, True]}, "
+            f"both together {group[True, True]} | first kickoff {first_start[first].isoformat()}"
+        )
     return lines
 
 

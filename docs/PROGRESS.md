@@ -2680,3 +2680,13 @@ The build and all 547 tests passed, including synthetic archive comparisons, Nod
 At 5:58 a.m. Eastern, the college Week 20 and NFL Week 16 archives matched byte for byte between board revisions `090bd216e7` and `4d228b2fe3`. Both file paths returned 404 at the original December 13 checkpoint, so that earlier pair could not be compared directly. All 17 upcoming college Week 20 and 16 NFL Week 17 starts checked matched the board by ID, team order and kickoff. Two college starts and one NFL start were overdue with no score in the weekly or corresponding archive file. This was a targeted check without a full private refresh or new grading.
 
 Next, check for a newer college Week 20 file before the first 2 p.m. Eastern kickoff. The current file reaches 24 hours at 9:36 a.m. Eastern. When results arrive, check for duplicate IDs across the full archive and require matching weekly evidence before grading.
+
+## Review matched games at the next file age limit · December 29, 2026
+
+Matchups now links directly to games at the next 24-hour schedule limit and to already stale matches. The Data health filter advances as the clock moves. Command-line coverage reports the first limit, affected matches by source and earliest affected kickoff. This leaves the original 67 games, exclusions, adverse results, models and gap exit rules unchanged.
+
+The build and all 551 tests passed, including public-file checks and synthetic navigation tests. An independent calculation matched the command-line deadlines and browser filter groups in 200 synthetic scenarios. Chromium was unavailable for visual and keyboard verification.
+
+At 6:57 a.m. Eastern, a targeted replay against board `0b8b6cbeba` matched 17 college Week 20 and 16 NFL Week 17 starts by ID, team order and kickoff. The weekly file reaches 24 hours first for each group, at 9:36 a.m. and 10:51 a.m. Eastern respectively. The two overdue college games and one NFL Week 16 game still lacked scores in the weekly and corresponding archive files. No full private refresh or new grading was performed.
+
+Next, check for newer files at those limits and recheck the college board and Week 20 before the first 2 p.m. Eastern kickoff. For new results, verify unique original archive evidence and matching weekly scores before grading.

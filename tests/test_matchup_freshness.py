@@ -681,6 +681,114 @@ assert.deepEqual(shown("matchStale",starts[2].time),[]);
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_matched_limit_tracks_the_next_file_across_dst_and_ties(self):
+        self.run_script(r"""
+const row={status:"Shown",hidden:false,weeklyAt:game.weeklyAt,time:game.time,away:"A",home:"B"};
+const starts=[
+  {...row,weeklyAt:built}, // Board reaches 24 hours first.
+  {...row,time:"2026-11-02T15:00Z"},
+  {...row,weeklyAt:"2026-10-31T06:00:00.000001-04:00"},
+  {...row,time:preciseInstant(row.weeklyAt,24)}, // At limit at kickoff.
+  {...row,weeklyAt:d.generated}, // Both together.
+  {...row,weeklyAt:preciseInstant(built,-25)},
+  {...row,status:"Withheld",hidden:true,weeklyAt:preciseInstant(built,-23)},
+  {...row,status:"Board only",weeklyAt:null},
+].map((r,i)=>({...r,id:String(i+1)}));
+d.audit={starts,matched:6,hidden:1};
+d.games=[];
+const before=JSON.stringify(d);
+assert.match(startTable(d.audit),/value="matchLimit"/);
+const rows=starts.map(()=>({hidden:false,contains(){return false;}}));
+const priority={value:"matchLimit",options:[{value:"matchLimit"},{value:"matchStale"}]};
+const fields={startPriority:priority,startPriorityHelp:{},startQuery:{value:""},startDate:{value:""},
+  startStatus:{value:""},startFreshness:{value:""},startCount:{}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>rows;
+function shown(now){
+  filterStarts([],preciseInstant(now));
+  return rows.flatMap((r,i)=>r.hidden?[]:[i]);
+}
+assert.deepEqual(shown(built),[1,2]);
+assert.match(fields.startPriorityHelp.textContent,/Next 24-hour limit for matches · weekly file .*5:00 AM ET.*10:00:00.000001 UTC.*2 affected.*First affected kickoff.*12:00:00 UTC/);
+fields.startQuery.value="Event 2";
+assert.deepEqual(shown(preciseInstant(row.weeklyAt,24)),[1]);
+assert.match(priority.options[0].textContent,/[(]2[)]$/);
+fields.startQuery.value="";
+assert.deepEqual(shown("2026-11-01T10:00:00.000002Z"),[0,4]);
+assert.match(fields.startPriorityHelp.textContent,/board and weekly file.*11:00:00.000001 UTC/);
+assert.match(priority.options[1].textContent,/[(]3[)]$/);
+assert.deepEqual(shown(preciseInstant(d.generated,24)),[0,4]);
+assert.deepEqual(shown("2026-11-01T11:00:00.000002Z"),[]);
+priority.value="matchStale";
+assert.deepEqual(shown(game.time),[1]);
+assert.deepEqual(shown(starts[1].time),[]);
+assert.equal(JSON.stringify(d),before);
+""")
+
+    def test_matched_limit_shortcuts_handle_edits_focus_and_clock_changes(self):
+        self.run_script(r"""
+const row={...game,status:"Shown",hidden:false,away:"A",home:"B"};
+d.audit={starts:[row,{...row,id:"TWO",weeklyAt:built}],expected:2,matched:2,hidden:0};
+d.games=[];
+let now=built;
+reviewClock=()=>now;
+const button=id=>({id,hidden:true,dataset:{},focus(){document.activeElement=this;}});
+const next=button("browseMatchLimit"), old=button("browseStaleMatches"), all=button("browseStarts");
+const fields={browseMatchLimit:next,browseStaleMatches:old,browseStarts:all,
+  weeklyAge:{classList:{toggle(){}}},scheduleStarts:{},startPriorityHelp:{},startCount:{},
+  startPriority:{value:"",options:[{value:"matchLimit"},{value:"matchStale"}]},
+  startQuery:{value:"old search"},startDate:{value:"old date"},onlyMissing:{checked:true},
+  startStatus:{value:"Absent"},startFreshness:{value:"old",options:[]}};
+fields.startPriority.focus=()=>document.activeElement=fields.startPriority;
+const rows=[0,1].map(()=>({hidden:false,contains(){return false;}}));
+document.getElementById=id=>fields[id];
+document.querySelectorAll=q=>q==="#scheduleStarts tbody tr"?rows:[];
+configure=()=>startTable(d.audit);
+const click=b=>handlers.click({target:{closest:()=>b}});
+updateMatchShortcuts(now);
+assert.equal(old.hidden,true);
+assert.equal(next.hidden,false);
+assert.match(next.textContent,/weekly file.*Review matches [(]1[)]/);
+dirty=true;
+save=()=>false;
+click(next);
+assert.equal(page,"Board");
+assert.equal(fields.startQuery.value,"old search");
+dirty=false;
+click(next);
+assert.equal(page,"Health");
+assert.equal(fields.scheduleStarts.open,true);
+assert.equal(fields.startPriority.value,"matchLimit");
+assert.equal(document.activeElement,fields.startPriority);
+assert.deepEqual(rows.map(r=>r.hidden),[false,true]);
+assert.equal(fields.onlyMissing.checked,false);
+assert.equal(fields.startDate.value+fields.startQuery.value+fields.startStatus.value+fields.startFreshness.value,"");
+page="Board";
+// The button still shows the earlier group as its limit passes between ticks.
+now="2026-11-01T10:00:00.000002000Z";
+click(next);
+assert.equal(fields.startPriority.value,"matchStale");
+assert.deepEqual(rows.map(r=>r.hidden),[false,true]);
+page="Board";
+updateMatchShortcuts(now);
+assert.match(next.textContent,/board.*Review matches [(]1[)]/);
+assert.match(old.textContent,/Review stale matches [(]1[)]/);
+next.focus();
+now="2026-11-01T11:00:00.000002000Z";
+updateMatchShortcuts(now);
+assert.equal(document.activeElement,old);
+assert.equal(next.hidden,true);
+click(old);
+assert.deepEqual(rows.map(r=>r.hidden),[false,false]);
+assert.equal(document.activeElement,fields.startPriority);
+page="Board";
+old.focus();
+now=preciseInstant(game.time);
+updateMatchShortcuts(now);
+assert.equal(old.hidden,true);
+assert.equal(document.activeElement,all);
+""")
+
     def test_refresh_files_follow_the_whole_day_across_dst_before_filters(self):
         self.run_script(r"""
 const row = {away:"A", home:"B", hidden:false, status:"Shown", reason:"Example",

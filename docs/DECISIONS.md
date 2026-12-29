@@ -1259,3 +1259,9 @@ Use the latest earlier time only to describe the previous listing at build time.
 A score and live log can stay unchanged while an archive revision changes the recorded probability or freeze time. Read each changed archive once per revision for both comparisons. Report only counts by file week. Distinguish probability edits, freeze edits and simultaneous edits on matching events. Check for an addition against the earlier commit clock because the new record's claimed freeze time alone cannot establish earlier availability.
 
 A gap warning calls for review. Keep the existing retrospective selection rules, exclusions, verified scores and frozen prospective panel intact.
+
+## Show the next freshness limit for matched football games · December 29, 2026
+
+The first kickoff that needs an update and the first file to reach 24 hours can belong to different games. Use the older of the two source timestamps for each matched game in the original seven-day window. Group all games at the earliest remaining limit before kickoff. Include the exact limit while the file is still recent. Count each game once when both files reach it together.
+
+Keep already stale matches separate. Apply searches after selecting the group so filters do not redefine the next limit. Advance the private page using the review clock and keep command-line coverage fixed at build time. This comparison does not change gap exit codes, schedules or result eligibility.

@@ -1420,3 +1420,9 @@ Check exit 3 with `--check-football --since-board SHA --fail-on-gaps`, aggregate
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast_changes -k archive_score_changes -k since_board`. Use synthetic archives without scores. Compare exact decimal changes, equivalent offsets and freeze minute labels, changes to either or both fields, missing probabilities, reconstructed entries and changed matchup identities. Check additions one microsecond before, at and after the earlier commit time. Count simultaneous additions and losses separately.
 
 Require exit 3 with `--check-football --fail-on-gaps --since-board SHA` for affected file weeks. Ordinary additions alone should leave this alert clear. Check that aggregate output excludes raw values and that the private table opens for warnings. Reject extra fields, duplicate weeks and invalid counts. Confirm the full synthetic review matches the baseline after removing only the warning counts.
+
+## Matched football schedule limits · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k matched_limit -k matched_alerts -k kickoff_priority_returns`. Include tied board and weekly limits, an earlier kickoff that stays fresh, a later kickoff outside the next day and an already stale game. Check exact 24-hour boundaries and microseconds across the Eastern time change. Exclude hidden, single-source and elapsed starts.
+
+Use both Matchups shortcuts with a search and date applied. Check the Data health priority selection, cleared filters, row counts and keyboard focus. Let a file pass its limit between timer ticks, then reach kickoff. Verify focus stays on a visible control and an unsaved invalid estimate blocks navigation. Repeat in a browser when available.

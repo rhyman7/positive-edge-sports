@@ -114,6 +114,8 @@ class RefreshCoverage(unittest.TestCase):
             "  Week 2 | 0 matched, 1 schedule only, 0 hidden | stale at build 0, expiring before kickoff 1",
             "  Matched at build | both within 24h 1 | over 24h · weekly only 0, board only 0, both 0",
             "  Matched at kickoff if unchanged | both within 24h 0 | over 24h · weekly only 0, board only 1, both 0",
+            "  Next matched file limit | 2026-12-13T12:00:00+00:00 | 1 affected | weekly first 0, "
+            "board first 1, both together 0 | first kickoff 2026-12-13T13:00:00+00:00",
             "  Possible ID overlap | next 7 days | groups 1, board-only IDs 1, weekly IDs 1",
             "  Excluded board games | next 7 days 1 | hidden in weekly window 1",
             "  Next excluded board kickoff | 2026-12-13T14:00:00+00:00 | 1 at that time | "
@@ -271,6 +273,47 @@ class RefreshCoverage(unittest.TestCase):
         data.update(forward=None, generated=(NOW - timedelta(hours=21)).isoformat(),
                     weeklyListings=[], undatedBoard=0)
         return data
+
+    def test_matched_limit_groups_by_earlier_file_before_kickoff(self):
+        data = self.schedule_data()
+        data["audit"]["starts"].reverse()
+
+        def limits():
+            return [s for s in coverage_lines("nfl", data, NOW) if "Next matched file limit" in s]
+
+        # The first kickoff is exactly at the board limit. Only later games need it.
+        self.assertEqual(limits(), [
+            "  Next matched file limit | 2026-12-13T15:00:00+00:00 | 2 affected | weekly first 0, "
+            "board first 2, both together 0 | first kickoff 2026-12-13T16:00:00+00:00"
+        ])
+        data["generated"] = event(-18)["time"].isoformat()
+        self.assertEqual(limits(), [
+            "  Next matched file limit | 2026-12-13T18:00:00+00:00 | 1 affected | weekly first 0, "
+            "board first 0, both together 1 | first kickoff 2026-12-13T19:00:00+00:00"
+        ])
+        data["generated"] = NOW.isoformat()
+        self.assertIn("weekly first 1, board first 0, both together 0", limits()[0])
+        data["generated"] = (event(-24)["time"] - timedelta(microseconds=1)).isoformat()
+        self.assertEqual(limits(), [])
+
+    def test_matched_limit_skips_stale_and_unmatched_and_counts_each_tie_once(self):
+        rows = {
+            "pastlimit": dict(event(1), week=0, generated=event(-25)["time"]),
+            "hidden": dict(event(2), week=1, generated=event(-23)["time"]),
+            "together": dict(event(27), week=2, generated=event(-20)["time"]),
+            "board": dict(event(5), week=3),
+        }
+        games = [dict(game(key, hours), weeklyAt=rows[key]["generated"].isoformat())
+                 for key, hours in (("pastlimit", 1), ("together", 27), ("board", 5))]
+        games.append(game("extra", 2, False))
+        data = score_evidence(rows, {})
+        data["audit"].update(schedule_audit(rows, games, {g["id"] for g in games}, NOW, {"hidden": "missing"}))
+        data.update(games=games, generated=event(-20)["time"].isoformat(), weeklyListings=[], undatedBoard=0)
+        self.assertIn(
+            "  Next matched file limit | 2026-12-13T16:00:00+00:00 | 2 affected | weekly first 0, "
+            "board first 1, both together 1 | first kickoff 2026-12-13T17:00:00+00:00",
+            schedule_coverage_lines("cfb", data, NOW),
+        )
 
     def test_next_refresh_uses_each_start_once_and_skips_unaffected_games(self):
         data = self.schedule_data()

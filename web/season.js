@@ -1310,6 +1310,7 @@ function updateTimes() {
   updateScoreChecks(now);
   updateRefreshPlan(now);
   const { starts } = d.audit;
+  updateMatchShortcuts(now);
   const olderWindow = updateStartAges(now);
   const weekAges = new Map(
     (d.audit.inventory?.weeks || []).map(({ week, updated }) => [
@@ -1414,6 +1415,7 @@ const priorityLabels = {
   refreshNext: "Next kickoff needing refresh",
   refreshDay: "Affected kickoffs in next 24h",
   matchStale: "Matches · Stale now",
+  matchLimit: "Matches · Next 24-hour file limit",
   matchExpiring: "Matches · Expiring by kickoff in next 24h",
 };
 
@@ -1479,6 +1481,65 @@ function refreshSource(row, age) {
   if (age === "matched-both") return "both";
 }
 
+// A match leaves the recent group only after the older file passes
+// 24 hours. Group tied limits before filtering, regardless of kickoff order.
+function matchedPriorities(starts, now) {
+  const matchStale = new Set(), matchLimit = new Set(), matchExpiring = new Set();
+  const old = { weekly: 0, board: 0, both: 0 };
+  const board = preciseInstant(d.generated, 24);
+  const through = preciseInstant(now, 24);
+  let first, firstStart;
+  const sources = new Set();
+  starts.forEach((row, i) => {
+    if (row.status !== "Shown" || row.hidden) return;
+    const at = preciseInstant(row.time);
+    const weekly = preciseInstant(row.weeklyAt, 24);
+    if (!at || !weekly || !board || at <= now) return;
+    const limit = weekly < board ? weekly : board;
+    if (at <= limit) return;
+    if (limit < now) {
+      matchStale.add(i);
+      old[weekly < now && board < now ? "both" : weekly < now ? "weekly" : "board"]++;
+      return;
+    }
+    if (at <= through) matchExpiring.add(i);
+    if (!first || limit < first) {
+      first = limit;
+      firstStart = at;
+      matchLimit.clear();
+      sources.clear();
+    }
+    if (limit === first) {
+      matchLimit.add(i);
+      if (at < firstStart) firstStart = at;
+      if (weekly === limit) sources.add("weekly file");
+      if (board === limit) sources.add("board");
+    }
+  });
+  const source = sources.size === 2 ? "board and weekly file" : [...sources][0];
+  return { groups: { matchStale, matchLimit, matchExpiring }, old, first, firstStart, source };
+}
+
+function updateMatchShortcuts(now) {
+  const staleButton = $("browseStaleMatches");
+  const nextButton = $("browseMatchLimit");
+  if (!staleButton || !nextButton) return;
+  const { groups, first, source } = matchedPriorities(d.audit.starts, now);
+  const staleCount = groups.matchStale.size;
+  if (staleCount) setTiming(staleButton, `Review stale matches (${staleCount})`);
+  if (first) {
+    setTiming(nextButton, `Next 24-hour limit · ${source} · ${stamp(first)} · Review matches (${groups.matchLimit.size})`);
+    if (nextButton.dataset.limit !== first) nextButton.dataset.limit = first;
+  }
+  if (staleCount && staleButton.hidden) staleButton.hidden = false;
+  if (first && nextButton.hidden) nextButton.hidden = false;
+  if ((!staleCount && document.activeElement === staleButton) ||
+      (!first && document.activeElement === nextButton))
+    (staleCount ? staleButton : first ? nextButton : $("browseStarts")).focus();
+  if (!staleCount && !staleButton.hidden) staleButton.hidden = true;
+  if (!first && !nextButton.hidden) nextButton.hidden = true;
+}
+
 function startPriorities(starts, now, refresh) {
   const groups = {};
   const summaries = [];
@@ -1497,25 +1558,10 @@ function startPriorities(starts, now, refresh) {
       ? `Next kickoff needing refresh · ${stamp(first)} (${bookUTC(first)}) · Weekly file alone (${counts.weekly}), board alone (${counts.board}), both files (${counts.both}). Affected kickoffs in the next 24 hours (${affected.day.size}).`
       : "No upcoming starts need a file refresh in this build window.");
 
-    // A file already stale now will also be stale at every future kickoff.
-    // Split validated matches as in current_football_gaps, before search.
-    groups.matchStale = new Set();
-    groups.matchExpiring = new Set();
-    const boardOld = stale(d.generated, 24, now);
-    const old = { weekly: 0, board: 0, both: 0 };
-    for (const i of affected.upcoming) {
-      const row = starts[i];
-      if (row.status !== "Shown") continue;
-      const weeklyOld = stale(row.weeklyAt, 24, now);
-      if (weeklyOld || boardOld) {
-        groups.matchStale.add(i);
-        if (weeklyOld && boardOld) old.both++;
-        else if (weeklyOld) old.weekly++;
-        else old.board++;
-      } else if (affected.day.has(i)) {
-        groups.matchExpiring.add(i);
-      }
-    }
+    const { groups: matched, old, first: limit, firstStart, source } = matchedPriorities(starts, now);
+    Object.assign(groups, matched);
+    if (limit)
+      summaries.push(`Next 24-hour limit for matches · ${source} · ${stamp(limit)} (${bookUTC(limit)}) · ${groups.matchLimit.size} affected. First affected kickoff · ${stamp(firstStart)} (${bookUTC(firstStart)}).`);
     if (groups.matchStale.size || groups.matchExpiring.size)
       summaries.push(`Upcoming matches · Stale now (${groups.matchStale.size}) · weekly file alone (${old.weekly}), board alone (${old.board}), both files (${old.both}). Still recent but expiring by kickoff in the next 24 hours (${groups.matchExpiring.size}).`);
   }
@@ -1708,7 +1754,8 @@ function showStarts(
   if ($("startUpcoming")) $("startUpcoming").value = upcoming;
   if ($("onlyMissing")) $("onlyMissing").checked = false;
   updateStartAges();
-  $(upcoming ? "startUpcoming" : "startQuery").focus();
+  if (priority) startFilterFocus();
+  else $(upcoming ? "startUpcoming" : "startQuery").focus();
 }
 
 const startGroups = {
@@ -1959,7 +2006,7 @@ function startTable({ starts, hidden, matched }) {
   return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}
     ${refresh.size ? "<p>A start needs a refresh if a schedule file would be over 24 hours old at kickoff without an update. Games needing both files count once. Check the board status column for the affected source.</p>" : ""}
-    ${hasMatchRefresh ? "<p><strong>Stale now</strong> includes upcoming matches anywhere in this window with either file over 24 hours old. <strong>Expiring by kickoff</strong> includes only matches in the next 24 hours where both files are still recent and at least one will exceed the limit by kickoff.</p>" : ""}
+    ${hasMatchRefresh ? "<p><strong>Next 24-hour file limit</strong> shows which matches will go stale first if the files stay unchanged. A file is still recent at exactly 24 hours. Games starting at that instant are excluded.</p><p><strong>Stale now</strong> includes upcoming matches anywhere in this window with either file over 24 hours old. <strong>Expiring by kickoff</strong> includes only matches in the next 24 hours where both files are still recent and at least one will exceed the limit by kickoff.</p>" : ""}
     ${refresh.size ? `<div hidden>
       <strong>Files to refresh in the next 24 hours</strong>
       <p id="startRefreshFiles"></p>
@@ -5676,6 +5723,9 @@ function render() {
         " · Board-only games " +
         d.audit.onlyBoard +
         '<span id="weeklyAge"></span>' +
+        (page === "Board" && d.audit.matched
+          ? ' <button type="button" id="browseStaleMatches" hidden></button> <button type="button" id="browseMatchLimit" hidden></button>'
+          : "") +
         '<strong id="windowAge"></strong>' +
         (["Board", "Health"].includes(page) && d.audit.inventory?.lastStart
           ? ' <button id="browseSoon" aria-describedby="windowAge" hidden>Review these starts</button> <button id="browseEntries" hidden></button>'
@@ -6040,6 +6090,16 @@ document.addEventListener("click", (e) => {
       configure();
     }
     openListings("later", "", { timing: b.id === "browseSoon" ? "soon" : "entry" });
+    return;
+  }
+  if (b.id === "browseStaleMatches" || b.id === "browseMatchLimit") {
+    // A displayed limit may have passed since the last timer tick.
+    const { groups, first } = matchedPriorities(d.audit.starts, reviewClock());
+    const priority = b.id === "browseMatchLimit" && first === x.limit ? "matchLimit" : "matchStale";
+    if (!groups[priority].size) return updateTimes();
+    page = "Health";
+    configure();
+    showStarts("", "", { priority });
     return;
   }
   if (b.id === "browseStarts" || b.id === "browseLater") {
