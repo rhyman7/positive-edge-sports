@@ -2644,3 +2644,11 @@ With `--since-board SHA`, Data health and coverage now count added, lost and rev
 The build and 529 tests passed, including synthetic review integration, Node rendering and public-file checks. A synthetic review with an archive warning preserved the verified result and every other review field. Chromium was unavailable for visual and keyboard checks.
 
 At 1:48 a.m. Eastern, all 17 upcoming Week 20 college starts in the next seven days matched. Both overdue games lacked weekly and archive scores. The college Week 20 and NFL Week 16 archive files were unchanged between board revisions `090bd216e7` and `90be038a93`. This was a targeted comparison. No full private refresh or new grading was performed. Next, check the first revision with new score evidence against the earlier archive, scan the full current archive for duplicates and require weekly agreement.
+
+## Guard against weekly schedule rollbacks · December 29, 2026
+
+Added independent `--since-nfl` and `--since-cfb` checks. A dropped week or an older weekly update stops the refresh. Schedule or result changes at identical update times appear in Data health, coverage and the gap alert. Earlier results cannot supply current grades. The original 67 games, exclusions, adverse evidence and models remain unchanged.
+
+The build and 534 tests passed, including public-file checks and synthetic comparisons. Chromium was unavailable. Replayed GitHub files locally with the source revisions and times supplied to the comparison. All 18 NFL file times were unchanged from `b7238e0d90` to `3f75d51669` with no differing event evidence. College revision `c26fe5ddcf` had 15 newer weeks and one added week against the December 13 pinned revision. All 34 current weekly files passed schedule validation. This was a targeted replay without a full private refresh.
+
+At 2:54 a.m. Eastern, all 17 upcoming college Week 20 and 16 NFL Week 17 starts checked matched by ID, ordered teams and kickoff. Two college starts and one NFL Week 16 start were overdue with no score in the weekly or corresponding archive file. Next, compare new weekly revisions with these checkpoints and require unique original archive agreement before grading. No new grades were assigned.

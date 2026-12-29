@@ -236,6 +236,20 @@ delete fields.bookBoardFilter;
 assert.deepEqual(shown(),[true,false,true]);
 """)
 
+    def test_schedule_checkpoint_timestamp_warnings_use_file_weeks(self):
+        self.run_script(r"""
+assert.equal(weeklyRevisionPanel(undefined),"");
+const info={previous:"abcdef1234",added:1,newer:4,same:3,conflicts:[]};
+const plain=weeklyRevisionPanel(info);
+assert.match(plain,/abcdef1234.*Newly indexed weeks · 1.*Newer file times · 4.*Same file times · 3/s);
+assert.doesNotMatch(plain,/details open|class="warning"/);
+const changed={...info,conflicts:[0,19]};
+const before=JSON.stringify(changed);
+assert.match(weeklyRevisionPanel(changed),/details open.*class="warning".*weeks 0, 19\./s);
+assert.equal(JSON.stringify(changed),before);
+assert.doesNotMatch(weeklyRevisionPanel({...info,previous:"<bad>",conflicts:["<bad>"]}),/<bad>/);
+""")
+
     def test_archive_score_changes_warn_only_on_prior_evidence_changes(self):
         self.run_script(r"""
 assert.equal(archiveScorePanel(undefined),"");

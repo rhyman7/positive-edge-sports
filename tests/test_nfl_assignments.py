@@ -101,7 +101,7 @@ class Assignments(unittest.TestCase):
         for week in (self.first, self.second):
             week["schedule"]["games"][0]["espnId"] = "987654321"
 
-        def collect(inputs, pinned, *, football_only, since_board=None):
+        def collect(inputs, pinned, *, football_only, since_board=None, since_schedules=None):
             self.store(self.first, self.second, folder=inputs / "nfl/data")
 
         output = self.folder / "review.html"

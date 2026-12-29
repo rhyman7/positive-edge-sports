@@ -1398,3 +1398,9 @@ Give a second week a zero-zero score and a kickoff one microsecond after the com
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_score_changes`. Use synthetic added, changed and deleted files. Check exact allowlisted reads, offsetting gains and losses, a zero-zero score, a same-winner revision, a fractional score near an integer, a changed college event ID, swapped teams, equivalent offsets and a one-microsecond kickoff change. Reject malformed earlier archives without printing their contents.
 
 For distinct board revisions, compare the file-week counts in Data health with `--check-football --since-board SHA`. Add `--fail-on-gaps` and expect exit 3 for a loss, revised score or changed matchup. Additions alone leave this alert clear. Verify the table opens for warnings, labels each row and omits scores. With no changes, expect no table. Confirm current grading and the existing schedule checks remain independent.
+
+## Weekly schedule checkpoints · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k schedule_checkpoint`. Check both league options separately and together with the board option. Reject malformed IDs, pinned comparisons, mismatched source revisions, a later prior commit, different seasons, dropped weeks and rollbacks of one microsecond. Include an empty NFL playoff round. Confirm reuse of the current commit needs no earlier fetch.
+
+With equal file timestamps, change a kickoff, weekly score, NFL provider reference or college mapping. Confirm the coverage and Data health warnings identify only the affected weeks. An equivalent offset must stay clear. Check exit 3 with `--fail-on-gaps` and confirm current verification remains unchanged with the comparison present. Test the disclosure with a keyboard on desktop and mobile when Chromium is available.

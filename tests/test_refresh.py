@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import os
 import subprocess
+import shutil
 import tempfile
 import unittest
 from unittest.mock import call, patch
@@ -137,7 +138,7 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), b"earlier")
 
     def test_duplicate_source_fields_fail_before_writing_a_review(self):
-        def collect(inputs, pinned, *, football_only=False, since_board=None):
+        def collect(inputs, pinned, *, football_only=False, since_board=None, since_schedules=None):
             folder = inputs / "nfl/data"
             folder.mkdir(parents=True)
             (folder / "season.json").write_text(
@@ -185,6 +186,148 @@ class PrivateOutput(unittest.TestCase):
             ) as read, self.assertRaises(ValueError):
                 season.schedules(self.folder, "nfl", manifest, None)
             read.assert_not_called()
+
+    def test_schedule_checkpoint_switches_require_current_full_ids(self):
+        old = "b" * 40
+        for flag in ("--since-nfl", "--since-cfb"):
+            for args in ([flag, "HEAD"], [flag, "A" * 40], [flag, old, "--pinned"],
+                         [flag + "=--upload-pack=private"]):
+                with self.subTest(args=args), patch("refresh.collect") as collect, redirect_stderr(StringIO()):
+                    with self.assertRaises(SystemExit) as stop:
+                        refresh.main(args)
+                    self.assertEqual(stop.exception.code, 2)
+                    collect.assert_not_called()
+        for args in (["--check-football"], ["--football-only"], []):
+            with patch("refresh.collect", side_effect=refresh.SourceFormatError("stop")) as collect:
+                destination = [] if "--check-football" in args else ["--output", str(self.output)]
+                with self.assertRaisesRegex(SystemExit, "stop"):
+                    refresh.main(args + destination + ["--since-board", old, "--since-nfl", "a" * 40, "--since-cfb", old])
+                self.assertEqual(collect.call_args.kwargs["since_schedules"], {"nfl": "a" * 40, "cfb": old})
+                self.assertEqual(collect.call_args.kwargs["since_board"], old)
+
+    def test_schedule_checkpoint_collection_and_identity_comparison(self):
+        old, current = "b" * 40, "a" * 40
+        index = dict(season=2026, weeks=[dict(week=1, games=1, ids=["1"])])
+        kickoff = "2026-12-10T13:00Z"
+        stamp = "2026-12-13T12:00:00.999999Z"
+        for repo in ("nfl", "cfb"):
+            if repo == "nfl":
+                game = dict(id="2026_01_A_B", away="Alpha", home="Beta", start=kickoff,
+                            awayScore=3, homeScore=7, espnId="123")
+                body = dict(schedule=dict(week=1, games=[game]))
+                edits = [dict(espnId=124), dict(homeScore=10), dict(awayScore=None, homeScore=None)]
+            else:
+                game = dict(id="1", week=1, completed=True, timeTbd=False, start=kickoff,
+                            away=dict(name="Alpha", key="alpha", abbr="A", score=3),
+                            home=dict(name="Beta", key="beta", abbr="B", score=7))
+                body = dict(weekGames=[game])
+                edits = [dict(away=dict(game["away"], key="other")), dict(home=dict(game["home"], score=10))]
+            weekly = dict(season=2026, week=1, generatedAt=stamp, **body)
+            previous = json.dumps(weekly).encode()
+            original = deepcopy(game)
+            reads = []
+
+            def source(cache, op, *args):
+                if op == "fetch" and args[-1] == old:
+                    self.assertEqual(args[-2], "origin")
+                if op == "rev-parse":
+                    return (old if args[0].endswith("^{commit}") else current).encode()
+                if op == "ls-tree":
+                    return b"data/season.json\ndata/weeks/1.json\ndata/weeks/2.json"
+                if op == "show":
+                    if "--format=%ct" in args:
+                        return b"1797163200" if args[-1] == old else b"1797163260"
+                    ref, name = args[0].split(":")
+                    reads.append((ref, name))
+                    if name == "data/season.json":
+                        return json.dumps(index).encode()
+                    self.assertEqual(name, "data/weeks/1.json")
+                    return previous if ref == old else json.dumps(weekly).encode()
+                return b""
+
+            for i, edit in enumerate([{}, *edits, dict(start="2026-12-10T13:00:00.000001Z")]):
+                game.clear()
+                game.update(original, **edit)
+                weekly["generatedAt"] = "2026-12-13T07:00:00.999999-05:00"
+                folder = self.folder / (repo + str(i))
+                with self.subTest(repo=repo, edit=i), patch.dict(refresh.SOURCES, {repo: current}, clear=True), patch(
+                    "refresh.git", side_effect=source
+                ), redirect_stdout(StringIO()) as log:
+                    refresh.collect(folder, False, since_schedules={repo: old})
+                    refs = json.loads((folder / "revisions.json").read_text())
+                    self.assertEqual(refs["scheduleComparisons"][repo],
+                                     dict(previous=old[:10], same=1, newer=0, added=0,
+                                          conflicts=[1] if edit else []))
+                    self.assertIn(current, log.getvalue())
+                    self.assertNotIn("Alpha", log.getvalue())
+            self.assertIn((old, "data/season.json"), reads)
+            weekly["generatedAt"] = "2026-12-13T12:00:00.999998Z"
+            with patch.dict(refresh.SOURCES, {repo: current}, clear=True), patch(
+                "refresh.git", side_effect=source
+            ), patch("refresh.render_review") as render, self.assertRaisesRegex(
+                refresh.SourceFormatError, "generation moved backward"
+            ):
+                refresh.run_refresh(self.output, False, since_schedules={repo: old})
+            render.assert_not_called()
+            self.assertFalse(self.output.exists())
+
+    def test_schedule_checkpoint_protects_index_and_pending_weeks(self):
+        current, old = "a" * 40, "b" * 40
+        committed = refresh.utc("2026-12-13T12:00Z")
+        prior = dict(season=2026, weeks=[dict(week=1, games=1),
+                                      {"week": 19, "games": 0, "from": None, "to": None}])
+        game = dict(id="2026_01_A_B", start="2026-12-14T00:00Z", away="Alpha", home="Beta",
+                    awayScore=None, homeScore=None)
+        def run(times, *, ref=old, when=b"1797163200", season=2026, resolved=old):
+            data = [b"", resolved.encode(), when, json.dumps(prior).encode()]
+            for n in [1, 19]:
+                data.append(json.dumps(dict(season=2026, week=n, generatedAt=committed.isoformat(),
+                                            schedule=dict(week=n, games=[game] if n == 1 else [], byes=[]))).encode())
+            with patch("refresh.git", side_effect=data) as git:
+                summary = refresh.compare_schedule(None, self.folder, "NFL", ref, current, committed,
+                                                   dict(prior, season=season), times)
+                if ref == current:
+                    git.assert_not_called()
+                return summary
+
+        tick = timedelta(microseconds=1)
+        self.assertEqual(run({1: committed, 19: committed}, ref=current),
+                         dict(added=0, newer=0, same=2, conflicts=[]))
+        self.assertEqual(run({n: committed + tick for n in (1, 2, 19)}),
+                         dict(added=1, newer=2, same=0, conflicts=[]))
+        for kwargs, reason in [
+            (dict(resolved=current), "Unexpected previous"),
+            (dict(when=b"1797163201"), "commit is newer"),
+            (dict(when=b"1797163199"), "generated after commit"),
+            (dict(season=2027), "Different NFL schedule season"),
+            (dict(times={1: committed}), "week 19 disappeared"),
+            (dict(times={1: committed + tick, 19: committed - tick}), "week 19 generation moved backward"),
+        ]:
+            args = dict(times={1: committed, 19: committed})
+            args.update(kwargs)
+            with self.subTest(reason=reason), self.assertRaisesRegex(refresh.SourceFormatError, reason):
+                run(**args)
+
+    def test_schedule_checkpoint_alerts_count_affected_weeks(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        report = dict(previous="b" * 10, same=1, newer=0, added=0, conflicts=[1])
+        nfl["audit"]["scheduleComparison"] = report
+        cfb["audit"]["scheduleComparison"] = dict(report, conflicts=[])
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as stop:
+                refresh.main(["--check-football", "--fail-on-gaps", "--since-nfl", "b" * 40])
+            self.assertEqual(stop.exception.code, 3)
+            self.assertIn("NFL attention | weekly timestamp conflicts 1", log.getvalue())
+            self.assertIn("Weekly records changed without a newer timestamp | weeks 1", log.getvalue())
+            self.assertNotIn("CFB attention", log.getvalue())
+        for bad in (dict(newer=1), dict(conflicts=[True]), dict(conflicts=[2]), dict(previous="private")):
+            nfl["audit"]["scheduleComparison"] = dict(report, **bad)
+            with self.assertRaises(ValueError):
+                season.weekly_revision_lines(nfl["audit"])
 
     def test_weekly_commit_limits_before_review(self):
         # Both timestamps are in the past at review. Only the second file
@@ -1199,6 +1342,14 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(review["audit"].pop("archiveScoreChanges"), [row])
         self.assertEqual(review, baseline)
 
+        # Weekly checkpoints work independently of board comparisons.
+        shutil.rmtree(self.folder / "previous-board")
+        summary = dict(previous="c" * 10, added=0, newer=0, same=1, conflicts=[1])
+        write("revisions.json", dict(scheduleComparisons=dict(nfl=summary)))
+        review = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(review["audit"].pop("scheduleComparison"), summary)
+        self.assertEqual(review, baseline)
+
     def test_archive_score_changes_alert_by_week_without_grading(self):
         now = forward.CUTOFF - timedelta(days=1)
         nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
@@ -1433,7 +1584,7 @@ class PrivateOutput(unittest.TestCase):
         snapshots = {}
         folders = []
 
-        def collect(folder, pinned, *, football_only, since_board=None):
+        def collect(folder, pinned, *, football_only, since_board=None, since_schedules=None):
             self.assertTrue(football_only)
             self.assertFalse(pinned)
             folders.append(folder)
@@ -1498,7 +1649,7 @@ class PrivateOutput(unittest.TestCase):
         now = forward.CUTOFF + timedelta(days=1)
         snapshots = {}
 
-        def collect(folder, pinned, *, football_only=False, since_board=None):
+        def collect(folder, pinned, *, football_only=False, since_board=None, since_schedules=None):
             snapshots.update(self.frozen_pair(folder, now))
 
         def integrate(folder, league, clock):

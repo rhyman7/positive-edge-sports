@@ -841,6 +841,9 @@ def integrate(base, league, now):
     games, listings, audit, conflicts, undated = matchups(
         league, board, events, names, teams, now
     )
+    comparisons = refs.get("scheduleComparisons", {})
+    if league in comparisons:
+        audit["scheduleComparison"] = comparisons[league]
     earlier = base / "previous-board"
     if earlier.exists():
         changes_by_week = refs.get("archiveScoreChanges", {}).get(league, [])
@@ -1891,9 +1894,31 @@ def schedule_coverage_lines(league, data, now):
     return lines
 
 
+def weekly_revision_lines(audit):
+    if "scheduleComparison" not in audit:
+        return []
+    summary = audit["scheduleComparison"]
+    check(isinstance(summary, dict) and set(summary) == {"previous", "added", "newer", "same", "conflicts"})
+    check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
+    inventory = audit["inventory"]
+    weeks = {row["week"] for row in inventory["weeks"]} | set(inventory.get("pendingRounds", []))
+    counts = [summary[field] for field in ("added", "newer", "same")]
+    check(all(type(n) is int and n >= 0 for n in counts) and sum(counts) == len(weeks))
+    conflicts = summary["conflicts"]
+    check(isinstance(conflicts, list) and all(type(n) is int and n in weeks for n in conflicts))
+    check(conflicts == sorted(set(conflicts)) and len(conflicts) <= summary["same"])
+    lines = [f'  Weekly schedule since {summary["previous"]} | newly indexed {summary["added"]}, '
+             f'newer file times {summary["newer"]}, same file times {summary["same"]}']
+    if conflicts:
+        lines.append("  Weekly records changed without a newer timestamp | weeks " +
+                     ", ".join(map(str, conflicts)))
+    return lines
+
+
 def coverage_lines(league, data, now):
     """Aggregate the same football review used for the page. Never print records."""
     lines = schedule_coverage_lines(league, data, now)
+    lines.extend(weekly_revision_lines(data["audit"]))
     lines.extend(result_coverage_lines(data, now))
     lines.extend(recent_result_lines(data, now))
     seen_weeks = set()
@@ -1925,6 +1950,9 @@ def current_football_gaps(data, now):
     # One source warning per league, independent of event-level gaps.
     if audit.get("sameMinuteChanges"):
         counts["board timestamp conflicts"] = 1
+    conflicts = audit.get("scheduleComparison", {}).get("conflicts")
+    if conflicts:
+        counts["weekly timestamp conflicts"] = len(conflicts)
     # Count affected files separately from event gaps. Moves can span two files.
     changed_weeks = sum(
         1 for row in audit.get("archiveScoreChanges", [])

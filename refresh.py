@@ -16,7 +16,7 @@ import time
 
 from evaluation import POINT_FIELDS, archive_score_changes, flagged_builds, forecast_rows, stamp
 from forward import CUTOFF, REVISION
-from preflight import SourceFormatError, manifest_weeks, source_json, utc, week_file_coverage
+from preflight import SourceFormatError, manifest_weeks, source_json, utc, week_evidence, week_file_coverage
 from season import (
     OutputPathError, current_football_gaps, football_review, render_review, review_path, write_review,
 )
@@ -158,6 +158,7 @@ def check_week_clocks(folder, league, indexed, committed):
     """Check every indexed file, including empty playoff rounds, before review."""
     if committed > datetime.now(timezone.utc):
         raise SourceFormatError(f"Invalid {league} schedule commit time")
+    times = {}
     for number in sorted(indexed):
         raw = (folder / "weeks" / f"{number}.json").read_bytes()
         try:
@@ -168,6 +169,55 @@ def check_week_clocks(folder, league, indexed, committed):
         # comparisons with kickoff, including the weekly final eligibility test.
         if generated.replace(microsecond=0) > committed:
             raise SourceFormatError(f"{league} week {number} generated after commit")
+        times[number] = generated
+    return times
+
+
+def compare_schedule(cache, folder, league, previous, current, committed, manifest, times):
+    """Check the prior index and compare only canonical weeks from that revision."""
+    if not re.fullmatch("[0-9a-f]{40}", previous):
+        raise SourceFormatError(f"Invalid previous {league} revision")
+    if previous == current:
+        return dict(added=0, newer=0, same=len(times), conflicts=[])
+
+    git(cache, "fetch", "-q", "--depth=1", "--filter=blob:none", "origin", previous)
+    if git(cache, "rev-parse", "FETCH_HEAD^{commit}").strip() != previous.encode():
+        raise SourceFormatError(f"Unexpected previous {league} revision")
+    earlier = _commit_time(cache, previous, league + " schedule")
+    if earlier > committed:
+        raise SourceFormatError(f"Previous {league} schedule commit is newer")
+    prior = source_json(git(cache, "show", previous + ":data/season.json"))
+    indexed = manifest_weeks(league, prior)
+    if prior["season"] != manifest["season"]:
+        raise SourceFormatError(f"Different {league} schedule season")
+    removed = indexed.keys() - times.keys()
+    if removed:
+        raise SourceFormatError(f"{league} week {min(removed)} disappeared from the season index")
+
+    newer = 0
+    conflicts = []
+    for number in sorted(indexed):
+        raw = git(cache, "show", f"{previous}:data/weeks/{number}.json")
+        old = source_json(raw)
+        if type(old["week"]) is not int or old["week"] != number:
+            raise SourceFormatError(f"Invalid previous {league} week {number}")
+        updated = utc(old["generatedAt"])
+        if updated.replace(microsecond=0) > earlier:
+            raise SourceFormatError(f"Previous {league} week {number} generated after commit")
+        if times[number] < updated:
+            raise SourceFormatError(f"{league} week {number} generation moved backward")
+        # The earlier snapshot must stand on its own. Its scores never enter
+        # the new evaluation, even when the current file has lost a final.
+        before = week_evidence(league, prior, old, earlier.replace(microsecond=999999))
+        if times[number] > updated:
+            newer += 1
+            continue
+        latest = source_json((folder / "weeks" / f"{number}.json").read_bytes())
+        after = week_evidence(league, manifest, latest, committed.replace(microsecond=999999))
+        if before != after:
+            conflicts.append(number)
+    return dict(added=len(times) - len(indexed), newer=newer,
+                same=len(indexed) - newer, conflicts=conflicts)
 
 
 def check_previous_board(cache, board, previous, current, *, current_time):
@@ -244,8 +294,11 @@ def check_board_clocks(tmp, current_time, previous_time=None):
             earlier = generated
 
 
-def collect(tmp, pinned, *, football_only=False, since_board=None):
-    if pinned and since_board is not None:
+def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedules=None):
+    since_schedules = since_schedules or {}
+    if since_schedules.keys() - BOARD_PATHS.keys():
+        raise SourceFormatError("Invalid schedule league")
+    if pinned and (since_board is not None or since_schedules):
         raise SourceFormatError("Cannot compare a pinned review")
     refs = {}
     week_names = {}
@@ -289,7 +342,8 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
             if index not in selected:
                 raise SourceFormatError("Missing football season index")
             materialize(index)
-            indexed = manifest_weeks(repo.upper(), source_json((tmp / repo / index).read_bytes()))
+            schedule = source_json((tmp / repo / index).read_bytes())
+            indexed = manifest_weeks(repo.upper(), schedule)
             files = {Path(p).stem for p in selected if p.startswith("data/weeks/")}
             week_file_coverage(indexed, files)
             week_names[repo] = files
@@ -302,7 +356,12 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
             list(pool.map(materialize, remaining))
         if repo in ("nfl", "cfb"):
             committed = _commit_time(cache, sha, repo.upper() + " schedule")
-            check_week_clocks(tmp / repo / "data", repo.upper(), indexed, committed)
+            folder = tmp / repo / "data"
+            times = check_week_clocks(folder, repo.upper(), indexed, committed)
+            if repo in since_schedules:
+                summary = compare_schedule(cache, folder, repo.upper(), since_schedules[repo],
+                                           sha, committed, schedule, times)
+                refs.setdefault("scheduleComparisons", {})[repo] = dict(summary, previous=since_schedules[repo][:10])
         if repo == "fb-value-board":
             board_commit = _commit_time(cache, sha, "board")
             refs["boardCommittedAt"] = board_commit.isoformat()
@@ -343,16 +402,17 @@ def collect(tmp, pinned, *, football_only=False, since_board=None):
                     (target / (league + ".json")).write_bytes(git(cache, "show", ref + ":" + path))
             if current_time is not None:
                 check_board_clocks(tmp, current_time, previous_time if "previous-board" in snapshots else None)
-        displayed = sha if repo == "fb-value-board" and not pinned else sha[:10]
+        displayed = sha if repo in ("nfl", "cfb", "fb-value-board") and not pinned else sha[:10]
         print(repo, len(selected), "input files", displayed, flush=True)
     (tmp / "revisions.json").write_text(json.dumps(refs))
     return week_names
 
 
-def check_football(pinned, *, fail_on_gaps=False, since_board=None):
+def check_football(pinned, *, fail_on_gaps=False, since_board=None, since_schedules=None):
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        week_names = collect(inputs, pinned, football_only=True, since_board=since_board)
+        week_names = collect(inputs, pinned, football_only=True, since_board=since_board,
+                             since_schedules=since_schedules)
         snapshot, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names)
     alerts = []
     if fail_on_gaps:
@@ -369,12 +429,13 @@ def check_football(pinned, *, fail_on_gaps=False, since_board=None):
         sys.exit(3)
 
 
-def run_refresh(output, pinned, *, coverage=False, football_only=False, since_board=None):
+def run_refresh(output, pinned, *, coverage=False, football_only=False, since_board=None, since_schedules=None):
     output = review_path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        week_names = collect(inputs, pinned, football_only=football_only, since_board=since_board)
+        week_names = collect(inputs, pinned, football_only=football_only, since_board=since_board,
+                             since_schedules=since_schedules)
         lines = []
         html = render_review(
             inputs, coverage=lines if coverage else None, require_forward=not pinned,
@@ -395,6 +456,11 @@ def main(argv=None):
         "--since-board", metavar="SHA",
         help="Check 2026 forecasts, archive scores, board times and missing schedule IDs against a previous full board commit ID",
     )
+    for league in BOARD_PATHS:
+        parser.add_argument(
+            "--since-" + league, metavar="SHA",
+            help=f"Check weekly files against an earlier {league.upper()} schedule commit",
+        )
     parser.add_argument("--output", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -413,22 +479,30 @@ def main(argv=None):
         help="Print schedule coverage, result gaps and frozen cohort counts after saving",
     )
     args = parser.parse_args(argv)
-    if args.since_board is not None:
-        if args.pinned or not re.fullmatch("[0-9a-f]{40}", args.since_board):
-            parser.error("--since-board requires a full lowercase commit ID without --pinned")
+    checkpoints = {}
+    for source in ("board", *BOARD_PATHS):
+        revision = getattr(args, "since_" + source)
+        if revision is None:
+            continue
+        if args.pinned or not re.fullmatch("[0-9a-f]{40}", revision):
+            parser.error(f"--since-{source} requires a full lowercase commit ID without --pinned")
+        if source != "board":
+            checkpoints[source] = revision
     if args.fail_on_gaps and (not args.check_football or args.pinned):
         parser.error("--fail-on-gaps requires --check-football without --pinned")
     if args.check_football and args.output is not None:
         parser.error("--check-football cannot be used with --output")
     try:
         if args.check_football:
-            check_football(args.pinned, fail_on_gaps=args.fail_on_gaps, since_board=args.since_board)
+            check_football(args.pinned, fail_on_gaps=args.fail_on_gaps, since_board=args.since_board,
+                           since_schedules=checkpoints)
             return
         prefix = "Positive-Edge-Football" if args.football_only else "Positive-Edge"
         name = datetime.now(timezone.utc).strftime(prefix + "-%Y%m%d-%H%M%S.html")
         output = run_refresh(
             args.output or Path.home() / "PositiveEdge" / name, args.pinned,
             coverage=args.coverage, football_only=args.football_only, since_board=args.since_board,
+            since_schedules=checkpoints,
         )
     except SourceFormatError as exc:
         sys.exit(f"Refresh rejected. {exc}. Check the source revision and try again.")

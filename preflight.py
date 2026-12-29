@@ -502,6 +502,12 @@ def _comparison_events(league, week, events):
         yield gid, row
 
 
+def week_evidence(league, manifest, week, clock):
+    """Compare validated schedule and result fields independent of row order."""
+    _, events = inspect_week(league, manifest, week, clock)
+    return dict(_comparison_events(league, week, events))
+
+
 def _changed_side(previous, current):
     # Missing college keys have no identity to compare. An added key alone
     # is not evidence that an earlier mapping changed.

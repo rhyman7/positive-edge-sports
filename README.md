@@ -33,6 +33,7 @@ For a script that needs to distinguish current gaps from a failed refresh, run `
 
 - **Schedule** covers the next seven days. Check unmatched IDs, including rejected board starts and frozen games missing their weekly listing. For matched games, refresh if either file is over 24 hours old now or will exceed that age by a kickoff in the next 24 hours.
 - **Recent board IDs still missing weekly listings** flags a separate schedule gap six hours after a board kickoff, until 24 hours have elapsed. An existing frozen alert for the same ID takes precedence.
+- **Weekly timestamp conflicts** requires `--since-nfl SHA` or `--since-cfb SHA`. It counts file weeks with schedule or result changes despite an unchanged update time. Check the listed weeks against the earlier revision.
 - **Archive weeks needing score review** requires `--since-board SHA`. It counts each file week with a lost score, revised score or different matchup once. New scores alone do not trigger this alert. Review weekly evidence separately.
 - **Board timestamp conflicts** requires `--since-board SHA`. If two schedules differ despite the same generation minute, the check flags the affected league once. Open **Data health → Different schedules at the same timestamp** to compare the rows.
 - **Previous board IDs absent from both schedules** requires `--since-board SHA`. It flags an earlier ID immediately if it has vanished from both the current board and every indexed weekly file. Existing frozen alerts take precedence for the same ID.
@@ -109,6 +110,14 @@ If a current 2026 refresh reports **Missing original forecast exclusion**, keep 
 If you see **Original forecast history changed**, keep the previous review. Compare both 2026 football logs with the December 13 checkpoint through the cutoff minute. Check for missing, edited, duplicated or newly backdated entries, including excluded rows. A **CFB forecast history** count means only the week and corresponding game ID changed for that many complete histories. Review the schedule independently before interpreting the results.
 
 Current 2026 refreshes check each football forecast against the board commit that contains it. If you see **Forecast entry after board commit**, compare the forecast's UTC minute with the commit time. A future kickoff is fine. For **Invalid new forecast identity**, check the season, week, teams and game ID together. For **Invalid current board time**, check your clock and whether the commit falls between the December 13 cutoff and the refresh. Keep the last successful review and its board ID until the check passes.
+
+To check weekly schedules against a previous successful refresh, save the full 40-character commit IDs from the `nfl` and `cfb` input lines. Use either or both options below, replacing each placeholder with the ID from that league’s repository.
+
+    python3 refresh.py --check-football --fail-on-gaps --since-nfl NFL_SHA --since-cfb CFB_SHA
+
+These options also work when saving a review and alongside `--since-board`. Use them for current reviews of the same season. In **Data health → Weekly schedule since revision**, check how many weeks were added, updated or retained the same file time. The comparison includes empty NFL playoff rounds. A new Git commit can leave all weekly files unchanged.
+
+If a week disappears from the season index or its update time moves backward, the refresh stops before saving. Keep the earlier review and check both source revisions. For an unchanged update time, the review flags changes to event IDs, kickoff times, team codes and mappings, NFL provider references and weekly final candidates. The warning compares the two files only. Use the weekly and archive checks for result verification.
 
 To protect entries recorded after December 13, keep the full 40-character ID from the `fb-value-board` input line of a successful current review. On the next refresh, add `--since-board SHA`, replacing `SHA` with that ID. For example, `python3 refresh.py --check-football --fail-on-gaps --since-board SHA` checks both football logs and exclusions without saving a page. Use the same option when saving a review. It works only for current 2026 data.
 

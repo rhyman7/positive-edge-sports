@@ -3027,6 +3027,17 @@ function recentResults() {
     ${ordered.map(recentKickoff).join("")}</details>`;
 }
 
+function weeklyRevisionPanel(summary) {
+  if (!summary) return "";
+  const { previous, added, newer, same, conflicts } = summary;
+  const warning = conflicts.length
+    ? `<p class="warning">Weekly records changed without a newer timestamp in weeks ${conflicts.map(esc).join(", ")}. Compare listings, teams, kickoffs and scores with the earlier files before relying on them.</p>`
+    : "";
+  return `<details${warning ? " open" : ""}><summary>Weekly schedule since revision ${esc(previous)}</summary>
+    <p>Newly indexed weeks · ${esc(added)} · Newer file times · ${esc(newer)} · Same file times · ${esc(same)}</p>
+    ${warning}<p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
+}
+
 function archiveScorePanel(rows) {
   if (!rows?.length) return "";
   const attention = rows.some((r) => r.lost || r.revised || r.differentMatchup);
@@ -3844,6 +3855,7 @@ function scheduleSummary() {
   ${sameMinutePanel(a.sameMinuteChanges)}
   ${missingPreviousPanel(a.missingPreviousStarts)}
   ${startTable(a)}
+  ${weeklyRevisionPanel(a.scheduleComparison)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}
   ${archiveScorePanel(a.archiveScoreChanges)}
   ${archiveWeekReview(a)}
