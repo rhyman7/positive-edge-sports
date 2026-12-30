@@ -348,6 +348,14 @@ FREEZE_MOVES = {
     "retimedAndRevised": ("revisedEarlier", "revisedLaterThrough", "revisedLaterAfter"),
 }
 
+# Keep both margins of the same-matchup comparison. Week totals alone
+# cannot identify which type of edit spanned a scheduled kickoff.
+FORECAST_EDIT_TIMING = {
+    kind: dict(bothBefore=prefix + "Before", crossedKickoff=prefix + "Crossed",
+               bothAtOrAfter=prefix + "AtOrAfter")
+    for kind, prefix in (("revised", "revised"), ("retimed", "retimed"), ("retimedAndRevised", "bothEdited"))
+}
+
 
 def _compare_forecast_starts(counts, old, new):
     """Compare freezes across schedules only for the same event and ordered teams."""
@@ -392,6 +400,8 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
             counts.update(dict.fromkeys(sorted(FORECAST_MATCHUP_FIELDS), 0))
             for fields in FREEZE_MOVES.values():
                 counts.update(dict.fromkeys(fields, 0))
+            for fields in FORECAST_EDIT_TIMING.values():
+                counts.update(dict.fromkeys(fields.values(), 0))
     for gid in before.keys() & after.keys():
         old, new = before[gid], after[gid]
         if old.matchup != new.matchup:
@@ -401,7 +411,6 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
             continue
         if old.frozen != new.frozen:
             change = "retimed" if old.values == new.values else "retimedAndRevised"
-            counts[change] += 1
             if current_time is not None:
                 earlier, through, after_checkpoint = FREEZE_MOVES[change]
                 if new.frozen < old.frozen:
@@ -411,11 +420,14 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
                 else:
                     counts[after_checkpoint] += 1
         elif old.values != new.values:
-            counts["revised"] += 1
+            change = "revised"
         else:
             continue
+        counts[change] += 1
         if current_time is not None:
-            counts[timing(new.matchup[1])] += 1
+            phase = timing(new.matchup[1])
+            counts[phase] += 1
+            counts[FORECAST_EDIT_TIMING[change][phase]] += 1
     return counts
 
 

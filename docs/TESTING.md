@@ -1540,3 +1540,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Archive origin changes · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_origin -k archive_forecast -k archive_score`. Check both directions, including offsetting changes, equivalent offsets, a one-microsecond kickoff change, a changed college ID, reversed teams, unresolved schedules and missing flags. Ensure incomplete rows can trigger exit 3 by themselves. Verify that compared and uncompared builds use identical current grading evidence, and that the accessible table contains only week numbers and counts.
+
+## Forecast edits by commit timing · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast -k archive_score -k archive_origin`. Mix probability, freeze and combined edits in a single week for each league. Test equality with either commit and one microsecond on either side. Reject missing, negative or boolean cells, inconsistent row or column totals and impossible freeze movements even when both totals agree. Check that reports without the breakdown still render, pregame-only weeks omit the extra table and no probability values or event identifiers reach the output.

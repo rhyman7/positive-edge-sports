@@ -1826,6 +1826,61 @@ class PrivateOutput(unittest.TestCase):
         with self.assertRaises(refresh.SourceFormatError):
             refresh.archive_changes(archive(False), archive(True), "nfl", 2026, later, current_time=earlier)
 
+    def test_archive_forecast_edit_timing_reconciles_both_axes_and_legacy_rows(self):
+        earlier = refresh.utc("2026-12-13T20:00Z")
+        later = earlier + timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+
+        def snapshot(current):
+            games = {}
+            # All change types occur. One pregame freeze advances past the checkpoint.
+            starts = [earlier, earlier + tick, later, later + tick, earlier - tick, later, later + tick]
+            for code, start in zip("ABCDEFG", starts):
+                gid = f"2026_00_{code}_H"
+                freeze = "19:00"
+                if current and code in "BCDEG":
+                    freeze = "20:01" if code == "D" else "19:01"
+                value = 0.7 if current and code in "ACEFG" else 0.5
+                games[gid] = dict(id=gid, game_id=ord(code), backfilled=False, away=code, home="H",
+                                  kickoff=start.isoformat(), frozen_at="2026-12-13 " + freeze,
+                                  win=dict(raw=0, adj=value, market=1), private="hidden")
+            return json.dumps(dict(season=2026, games=games))
+
+        for league in ("nfl", "cfb"):
+            changes = refresh.archive_changes(snapshot(False), snapshot(True), league, 2026,
+                                              earlier, current_time=later)
+            row = dict(week=0, **changes["archiveForecastChanges"])
+            self.assertFalse(any(changes["archiveScoreChanges"].values()))
+            self.assertEqual((row["revisedBefore"], row["retimedBefore"], row["bothEditedBefore"]), (0, 1, 1))
+            self.assertEqual((row["revisedCrossed"], row["retimedCrossed"], row["bothEditedCrossed"]), (1, 1, 1))
+            self.assertEqual((row["revisedAtOrAfter"], row["retimedAtOrAfter"], row["bothEditedAtOrAfter"]),
+                             (1, 0, 1))
+
+            def report(record):
+                return list(season.archive_revision_lines(dict(archiveForecastChanges=[record])))[0]
+
+            line = report(row)
+            self.assertIn("edits (crossed kickoff) · probabilities only 1, freeze only 1, both 1", line)
+            self.assertIn("edits (both at or after kickoff) · probabilities only 1, freeze only 0, both 1", line)
+            self.assertNotRegex(line, "2026_00|hidden|0[.]7")
+            for bad in (dict(row, revisedBefore=False), dict(row, retimedBefore=-1),
+                        dict(row, revisedCrossed=0, retimedCrossed=2),
+                        dict(row, bothEditedBefore=0, bothEditedCrossed=2),
+                        {k: v for k, v in row.items() if k != "revisedBefore"}):
+                with self.assertRaises(ValueError):
+                    report(bad)
+            # Keep both totals unchanged but move every freeze-only edit
+            # after kickoff. One new freeze is later than the first commit.
+            invalid = dict(row, retimedBefore=0, retimedCrossed=0, retimedAtOrAfter=2,
+                           revisedBefore=1, revisedAtOrAfter=0, bothEditedCrossed=2, bothEditedAtOrAfter=0)
+            with self.assertRaises(ValueError):
+                report(invalid)
+            legacy = {k: v for k, v in row.items() if not k.startswith(
+                ("revisedBefore", "revisedCrossed", "revisedAtOrAfter", "retimedBefore",
+                 "retimedCrossed", "retimedAtOrAfter", "bothEdited"))}
+            self.assertNotIn("edits (", report(legacy))
+            self.assertIn("crossed kickoff 3", report(legacy))
+
     def test_archive_forecast_freeze_direction_keeps_probability_edits_separate(self):
         checkpoint = refresh.utc("2026-12-13T20:00:49Z")
         latest = checkpoint + timedelta(hours=1)

@@ -840,6 +840,14 @@ A missing ID has no weekly file age and cannot contribute to weekly overdue coun
 
 In private `audit.archiveForecastChanges` rows, `bothBefore`, `crossedKickoff` and `bothAtOrAfter` partition the sum of `revised`, `retimed` and `retimedAndRevised` by file week. These counts use the two Git committer timestamps and shared scheduled kickoff. Equality with kickoff goes on the at-or-after side. Exclude additions, losses and different matchups from this partition. Older reviews may omit all three fields. Reject incomplete groups, negative or noninteger counts and inconsistent totals.
 
+The optional grid below partitions the same edits by both change type and commit timing. It requires all nine integer counts together. Each row must sum to its change total and each column to its timing total. In each freeze category, a freeze later than the earlier commit can occur only in the first two columns.
+
+| Change total | Both before kickoff | Crossed kickoff | Both at or after kickoff |
+| --- | --- | --- | --- |
+| `revised` | `revisedBefore` | `revisedCrossed` | `revisedAtOrAfter` |
+| `retimed` | `retimedBefore` | `retimedCrossed` | `retimedAtOrAfter` |
+| `retimedAndRevised` | `bothEditedBefore` | `bothEditedCrossed` | `bothEditedAtOrAfter` |
+
 When both commit times are available, five additional fields group appearances and disappearances of comparable forecasts. Older reviews can omit this group as a whole.
 
 - `addedBefore` and `addedCrossedKickoff` partition `added` by whether the newer commit preceded kickoff or reached it. The existing `addedAfterStart` count covers additions where even the earlier commit was at or after kickoff. All use the newer forecast’s scheduled start.

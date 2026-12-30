@@ -3538,6 +3538,27 @@ function forecastKickoffChanges(rows) {
     <p>Freeze counts are part of each move total. Check the schedule history and live log to establish which kickoff applied when the forecast was recorded. A schedule change alone cannot establish when play began.</p>`;
 }
 
+function forecastEditTiming(rows) {
+  const entries = [];
+  let crossed = false;
+  for (const r of rows) {
+    if (r.revisedBefore === undefined || !(r.crossedKickoff || r.bothAtOrAfter)) continue;
+    if (r.bothBefore)
+      entries.push([r.week, "Both before kickoff", r.revisedBefore, r.retimedBefore, r.bothEditedBefore].map(esc));
+    if (r.crossedKickoff) {
+      crossed = true;
+      entries.push([r.week, "Crossed kickoff", r.revisedCrossed, r.retimedCrossed, r.bothEditedCrossed].map(esc));
+    }
+    if (r.bothAtOrAfter)
+      entries.push([r.week, "Both at or after kickoff", r.revisedAtOrAfter, r.retimedAtOrAfter, r.bothEditedAtOrAfter].map(esc));
+  }
+  if (!entries.length) return "";
+  return `<h4>Forecast edits by commit timing</h4>
+    <p>These weeks include edits where the newer board reached or passed scheduled kickoff. Each edit to the same matchup counts once in this table.</p>
+    ${table(["File week", "Board commits", "Probabilities only", "Freeze time only", "Both"], entries, "Forecast edits by commit timing")}
+    ${crossed ? "<p>When the comparison crosses kickoff, the edit could have happened on either side. Compare the last pregame commit with the next one and check the live log before drawing conclusions.</p>" : ""}`;
+}
+
 function forecastFreezeMoves(rows) {
   const entries = [];
   for (const r of rows) {
@@ -3581,6 +3602,7 @@ function archiveForecastPanel(rows) {
   return `<details${attention ? " open" : ""}><summary>Archive forecast changes since the previous board</summary>
     ${attention ? '<p class="warning">Compare the archive revisions and live log before interpreting retrospective performance.</p>' : ""}
     ${table(["File week", "Forecast records", "Same matchup", ...(timed ? ["Same matchup by commit time"] : []), "Different matchup"], cells, "Changes to original archive forecasts")}
+    ${forecastEditTiming(rows)}
     ${forecastFreezeMoves(rows)}
     ${forecastKickoffChanges(rows)}
     ${changes.length ? `<h4>Additions and losses by commit time</h4>

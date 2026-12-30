@@ -2896,3 +2896,15 @@ The build, 616 tests and public-file checks passed. Synthetic fixtures verified 
 At 10:57 a.m. Eastern, the two changed football archive files between boards `c333f32b24` and `7856e295ef` showed no origin or score changes. The Week 17 NFL and Week 20 college forecast edits were between pregame commits. The seven-day check matched 16 NFL starts in Weeks 17–18 at `ad396ad62f` and 14 college starts at `1a3ee018ff`. Both sources met the 24-hour freshness limit for the three December 30 college starts. Week 20 had no overdue weekly finals. One older ten-minute kickoff difference remains excluded.
 
 Next, check the first December 30 college start against both sources at the 5:30 p.m. Eastern six-hour mark if still missing. Compare the next board with the pregame checkpoint to identify any forecast edits spanning kickoff.
+
+## Separate forecast edits by commit timing · December 30, 2026
+
+Data health and coverage now distinguish probability edits, freeze time edits and changes to both for comparisons reaching scheduled kickoff. Counts reconcile by edit type and commit interval before rendering. Earlier reports retain the totals they support. The original 67 games, exclusions, adverse evidence, models and grades are unchanged.
+
+The build, 618 tests and public-file checks passed. Synthetic testing covered both leagues, exact kickoff boundaries and inconsistent counts. Node checked the table. The local Chromium launcher could not find its browser executable.
+
+At 11:58 a.m. Eastern, board `d5a399d0cd` matched 16 NFL starts in Weeks 17–18 at `ad396ad62f` and 13 college starts in Week 20 at `1a3ee018ff` over seven days. Both remaining December 30 college starts met the 24-hour freshness limit. There were no overdue Week 20 finals. The separate ten-minute kickoff discrepancy remains excluded.
+
+The comparison from `7856e295ef` to `d5a399d0cd` spanned the 11:30 a.m. college kickoff and showed a change to both the freeze minute and probabilities for that matchup. The same archived values as the 11:34 a.m. commit were already present at 11:12 a.m. in `29ea3ce3e3`. These snapshots do not establish publication time.
+
+Next, check for a weekly final and a matching original archive score at 5:30 p.m. Eastern if still missing. Use a pregame checkpoint for the 3 p.m. start and compare the nearest commits across kickoff.

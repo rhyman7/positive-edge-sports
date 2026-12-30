@@ -411,6 +411,26 @@ assert.match(html,/commit times.*cannot establish when/s);
 assert.doesNotMatch(archiveForecastPanel([{...timed,bothBefore:"<bad>"}]),/<bad>/);
 """)
 
+    def test_archive_forecast_edit_timing_distinguishes_probability_and_freeze_changes(self):
+        self.run_script(r"""
+const old={week:0,added:0,lost:0,revised:2,retimed:2,retimedAndRevised:3,differentMatchup:0,
+  addedAfterStart:0,bothBefore:2,crossedKickoff:3,bothAtOrAfter:2};
+const row={...old,revisedBefore:0,retimedBefore:1,bothEditedBefore:1,
+  revisedCrossed:1,retimedCrossed:1,bothEditedCrossed:1,
+  revisedAtOrAfter:1,retimedAtOrAfter:0,bothEditedAtOrAfter:1,note:"private"};
+const before=JSON.stringify(row);
+assert.doesNotMatch(archiveForecastPanel([old]),/Forecast edits by commit timing/);
+const html=archiveForecastPanel([row]);
+assert.match(html,/aria-label="Forecast edits by commit timing".*Probabilities only.*Freeze time only.*Both/s);
+assert.match(html,/scope="row">0<.*Crossed kickoff<.*>1<.*>1<.*>1</s);
+assert.match(html,/Both at or after kickoff<.*>1<.*>0<.*>1</s);
+assert.match(html,/last pregame commit/);
+assert.doesNotMatch(html,/private/);
+assert.equal(JSON.stringify(row),before);
+assert.doesNotMatch(forecastEditTiming([{...row,week:"<bad>",revisedAtOrAfter:"<bad>"}]),/<bad>/);
+assert.equal(forecastEditTiming([{...row,crossedKickoff:0,bothAtOrAfter:0}]),"");
+""")
+
     def test_archive_forecast_additions_and_losses_show_uncertain_timing(self):
         self.run_script(r"""
 const old={week:0,added:1,lost:0,revised:0,differentMatchup:0,addedAfterStart:0,

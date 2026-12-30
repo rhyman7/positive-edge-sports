@@ -13,6 +13,7 @@ from pathlib import Path
 from build import ROOT, season_page
 from evaluation import (
     ArchiveWeeks,
+    FORECAST_EDIT_TIMING,
     FORECAST_MATCHUP_FIELDS,
     FREEZE_MOVES,
     archive_status,
@@ -2487,6 +2488,28 @@ def _freeze_move_summary(row):
     return "".join(parts)
 
 
+def _forecast_edit_summary(row):
+    """Reconcile each edit type and each commit interval independently."""
+    for kind, fields in FORECAST_EDIT_TIMING.items():
+        check(sum(row[key] for key in fields.values()) == row[kind])
+        if kind in FREEZE_MOVES:
+            # A new pregame freeze later than the checkpoint cannot belong
+            # to a game that already started by the earlier commit.
+            after = FREEZE_MOVES[kind][2]
+            check(row[after] <= row[kind] - row[fields["bothAtOrAfter"]])
+    parts = []
+    for phase, label in (("bothBefore", "both before kickoff"),
+                         ("crossedKickoff", "crossed kickoff"),
+                         ("bothAtOrAfter", "both at or after kickoff")):
+        revised = row[FORECAST_EDIT_TIMING["revised"][phase]]
+        retimed = row[FORECAST_EDIT_TIMING["retimed"][phase]]
+        both = row[FORECAST_EDIT_TIMING["retimedAndRevised"][phase]]
+        check(revised + retimed + both == row[phase])
+        if row[phase] and (row["crossedKickoff"] or row["bothAtOrAfter"]):
+            parts.append(f" | edits ({label}) · probabilities only {revised}, freeze only {retimed}, both {both}")
+    return "".join(parts)
+
+
 def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
     origins = audit.get("archiveOriginChanges", [])
@@ -2525,6 +2548,10 @@ def archive_revision_lines(audit):
             if has_moves:
                 for keys in FREEZE_MOVES.values():
                     expected.update(keys)
+            has_edits = has_moves and "revisedBefore" in row
+            if has_edits:
+                for keys in FORECAST_EDIT_TIMING.values():
+                    expected.update(keys.values())
             check(set(row) == expected)
             check(all(type(n) is int and n >= 0 for n in row.values()))
             week = row["week"]
@@ -2539,6 +2566,8 @@ def archive_revision_lines(audit):
                     check(sum(row[k] for k in timing) == row["revised"] + row["retimed"] + row["retimedAndRevised"])
                     line += (f' | same matchup by commit time · both before {row["bothBefore"]}, '
                              f'crossed kickoff {row["crossedKickoff"]}, both at or after {row["bothAtOrAfter"]}')
+                if has_edits:
+                    line += _forecast_edit_summary(row)
                 if has_moves:
                     line += _freeze_move_summary(row)
                 if changes_timed:
