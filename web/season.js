@@ -2622,6 +2622,7 @@ function showGapReview(button, { gap: g, index, early }, personal = false) {
     <p>Scheduled kickoff · ${formatTime(g.time)}</p>
     <p><strong>Weekly report</strong> · ${status}<br>
     Updated ${formatTime(g.updated)} · <span data-file-age="${index}"></span></p>
+    ${early ? "" : overdueSnapshotDetails(g)}
     ${precise ? `<p>Review built · ${bookUTC(data.built)}</p>` : ""}
     <p><strong>Archive</strong> · ${esc(g.archive)}</p>${archiveDetails(g)}
     <p class="warning">${esc(g.reason)}</p>
@@ -2637,11 +2638,53 @@ function gapTiming(row) {
   return weeklyFileTiming(reviewTime(row.time), reviewTime(row.updated));
 }
 
+const overdueSnapshotLabels = {
+  sixBoard: "Board commit only",
+  sixWeekly: "Weekly file only",
+  sixNeither: "Neither timestamp",
+  sixBoth: "Both timestamps",
+};
+
+// Git dates the selected tree. An archive file may be unchanged for many commits.
+function overdueSnapshot(row, audit = d.audit) {
+  if (row.final || !audit?.boardCommittedAt) return;
+  const board = preciseInstant(audit.boardCommittedAt);
+  const generated = preciseInstant(d.generated);
+  const due = preciseInstant(row.time, 6);
+  const updated = preciseInstant(row.updated);
+  const built = preciseInstant(data.built);
+  if (!board || !generated || !due || !updated || !built ||
+      board < generated || board > built || due > built || updated > built) return;
+  const key = board >= due
+    ? (updated >= due ? "sixBoth" : "sixBoard")
+    : (updated >= due ? "sixWeekly" : "sixNeither");
+  const previous = preciseInstant(audit.sameScoreFiles?.previous);
+  const file = audit.sameScoreFiles?.files?.[row.id];
+  const unchanged = previous && previous < due && due <= board && row.archive === "No score" &&
+    Number.isInteger(file) && file >= 0 && file <= 99;
+  return { key, due, board, previous, file, unchanged };
+}
+
+function overdueSnapshotDetails(row) {
+  const timing = overdueSnapshot(row);
+  if (!timing) return "";
+  const recheck = timing.key === "sixBoard" || timing.key === "sixNeither"
+    ? " Check a weekly file generated at or after the six-hour mark."
+    : "";
+  const archive = timing.unchanged
+    ? `Archive week ${timing.file} was identical in this commit and the one at ${bookUTC(timing.previous)}. Check a newer archive.`
+    : "The archive file may predate this commit.";
+  return `<p>Six-hour check<br>${bookUTC(timing.due)}</p>
+    <p>Board commit<br>${bookUTC(timing.board)}</p>
+    <p>At or past six hours · ${overdueSnapshotLabels[timing.key]}. ${archive}${recheck}</p>`;
+}
+
 function gapStatus(row) {
   if (row.final) return "Unverified final";
   return `Overdue<details class="gapTiming"><summary>File · ${gapTiming(row)}</summary>
     <p>Scheduled kickoff<br>${reviewUTC(row.time)}</p>
     <p>Weekly file<br>${reviewUTC(row.updated)}</p>
+    ${overdueSnapshotDetails(row)}
     <p>Review built<br>${reviewUTC(data.built)}</p></details>`;
 }
 
@@ -2807,11 +2850,20 @@ function overdueWeeks(audit, now = reviewClock()) {
 function gapTimingFilter(a) {
   if (!a.overdue) return "";
   const counts = new Map();
+  const snapshotCounts = new Map();
+  let unchanged = 0;
   for (const row of a.gaps) {
     const label = gapTiming(row);
     counts.set(label, (counts.get(label) || 0) + 1);
+    const timing = overdueSnapshot(row, a);
+    if (timing?.unchanged) unchanged++;
+    if (timing) snapshotCounts.set(timing.key, (snapshotCounts.get(timing.key) || 0) + 1);
   }
+  const snapshots = Object.entries(overdueSnapshotLabels)
+    .filter(([key]) => snapshotCounts.has(key))
+    .map(([key, label]) => [key, `${label} (${snapshotCounts.get(key)})`]);
   const kickoffOptions = [];
+  if (unchanged) kickoffOptions.push(["sixUnchanged", `Unchanged archive file across six hours (${unchanged})`]);
   for (const [key, label] of [
     ["oldest", "Oldest overdue kickoff"],
     ["dayOld", "Overdue · 24h+ since kickoff"],
@@ -2832,6 +2884,7 @@ function gapTimingFilter(a) {
   return `<p><strong>Weekly files for overdue games</strong><br>
     Before kickoff · ${before} · At kickoff · ${at} · After kickoff · ${after}</p>
     <p>Open the file timing in the Status column for exact times. A later update alone cannot confirm that play ended.</p>
+    ${snapshots.length ? "<p><strong>At or past six hours</strong> compares the weekly file time and board commit with each overdue game’s check time. A commit can contain an older archive. Use Evidence needed to see which scores are missing.</p>" : ""}
     <p id="gapTimingHelp">Kickoff filters use the review build time. The oldest group includes all overdue games tied for the earliest start across weeks. File age is separate.</p>
     <label>Status and weekly file timing<select id="gapTiming" aria-describedby="gapTimingHelp">${options([
       ["", "All result gaps"],
@@ -2841,7 +2894,7 @@ function gapTimingFilter(a) {
         ? [["after", "All after kickoff (" + after + ")"]]
         : []),
       ...groups.map((label) => [label, label + " (" + counts.get(label) + ")"]),
-    ])}</select></label>`;
+    ])}${snapshots.length ? `<optgroup label="At or past six hours">${options(snapshots)}</optgroup>` : ""}</select></label>`;
 }
 
 function gapMatchup(id, match) {
@@ -2967,6 +3020,8 @@ function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
 function matchesGapTiming(row, timing, audit = d.audit) {
   if (!timing) return true;
   if (timing === "overdue") return !row.final;
+  if (timing === "sixUnchanged") return !!overdueSnapshot(row, audit)?.unchanged;
+  if (Object.hasOwn(overdueSnapshotLabels, timing)) return overdueSnapshot(row, audit)?.key === timing;
   if (timing === "oldest")
     return !row.final && !!audit.oldestPending && row.time === audit.oldestPending;
   if (timing === "dayOld")

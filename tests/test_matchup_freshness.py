@@ -2712,6 +2712,59 @@ assert.equal(agePicker.value, "");
 assert.equal(JSON.stringify(d), before);
 """)
 
+    def test_overdue_snapshot_filter_preserves_microseconds_and_evidence(self):
+        self.run_script(r"""
+data.built="2026-10-31T12:00:00.000001+00:00";
+const at="2026-10-31T10:00:00.000001+00:00", earlier="2026-10-31T10:00:00+00:00";
+const base={time:"2026-10-31T04:00:00.000001+00:00",updated:at,week:0,
+  away:"Alpha",home:"Beta",final:false,archive:"No score",reason:"Score missing"};
+const later="2026-10-31T04:00:00.000002+00:00";
+const gaps=[{...base,id:"both"},{...base,id:"board",updated:earlier,week:1},
+  {...base,id:"weekly",time:later,updated:"2026-10-31T11:00:00+00:00",week:2},
+  {...base,id:"neither",time:later,updated:earlier,week:1},
+  {...base,id:"recorded",updated:earlier,week:1,archive:"Score recorded"},{...base,id:"final",final:true}];
+d.generated=earlier;
+d.audit={gaps,overdue:5};
+assert.doesNotMatch(gapTimingFilter(d.audit),/Board commit only/);
+assert.doesNotMatch(gapStatus(gaps[1]),/Board commit/);
+d.audit.boardCommittedAt=at;
+d.audit.sameScoreFiles={previous:earlier,files:{board:0}};
+const original=JSON.stringify(d);
+const html=gapTimingFilter(d.audit);
+assert.match(html,/Board commit only \(2\)/);
+assert.match(html,/Weekly file only \(1\)/);
+assert.match(html,/Both timestamps \(1\)/);
+assert.match(html,/Neither timestamp \(1\)/);
+assert.match(gapStatus(gaps[1]),/Six-hour check.*10:00:00.000001 UTC.*Board commit.*10:00:00.000001 UTC/s);
+assert.match(gapStatus(gaps[1]),/Check a weekly file generated/);
+assert.match(gapStatus(gaps[1]),/Archive week 0.*identical.*10:00:00 UTC/);
+assert.doesNotMatch(gapStatus(gaps[4]),/identical/);
+assert.match(html,/Unchanged archive file across six hours \(1\)/);
+assert.doesNotMatch(gapStatus(gaps[2]),/Check a weekly file generated/);
+assert.doesNotMatch(gapStatus(gaps[5]),/Six-hour check/);
+const fields={gapRows:{querySelectorAll:()=>[]},gapAge:{value:"",options:[]},
+  gapPage:{value:"",selectedIndex:0},gapPages:{},gapLookup:{},gapActive:{},
+  gapCount:{},gapRange:{},revealGap:{}};
+for (const id of ["gapEvidence","gapWeek","gapTeam","gapReason","gapArchive","gapTiming","gapKeys"])
+  fields[id]={value:""};
+document.getElementById=id=>fields[id];
+const visible=()=>displayedGaps.get(fields.gapRows).map(r=>r.id);
+fields.gapTiming.value="sixBoard";
+handlers.change({target:{id:"gapTiming"}});
+assert.deepEqual(visible(),["board","recorded"]);
+fields.gapTiming.value="sixUnchanged";
+filterGaps();
+assert.deepEqual(visible(),["board"]);
+fields.gapTiming.value="sixBoard";
+fields.gapEvidence.value="both";
+filterGaps({now:preciseInstant("2026-11-02T13:00:00Z")});
+assert.deepEqual(visible(),["board"]);
+assert.equal(JSON.stringify(d),original);
+d.audit.boardCommittedAt="<bad>";
+assert.doesNotMatch(gapStatus(gaps[1]),/<bad>|Board commit/);
+assert.doesNotMatch(gapTimingFilter(d.audit),/Board commit only/);
+""")
+
     def test_overdue_kickoff_filters_use_build_time_and_keep_ties_across_weeks(self):
         self.run_script(r"""
 data.built="2026-10-31T12:00:00.000001+00:00";

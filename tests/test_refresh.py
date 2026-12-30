@@ -2331,6 +2331,71 @@ class PrivateOutput(unittest.TestCase):
         write("fb-value-board/docs/archive/2026_w01.json", week)
         return write, now
 
+    def test_overdue_snapshot_identical_archive_across_check(self):
+        write, now = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        week = json.loads((self.folder / path).read_bytes())
+        week["schedule"]["games"][0].update(awayScore=None, homeScore=None)
+        write(path, week)
+        root = self.folder / "fb-value-board"
+        file = "docs/archive/2026_w01.json"
+        raw = json.loads((root / file).read_bytes())
+        raw["results"] = {}
+        write("fb-value-board/" + file, raw)
+        due = refresh.utc("2026-12-12T18:00Z")
+        tick = timedelta(microseconds=1)
+        write("fb-value-board/docs/data.json", slate("13:00").replace(b"12-13", b"12-12"))
+
+        def compare(before, after, changed=False):
+            diff = f"M\0{file}\0".encode() if changed else b""
+            with patch("refresh.git", side_effect=[diff, (root / file).read_bytes()]) as git:
+                refs = refresh.changed_archive_weeks(None, root, "a"*40, "b"*40, before, after)
+            self.assertEqual(git.call_count, 1 + changed)
+            write("revisions.json", dict(refs, boardCommittedAt=after.isoformat()))
+            return season.integrate(self.folder, "nfl", now)
+
+        review = compare(due - tick, due)
+        links = review["audit"]["sameScoreFiles"]
+        self.assertEqual(links, dict(previous=(due - tick).isoformat(), files={"2026_01_A_B": 1}))
+        lines = season.result_coverage_lines(review, now)
+        self.assertIn("Unchanged score file across 6h | archive week 1 | schedule week 1 | overdue 1", str(lines))
+        self.assertNotIn("2026_01_A_B", str(lines))
+        for bad in (dict(links, previous=due.isoformat()), dict(links, files={"unknown": 1}),
+                    dict(links, files={"2026_01_A_B": True}), dict(links, extra="private")):
+            review["audit"]["sameScoreFiles"] = bad
+            with self.assertRaises(ValueError):
+                season.result_coverage_lines(review, now)
+        for other in (compare(due, now), compare(due - tick, due - tick), compare(due - tick, due, True)):
+            self.assertNotIn("sameScoreFiles", other["audit"])
+        for field, value in (("backfilled", True), ("away", "X")):
+            row = raw["games"]["2026_01_A_B"]
+            row[field] = value
+            write("fb-value-board/" + file, raw)
+            self.assertNotIn("sameScoreFiles", compare(due - tick, due)["audit"])
+            del row[field]
+
+    def test_overdue_snapshot_uses_selected_board_commit_without_changing_alerts(self):
+        write, now = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        week = json.loads((self.folder / path).read_bytes())
+        week["schedule"]["games"][0].update(awayScore=None, homeScore=None)
+        week["generatedAt"] = "2026-12-12T17:59:59.999999Z"
+        write(path, week)
+        baseline = season.integrate(self.folder, "nfl", now)
+        write("revisions.json", dict(boardCommittedAt="2026-12-13T08:00:00-05:00"))
+        review = season.integrate(self.folder, "nfl", now)
+        lines = str(season.coverage_lines("nfl", review, now))
+        self.assertIn("board commit 2026-12-13T13:00:00+00:00", lines)
+        self.assertIn("board commit only | need weekly only 1, both sources 0", lines)
+        self.assertEqual(season.current_football_gaps(review, now), season.current_football_gaps(baseline, now))
+        self.assertEqual(review["audit"].pop("boardCommittedAt"), "2026-12-13T13:00:00+00:00")
+        self.assertEqual(review, baseline)
+        week["schedule"]["games"][0].update(awayScore=14, homeScore=21)
+        write(path, week)
+        complete = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(complete["audit"]["verified"], 1)
+        self.assertNotIn("boardCommittedAt", complete["audit"])
+
     def test_score_rechecks_preserve_verification_and_single_gap_alert(self):
         write, now = self.verified_nfl_fixture()
         path = "nfl/data/weeks/1.json"

@@ -890,6 +890,27 @@ def archive_start_conflicts(archive, archive_weeks, events, now):
     return sorted(rows, key=lambda row: (utc(row["time"]), row["id"]))
 
 
+def _same_score_files(audit, archive_weeks, comparison):
+    """Link only exact original records in files identical at both endpoints."""
+    if not comparison or archive_weeks.invalid or "boardCommittedAt" not in audit:
+        return
+    previous = utc(comparison["previous"])
+    current = utc(audit["boardCommittedAt"])
+    weeks = comparison["weeks"]
+    check(previous < current and isinstance(weeks, list))
+    check(all(type(w) is int and w in archive_weeks.files for w in weeks))
+    files = {}
+    for gap in audit["gaps"]:
+        if gap["final"] or gap["archive"] != "No score":
+            continue
+        gid = gap["id"]
+        week = archive_weeks.original_files.get(gid)
+        if week in weeks and previous < utc(gap["time"]) + SCORE_DELAY <= current:
+            files[gid] = week
+    if files:
+        audit["sameScoreFiles"] = dict(previous=previous.isoformat(), files=files)
+
+
 def integrate(base, league, now, *, archive_additions=None):
     folder = base / league / "data"
     root = base / "fb-value-board"
@@ -974,6 +995,8 @@ def integrate(base, league, now, *, archive_additions=None):
     audit["gaps"] = result_gaps(
         events, verified, checks, now, archive, pairs=pairs, archive_weeks=archive_weeks
     )
+    if audit["overdue"] and archive_commit is not None:
+        audit["boardCommittedAt"] = archive_commit.isoformat()
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
     data = dict(
         history=history,
@@ -1013,6 +1036,8 @@ def integrate(base, league, now, *, archive_additions=None):
         check_team_results(
             data, events, names, verified, checks, archive, now, archive_weeks=archive_weeks
         )
+        if earlier.exists():
+            _same_score_files(audit, archive_weeks, refs.get("sameArchiveFiles", {}).get(league))
         missing_starts = archive_schedule_gaps(archive, archive_weeks, events, now)
         if missing_starts:
             audit["archiveScheduleGaps"] = missing_starts
@@ -1195,6 +1220,53 @@ def _weekly_follow_up(waiting, now, inventory):
     return lines
 
 
+def _overdue_snapshot_lines(waiting, committed):
+    """Compare snapshot times with each due time, independently of score availability."""
+    labels = {
+        (True, True): "both",
+        (True, False): "weekly file only",
+        (False, True): "board commit only",
+        (False, False): "neither",
+    }
+    groups = defaultdict(Counter)
+    latest = {}
+    for start, week, updated, is_late, recorded in sorted(waiting):
+        if not is_late:
+            continue
+        due = start + SCORE_DELAY
+        key = week, labels[updated >= due, committed >= due]
+        groups[key]["weekly" if recorded else "both"] += 1
+        latest[key] = due, updated
+    if groups:
+        yield f"  Overdue scores | board commit {committed.isoformat()} | archive files may be older"
+    for (week, label), counts in groups.items():
+        due, updated = latest[week, label]
+        yield (f"    Overdue snapshot timing | Week {week} | at or past 6h · {label} | "
+               f'need weekly only {counts["weekly"]}, both sources {counts["both"]} | '
+               f"latest check {due.isoformat()} | weekly file {updated.isoformat()}")
+
+
+def _same_score_file_lines(audit):
+    comparison = audit["sameScoreFiles"]
+    check(isinstance(comparison, dict) and set(comparison) == {"previous", "files"})
+    previous, current = utc(comparison["previous"]), utc(audit["boardCommittedAt"])
+    files = comparison["files"]
+    check(isinstance(files, dict) and files)
+    counts = Counter()
+    for row in audit["gaps"]:
+        if row["id"] not in files:
+            continue
+        week = files[row["id"]]
+        check(type(week) is int and 0 <= week <= 99)
+        check(not row["final"] and row["archive"] == "No score")
+        check(previous < utc(row["time"]) + SCORE_DELAY <= current)
+        counts[week, row["week"]] += 1
+    check(counts.total() == len(files))
+    for (file, week), count in sorted(counts.items()):
+        yield (f"    Unchanged score file across 6h | archive week {file} | schedule week {week} | "
+               f"overdue {count} | earlier commit {previous.isoformat()}")
+
+
 def result_coverage_lines(data, now):
     """Separate starts awaiting weekly scores from finals awaiting corroboration."""
     audit = data["audit"]
@@ -1256,6 +1328,13 @@ def result_coverage_lines(data, now):
         f'archive score only {archive_only}'
     ]
     lines.extend(_weekly_follow_up(waiting, now, inventory))
+    if "boardCommittedAt" in audit:
+        committed = utc(audit["boardCommittedAt"])
+        check(utc(data["generated"]) <= committed <= now)
+        lines.extend(_overdue_snapshot_lines(waiting, committed))
+    if "sameScoreFiles" in audit:
+        check("boardCommittedAt" in audit)
+        lines.extend(_same_score_file_lines(audit))
     if deadlines:
         due = min(deadlines)
         lines.append(f'  Next six-hour check | {due.isoformat()} | {deadlines[due]} due')

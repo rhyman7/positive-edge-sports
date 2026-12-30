@@ -319,12 +319,14 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
     # local bytes and include them in duplicate detection without another fetch.
     for league, checkpoint in checkpoints.items():
         folder = board / Path(BOARD_PATHS[league]).parent / "archive"
+        unchanged_weeks = []
         for file in sorted(folder.glob(f"{CUTOFF.year}_w*.json")):
             path = file.relative_to(board).as_posix()
             if path in changed or not re.fullmatch(pattern, path):
                 continue
             try:
                 coverage = checkpoint.unchanged(file.read_bytes(), current_time)
+                unchanged_weeks.append(int(file.stem[-2:]))
                 if coverage:
                     rows = changes.setdefault("archiveKickoffs", {"nfl": [], "cfb": []})[league]
                     rows.append(dict(week=int(file.stem[-2:]), **coverage))
@@ -332,6 +334,10 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
                 week = int(file.stem[-2:])
                 raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
         checkpoint.verify()
+        if unchanged_weeks and current_time is not None and previous_time < current_time:
+            changes.setdefault("sameArchiveFiles", {})[league] = dict(
+                previous=previous_time.isoformat(), weeks=unchanged_weeks,
+            )
         if "archiveKickoffs" in changes:
             changes["archiveKickoffs"][league].sort(key=lambda row: row["week"])
     if archive_additions is not None:

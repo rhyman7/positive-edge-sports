@@ -1564,3 +1564,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Seven-day refresh windows · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh_window -k next_refresh_entry -k weekly_visibility_age`. Exercise both football leagues, week zero, matched and hidden listings, simultaneous kickoffs, an exact 24-hour separation, a one-microsecond window, the seventh day and the autumn clock change. Check the separate deadline after the first tied starts. A search must preserve the full plan. As the clock advances, groups covered entirely by the daily plan should disappear. An ambiguous weekly assignment should suppress the proposed windows.
+
+## Overdue result timestamps · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness -k overdue_snapshot -k overdue_kickoff -k weekly_score_follow_up`. Cover all four timestamp combinations, equality, microsecond boundaries, legacy reviews and invalid clocks. Check identical and changed files, mismatched teams, reconstructed records, inconsistent links and unchanged alerts. Confirm the timing filter combines with evidence needed and stays fixed as the device clock advances. Exclude unverified finals and games still inside six hours.

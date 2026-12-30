@@ -1409,3 +1409,7 @@ An empty edit list can mean identical forecasts or missing evidence. Count share
 ## Plan later schedule updates by file · December 30, 2026
 
 A file covering several kickoffs has to arrive before the first and remain within 24 hours at the last. Starting with each file’s earliest affected kickoff, group the remaining starts strictly less than 24 elapsed hours from that kickoff. Keep simultaneous games together. Show groups extending beyond the daily plan and label the overlap. A short window can be impractical, so show how to check the first kickoff separately and preserve the generation minimum for the rest. Source availability, schedule identity and score verification still require a fresh review.
+
+## Separate board commit timing from score file changes · December 30, 2026
+
+A new board commit can reuse an older archive file while the weekly schedule still predates kickoff. Compare the commit and weekly timestamps independently against each overdue game’s six-hour check. Use the existing Git comparison to identify identical files without another source read. Omit the file comparison for ambiguous, reconstructed or mismatched records and uncertain file numbering. Preserve all result alerts and require the existing independent score checks for grading.

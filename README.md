@@ -479,6 +479,10 @@ To locate one game, paste its full **Event** label and ID into the result gap se
 
 For a **Revised matchup**, choose **Compare schedules** in the gap row. Check the original and weekly team order, exact UTC kickoffs and weekly update time. You can search by an original or replacement team code, “team order reversed” or “kickoff changed”. Close the comparison to return to the same row, filters and range. A result from the revised game cannot grade the original forecast.
 
+For overdue scores, open **Status and weekly file timing → At or past six hours** to see which timestamps reached each game’s six-hour check. **Board commit only** means the weekly file was generated too early for that check. **Weekly file only** means the board revision predates the check. Use **Evidence needed** to see which scores are missing. Expand **File** for exact UTC times. Coverage reports the same groups by schedule week under **Overdue snapshot timing**.
+
+With `--since-board`, choose **Unchanged archive file across six hours** for overdue games with an exact original record marked **No score** in a file identical at both commits. The earlier commit precedes the six-hour mark and the later one reaches or passes it. This comparison cannot establish what happened between commits. Check a newer archive and weekly file before grading.
+
 When scores are overdue, use **Status and weekly file timing** to find files generated before kickoff, at kickoff, during the next six hours or later. Open **File** in the Status column to compare the exact kickoff, file and review times. Combine the filter with an archive status, week, reason or team search. A missing score can reflect a postponement.
 
 If **Archive status** shows **Unresolved team codes**, the two records agree on the kickoff and code fields, but those fields cannot identify two opponents. Check both sources for distinct away and home codes. A matching score stays unverified until the matchup can be confirmed.

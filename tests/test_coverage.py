@@ -973,6 +973,42 @@ class ResultCoverage(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 result_coverage_lines(data, NOW)
 
+    def test_overdue_snapshot_timing_counts_only_missing_weekly_scores(self):
+        tick = timedelta(microseconds=1)
+        board = NOW - timedelta(hours=1)
+        rows = {
+            "private-old": dict(event(-8), week=0, generated=board),
+            "private-both": dict(event(-7), week=0, generated=board),
+            "private-board": dict(event(-7), week=1, generated=board - tick),
+            "private-neither": dict(event(-7), week=1, generated=board - tick, time=event(-7)["time"] + tick),
+            "private-weekly": dict(event(-6), week=2),
+            "private-final": dict(event(-8, [14, 21]), week=2),
+            "private-early": dict(event(-6), week=2, time=event(-6)["time"] + tick),
+        }
+        data = score_evidence(rows, {"private-both": "Score recorded", "private-neither": "Reconstructed archive"})
+        data["generated"] = event(-4)["time"].isoformat()
+        def summary():
+            return [line for line in result_coverage_lines(data, NOW) if "Overdue snapshot timing" in line]
+        self.assertEqual(summary(), [])
+        audit = data["audit"]
+        audit["boardCommittedAt"] = board.isoformat()
+        expected = [
+            f"    Overdue snapshot timing | Week {week} | at or past 6h · {label} | "
+            f"need weekly only {weekly}, both sources 1 | latest check {due.isoformat()} | "
+            f"weekly file {audit['inventory']['weeks'][week]['updated']}"
+            for week, label, weekly, due in (
+                (0, "both", 1, board), (1, "board commit only", 0, board),
+                (1, "neither", 0, board + tick), (2, "weekly file only", 0, NOW),
+            )
+        ]
+        self.assertEqual(summary(), expected)
+        data["weeklyV1"].reverse()
+        self.assertEqual(summary(), expected)
+        for invalid in (None, "private", (NOW + tick).isoformat(), event(-5)["time"].isoformat()):
+            audit["boardCommittedAt"] = invalid
+            with self.assertRaises(ValueError):
+                summary()
+
     def test_weekly_score_follow_up_orders_oldest_first_and_preserves_missingness(self):
         start = event(-9)["time"]
         tick = timedelta(microseconds=1)

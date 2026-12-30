@@ -945,3 +945,9 @@ In private reviews, `audit.archiveWaiting` maps the weekly event ID to the archi
 Private `audit.archiveKickoffs` counts records by archive file `week` when the earlier commit precedes kickoff and the later commit reaches or passes it. Both versions must have an original listing with the same key, event ID, resolved ordered teams and kickoff in that file. Count records even when a weekly event ID repeats. Omit weeks without qualifying records.
 
 `records` sums five mutually exclusive counts. `unchanged` and `edited` compare the three exact decimal probabilities and recorded freeze minute when both forecasts are complete and frozen before kickoff. `earlierOnly`, `laterOnly` and `neither` describe completeness on just one side or on neither. A missing field also covers older reviews and comparisons without both commit times. These counts carry no grading or publication status.
+
+## Overdue result timestamps
+
+Private football reviews with overdue weekly scores and a known board commit include `audit.boardCommittedAt` in UTC. Compare this time and the weekly generation time independently with scheduled kickoff plus six hours. Equality counts as reaching the check. Older reviews without the commit time omit this comparison.
+
+Optional `audit.sameScoreFiles` stores the earlier board commit time in `previous` and maps event IDs to archive file weeks in `files`. Each event has a unique original match on ID, ordered teams and kickoff with **No score**. The file is identical in the two selected revisions and the six-hour check lies strictly after the first commit and at or before the second. This subset overlaps the timing groups. Coverage emits only aggregate counts, weeks and times.
