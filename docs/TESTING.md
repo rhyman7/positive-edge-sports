@@ -1520,3 +1520,7 @@ Check the private page with matching, weekly-only and board-only cards. Verify t
 ## Forecast freeze direction · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast`. Test both leagues with earlier and later times, a checkpoint one microsecond on either side of a freeze minute and exact decimal changes below float precision. Check the two totals separately and reject incomplete, negative, boolean or impossible counts. Confirm the private table escapes values, omits unavailable groups and leaves the existing alert active once per file week.
+
+## Shared weekly refresh timing · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k shared_refresh -k overdue_file -k refresh_by_file`. Test Week 0, multiple overdue games, a hidden start, exact six hours, a start just outside 24 hours and a schedule minimum one microsecond either side of the latest overdue check. Advance the device clock across the daylight saving change with filters hiding all rows. Verify the schedule target advances, the overdue set stays fixed and a mismatched ID prevents combined guidance.

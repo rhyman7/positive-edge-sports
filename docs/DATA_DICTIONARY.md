@@ -894,3 +894,9 @@ Coverage checks weekly membership, timing and the independent notebook status be
 For a comparison with both board commit times, each private `audit.archiveForecastChanges` row partitions `retimed` into `freezeEarlier`, `freezeLaterThrough` and `freezeLaterAfter`. The corresponding counts for `retimedAndRevised` are `revisedEarlier`, `revisedLaterThrough` and `revisedLaterAfter`.
 
 Earlier means the new freeze minute precedes the old one. Through means a later minute at or before the earlier board commit minute in UTC. After means a later minute beyond that checkpoint. The two After counts together cannot exceed `bothBefore` plus `crossedKickoff`, since both comparable records require a pregame freeze. Older comparisons can omit all six counts. Probability-only edits and changed matchups stay outside this breakdown.
+
+## Combined weekly refresh time
+
+For a weekly file needing a refresh in the next 24 hours, the schedule minimum is the latest affected kickoff in that window minus 24 elapsed hours. If the same week has overdue starts, the combined minimum is the later of the schedule minimum and the latest overdue kickoff plus six elapsed hours. Equality qualifies. The first affected kickoff remains an exclusive deadline.
+
+Use only timed weekly listings with no weekly score that reached six hours by build time. An archive score alone does not remove a listing. Unverified weekly finals already have a score and stay out. The report derives these times from existing review fields.

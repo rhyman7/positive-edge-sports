@@ -1941,7 +1941,7 @@ def _next_refresh_lines(matches, gaps, board, now, deadlines):
                    f"kickoff {upcoming.isoformat()} | {count} {noun} | {sources}")
 
 
-def _refresh_file_lines(deadlines, now):
+def _refresh_file_lines(deadlines, now, overdue_checks):
     """One replacement per source can cover the next day's affected kickoffs."""
     end = now + timedelta(days=1)
     due = []
@@ -1953,10 +1953,16 @@ def _refresh_file_lines(deadlines, now):
             source = "Board" if week is None else f"Week {week}"
             due.append((min(today), -1 if week is None else week, source,
                         len(today), max(today) - FILE_LIMIT))
-    for first, _, source, count, earliest in sorted(due):
+    for first, week, source, count, earliest in sorted(due):
         noun = "start" if count == 1 else "starts"
         yield (f"  Refresh in next 24h | {source} | {count} {noun} | before {first.isoformat()} | "
                f"generated at or after {earliest.isoformat()}")
+        # Keep the schedule minimum separate. A replacement meeting it
+        # may still predate a missing final's six-hour check in the same file.
+        if checks := overdue_checks.get(week):
+            target = max(earliest, max(checks))
+            yield (f"    Schedule and overdue checks | {source} | {len(checks)} overdue | "
+                   f"generated at or after {target.isoformat()}")
 
 
 def _unmatched_start_lines(gaps, now):
@@ -2022,15 +2028,19 @@ def schedule_coverage_lines(league, data, now):
     check(utc(audit["end"]) == end)
     weekly = {row[0]: row for row in data["weeklyV1"]}
     check(len(weekly) == len(data["weeklyV1"]))
+    overdue_checks = defaultdict(list)
     untimed = Counter()
     for gid, week, away, home, kickoff, score in weekly.values():
+        check(type(week) is int and 0 <= week <= 99)
         if kickoff is None:
-            check(score is None and type(week) is int and 0 <= week <= 99)
+            check(score is None)
             untimed[week] += 1
             continue
         if (start := utc(kickoff)) <= now:
+            if score is None and now - start >= SCORE_DELAY:
+                overdue_checks[week].append(start + SCORE_DELAY)
             continue
-        check(score is None and type(week) is int and 0 <= week <= 99)
+        check(score is None)
         if start <= end:
             upcoming[gid] = (week, start, away, home)
         elif (entry := window_entry_24h(start, now)) is not None:
@@ -2115,6 +2125,7 @@ def schedule_coverage_lines(league, data, now):
             f'expiring before kickoff {counts["expiring"]}'
         )
         overdue_count = inventory[week].get("overdue", 0)
+        check(type(overdue_count) is int and overdue_count == len(overdue_checks.get(week, ())))
         if overdue_count:
             starts = counts["matched"] + counts["schedule"] + counts["hidden"]
             affected = counts["stale"] + counts["expiring"]
@@ -2146,7 +2157,7 @@ def schedule_coverage_lines(league, data, now):
         noun = "start" if count == 1 else "starts"
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
     lines.extend(_next_refresh_lines(matches, gaps, board, now, deadlines))
-    lines.extend(_refresh_file_lines(deadlines, now))
+    lines.extend(_refresh_file_lines(deadlines, now, overdue_checks))
     lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))
     pending = audit.get("inventory", {}).get("pendingRounds")

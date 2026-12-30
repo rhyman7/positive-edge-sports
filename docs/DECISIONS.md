@@ -1359,3 +1359,9 @@ Use the weekly kickoff for the six-hour transition. A new review with a weekly f
 A count of changed freeze times can hide an earlier timestamp among later ones. Compare the two UTC minutes only after matching file, game key, event ID, kickoff and ordered teams. Split later freezes at the earlier commit minute because the recorded time lacks seconds. Keep exact probability changes separate.
 
 The comparison cannot establish when a forecast became available. Keep the existing file warning for every edit, including later freezes after the checkpoint. The report uses counts only and leaves the live log, grading rules and prospective cohort intact.
+
+## Combine weekly schedule and overdue score timing · December 30, 2026
+
+One weekly file can cover several future kickoffs and still predate an overdue score check. Keep the schedule minimum visible and give the later of that minimum and the latest six-hour check already due in the same week. Obtain the file before the first affected kickoff. A file meeting the time requirement can still lack a final.
+
+Use validated weekly IDs, file assignments and the build clock for overdue results. Keep the upcoming window on the device clock in Data health. Board-only games have no weekly file. Scores, forecast eligibility and gap alerts remain independent of this guidance.

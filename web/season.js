@@ -1748,9 +1748,14 @@ function refreshFilePlan(starts, files, groups) {
   if (missing) return "Check weekly file assignments before refreshing.";
   return due
     .sort((a, b) => a.first.localeCompare(b.first) || a.key - b.key)
-    .map(({ source, first, last, count }) => {
+    .map(({ key, source, first, last, count }) => {
       const minimum = preciseInstant(last, -24);
-      return `${source} · ${count} ${count === 1 ? "start" : "starts"} · Refresh before ${stamp(first)} (${bookUTC(first)}). Use a file generated at or after ${bookUTC(minimum)}.`;
+      const plan = `${source} · ${count} ${count === 1 ? "start" : "starts"} · Refresh before ${stamp(first)} (${bookUTC(first)}).`;
+      const shared = scheduleGroups.get(starts)?.shared?.get(key);
+      if (!shared?.latestCheck) return `${plan} Use a file generated at or after ${bookUTC(minimum)}.`;
+      const target = shared.latestCheck > minimum ? shared.latestCheck : minimum;
+      const checks = shared.overdue === 1 ? "1 overdue score check" : shared.overdue + " overdue score checks";
+      return `${plan} Schedule minimum · ${bookUTC(minimum)}. For the schedule and ${checks} at build, use a file generated at or after ${bookUTC(target)}.`;
     }).join("\n");
 }
 
@@ -2575,8 +2580,15 @@ function sharedWeeklyStarts(starts) {
       if (!file.overdue) continue;
       if (file.updatedText !== row.weeklyAt) return null;
       if (!groups.has(week))
-        groups.set(week, { limit: preciseInstant(row.weeklyAt, 24), times: [] });
+        groups.set(week, { limit: preciseInstant(row.weeklyAt, 24), times: [], overdue: file.overdue });
       groups.get(week).times.push(preciseInstant(row.time));
+    }
+    // Score checks stay fixed to the validated build while the schedule rolls.
+    for (const { week, start, overdue } of games.values()) {
+      const group = groups.get(week);
+      if (!overdue || !group) continue;
+      const due = preciseInstant(start, 6);
+      if (!group.latestCheck || due > group.latestCheck) group.latestCheck = due;
     }
   } catch {
     return null;

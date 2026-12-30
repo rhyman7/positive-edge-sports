@@ -2794,6 +2794,45 @@ assert.doesNotMatch(show(),/data-due-starts/);
 }
 """)
 
+    def test_shared_refresh_uses_latest_overdue_check_and_rolling_schedule(self):
+        self.run_script(r"""
+league = "cfb";
+data.built = "2026-10-31T12:00:00.000001+00:00";
+const updated = "2026-10-30T15:00:00+00:00";
+const past = ["2026-10-31T04:00:00.000001+00:00", "2026-10-30T23:00:00+00:00"];
+const future = ["2026-10-31T16:00:00+00:00", "2026-11-01T10:00:00+00:00",
+                "2026-11-01T12:00:00.000002+00:00"];
+const starts = future.map((time,i)=>({id:String(i+3),time,weeklyAt:updated,away:"A",home:"B",
+  status:"Absent",reason:"Unresolved teams",hidden:true}));
+d.weeklyV1 = past.concat(future).map((t,i)=>[String(i+1),0,"A","B",t,null]);
+d.games = d.weeklyListings = [];
+d.evaluation = {finals:0};
+const gaps = past.map((time,i)=>({id:String(i+1),week:0,away:"A",home:"B",time,updated,
+  archive:i?"Score recorded":"No score",final:false}));
+d.notebookChecks = Object.fromEntries(gaps.map(({id,time,archive})=>[id,{time,updated,archive,overdue:true}]));
+d.audit = {starts,end:"2026-11-07T12:00:00.000001+00:00",weeklyCount:5,overdue:2,verified:0,
+  expected:3,matched:0,hidden:3,absent:3,withheld:0,onlyBoard:0,gaps,
+  inventory:{weeks:[{week:0,updated,games:5,missing:5,unverified:0,verified:0,overdue:2}]}};
+const original = JSON.stringify(d);
+const fields = {startPriority:{value:"refreshDay",options:[]},startPriorityHelp:{},
+  startRefreshFiles:{parentElement:{}},startQuery:{value:"no results"},startDate:{value:""},
+  startStatus:{value:""},startFreshness:{value:""},startCount:{}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>[];
+function plan(now) {
+  filterStarts([],preciseInstant(now));
+  return fields.startRefreshFiles.textContent;
+}
+startTable(d.audit);
+assert.match(plan(built),/2 starts.*10:00:00 UTC.*2 overdue score checks.*10:00:00.000001 UTC/);
+assert.match(plan("2026-10-31T12:00:00.000002Z"),/3 starts.*2 overdue score checks.*12:00:00.000002 UTC/);
+assert.equal(plan(future[2]),"");
+assert.equal(JSON.stringify(d),original);
+gaps[0].id="3";
+startTable(d.audit);
+assert.doesNotMatch(plan(built),/overdue score checks/);
+""")
+
     def test_overdue_week_shows_file_limit_and_live_age_only_for_missing_scores(self):
         self.run_script("""
 const updated = "2026-10-30T12:00:00.000001+00:00";

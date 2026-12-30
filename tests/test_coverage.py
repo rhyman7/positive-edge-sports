@@ -232,7 +232,12 @@ class RefreshCoverage(unittest.TestCase):
         self.assertEqual([s for s in lines if "Shared weekly file" in s], [
             "  Shared weekly file | Week 0 | 1 overdue | 3 starts in window | 2 over 24h at kickoff if unchanged",
         ])
+        self.assertIn("    Schedule and overdue checks | Week 0 | 1 overdue | "
+                      f"generated at or after {NOW.isoformat()}", lines)
         self.assertEqual(data["audit"]["verified"], 0)
+        data["audit"]["inventory"]["weeks"][0]["overdue"] = 0
+        with self.assertRaises(ValueError):
+            schedule_coverage_lines("cfb", data, NOW)
 
     def test_unknown_kickoffs_reconcile_by_week_and_use_only_the_weekly_clock(self):
         limit = NOW - timedelta(days=1)
@@ -418,6 +423,40 @@ class RefreshCoverage(unittest.TestCase):
             data["generated"] = (event(-17)["time"] - delta).isoformat()
             lines = schedule_coverage_lines("nfl", data, NOW)
             self.assertEqual(sum("Refresh in next 24h | Board" in s for s in lines), expected)
+
+    def test_shared_refresh_combines_schedule_and_overdue_checks_by_week(self):
+        tick = timedelta(microseconds=1)
+        updated = NOW - timedelta(hours=23)
+        for offset in (-tick, timedelta(), tick):
+            # Week 0 needs a file by hour 2 that lasts to hour 20. The
+            # latest six-hour check falls just around that schedule minimum.
+            rows = {
+                "old": dict(event(-18), week=0),
+                "latest": dict(event(-10), week=0, time=event(-10)["time"] + offset),
+                "early": dict(event(-6), week=0, time=event(-6)["time"] + tick),
+                "untimed": dict(event(None), week=0),
+                "first": dict(event(2), week=0),
+                "last": dict(event(20), week=0),
+                "later": dict(event(24), week=0, time=event(24)["time"] + tick),
+                "other": dict(event(-6), week=1),
+                "fresh": dict(event(1), week=1),
+                "separate": dict(event(10), week=2),
+            }
+            for row in rows.values():
+                row["generated"] = updated
+            data = score_evidence(rows, {"old": "Score recorded"})
+            blocked = {gid: "Unresolved teams" for gid in rows}
+            data["audit"].update(schedule_audit(rows, [], set(), NOW, blocked))
+            data.update(games=[], generated=updated.isoformat(), weeklyListings=[], undatedBoard=0)
+            original = deepcopy(data)
+            lines = schedule_coverage_lines("cfb", data, NOW)
+            self.assertIn("  Refresh in next 24h | Week 0 | 2 starts | before 2026-12-13T14:00:00+00:00 | "
+                          "generated at or after 2026-12-13T08:00:00+00:00", lines)
+            target = event(-4)["time"] + max(offset, timedelta())
+            combined = [line for line in lines if "Schedule and overdue checks" in line]
+            self.assertEqual(combined, [f"    Schedule and overdue checks | Week 0 | 2 overdue | "
+                                        f"generated at or after {target.isoformat()}"])
+            self.assertEqual(data, original)
 
     def test_refresh_by_file_keeps_weeks_separate_and_omits_later_starts(self):
         tick = timedelta(microseconds=1)
