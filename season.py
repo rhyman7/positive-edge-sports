@@ -837,6 +837,22 @@ def archive_arrival_counts(additions, events, archive, verified, checks, now):
     return rows
 
 
+def archive_schedule_gaps(archive, archive_weeks, events, now):
+    """Find original scores outside the timed weekly index, even without a checkpoint."""
+    rows = []
+    for gid, entry in archive.items():
+        if (entry.label != "Score recorded" or entry.kickoff is None or entry.kickoff >= now
+                or not resolved_codes(entry.away, entry.home)):
+            continue
+        event = events.get(gid)
+        if event is not None and event["time"] is not None:
+            continue
+        rows.append(dict(id=gid, time=entry.kickoff.isoformat(),
+                         week=event["week"] if event is not None else None,
+                         archiveWeek=None if archive_weeks.invalid else archive_weeks.original_files[gid]))
+    return sorted(rows, key=lambda row: (utc(row["time"]), row["id"]))
+
+
 def integrate(base, league, now, *, archive_additions=None):
     folder = base / league / "data"
     root = base / "fb-value-board"
@@ -956,6 +972,9 @@ def integrate(base, league, now, *, archive_additions=None):
         check_team_results(
             data, events, names, verified, checks, archive, now, archive_weeks=archive_weeks
         )
+        missing_starts = archive_schedule_gaps(archive, archive_weeks, events, now)
+        if missing_starts:
+            audit["archiveScheduleGaps"] = missing_starts
         if archive_additions is not None:
             expected = {r["week"]: r["added"] for r in audit.get("archiveScoreChanges", []) if r["added"]}
             check({w: len(rows) for w, rows in archive_additions.items()} == expected)
@@ -1236,6 +1255,53 @@ def _listing_priorities(deadlines, now):
     due = sum(count for at, count in deadlines.items() if at <= now)
     upcoming = min((at for at in deadlines if at > now), default=None)
     return due, upcoming
+
+
+def archive_schedule_lines(league, data, now):
+    """Validate schedule gaps against weekly membership before reporting any totals."""
+    rows = data["audit"].get("archiveScheduleGaps", [])
+    check(isinstance(rows, list))
+    if not rows:
+        return []
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    key = "game_id" if league == "cfb" else "id"
+    seen = set()
+    last = None
+    deadlines = Counter()
+    files = defaultdict(Counter)
+    missing = 0
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == {"id", "time", "archiveWeek", "week"})
+        gid, start = row["id"], utc(row["time"])
+        check(isinstance(gid, str) and board_event_id(league, {key: gid}) == gid and gid not in seen)
+        seen.add(gid)
+        check(start < now and (last is None or last < (start, gid)))
+        last = start, gid
+        number = row["archiveWeek"]
+        check(number is None or (type(number) is int and 0 <= number <= 99))
+        counts = files[number]
+        event = weekly.get(gid)
+        if event is None:
+            check(row["week"] is None)
+            missing += 1
+            counts["missing"] += 1
+        else:
+            check(type(row["week"]) is int and row["week"] == event[1]
+                  and event[4] is None and event[5] is None)
+            counts["untimed"] += 1
+        counts["due"] += now - start >= SCORE_DELAY
+        deadlines[start + SCORE_DELAY] += 1
+    due, upcoming = _listing_priorities(deadlines, now)
+    lines = [f"  Archive scores without weekly starts | missing listings {missing}, "
+             f"untimed {len(rows) - missing}, check due {due}"]
+    for number in sorted(files, key=lambda n: 100 if n is None else n):
+        counts = files[number]
+        label = "uncertain" if number is None else str(number)
+        lines.append(f'    Archive file week {label} | missing listings {counts["missing"]}, '
+                     f'untimed {counts["untimed"]}, check due {counts["due"]}')
+    if upcoming:
+        lines.append(f"    Next archive schedule check | {upcoming.isoformat()} | IDs {deadlines[upcoming]}")
+    return lines
 
 
 def recent_board_lines(league, data, now):
@@ -2305,6 +2371,7 @@ def coverage_lines(league, data, now):
     if changes:
         lines.append(f'  Different schedules at the same timestamp | previous rows {len(changes["previous"])}, '
                      f'current rows {len(changes["current"])}')
+    lines.extend(archive_schedule_lines(league, data, now))
     lines.extend(recent_board_lines(league, data, now))
     lines.extend(cohort_coverage_lines(data, now))
     return lines
@@ -2397,14 +2464,23 @@ def current_football_gaps(data, now):
             if (row["id"] not in reported and row["id"] not in unmatched
                     and now - utc(row["times"][-1]) >= SCORE_DELAY):
                 counts[label] += 1
+                reported.add(row["id"])
     # Disappearance from both schedules needs an immediate identity check.
     # Leave any existing frozen reminder on its own clock.
     for row in audit.get("missingPreviousStarts", []):
         if row["id"] not in reported and row["id"] not in unmatched:
             counts["previous board IDs absent from both schedules"] += 1
+            reported.add(row["id"])
     for row in audit.get("untimedPreviousStarts", []):
         if row["id"] not in reported and row["id"] not in unmatched:
             counts["previous board IDs now without kickoff times"] += 1
+            reported.add(row["id"])
+    # An archived score can outlast the board window. Keep existing ID alerts first.
+    for row in audit.get("archiveScheduleGaps", []):
+        if row["id"] in reported or row["id"] in unmatched or now - utc(row["time"]) < SCORE_DELAY:
+            continue
+        missing = "listings" if row["week"] is None else "kickoff times"
+        counts[f"archive scores missing weekly {missing}"] += 1
     if unmatched:
         counts["unmatched schedule IDs"] = len(unmatched)
     return counts

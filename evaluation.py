@@ -426,6 +426,7 @@ class ArchiveWeeks:
         self.aligned = set()
         self.rebuilt = set()
         self.originals = set()
+        self.original_files = {}
         self.disputed = set()
         self.invalid = False
         self.links = {}
@@ -437,6 +438,7 @@ class ArchiveWeeks:
         self.aligned = completed.aligned
         self.rebuilt = completed.rebuilt
         self.originals = completed.originals
+        self.original_files = completed.original_files
         self.disputed = completed.disputed
         self.invalid = completed.invalid
         self.links = completed.links
@@ -454,6 +456,8 @@ class ArchiveWeeks:
         rebuilt = game.get("backfilled", False)
         if not rebuilt:
             self.originals.add(week)
+            if unique and event_id is not None:
+                self.original_files[event_id] = week
         number = game.get("week")
         if type(number) is not int or number != week:
             self.disputed.add(week)

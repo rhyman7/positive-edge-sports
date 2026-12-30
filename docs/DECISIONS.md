@@ -1341,3 +1341,9 @@ Use the same change categories for the listing comparison and the warning. Never
 A board can add a score while its weekly source still lacks a final. Compare the added records with current weekly evidence only after the normal full archive identity and score checks. Retain the current matchup keys in memory during refresh and report counts by archive file week. Keep every ambiguous occurrence separate, including appearances under different keys.
 
 An unresolved identity adds the file week to archive score review once. Reuse existing alerts for conflicting scores and overdue weekly finals. An archive addition cannot supply a weekly final, qualify a forecast or change a grade.
+
+## Keep archive schedule gaps visible after a checkpoint advances · December 29, 2026
+
+Weekly result gaps start with a weekly listing and a known kickoff. A score on a unique original archive record can lack either. Scan current archive evidence independently of the recent board window and previous revision. Keep the file reference separate from the weekly week. Suppress uncertain file numbers without dropping the schedule check.
+
+Use the archived time only for a six-hour reminder. Keep duplicate identities, reconstructed entries and incomplete scores out of this queue. Once a timed listing exists, rely on the usual matchup and score checks. Never substitute a result from the archive.

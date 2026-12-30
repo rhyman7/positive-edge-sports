@@ -15,7 +15,7 @@ from evaluation import (
 from forward import review
 from preflight import SourceFormatError, utc
 from build import season_page
-from season import duplicate_schedules, integrate, ratings
+from season import archive_schedule_gaps, duplicate_schedules, integrate, ratings
 
 
 class WeekCoverage(unittest.TestCase):
@@ -689,6 +689,33 @@ class Archive(unittest.TestCase):
                 if not graded:
                     self.assertIsNone(frozen["audit"][0]["outcome"])
                     self.assertEqual(frozen["results"], [])
+
+    def test_archive_schedule_gap_requires_unique_original_and_clears_when_timed(self):
+        self.outcome = {}
+        self.game["week"] = 1
+        path = self.docs / "archive/2026_w02.json"
+        # Even a reconstructed copy must keep a repeated event out of the queue.
+        other = dict(self.game, id=SECOND_ID, backfilled=True, week=2)
+        path.write_text(json.dumps(dict(season=2026, week=2, games={SECOND_ID: other})))
+        self.run_eval()
+
+        def gaps():
+            return archive_schedule_gaps(self.archive, self.weeks, self.outcome, self.now)
+
+        self.assertEqual(gaps(), [])
+        self.assertEqual(self.weeks.original_files, {})
+        path.unlink()
+        self.replay()
+        row = dict(id="123", time=utc(self.ko).isoformat(), archiveWeek=1, week=None)
+        self.assertEqual(gaps(), [row])
+        self.outcome["123"] = dict(time=None, codes=["V", "H"], week=0, score=None)
+        self.replay()
+        self.assertEqual(gaps(), [dict(row, week=0)])
+        self.outcome["123"]["time"] = utc(self.ko)
+        self.replay()
+        self.assertEqual(gaps(), [])
+        self.assertFalse(self.verified)
+        self.assertIsNone(self.archive["123"].confirmed)
 
     def test_removed_archive_week_clears_ambiguity_and_missing_ids(self):
         self.game["week"] = self.outcome["123"]["week"] = 1

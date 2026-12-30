@@ -2105,6 +2105,74 @@ class PrivateOutput(unittest.TestCase):
             with self.assertRaises(ValueError):
                 season.reconcile_arrivals(data, {"1": (1, 0, event["codes"], event["time"], event["generated"])}, now)
 
+    def test_archive_schedule_gaps_survive_a_new_checkpoint_without_altering_grades(self):
+        write, now = self.verified_nfl_fixture()
+        path = "fb-value-board/docs/archive/2026_w02.json"
+        start = now - timedelta(days=4)
+        key = "2026_02_X_Y"
+        game = dict(id=key, away="X", home="Y", week=2, kickoff=start.isoformat())
+        score = dict(away_score=13, home_score=17)
+        record = dict(season=2026, week=2, games={key: game}, results={key: score})
+        write(path, record)
+        row = dict(id=key, time=start.isoformat(), week=None, archiveWeek=2)
+        for comparison in (True, False):
+            if not comparison:
+                shutil.rmtree(self.folder / "previous-board")
+            review = season.integrate(self.folder, "nfl", now)
+            self.assertEqual(review["audit"]["archiveScheduleGaps"], [row])
+            lines = season.coverage_lines("nfl", review, now)
+            self.assertIn("Archive scores without weekly starts | missing listings 1, untimed 0, check due 1", str(lines))
+            self.assertNotIn(key, str(lines))
+            self.assertEqual(season.current_football_gaps(review, now),
+                             {"archive scores missing weekly listings": 1})
+            self.assertEqual(review["audit"]["verified"], 1)
+            self.assertEqual(review["evaluation"]["finals"], 1)
+            self.assertNotIn(key, review["outcomes"])
+            self.assertFalse(review["audit"]["gaps"])
+        write(path, dict(record, week=3))
+        uncertain = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(uncertain["audit"]["archiveScheduleGaps"], [dict(row, archiveWeek=None)])
+        for replacement in (dict(record, results={}), dict(record, results={key: dict(away_score=13)}),
+                            dict(record, games={key: dict(game, backfilled=True)}),
+                            dict(record, games={key: dict(game, away="TBD")}),
+                            dict(record, games={key: dict(game, kickoff=None)})):
+            write(path, replacement)
+            self.assertNotIn("archiveScheduleGaps", season.integrate(self.folder, "nfl", now)["audit"])
+
+    def test_archive_schedule_gap_deadlines_validation_and_alert_priority(self):
+        now = forward.CUTOFF
+        tick = timedelta(microseconds=1)
+        start = now - timedelta(hours=6)
+        first = dict(id="02", week=0, archiveWeek=2, time=start.isoformat())
+        second = dict(id="2", week=None, archiveWeek=None, time=(start+tick).isoformat())
+        data = self.football_snapshot(now, frozen=False)
+        data["weeklyV1"] = [["02", 0, "A", "B", None, None]]
+        audit = data["audit"]
+        audit["archiveScheduleGaps"] = [first, second]
+        lines = season.archive_schedule_lines("cfb", data, now)
+        self.assertIn("missing listings 1, untimed 1, check due 1", lines[0])
+        self.assertIn("Archive file week 2 | missing listings 0, untimed 1, check due 1", lines[1])
+        self.assertIn("Archive file week uncertain | missing listings 1, untimed 0, check due 0", lines[2])
+        self.assertIn((now+tick).isoformat(), lines[-1])
+        self.assertEqual(season.current_football_gaps(data, now),
+                         {"archive scores missing weekly kickoff times": 1})
+        data["forward"] = dict(audit=[dict(id="02", time=start.isoformat(), status="Unverified")])
+        self.assertEqual(season.current_football_gaps(data, now), {"other unresolved frozen results": 1})
+        data["forward"] = None
+        audit["recentBoardUntimed"] = [dict(id="02", times=[start.isoformat()], week=0)]
+        self.assertEqual(season.current_football_gaps(data, now),
+                         {"recent board IDs without weekly kickoff times": 1})
+        audit["missingPreviousStarts"] = [dict(id="2", times=[start.isoformat()])]
+        self.assertEqual(season.current_football_gaps(data, now+tick),
+                         {"recent board IDs without weekly kickoff times": 1,
+                          "previous board IDs absent from both schedules": 1})
+        for bad in ([first, first], [second, first], [dict(first, score=1)], [dict(first, week=None)],
+                    [dict(first, week=False)], [dict(second, week=0)], [dict(second, archiveWeek=100)],
+                    [dict(second, id="bad")], [dict(second, time=now.isoformat())]):
+            audit["archiveScheduleGaps"] = bad
+            with self.assertRaises(ValueError):
+                season.archive_schedule_lines("cfb", data, now)
+
     def test_recent_board_untimed_week_cannot_verify_an_archive_score(self):
         write, now = self.verified_nfl_fixture()
         path = "nfl/data/weeks/1.json"

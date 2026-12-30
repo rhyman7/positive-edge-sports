@@ -1504,3 +1504,9 @@ Check both week numbers in preflight, exit code 3 with `--fail-on-gaps` for an i
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_addition -k archive_score -k added_archive`. Check both saved reviews and coverage with a previous board. Compare agreement, disagreement and an overdue missing weekly score against a baseline without the comparison. All other evidence and grades must match.
 
 Include duplicate college IDs, an incomplete score, a reconstructed entry, a missing listing and a team reversal. Check one microsecond before and exactly six hours after kickoff. Count ambiguous keys separately and flag each affected file once. The Data health table should open for overdue, conflicting or unmatched evidence. Verify no matchup keys or score values enter the comparison summary.
+
+## Archive scores without weekly starts · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_evaluation test_matchup_freshness -k archive_schedule_gap -k recent_board`. Include a missing ID older than a day and an untimed Week 0 listing. Check the exact six-hour boundary, a deadline one microsecond later, an uncertain archive week and overlapping frozen and board reminders. The coverage text must omit game IDs and scores.
+
+In the private review, check the table with and without a previous board. A duplicate college ID across files remains excluded even when one copy was reconstructed. Remove the duplicate, restore the weekly ID, then restore kickoff alone. Verify the warning clears without confirming a final. Reject inconsistent or duplicate rows and extra fields.

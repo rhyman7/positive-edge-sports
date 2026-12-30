@@ -876,3 +876,9 @@ With a previous board, optional `audit.archiveArrivals` partitions the `added` c
 - `missing` means no weekly ID. `different` means kickoff or ordered team codes could not be matched.
 - `waiting` and `overdue` count matching games without a weekly final before and from the six-hour deadline respectively.
 - `verified` and `conflict` distinguish agreement and disagreement with a matching weekly final. The counts say nothing about forecast eligibility.
+
+## Archive scores without timed weekly listings
+
+Optional private `audit.archiveScheduleGaps` lists unique original archive records with complete scores, resolved opposing codes and a known elapsed kickoff. Each row contains only the event `id`, archived kickoff `time`, `archiveWeek` and weekly `week`. Rows sort by kickoff and then ID. A null weekly week means no listing. A numbered week, including zero, means the listing lacks a confirmed time. A null archive week means the archive file index failed filename or header validation.
+
+The six-hour check uses the archived time at build. The command line groups counts by archive file week and shows the next deadline including ties. Existing game alerts for the same ID take priority. Separate file review counts still describe revision changes. This check supplies no weekly start, final, or forecast evidence.

@@ -3526,6 +3526,28 @@ function recentBoardPanel(rows, untimed = false) {
     ${table(headers, entries, "Recent board starts without weekly " + missing)}</details>`;
 }
 
+function archiveSchedulePanel(rows) {
+  if (!rows?.length) return "";
+  const built = preciseInstant(data.built);
+  let missing = 0, due = 0;
+  const entries = rows.map(({ id, time, week, archiveWeek }) => {
+    const deadline = preciseInstant(time, 6);
+    const ready = deadline <= built;
+    if (ready) due++;
+    if (week === null) missing++;
+    return [
+      eventList([id]),
+      (archiveWeek === null ? "File week uncertain" : "File week " + esc(archiveWeek)) + "<br>" + bookUTC(time),
+      week === null ? "No listing" : "Week " + esc(week) + " · Kickoff missing",
+      (ready ? "Due since " : "Check from ") + bookUTC(deadline),
+    ];
+  });
+  return `<details${due ? " open" : ""}><summary>Archive scores without weekly starts · ${missing} missing listings · ${rows.length - missing} untimed · ${due} due</summary>
+    <p class="warning">These original archive records have scores but lack a timed weekly listing. Check the event ID and kickoff in the weekly source. The archive alone cannot verify a result.</p>
+    <p>Checks are due six hours after the archived kickoff. Status is fixed at build time. A game may also appear in a board or frozen forecast alert.</p>
+    ${table(["Event ID", "Archive kickoff", "Weekly schedule", "Schedule check"], entries, "Archive scores without a timed weekly listing")}</details>`;
+}
+
 function resultSummary(a) {
   const finals = d.evaluation.finals;
   const reasons = new Map();
@@ -3533,6 +3555,7 @@ function resultSummary(a) {
     reasons.set(row.reason, (reasons.get(row.reason) || 0) + 1);
   return `<h3>Weekly results across the season</h3>
   ${recentResults()}
+  ${archiveSchedulePanel(a.archiveScheduleGaps)}
   ${recentBoardPanel(a.recentBoardOnly)}
   ${recentBoardPanel(a.recentBoardUntimed, true)}
   <p id="nextScoreCheck" tabindex="-1"></p>

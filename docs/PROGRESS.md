@@ -2812,3 +2812,13 @@ The build, 594 tests and public-file checks passed. Both coverage and saved revi
 At 8:58 p.m. Eastern, board `2845d7770c` matched 16 NFL starts in Weeks 17 and 18 at `b7863b73e8` and 15 college starts in Week 20 at `38bcac0695` by ID, ordered teams and kickoff. Week 20 had no weekly listing or score changes since `64c88198de`. Compared with `8da12494b5`, the Week 20 archive added one score and had 15 forecast edits between pregame commits. The added score still lacked a weekly final. This targeted comparison cannot verify a result across the full archive.
 
 At 9 p.m. Eastern the same revisions matched 14 upcoming college starts and 16 NFL starts. Three Week 20 games were overdue without weekly finals and two were within six hours of kickoff. The newer board covers all three December 30 starts in the next day under the 24-hour rule. All three still need a newer weekly file. Next, check for weekly finals and unique original archive agreement, and recheck the 5:30 p.m. game at 11:30 p.m. Eastern.
+
+## Keep archive scores visible without a weekly start · December 29, 2026
+
+Coverage and Data health now check the current season for scores on unique original archive records with a missing weekly listing or unconfirmed weekly kickoff. This works without a previous board and beyond 24 hours. At six hours the gap check flags IDs without an existing game alert. No archive score fills a missing result. Models, grades, the original 67 games, exclusions and adverse evidence remain unchanged.
+
+The build, 598 tests, public-file checks and 300 independent synthetic comparisons passed. Chromium was unavailable for browser testing.
+
+At 9:58 p.m. Eastern, all 18 indexed NFL files at `b7863b73e8` and 16 college files at `38bcac0695` matched board `a8a5bc1ecb` on the next seven days of starts by ID, ordered teams and kickoff. The window contained 16 NFL and 14 college starts. All 44 college Week 20 archive records had timed weekly listings. The archive comparison with `74a7c49075` found 14 forecast edits between pregame commits and no Week 20 score changes. This archive check covered Week 20 only.
+
+Three weekly finals were overdue, all in college Week 20. One had a score in that archive file and two did not. Next, check for a newer Week 20 file covering the three December 30 starts in the next day, recheck the 5:30 p.m. game at 11:30 p.m. Eastern and require unique original archive agreement for each weekly final.

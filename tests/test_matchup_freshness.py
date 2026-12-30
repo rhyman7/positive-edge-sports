@@ -523,6 +523,25 @@ assert.doesNotMatch(html,/<test>|Verified final|Weekly final needed/);
 assert.equal(JSON.stringify(rows),before);
 """)
 
+    def test_archive_schedule_gaps_distinguish_unlisted_and_untimed(self):
+        self.run_script(r"""
+assert.equal(archiveSchedulePanel(undefined),"");
+assert.equal(archiveSchedulePanel([]),"");
+d.evaluation={finals:0};
+recentResults=()=>"";
+const early={id:"02",time:"2026-10-31T06:00:00.000002Z",week:0,archiveWeek:null};
+const due={id:"<bad>",time:preciseInstant(built,-6),week:null,archiveWeek:2,score:"secret"};
+const audit={gaps:[],overdue:0,archiveScheduleGaps:[due,early]};
+const before=JSON.stringify(audit);
+const html=resultSummary(audit).split('<p id="nextScoreCheck"')[0];
+assert.match(html,/details open.*Archive scores without weekly starts · 1 missing listings · 1 untimed · 1 due/s);
+assert.match(html,/Event &lt;bad&gt;.*File week 2.*No listing.*Due since.*12:00:00.000001 UTC/s);
+assert.match(html,/Event 02.*File week uncertain.*Week 0 · Kickoff missing.*Check from.*12:00:00.000002 UTC/s);
+assert.doesNotMatch(html,/<bad>|secret|Verified final/);
+assert.doesNotMatch(archiveSchedulePanel([early]),/details open/);
+assert.equal(JSON.stringify(audit),before);
+""")
+
     def test_recent_board_untimed_week_remains_separate_from_missing_listing(self):
         self.run_script(r"""
 d.evaluation={finals:0};
