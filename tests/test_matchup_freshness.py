@@ -448,6 +448,21 @@ assert.match(archiveForecastPanel([lost]),/Lost.*Both before · 1.*Crossed kicko
 assert.doesNotMatch(archiveForecastPanel([{...row,lostBefore:"<bad>",addedCrossedKickoff:"<bad>"}]),/<bad>/);
 """)
 
+    def test_archive_kickoffs_distinguish_unchanged_from_unavailable(self):
+        self.run_script(r"""
+assert.equal(archiveKickoffPanel(undefined),"");
+assert.equal(archiveKickoffPanel([]),"");
+const row={week:0,records:7,unchanged:2,edited:1,earlierOnly:1,laterOnly:0,neither:3,
+           id:"private",win:{raw:0.987}};
+const html=archiveKickoffPanel([row]);
+assert.match(html,/role="region".*aria-label="Forecasts across kickoff by file week"/s);
+assert.match(html,/Unchanged.*Edited.*Earlier only.*Later only.*Neither/s);
+assert.match(html,/scope="row">0<.*>7<.*>2<.*>1<.*>1<.*>0<.*>3</s);
+assert.match(html,/publication/i);
+assert.doesNotMatch(html,/private|0\.987|<button/);
+assert.doesNotMatch(archiveKickoffPanel([{...row,week:"<bad>",unchanged:"<bad>"}]),/<bad>/);
+""")
+
     def test_new_exclusions_show_counts_without_claiming_grade_changes(self):
         self.run_script(r"""
 assert.equal(exclusionPanel(undefined),"");

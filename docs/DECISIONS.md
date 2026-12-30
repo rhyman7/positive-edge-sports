@@ -1401,3 +1401,7 @@ A change in the exclusion list can affect historical eligibility without a chang
 ## Follow an archive addition before the six-hour check · December 30, 2026
 
 An archive score can arrive first. Link it to the matching weekly reminder only after reconciling the exact matchup, archive file and addition counts. Keep the build classification fixed while the device clock selects the current reminder list. Omit shortcuts if the file mapping or weekly evidence is unavailable. Require a new review to change verification or overdue status.
+
+## Count unchanged forecasts across kickoff · December 30, 2026
+
+An empty edit list can mean identical forecasts or missing evidence. Count shared original listings across kickoff during the existing archive scan, reusing unchanged files locally. Reconcile edits exactly with the timed change log. Use upper bounds for one-sided forecasts because additions and losses can include changed identities or missing keys. Keep these counts separate from alerts, live-log eligibility and grades.

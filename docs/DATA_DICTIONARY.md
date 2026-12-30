@@ -939,3 +939,9 @@ With a previous board, `audit.newExclusions` appears only for a league with newl
 ## Score reminders for archive additions
 
 In private reviews, `audit.archiveWaiting` maps the weekly event ID to the archive file week for a newly added original score with a matching kickoff and ordered teams but no weekly final. Membership requires kickoff strictly before build time and the six-hour threshold strictly after it. An unresolved game at the threshold belongs to `archiveArrivalGaps`. The schedule week comes from the weekly listing. The coverage log groups counts by check time and both weeks without exposing IDs or scores.
+
+## Forecast availability across kickoff
+
+Private `audit.archiveKickoffs` counts records by archive file `week` when the earlier commit precedes kickoff and the later commit reaches or passes it. Both versions must have an original listing with the same key, event ID, resolved ordered teams and kickoff in that file. Count records even when a weekly event ID repeats. Omit weeks without qualifying records.
+
+`records` sums five mutually exclusive counts. `unchanged` and `edited` compare the three exact decimal probabilities and recorded freeze minute when both forecasts are complete and frozen before kickoff. `earlierOnly`, `laterOnly` and `neither` describe completeness on just one side or on neither. A missing field also covers older reviews and comparisons without both commit times. These counts carry no grading or publication status.

@@ -2938,3 +2938,13 @@ The build, 626 tests and public-file checks passed. Synthetic tests included lea
 At 2:46 p.m. Eastern, board `ba839ad6ca` matched 16 NFL starts in Weeks 17–18 at `24eea2d30a` and 13 college starts in Week 20 at `1a3ee018ff` in the seven-day window. The 3 p.m. start had one matching pregame forecast in the Week 20 file. All 13 comparable forecast edits since `71a49ec8b7` were between pregame commits. The 11:30 a.m. game still lacked a weekly final and a matching original score in that file. No weekly finals were overdue in the checked weeks.
 
 Next, compare the closest commits across the 3 p.m. kickoff. Recheck the missing result at 5:30 p.m. Eastern and retain the earlier kickoff exclusion. The board now meets the 24-hour limit for the December 31 noon and 2 p.m. starts. Week 20 needs a file generated at or after 2 p.m. Eastern December 30 to cover both, obtained before noon December 31.
+
+## Compare forecast availability across kickoff · December 30, 2026
+
+Private football reviews with `--since-board` now count matching original records in both changed and unchanged archive files. Data health and the coverage report separate unchanged forecasts, edits, one-sided availability and missing forecasts on both sides. The build and 630 tests passed, including synthetic boundary, mixed-week, accessibility markup and public-file checks. The Chromium launcher lacked its browser executable. Models, the 67-game cohort, exclusions, adverse evidence and grades remain unchanged.
+
+The Week 20 comparison from `ba839ad6ca` to `aec04f1cdf` showed one freeze-only change spanning the 3 p.m. Eastern start. The changed minute was already present at 2:59:44 p.m. The closest first-parent snapshots, `5977f89f80` and `85a51ea7f4` at 3:02:22 p.m., showed one unchanged forecast and no edits across kickoff. This cannot establish publication time.
+
+At 3:58 p.m. Eastern, board `aec04f1cdf` matched 16 NFL starts in Weeks 17–18 at `0f78d13375` and 12 college starts in Week 20 at `43916c84c4` over seven days. The 11:30 a.m. and 3 p.m. college games still lacked weekly finals and matching original scores in the Week 20 archive. Neither was overdue. Both sources met the freshness limit for the 7:30 p.m. start.
+
+Next, recheck those missing results at 5:30 and 9 p.m. Eastern respectively. For December 31, refresh Week 20 before noon and the board before 3:45 p.m. Files generated at or after 3:45 p.m. Eastern December 30 cover the noon, 2 p.m. and 3:45 p.m. starts under the 24-hour rule. Retain the earlier kickoff discrepancy exclusion.

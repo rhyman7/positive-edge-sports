@@ -953,7 +953,7 @@ def integrate(base, league, now, *, archive_additions=None):
         check(isinstance(flags, dict) and flags.keys() <= {"nfl", "cfb"})
         if league in flags:
             audit["newExclusions"] = flags[league]
-        for name in (*ARCHIVE_COMPARISONS, "archiveOriginChanges"):
+        for name in (*ARCHIVE_COMPARISONS, "archiveOriginChanges", "archiveKickoffs"):
             changes_by_week = refs.get(name, {}).get(league, [])
             if changes_by_week:
                 audit[name] = changes_by_week
@@ -2556,6 +2556,31 @@ def _forecast_edit_summary(row):
     return "".join(parts)
 
 
+def _archive_kickoff_lines(audit):
+    """Reconcile shared original listings with the broader forecast change counts."""
+    rows = audit["archiveKickoffs"]
+    check(isinstance(rows, list) and rows)
+    changes = {row["week"]: row for row in audit.get("archiveForecastChanges", [])}
+    seen = set()
+    fields = {"unchanged", "edited", "earlierOnly", "laterOnly", "neither"}
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == fields | {"week", "records"})
+        check(all(type(n) is int and n >= 0 for n in row.values()))
+        week = row["week"]
+        check(week <= 99 and week not in seen and row["records"] > 0)
+        seen.add(week)
+        check(sum(row[k] for k in fields) == row["records"])
+        edits = changes.get(week, {})
+        check(row["edited"] == edits.get("crossedKickoff", 0))
+        # Gains and losses may also include unmatched or reconstructed listings.
+        check(row["earlierOnly"] <= edits.get("lostCrossedKickoff", 0))
+        check(row["laterOnly"] <= edits.get("addedCrossedKickoff", 0))
+        yield (f'  Forecasts across kickoff | file week {week} | records {row["records"]} | '
+               f'unchanged {row["unchanged"]}, edited {row["edited"]} | earlier only {row["earlierOnly"]}, '
+               f'later only {row["laterOnly"]}, neither {row["neither"]}')
+    check(all(week in seen or not row.get("crossedKickoff") for week, row in changes.items()))
+
+
 def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
     if "newExclusions" in audit:
@@ -2645,6 +2670,8 @@ def archive_revision_lines(audit):
                                  f'later {row["kickoffLater"]}, '
                                  f'new freeze at or after previous kickoff {row["newFreezeAtOrAfterOldStart"]}')
             yield line
+    if "archiveKickoffs" in audit:
+        yield from _archive_kickoff_lines(audit)
     if "archiveArrivals" in audit:
         yield from _archive_arrival_lines(audit)
     if "archiveArrivalGaps" in audit:

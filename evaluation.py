@@ -264,8 +264,11 @@ class ArchiveCheckpoint:
         else:
             self.issues[event_id] = _archive_clock_issue(game, entry, self.committed)
 
-    def unchanged(self, raw):
-        _archive_records(raw, self.league, self.season, checkpoint=self, compare=False)
+    def unchanged(self, raw, current_time=None):
+        _, forecasts, origins = _archive_records(raw, self.league, self.season, checkpoint=self,
+                                                  compare=current_time is not None)
+        if current_time is not None:
+            return _kickoff_coverage(origins, origins, forecasts, forecasts, self.committed, current_time)
 
     def verify(self):
         for issue in self.issues.values():
@@ -318,6 +321,27 @@ def _archive_records(raw, league, season, *, checkpoint=None, compare=True):
             # Compare exact recorded decimals before conversion for scoring.
             forecasts[gid] = _ArchiveRecord(identity, (win["raw"], win["adj"], win["market"]), frozen)
     return scores, forecasts, origins
+
+
+def _kickoff_coverage(old_origins, origins, old_forecasts, forecasts, previous_time, current_time):
+    """Count shared original listings whose scheduled kickoff falls between commits."""
+    counts = dict(records=0, unchanged=0, edited=0, earlierOnly=0, laterOnly=0, neither=0)
+    for gid in old_origins.keys() & origins.keys():
+        rebuilt, matchup = origins[gid]
+        if rebuilt or matchup is None or old_origins[gid] != origins[gid]:
+            continue
+        if not previous_time < matchup[1] <= current_time:
+            continue
+        old, new = old_forecasts.get(gid), forecasts.get(gid)
+        if old is None:
+            kind = "neither" if new is None else "laterOnly"
+        elif new is None:
+            kind = "earlierOnly"
+        else:
+            kind = "unchanged" if old == new else "edited"
+        counts[kind] += 1
+        counts["records"] += 1
+    return counts if counts["records"] else None
 
 
 def _origin_changes(before, after):
@@ -450,6 +474,10 @@ def archive_changes(previous, current, league, season, previous_time, *, current
         archiveForecastChanges=_archive_changes(old_forecasts, forecasts, previous_time=previous_time,
                                                 current_time=current_time),
     )
+    if current_time is not None:
+        coverage = _kickoff_coverage(old_origins, origins, old_forecasts, forecasts, previous_time, current_time)
+        if coverage:
+            changes["archiveKickoffs"] = coverage
     flags = _origin_changes(old_origins, origins)
     if any(flags.values()):
         changes["archiveOriginChanges"] = flags

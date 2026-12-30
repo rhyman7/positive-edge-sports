@@ -3675,6 +3675,16 @@ function forecastFreezeMoves(rows) {
     <p>These rows break down the freeze changes above. Check the live log for any revised freeze at or before the checkpoint. A recorded minute cannot establish when a forecast became available.</p>`;
 }
 
+function archiveKickoffPanel(rows) {
+  if (!rows?.length) return "";
+  const entries = rows.map(r => [r.week, r.records, r.unchanged, r.edited, r.earlierOnly, r.laterOnly, r.neither].map(esc));
+  return `<details><summary>Forecasts across kickoff</summary>
+    <p>The earlier board commit was before kickoff and the later one was at or after it. Counts include original records in both snapshots with the same file, key, event, ordered teams and kickoff. A game can have multiple records.</p>
+    <p>Unchanged means the three probabilities and pregame freeze minute matched. Edited means at least one differed. Earlier only, later only and neither tell you which snapshots had a complete pregame forecast.</p>
+    ${table(["File week", "Records", "Unchanged", "Edited", "Earlier only", "Later only", "Neither"], entries, "Forecasts across kickoff by file week")}
+    <p>These snapshots cannot establish publication time, when an edit occurred or whether a record qualifies for grading.</p></details>`;
+}
+
 function archiveForecastPanel(rows) {
   if (!rows?.length) return "";
   const timed = rows.some((r) => r.bothBefore !== undefined);
@@ -4613,6 +4623,7 @@ function scheduleSummary() {
   ${exclusionPanel(a.newExclusions)}
   ${archiveOriginPanel(a.archiveOriginChanges)}
   ${archiveScorePanel(a.archiveScoreChanges, a.archiveArrivals)}
+  ${archiveKickoffPanel(a.archiveKickoffs)}
   ${archiveForecastPanel(a.archiveForecastChanges)}
   ${archiveWeekReview(a)}
   ${duplicateScheduleReview(a.archiveDuplicates)}

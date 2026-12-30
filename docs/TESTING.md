@@ -1556,3 +1556,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Early archive score reminders · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_waiting -k archive_arrival -k archive_additions_preserve -k added_archive -k recent_results`. Test a moved college listing with a leading-zero ID, a second score at the same kickoff, and an NFL listing one microsecond before and exactly at the six-hour boundary. Check mismatched counts, unavailable evidence, stale links, exact filtering and keyboard return. Confirm that only a rebuild can turn a pending check into an overdue gap and the log shows no event IDs.
+
+## Forecasts across kickoff · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_kickoffs`. Check the open lower and closed upper time boundaries, original listings in both leagues, exact decimal edits, incomplete forecasts, mismatched identities and unchanged files. Mixed file weeks should sort together with no extra Git reads. Reject inconsistent change totals, duplicate weeks and unexpected fields. Confirm unchanged gap status and an escaped, labelled table with counts only. Older reviews should omit the section.

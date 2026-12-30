@@ -324,11 +324,16 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
             if path in changed or not re.fullmatch(pattern, path):
                 continue
             try:
-                checkpoint.unchanged(file.read_bytes())
+                coverage = checkpoint.unchanged(file.read_bytes(), current_time)
+                if coverage:
+                    rows = changes.setdefault("archiveKickoffs", {"nfl": [], "cfb": []})[league]
+                    rows.append(dict(week=int(file.stem[-2:]), **coverage))
             except (KeyError, TypeError, ValueError, AttributeError):
                 week = int(file.stem[-2:])
                 raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
         checkpoint.verify()
+        if "archiveKickoffs" in changes:
+            changes["archiveKickoffs"][league].sort(key=lambda row: row["week"])
     if archive_additions is not None:
         archive_additions.update(candidates)
     return changes
