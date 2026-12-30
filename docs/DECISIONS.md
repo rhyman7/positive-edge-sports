@@ -1365,3 +1365,9 @@ The comparison cannot establish when a forecast became available. Keep the exist
 One weekly file can cover several future kickoffs and still predate an overdue score check. Keep the schedule minimum visible and give the later of that minimum and the latest six-hour check already due in the same week. Obtain the file before the first affected kickoff. A file meeting the time requirement can still lack a final.
 
 Use validated weekly IDs, file assignments and the build clock for overdue results. Keep the upcoming window on the device clock in Data health. Board-only games have no weekly file. Scores, forecast eligibility and gap alerts remain independent of this guidance.
+
+## Retain archive matchup warnings after a weekly final arrives · December 30, 2026
+
+An unverified final can leave the rolling day while a scored archive record still has a different kickoff or team order. Keep the existing matchup exclusion and record only whether the conflicting archive listing meets the same score and identity checks as the pregame warning.
+
+At six hours, an overdue game still needs both sources for the correct matchup. After a weekly final arrives, keep recent and frozen alerts first. From 24 hours after kickoff, retain an alert for other scored matchup conflicts without requiring a prior snapshot. Suppress the extra weekly arrival alert for the same case. Keep separate file revision warnings.

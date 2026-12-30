@@ -1524,3 +1524,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Shared weekly refresh timing · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k shared_refresh -k overdue_file -k refresh_by_file`. Test Week 0, multiple overdue games, a hidden start, exact six hours, a start just outside 24 hours and a schedule minimum one microsecond either side of the latest overdue check. Advance the device clock across the daylight saving change with filters hiding all rows. Verify the schedule target advances, the overdue set stays fixed and a mismatched ID prevents combined guidance.
+
+## Scored archive matchup conflicts · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_coverage test_matchup_freshness -k scored_archive_mismatch -k archive_start -k missing_score_source_links`. Check one microsecond before and exactly 24 hours after kickoff, the six-hour transition, frozen result priority, weekly arrivals, exit 3 without a checkpoint and restoration of full agreement. Reject numeric flags and exclude reconstructed, unresolved, future or unscored archive listings. Check that the archive filter combines with evidence and week filters without revealing disputed scores.

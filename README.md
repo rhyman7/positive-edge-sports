@@ -44,7 +44,8 @@ For a script that needs to distinguish current gaps from a failed refresh, run `
 - **Previous board IDs now without kickoff times** requires `--since-board SHA`. It flags an earlier timed ID that remains listed but has no kickoff on either current schedule. A frozen alert for the same ID takes precedence.
 - **Previous board IDs absent from both schedules** requires `--since-board SHA`. It flags an earlier ID immediately if it has vanished from both the current board and every indexed weekly file. Existing frozen alerts take precedence for the same ID.
 - **Results** include every weekly score missing six hours after kickoff and every disagreement between recorded scores for the same matchup, regardless of age. The check counts other unverified weekly finals for starts in the past 24 hours and other unresolved frozen games at least six hours past kickoff. Each result appears in one alert category.
-- **Other added weekly scores needing archive confirmation** uses `--since-nfl` or `--since-cfb`. It flags newly scored matchups at least 24 hours past kickoff that still lack archive confirmation and have no frozen result alert. Keep the earlier checkpoint to follow unresolved additions across refreshes.
+- **Older finals with archive matchup conflicts** flags weekly finals at least 24 hours past kickoff when a scored original archive entry has a different kickoff or team listing under the same ID. A frozen result or unmatched schedule alert takes priority. This check works without a previous review.
+- **Other added weekly scores needing archive confirmation** uses `--since-nfl` or `--since-cfb`. It flags newly scored matchups at least 24 hours past kickoff that still lack archive confirmation and have no frozen result or scored matchup alert. Keep the earlier checkpoint to follow unresolved additions across refreshes.
 
 Exit **0** means none of these checks fired. Review untimed games, gaps in week numbering and older finals lacking archive confirmation separately. Even an empty upcoming slate can return 0. Exit **1** indicates a read or validation failure and **2** indicates invalid arguments.
 
@@ -464,6 +465,8 @@ When scores are overdue, use **Status and weekly file timing** to find files gen
 If **Archive status** shows **Unresolved team codes**, the two records agree on the kickoff and code fields, but those fields cannot identify two opponents. Check both sources for distinct away and home codes. A matching score stays unverified until the matchup can be confirmed.
 
 When **Archive status** includes **Different kickoff or teams**, select it to see all affected games. Under **Matchup differences**, narrow the list to kickoff, team codes, both or incomplete information. Expand the label in the Archive column to compare the weekly and archived teams in away–home order and the two kickoffs in Eastern time and exact UTC. The comparison cannot establish which schedule was correct. Disputed scores stay hidden.
+
+Select **Score on a different matchup** under **Archive status** to find disputed listings where the archive already contains a complete score. Check both kickoffs and the order of the teams before comparing any scores. The filter includes overdue games and unverified weekly finals. A missing weekly final still needs both sources for the same matchup. Older reviews may lack this filter.
 
 ## Compare private football reviews
 

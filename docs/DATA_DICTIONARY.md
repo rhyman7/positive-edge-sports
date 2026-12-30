@@ -864,7 +864,7 @@ Optional private `audit.scheduleComparison.scoreArrivals` groups `events.arrived
 - `verified` counts current weekly finals that agree with a unique original archive score for the same matchup.
 - `conflict` counts two usable scores that disagree.
 - `unconfirmed` counts the remaining arrivals without usable archive confirmation.
-- `additional` is the subset of `unconfirmed` at least 24 hours past kickoff without an unresolved frozen result alert.
+- `additional` is the subset of `unconfirmed` at least 24 hours past kickoff without an unresolved frozen result alert or a scored archive matchup conflict.
 
 The first three counts sum across weeks to the number of weekly additions. Within each week they include any `scoreRechecks.arrived` games. Only `additional` contributes a new result alert.
 
@@ -900,3 +900,9 @@ Earlier means the new freeze minute precedes the old one. Through means a later 
 For a weekly file needing a refresh in the next 24 hours, the schedule minimum is the latest affected kickoff in that window minus 24 elapsed hours. If the same week has overdue starts, the combined minimum is the later of the schedule minimum and the latest overdue kickoff plus six elapsed hours. Equality qualifies. The first affected kickoff remains an exclusive deadline.
 
 Use only timed weekly listings with no weekly score that reached six hours by build time. An archive score alone does not remove a listing. Unverified weekly finals already have a score and stay out. The report derives these times from existing review fields.
+
+## Archive scores on different matchups
+
+Optional `audit.gaps[].archiveMatchupScored` is present only as boolean true. It requires a unique original archive entry with a complete score, an elapsed kickoff and resolved opposing codes. The weekly ID matches, but the kickoff or ordered team codes differ. The existing `archiveMatchup` retains schedule fields only. Neither score enters the gap. Absence of the flag in an earlier review says nothing about score availability.
+
+Coverage groups this subset by weekly week and separates overdue starts from unverified weekly finals. The counts overlap the ordinary result gaps. They cannot establish score agreement or disagreement.

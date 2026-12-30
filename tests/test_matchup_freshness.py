@@ -542,6 +542,47 @@ assert.doesNotMatch(html,/<test>|Verified final|Weekly final needed/);
 assert.equal(JSON.stringify(rows),before);
 """)
 
+    def test_scored_archive_mismatch_filter_distinguishes_schedule_from_score_conflicts(self):
+        self.run_script(r"""
+league="cfb";
+const row={id:"02",week:0,away:"A",home:"B",time:"2026-10-29T10:00:00+00:00",
+  updated:"2026-10-31T09:00:00+00:00",archive:"Different kickoff or teams",final:true,
+  reason:"Kickoff or identity conflict",archiveMatchupScored:true,
+  archiveMatchup:{time:"2026-10-29T09:50:00+00:00",away:"A",home:"B"}};
+const legacy={...row,id:"2"};
+delete legacy.archiveMatchupScored;
+const overdue={...row,id:"3",final:false,reason:"Post-kickoff file missing score",
+  archiveMatchup:{time:row.time,away:"B",home:"A"}};
+const conflict={...legacy,id:"4",archive:"Score recorded",reason:"Score conflict"};
+d.audit={overdue:1,gaps:[row,legacy,overdue,conflict]};
+const before=JSON.stringify(d);
+const label="Score on a different matchup";
+assert.match(archiveFilter("gapArchive",d.audit.gaps),/Score on a different matchup [(]2[)]/);
+assert.doesNotMatch(archiveFilter("gapArchive",[legacy,conflict]),/Score on a different matchup/);
+assert.match(archiveDetails(row),/Score on a different matchup.*Kickoff only/s);
+assert.match(archiveDetails(overdue),/Score on a different matchup.*Team codes only/s);
+assert.match(gapFollowUp(row),/Verify the kickoff and team order/);
+assert.match(gapFollowUp(overdue),/weekly final/);
+assert.equal(gapEvidence(row),"archive");
+assert.equal(gapEvidence(overdue),"both");
+for(const invalid of [{archiveMatchupScored:1},{archiveMatchup:null},
+  {archiveMatchup:{...row.archiveMatchup,time:row.time}},
+  {archiveMatchup:{...row.archiveMatchup,time:"2026-10-31T12:00:00.000001+00:00"}}])
+  assert.doesNotMatch(archiveFilter("gapArchive",[{...row,...invalid}]),/Score on a different matchup/);
+const fields={gapRows:{querySelectorAll:()=>[]},resultGaps:{open:false},gapAge:{value:"",options:[]},
+  gapPage:{value:"",selectedIndex:0},gapPages:{},gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{},
+  gapTeam:{value:""},gapWeek:{value:"0"},gapEvidence:{value:""},gapReason:{value:""},gapArchive:{value:label}};
+document.getElementById=id=>fields[id];
+const shown=()=>{filterGaps();return displayedGaps.get(fields.gapRows).map(r=>r.id);};
+assert.deepEqual(shown(),["02","3"]);
+fields.gapEvidence.value="both";
+assert.deepEqual(shown(),["3"]);
+fields.gapArchive.value="Kickoff only";
+fields.gapEvidence.value="";
+assert.deepEqual(shown(),["02","2"]);
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_archive_start_conflicts_link_only_exact_football_ids(self):
         self.run_script(r"""
 metrics = Array(12).fill("Metric");

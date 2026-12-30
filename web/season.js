@@ -2269,6 +2269,19 @@ function archiveDifference(row) {
   return teams ? "Team codes only" : "";
 }
 
+const scoredMismatchLabel = "Score on a different matchup";
+
+function scoredArchiveMismatch(row) {
+  if (row.archiveMatchupScored !== true || row.archive !== "Different kickoff or teams")
+    return false;
+  try {
+    const other = conflictSchedule(row);
+    return !!other && preciseInstant(other.time) < preciseInstant(data.built);
+  } catch {
+    return false;
+  }
+}
+
 function archiveWeekLabel(row) {
   if (row.archive !== "No entry") return "";
   switch (row.archiveWeek) {
@@ -2360,7 +2373,8 @@ function archiveDetails(row) {
   }
   const matchup = (game) =>
     schedulePair(game.away, game.home) + "<br>" + exactKickoff(game.time);
-  return `<details class="archiveDifference"><summary>${difference}</summary>
+  const warning = scoredArchiveMismatch(row) ? `<br><strong class="warning">${scoredMismatchLabel}</strong>` : "";
+  return `${warning}<details class="archiveDifference"><summary>${difference}</summary>
     <p>${notes.join(" · ")}</p>
     <p>Weekly · ${matchup(row)}</p>
     <p>Archive · ${matchup(other)}</p>
@@ -2377,6 +2391,8 @@ function archiveFilter(id, rows) {
     counts.set(row.archive, (counts.get(row.archive) || 0) + 1);
     const label = archiveDifference(row);
     if (label) differences.set(label, (differences.get(label) || 0) + 1);
+    if (id === "gapArchive" && scoredArchiveMismatch(row))
+      differences.set(scoredMismatchLabel, (differences.get(scoredMismatchLabel) || 0) + 1);
   }
   const choices = (items) =>
     Array.from(items, ([label, n]) => [label, label + " (" + n + ")"]);
@@ -2431,6 +2447,8 @@ function gapButton(id) {
 }
 
 function gapFollowUp(gap) {
+  if (scoredArchiveMismatch(gap))
+    return "Verify the kickoff and team order before comparing the archive score with a weekly final.";
   if (!gap.final && gap.archive === "Score recorded")
     return "Check a newer weekly file for a matching final. The archive alone cannot verify this result.";
   if (!gap.final)
@@ -3020,6 +3038,7 @@ function filterGaps({
       "Archive status",
       (r, v) =>
         v === r.archive ||
+        (v === scoredMismatchLabel && scoredArchiveMismatch(r)) ||
         v === archiveDifference(r) ||
         v === archiveWeekLabel(r),
     ],
@@ -3625,6 +3644,7 @@ function resultSummary(a) {
   <ol></ol></details>
   <p>${finals ? `${a.verified} of ${finals} weekly finals verified against the archive · ${finals - a.verified} unverified.` : "No finals reported in the weekly files."} Verification checks the matchup, kickoff and score. Verified finals include ties and games without eligible forecasts.</p>
   <p>At build time, ${a.overdue} additional weekly games had no reported score six hours or more after kickoff. ${a.oldestPending ? "Earliest outstanding start · " + stamp(a.oldestPending) + ". " : ""}Missing results can reflect delays or postponements. They never count as losses.</p>
+  ${a.gaps.some(scoredArchiveMismatch) ? `<p class="warning">An archive score shares an event ID with a different kickoff or team listing. Choose <strong>${scoredMismatchLabel}</strong> under Archive status below. These games remain unverified.</p>` : ""}
   ${overdueWeeks(a)}
   ${missingArchiveFinals(a.gaps)}
   ${

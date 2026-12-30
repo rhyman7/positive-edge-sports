@@ -1523,6 +1523,8 @@ class TeamResults(unittest.TestCase):
             (gaps["missing"], "missingKeySide", "home"),
             (gaps["missing"], "archiveWeek", "present"),
             (gaps["moved"]["archiveMatchup"], "time", (start + tick).isoformat()),
+            (gaps["moved"], "archiveMatchupScored", 1),
+            (gaps["moved"], "archiveMatchupScored", False),
             (data["notebookChecks"]["early"], "archive", "Score recorded"),
             (data["notebookChecks"]["pending"], "reason", "Awaiting kickoff"),
         ):

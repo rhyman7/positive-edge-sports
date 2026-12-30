@@ -2168,6 +2168,74 @@ class PrivateOutput(unittest.TestCase):
             with self.assertRaises(ValueError):
                 season.reconcile_arrivals(data, {"1": (1, 0, event["codes"], event["time"], event["generated"])}, now)
 
+    def test_scored_archive_mismatch_stays_actionable_without_an_earlier_board(self):
+        write, _ = self.verified_nfl_fixture()
+        # Exercise a full two-league check before the frozen cohort applies.
+        now = forward.CUTOFF - timedelta(minutes=1)
+        shutil.rmtree(self.folder / "previous-board")
+        path = "fb-value-board/docs/archive/2026_w01.json"
+        archive = json.loads((self.folder / path).read_bytes())
+        gid, = archive["games"]
+        record = archive["games"][gid]
+        kickoff = refresh.utc(record["kickoff"])
+        record["kickoff"] = (kickoff - timedelta(minutes=10)).isoformat()
+        write(path, archive)
+        review = season.integrate(self.folder, "nfl", now)
+        gap, = review["audit"]["gaps"]
+        self.assertIs(gap["archiveMatchupScored"], True)
+        self.assertEqual(gap["archive"], "Different kickoff or teams")
+        self.assertFalse(review["outcomes"])
+        self.assertEqual(review["audit"]["verified"], 0)
+        lines = season.coverage_lines("nfl", review, now)
+        self.assertIn("Archive scores on different matchups | Week 1 | unverified finals 1, overdue 0", str(lines))
+        self.assertNotIn(gid, str(lines))
+        warning = {"older finals with archive matchup conflicts": 1}
+        day = kickoff + timedelta(days=1)
+        self.assertEqual(season.current_football_gaps(review, day-timedelta(microseconds=1)),
+                         {"unverified finals in past 24h": 1})
+        self.assertEqual(season.current_football_gaps(review, day), warning)
+        self.assertEqual(season.current_football_gaps(review, now), warning)
+
+        other = self.football_snapshot(now, frozen=False)
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[review, other]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as stop:
+                refresh.main(["--check-football", "--fail-on-gaps"])
+            self.assertEqual(stop.exception.code, 3)
+            self.assertIn("NFL attention | older finals with archive matchup conflicts 1", log.getvalue())
+            self.assertNotIn(gid, log.getvalue())
+
+        # A new weekly score still needs confirmation. Report this ID only once.
+        summary = dict(previous="b"*10, added=0, newer=1, same=0, conflicts=[],
+                       events=[dict(week=1, **{k: int(k == "arrived") for k in season.WEEK_CHANGE_FIELDS})])
+        review["audit"]["scheduleComparison"] = summary
+        season.reconcile_arrivals(review, {gid: (1, 1, ["A", "B"], kickoff, refresh.utc(gap["updated"]))}, now)
+        self.assertEqual(summary["scoreArrivals"][0]["additional"], 0)
+        self.assertEqual(summary["scoreArrivals"][0]["unconfirmed"], 1)
+        season.coverage_lines("nfl", review, now)
+        self.assertEqual(season.current_football_gaps(review, now), warning)
+        review["forward"] = dict(audit=[dict(id=gid, status="Unverified", time=gap["time"])])
+        self.assertEqual(season.current_football_gaps(review, now), {"other unresolved frozen results": 1})
+
+        for updates in (dict(backfilled=True), dict(away="TBD"), dict(kickoff=now.isoformat())):
+            write(path, dict(archive, games={gid: dict(record, **updates)}))
+            other = season.integrate(self.folder, "nfl", now)
+            self.assertNotIn("archiveMatchupScored", other["audit"]["gaps"][0])
+            self.assertFalse(season.current_football_gaps(other, now))
+        write(path, dict(archive, results={}))
+        missing = season.integrate(self.folder, "nfl", now)
+        self.assertNotIn("archiveMatchupScored", missing["audit"]["gaps"][0])
+        self.assertFalse(season.current_football_gaps(missing, now))
+
+        record["kickoff"] = kickoff.isoformat()
+        write(path, archive)
+        restored = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(restored["audit"]["verified"], 1)
+        self.assertFalse(restored["audit"]["gaps"])
+        self.assertFalse(season.current_football_gaps(restored, now))
+
     def test_archive_start_conflict_on_matching_board_and_weekly_kickoff(self):
         write, now = self.verified_nfl_fixture()
         shutil.rmtree(self.folder / "previous-board")
@@ -2211,6 +2279,9 @@ class PrivateOutput(unittest.TestCase):
         data = season.integrate(self.folder, "nfl", due)
         self.assertNotIn("archiveStartConflicts", data["audit"])
         self.assertEqual(data["audit"]["gaps"][0]["archive"], "Different kickoff or teams")
+        self.assertIs(data["audit"]["gaps"][0]["archiveMatchupScored"], True)
+        self.assertIn("Archive scores on different matchups | Week 1 | unverified finals 0, overdue 1",
+                      str(season.coverage_lines("nfl", data, due)))
         self.assertEqual(season.current_football_gaps(data, due), {"overdue needing both sources": 1})
         data = season.integrate(self.folder, "nfl", now)
         data["audit"]["starts"][0]["status"] = "Absent"

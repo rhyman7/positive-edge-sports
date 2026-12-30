@@ -209,6 +209,12 @@ def duplicate_schedules(archive_weeks, events):
     return rows
 
 
+def _elapsed_archive_score(entry, now):
+    """Only unique original records can carry the recorded-score label."""
+    return (entry.label == "Score recorded" and entry.kickoff is not None and entry.kickoff < now
+            and resolved_codes(entry.away, entry.home))
+
+
 def result_gaps(
     events, verified, checks, now, archive=None, *, pairs=None, archive_weeks=None
 ):
@@ -244,6 +250,8 @@ def result_gaps(
         if row["archive"] == "Different kickoff or teams":
             entry = archive[gid]
             row["archiveMatchup"] = schedule_keys(entry.kickoff, entry.away, entry.home)
+            if _elapsed_archive_score(entry, now):
+                row["archiveMatchupScored"] = True
         rows.append(row)
     return sorted(rows, key=lambda row: row["time"], reverse=True)
 
@@ -431,6 +439,9 @@ def _check_unverified_results(
         if label == "Different kickoff or teams":
             entry = archive[gid]
             expected["archiveMatchup"] = schedule_keys(entry.kickoff, entry.away, entry.home)
+            if _elapsed_archive_score(entry, now):
+                check(gap.get("archiveMatchupScored") is True)
+                expected["archiveMatchupScored"] = True
         # Exact fields keep unconfirmed score values out of both views.
         check(gap == expected)
     check(not gaps)
@@ -841,8 +852,7 @@ def archive_arrival_counts(additions, events, archive, verified, checks, now):
 def elapsed_archive_scores(archive, archive_weeks, now):
     """Yield only unique original scores with usable matchup keys."""
     for gid, entry in archive.items():
-        if (entry.label == "Score recorded" and entry.kickoff is not None and entry.kickoff < now
-                and resolved_codes(entry.away, entry.home)):
+        if _elapsed_archive_score(entry, now):
             yield gid, entry, None if archive_weeks.invalid else archive_weeks.original_files[gid]
 
 
@@ -1200,6 +1210,7 @@ def result_coverage_lines(data, now):
 
     check(verified == audit["verified"] and late == audit["overdue"])
     reasons = defaultdict(Counter)
+    mismatches = defaultdict(Counter)
     for row in audit["gaps"]:
         gid, week = row["id"], row["week"]
         check(type(week) is int and type(row["final"]) is bool)
@@ -1209,6 +1220,13 @@ def result_coverage_lines(data, now):
         evidence = data["notebookChecks"].get(gid)
         check(evidence is not None and evidence["overdue"] is (not row["final"]))
         check(all(row[key] == evidence[key] for key in ("time", "updated", "archive")))
+        if "archiveMatchupScored" in row:
+            check(row["archiveMatchupScored"] is True and row["archive"] == "Different kickoff or teams")
+            other = row["archiveMatchup"]
+            archived = utc(other["time"])
+            check(archived < now and resolved_codes(other["away"], other["home"]))
+            check((archived, other["away"], other["home"]) != (utc(row["time"]), row["away"], row["home"]))
+            mismatches[week]["final" if row["final"] else "overdue"] += 1
         if row["final"]:
             updated = utc(row["updated"])
             check(week in inventory and inventory[week]["updated"] == updated)
@@ -1228,6 +1246,9 @@ def result_coverage_lines(data, now):
     for reason, counts in sorted(reasons.items()):
         weeks = ", ".join(f"Week {w} ({n})" for w, n in sorted(counts.items()))
         lines.append(f"    {reason} | {counts.total()} total | {weeks}")
+    for week, counts in sorted(mismatches.items()):
+        lines.append(f'  Archive scores on different matchups | Week {week} | '
+                     f'unverified finals {counts["final"]}, overdue {counts["overdue"]}')
     if verified:
         mapped = verified - unmapped.total()
         check(mapped == len(data["outcomes"]))
@@ -2235,8 +2256,9 @@ def reconcile_arrivals(data, arrivals, now):
                 counts[week]["conflict"] += 1
             else:
                 counts[week]["unconfirmed"] += 1
-                # Recent finals and unresolved frozen games have their own alerts.
-                if kickoff <= now - timedelta(days=1) and gid not in frozen:
+                # Recent, frozen and scored mismatch alerts persist independently.
+                if (kickoff <= now - timedelta(days=1) and gid not in frozen
+                        and not gap.get("archiveMatchupScored")):
                     counts[week]["additional"] += 1
     summary["scoreArrivals"] = [
         dict(week=week, verified=c["verified"], conflict=c["conflict"],
@@ -2515,12 +2537,15 @@ def current_football_gaps(data, now):
     # after kickoff leaves the rolling day. Invalid scores are not a pair.
     # Non-final gap rows have already reached the six-hour threshold.
     reported = set()
+    older_mismatches = set()
     for row in audit["gaps"]:
         if row["final"] and row["archive"] == "Score recorded":
             check(row["reason"] == "Score conflict")
             counts["conflicting scores"] += 1
         elif row["final"]:
             if utc(row["time"]) <= now - day:
+                if row.get("archiveMatchupScored") is True:
+                    older_mismatches.add(row["id"])
                 continue
             counts["unverified finals in past 24h"] += 1
         elif row["archive"] == "Score recorded":
@@ -2539,6 +2564,11 @@ def current_football_gaps(data, now):
             if _frozen_result_due(row, now) and row["id"] not in reported:
                 counts["other unresolved frozen results"] += 1
                 reported.add(row["id"])
+    # Keep old identity conflicts visible even without comparison snapshots.
+    older_mismatches -= reported | unmatched
+    if older_mismatches:
+        counts["older finals with archive matchup conflicts"] = len(older_mismatches)
+        reported.update(older_mismatches)
     # Use the latest elapsed time for the reminder only. An existing
     # frozen alert takes precedence and retains its own kickoff clock.
     for group, label in (

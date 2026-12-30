@@ -2856,3 +2856,13 @@ The build, 606 tests and public-file checks passed. Python and JavaScript agreed
 At 4:49 a.m. Eastern, board `c64364f372` matched 16 NFL starts in Weeks 17 and 18 at `00cb9a2b6e` and 14 college starts in Week 20 at `e6f7abe04b` by ID, kickoff and ordered teams over seven days. No comparable score or forecast changes appeared in the Week 20 archive since board `6c7acc4490`. Five weekly finals remained overdue. Two had scores in that archive file and three did not. This targeted check cannot establish archive uniqueness across weeks.
 
 For the three December 30 college starts, the schedule minimum alone was December 29 at 7:30 p.m. Eastern. The combined target is December 30 at 3 a.m. Eastern. Next, check for a Week 20 file generated at or after that time before the 11:30 a.m. kickoff. Require unique original archive agreement for each final and keep the earlier kickoff discrepancy separate.
+
+## Retain scored archive matchup conflicts beyond 24 hours · December 30, 2026
+
+Data health now distinguishes scores attached to different kickoffs or team listings from score disagreements on the same matchup. Coverage shows counts by weekly week. Older unverified finals with these conflicts keep an alert without a previous board. Existing frozen and unmatched alerts take priority. No scores were substituted. The original 67 games, exclusions, adverse evidence, models and grading rules are unchanged.
+
+The build, 608 tests and public-file checks passed. The synthetic two-league check returned exit 3 for the older mismatch alone. Chromium could not launch because its executable was missing.
+
+At 5:58 a.m. Eastern, board `8f03c1fe7d` matched 16 NFL starts in Weeks 17 and 18 at `00cb9a2b6e` and 14 college starts in Week 20 at `e6f7abe04b` over seven days by ID, ordered teams and kickoff. An isolated Week 20 comparison flagged one older scored entry with a ten-minute kickoff difference. The file showed no comparable forecast or score changes since board `c64364f372`. Five weekly finals remained overdue, two with scores in that archive file and three without. Week 20 alone cannot establish uniqueness across the archive.
+
+Next, check for a Week 20 update generated at or after 3 a.m. Eastern before the 11:30 a.m. kickoff. All three December 30 college starts still need a weekly refresh. Reconcile each missing final against unique original archive evidence and leave the disputed kickoff excluded.
