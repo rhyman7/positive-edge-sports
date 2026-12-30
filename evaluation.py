@@ -377,8 +377,9 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
     return counts
 
 
-def archive_changes(previous, current, league, season, previous_time, *, current_time=None, checkpoint=None):
-    """Parse each revision once. Only counts leave the comparison."""
+def archive_changes(previous, current, league, season, previous_time, *, current_time=None, checkpoint=None,
+                    added_matchups=None):
+    """Compare records once. Optionally keep current join keys in memory, never scores."""
     if not isinstance(previous_time, datetime) or previous_time.utcoffset() is None:
         raise SourceFormatError("Invalid previous archive clock")
     if current_time is not None and (
@@ -387,6 +388,9 @@ def archive_changes(previous, current, league, season, previous_time, *, current
         raise SourceFormatError("Invalid current archive clock")
     old_scores, old_forecasts = _archive_records(previous, league, season, checkpoint=checkpoint)
     scores, forecasts = _archive_records(current, league, season)
+    if added_matchups is not None:
+        # Keep one entry per added board key, including duplicate college event IDs.
+        added_matchups.extend(scores[key].matchup for key in sorted(scores.keys() - old_scores.keys()))
     return dict(
         archiveScoreChanges=_archive_changes(old_scores, scores),
         archiveForecastChanges=_archive_changes(old_forecasts, forecasts, previous_time=previous_time,

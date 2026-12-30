@@ -3378,15 +3378,31 @@ function weeklyRevisionPanel(summary, gaps = []) {
     <p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
 }
 
-function archiveScorePanel(rows) {
+function archiveArrivalTable(rows) {
+  if (!rows.length) return "";
+  const cells = rows.map((r) => [
+    esc(r.week),
+    `Verified · ${esc(r.verified)}<br>Scores disagree · ${esc(r.conflict)}`,
+    `First six hours · ${esc(r.waiting)}<br>Overdue · ${esc(r.overdue)}`,
+    `No listing · ${esc(r.missing)}<br>Kickoff or teams differ · ${esc(r.different)}<br>Ambiguous ID · ${esc(r.ambiguous)}`,
+  ]);
+  return `<h4>Added archive scores</h4>
+    <p>Each added record counts once under its archive file week. The weekly listing may be in another week. Status is fixed when the review is built.</p>
+    ${table(["File week", "Weekly final", "Awaiting weekly final", "Check identity"], cells, "Added archive scores against current weekly evidence")}
+    <p>For overdue matches, check <strong>Weekly final needed</strong> in result gaps. Verify missing listings, team order, kickoff and duplicate IDs before using a score. A verified score alone does not qualify a forecast for grading.</p>`;
+}
+
+function archiveScorePanel(rows, arrivals = []) {
   if (!rows?.length) return "";
-  const attention = rows.some((r) => r.lost || r.revised || r.differentMatchup);
+  const attention = rows.some((r) => r.lost || r.revised || r.differentMatchup)
+    || arrivals.some((r) => r.conflict || r.overdue || r.missing || r.different || r.ambiguous);
   const cells = rows.map((r) => [r.week, r.added, r.lost, r.revised, r.differentMatchup].map(esc));
   return `<details${attention ? " open" : ""}><summary>Archive score changes since the previous board</summary>
     ${attention ? '<p class="warning">Check the affected archive weeks against the weekly results before relying on a score.</p>' : ""}
     ${table(["File week", "Added", "Lost", "Revised", "Different matchup"], cells, "Changes to original archive score rows")}
     <p>Each row compares the same archive file and game key across two boards. Revised means the score changed for the same event, kickoff and team order. A different matchup takes precedence over a score change.</p>
-    <p>Added and lost count complete scores with a known kickoff and team codes in original records. A move between files or keys can count both ways. These counts cannot verify a result or change a grade.</p></details>`;
+    <p>Added and lost count complete scores with a known kickoff and team codes in original records. A move between files or keys can count both ways. These counts cannot verify a result or change a grade.</p>
+    ${archiveArrivalTable(arrivals)}</details>`;
 }
 
 function forecastKickoffChanges(rows) {
@@ -4279,7 +4295,7 @@ function scheduleSummary() {
   ${startTable(a)}
   ${weeklyRevisionPanel(a.scheduleComparison, a.gaps)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}
-  ${archiveScorePanel(a.archiveScoreChanges)}
+  ${archiveScorePanel(a.archiveScoreChanges, a.archiveArrivals)}
   ${archiveForecastPanel(a.archiveForecastChanges)}
   ${archiveWeekReview(a)}
   ${duplicateScheduleReview(a.archiveDuplicates)}

@@ -262,7 +262,8 @@ def check_previous_board(cache, board, previous, current, *, current_time):
     return cutoff
 
 
-def changed_archive_weeks(cache, board, previous, current, previous_time, current_time=None):
+def changed_archive_weeks(cache, board, previous, current, previous_time, current_time=None, *,
+                          archive_additions=None):
     """Read earlier blobs only for changed, approved football archive paths."""
     diff = git(cache, "diff-tree", "-r", "--no-commit-id", "--no-renames", "--name-status",
                "-z", previous, current, "--", "docs/archive", "docs/cfb/archive")
@@ -273,6 +274,7 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
     pattern = PATTERNS["fb-value-board"].replace("SEASON", str(CUTOFF.year))
     checkpoints = {league: ArchiveCheckpoint(league, CUTOFF.year, previous_time) for league in BOARD_PATHS}
     changed = set()
+    candidates = {league: {} for league in BOARD_PATHS}
     for status, name in zip(fields[::2], fields[1::2]):
         path = os.fsdecode(name)
         if "/archive/" not in path or not re.fullmatch(pattern, path):
@@ -285,8 +287,12 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
         old = None if status == b"A" else git(cache, "show", previous + ":" + path)
         new = None if status == b"D" else (board / path).read_bytes()
         try:
+            added = []
             summaries = archive_changes(old, new, league, CUTOFF.year, previous_time,
-                                        current_time=current_time, checkpoint=checkpoints[league])
+                                        current_time=current_time, checkpoint=checkpoints[league],
+                                        added_matchups=added)
+            if added:
+                candidates[league][week] = added
         except (KeyError, TypeError, ValueError, AttributeError):
             raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
         for category, counts in summaries.items():
@@ -306,6 +312,8 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
                 week = int(file.stem[-2:])
                 raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
         checkpoint.verify()
+    if archive_additions is not None:
+        archive_additions.update(candidates)
     return changes
 
 
@@ -334,7 +342,8 @@ def check_board_clocks(tmp, current_time, previous_time=None):
             earlier = generated
 
 
-def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedules=None, arrivals=None):
+def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedules=None,
+            arrivals=None, archive_additions=None):
     since_schedules = since_schedules or {}
     if since_schedules.keys() - BOARD_PATHS.keys():
         raise SourceFormatError("Invalid schedule league")
@@ -437,7 +446,8 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
             snapshots = {"forward": REVISION}
             if since_board is not None and since_board != sha:
                 snapshots["previous-board"] = since_board
-                refs.update(changed_archive_weeks(cache, tmp / repo, since_board, sha, previous_time, current_time))
+                refs.update(changed_archive_weeks(cache, tmp / repo, since_board, sha, previous_time,
+                                                  current_time, archive_additions=archive_additions))
             for folder, ref in snapshots.items():
                 target = tmp / folder
                 target.mkdir()
@@ -455,6 +465,8 @@ def check_football(pinned, *, fail_on_gaps=False, since_board=None, since_schedu
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
         comparison = dict(arrivals={}) if since_schedules else {}
+        if since_board:
+            comparison["archive_additions"] = {}
         week_names = collect(inputs, pinned, football_only=True, since_board=since_board,
                              since_schedules=since_schedules, **comparison)
         snapshot, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names,
@@ -480,6 +492,8 @@ def run_refresh(output, pinned, *, coverage=False, football_only=False, since_bo
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
         comparison = dict(arrivals={}) if since_schedules else {}
+        if since_board:
+            comparison["archive_additions"] = {}
         week_names = collect(inputs, pinned, football_only=football_only, since_board=since_board,
                              since_schedules=since_schedules, **comparison)
         lines = []

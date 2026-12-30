@@ -1335,3 +1335,9 @@ Use the full weekly inventory independently of forecast eligibility. A clock cha
 Check both the history of each weekly file and the history of each retained ID. When an ID changes weeks, flag a backward timestamp even if both weekly files advanced individually. At equal timestamps flag only changes in matchup or score evidence. Keep the independent file checks in place for silent removals and additions.
 
 Use the same change categories for the listing comparison and the warning. Never pair different IDs for this check. Report counts by origin and destination without saving prior scores or source references. A warning requests evidence review and cannot assign a grade.
+
+## Reconcile new archive scores after evaluation · December 29, 2026
+
+A board can add a score while its weekly source still lacks a final. Compare the added records with current weekly evidence only after the normal full archive identity and score checks. Retain the current matchup keys in memory during refresh and report counts by archive file week. Keep every ambiguous occurrence separate, including appearances under different keys.
+
+An unresolved identity adds the file week to archive score review once. Reuse existing alerts for conflicting scores and overdue weekly finals. An archive addition cannot supply a weekly final, qualify a forecast or change a grade.

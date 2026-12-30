@@ -867,3 +867,12 @@ Optional private `audit.scheduleComparison.scoreArrivals` groups `events.arrived
 - `additional` is the subset of `unconfirmed` at least 24 hours past kickoff without an unresolved frozen result alert.
 
 The first three counts sum across weeks to the number of weekly additions. Within each week they include any `scoreRechecks.arrived` games. Only `additional` contributes a new result alert.
+
+## Added archive scores and weekly evidence
+
+With a previous board, optional `audit.archiveArrivals` partitions the `added` count of each affected `archiveScoreChanges` file week. The comparison counts records, including separate keys for a duplicate ID. The reference time is the build time.
+
+- `ambiguous` means the full archive scan found more than one occurrence of the event ID. This takes precedence over weekly evidence.
+- `missing` means no weekly ID. `different` means kickoff or ordered team codes could not be matched.
+- `waiting` and `overdue` count matching games without a weekly final before and from the six-hour deadline respectively.
+- `verified` and `conflict` distinguish agreement and disagreement with a matching weekly final. The counts say nothing about forecast eligibility.

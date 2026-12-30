@@ -2802,3 +2802,13 @@ The build, 589 tests and public-file checks passed. An independent comparison co
 At 7:55 p.m. Eastern, board `8da12494b5` matched 16 NFL starts in Weeks 17 and 18 at `b7863b73e8` and 15 college starts in Week 20 at `64c88198de` by ID, ordered teams and kickoff. The Week 20 archive was identical to the copy at `d07eca553c`. Three December 30 college starts in the next 24 hours need a newer weekly file if unchanged. The 7:30 p.m. start also needs a newer board.
 
 At 8 p.m. Eastern the source revisions were unchanged. The 2 p.m. start reached six hours, bringing Week 20 to three overdue games without scores in either source. The 5:30 p.m. start also lacked a score. Next, check for newer weekly and board files, review the 9 p.m. kickoff transition and recheck the 5:30 p.m. game at 11:30 p.m. Require matching weekly and unique original archive evidence before confirming any final.
+
+## Check added archive scores against weekly evidence · December 29, 2026
+
+With a previous board, coverage and Data health now explain every added archive score by file week. The review separates agreement, conflicts, missing weekly finals and identity problems after normal evaluation. Missing listings, mismatches and ambiguous IDs flag each file once. Existing alerts handle overdue matches and conflicting scores. No models, grades, exclusions, adverse results or original cohort records changed.
+
+The build, 594 tests and public-file checks passed. Both coverage and saved reviews were tested with synthetic data. Chromium was unavailable for visual testing.
+
+At 8:58 p.m. Eastern, board `2845d7770c` matched 16 NFL starts in Weeks 17 and 18 at `b7863b73e8` and 15 college starts in Week 20 at `38bcac0695` by ID, ordered teams and kickoff. Week 20 had no weekly listing or score changes since `64c88198de`. Compared with `8da12494b5`, the Week 20 archive added one score and had 15 forecast edits between pregame commits. The added score still lacked a weekly final. This targeted comparison cannot verify a result across the full archive.
+
+At 9 p.m. Eastern the same revisions matched 14 upcoming college starts and 16 NFL starts. Three Week 20 games were overdue without weekly finals and two were within six hours of kickoff. The newer board covers all three December 30 starts in the next day under the 24-hour rule. All three still need a newer weekly file. Next, check for weekly finals and unique original archive agreement, and recheck the 5:30 p.m. game at 11:30 p.m. Eastern.

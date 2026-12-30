@@ -426,6 +426,25 @@ assert.doesNotMatch(archiveForecastPanel([{...row,kickoffLater:"<bad>",changedId
 assert.equal(JSON.stringify(row),before);
 """)
 
+    def test_added_archive_scores_explain_current_weekly_evidence(self):
+        self.run_script(r"""
+const changes=[{week:0,added:2,lost:0,revised:0,differentMatchup:0}];
+const row={week:0,verified:1,conflict:0,waiting:1,overdue:0,missing:0,different:0,ambiguous:0};
+const html=archiveScorePanel(changes,[row]);
+assert.match(html,/Added archive scores against current weekly evidence.*Verified · 1.*First six hours · 1/s);
+assert.doesNotMatch(html,/details open|class="warning"/);
+for (const key of ["conflict","overdue","missing","different","ambiguous"]) {
+  const arrivals=[{...row,waiting:0,[key]:1,private:"secret"}];
+  const before=JSON.stringify(arrivals);
+  const shown=archiveScorePanel(changes,arrivals);
+  assert.match(shown,/details open.*class="warning".*Weekly final needed/s);
+  assert.doesNotMatch(shown,/secret/);
+  assert.equal(JSON.stringify(arrivals),before);
+}
+assert.doesNotMatch(archiveScorePanel(changes,[{...row,week:"<bad>",verified:"<bad>"}]),/<bad>/);
+assert.doesNotMatch(archiveScorePanel(changes),/Added archive scores/);
+""")
+
     def test_archive_score_changes_warn_only_on_prior_evidence_changes(self):
         self.run_script(r"""
 assert.equal(archiveScorePanel(undefined),"");

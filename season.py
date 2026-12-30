@@ -805,7 +805,39 @@ def previous_start_gaps(league, previous, board, events, now, season):
     return dict(gaps)
 
 
-def integrate(base, league, now):
+ARCHIVE_ARRIVAL_FIELDS = ("verified", "conflict", "waiting", "overdue", "missing", "different", "ambiguous")
+
+
+def archive_arrival_counts(additions, events, archive, verified, checks, now):
+    """Describe current evidence after evaluation. Never match an ambiguous archive ID."""
+    rows = []
+    seen = set()
+    for week, matchups in sorted(additions.items()):
+        counts = Counter()
+        for gid, kickoff, away, home in matchups:
+            entry = archive[gid]
+            if entry.label == "Ambiguous event identity":
+                counts["ambiguous"] += 1
+                continue
+            check(kickoff < now and gid not in seen and archive_status(archive, gid, kickoff, [away, home]) == "Score recorded")
+            seen.add(gid)
+            event = events.get(gid)
+            if event is None:
+                counts["missing"] += 1
+            elif event["time"] != kickoff or event["codes"] != [away, home]:
+                counts["different"] += 1
+            elif gid in verified:
+                counts["verified"] += 1
+            elif event["score"] is None:
+                counts["overdue" if overdue(event, now) else "waiting"] += 1
+            else:
+                check(checks[gid] == "Score conflict")
+                counts["conflict"] += 1
+        rows.append(dict(week=week, **{key: counts[key] for key in ARCHIVE_ARRIVAL_FIELDS}))
+    return rows
+
+
+def integrate(base, league, now, *, archive_additions=None):
     folder = base / league / "data"
     root = base / "fb-value-board"
     docs = root / "docs"
@@ -924,6 +956,13 @@ def integrate(base, league, now):
         check_team_results(
             data, events, names, verified, checks, archive, now, archive_weeks=archive_weeks
         )
+        if archive_additions is not None:
+            expected = {r["week"]: r["added"] for r in audit.get("archiveScoreChanges", []) if r["added"]}
+            check({w: len(rows) for w, rows in archive_additions.items()} == expected)
+            if expected:
+                audit["archiveArrivals"] = archive_arrival_counts(
+                    archive_additions, events, archive, verified, checks, now
+                )
     except (KeyError, TypeError, ValueError, IndexError, OverflowError):
         raise SourceFormatError("Inconsistent football review") from None
     return data
@@ -2181,6 +2220,20 @@ def weekly_revision_lines(audit):
     return lines
 
 
+def _archive_arrival_lines(audit):
+    expected = {r["week"]: r["added"] for r in audit.get("archiveScoreChanges", []) if r["added"]}
+    rows = audit["archiveArrivals"]
+    check(isinstance(rows, list) and rows and len(rows) == len(expected))
+    for week, row in zip(sorted(expected), rows):
+        check(isinstance(row, dict) and set(row) == set(ARCHIVE_ARRIVAL_FIELDS) | {"week"})
+        check(all(type(n) is int and n >= 0 for n in row.values()))
+        check(row["week"] == week and sum(row[k] for k in ARCHIVE_ARRIVAL_FIELDS) == expected[week])
+        yield (f'  Added archive scores | file week {week} | verified {row["verified"]}, '
+               f'scores disagree {row["conflict"]}, awaiting weekly final under 6h {row["waiting"]}, '
+               f'overdue {row["overdue"]}, missing weekly listing {row["missing"]}, '
+               f'kickoff or team mismatch {row["different"]}, ambiguous IDs {row["ambiguous"]}')
+
+
 def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
     timing = {"bothBefore", "crossedKickoff", "bothAtOrAfter"}
@@ -2236,6 +2289,8 @@ def archive_revision_lines(audit):
                                  f'later {row["kickoffLater"]}, '
                                  f'new freeze at or after previous kickoff {row["newFreezeAtOrAfterOldStart"]}')
             yield line
+    if "archiveArrivals" in audit:
+        yield from _archive_arrival_lines(audit)
 
 
 def coverage_lines(league, data, now):
@@ -2283,12 +2338,14 @@ def current_football_gaps(data, now):
         review_fields = ("lost", "revised", "differentMatchup")
         if label == "forecast":
             review_fields += ("retimed", "retimedAndRevised", "addedAfterStart", "addedCrossedKickoff")
-        changed_weeks = sum(
-            any(row.get(key) for key in review_fields)
-            for row in audit.get(name, [])
-        )
+        changed_weeks = {row["week"] for row in audit.get(name, [])
+                         if any(row.get(key) for key in review_fields)}
+        if label == "score":
+            # Exact matches already have weekly reminders and conflict alerts.
+            changed_weeks.update(r["week"] for r in audit.get("archiveArrivals", [])
+                                 if r["missing"] or r["different"] or r["ambiguous"])
         if changed_weeks:
-            counts[f"archive weeks needing {label} review"] = changed_weeks
+            counts[f"archive weeks needing {label} review"] = len(changed_weeks)
     # A withheld weekly start can also have a rejected board time in the window.
     unmatched = {row["id"] for row in audit.get("excludedBoard", []) if utc(row["time"]) <= end}
     for row in audit["starts"]:
@@ -2353,10 +2410,15 @@ def current_football_gaps(data, now):
     return counts
 
 
-def football_review(folder, *, require_forward=False, week_names=None, arrivals=None):
+def football_review(folder, *, require_forward=False, week_names=None, arrivals=None, archive_additions=None):
     """Validate both football leagues together at one instant."""
     now = datetime.now(timezone.utc)
-    snapshot = {l: integrate(folder, l, now) for l in ("nfl", "cfb")}
+    snapshot = {}
+    if archive_additions and set(archive_additions) != {"nfl", "cfb"}:
+        raise SourceFormatError("Incomplete archive comparison")
+    for league in ("nfl", "cfb"):
+        options = {"archive_additions": archive_additions[league]} if archive_additions else {}
+        snapshot[league] = integrate(folder, league, now, **options)
     # load_review checks each digest and size. Reject a partial pair before
     # producing either the page or its optional coverage summary.
     panels = [data["forward"] is not None for data in snapshot.values()]
@@ -2390,9 +2452,10 @@ def football_review(folder, *, require_forward=False, week_names=None, arrivals=
     return snapshot, now, lines
 
 
-def render_review(folder, *, coverage=None, require_forward=False, week_names=None, arrivals=None):
+def render_review(folder, *, coverage=None, require_forward=False, week_names=None, arrivals=None,
+                  archive_additions=None):
     snapshot, now, lines = football_review(folder, require_forward=require_forward, week_names=week_names,
-                                         arrivals=arrivals)
+                                         arrivals=arrivals, archive_additions=archive_additions)
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"
         if path.exists():

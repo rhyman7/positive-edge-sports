@@ -1498,3 +1498,9 @@ Advance across the autumn clock change, a new entry, scheduled kickoff and the e
 Run `PYTHONPATH=tests python -m unittest test_refresh test_rechecks test_matchup_freshness -k move -k schedule_checkpoint`. Advance both weekly files and move an untimed ID, a game with a new score and a rescheduled game to a destination one microsecond older than the original listing. Expect three warnings counted in one row. At equal times expect only the two edits. At one microsecond newer expect no cross-week warning.
 
 Check both week numbers in preflight, exit code 3 with `--fail-on-gaps` for an isolated regression, and the expanded Data health table with escaped cells. Reject duplicate pairs, unknown weeks, extra fields and impossible counts. Confirm that fixtures, IDs and scores stay out of the aggregate warning.
+
+## Verify added archive scores · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_addition -k archive_score -k added_archive`. Check both saved reviews and coverage with a previous board. Compare agreement, disagreement and an overdue missing weekly score against a baseline without the comparison. All other evidence and grades must match.
+
+Include duplicate college IDs, an incomplete score, a reconstructed entry, a missing listing and a team reversal. Check one microsecond before and exactly six hours after kickoff. Count ambiguous keys separately and flag each affected file once. The Data health table should open for overdue, conflicting or unmatched evidence. Verify no matchup keys or score values enter the comparison summary.
