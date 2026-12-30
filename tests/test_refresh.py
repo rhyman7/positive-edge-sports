@@ -1740,6 +1740,69 @@ class PrivateOutput(unittest.TestCase):
         with self.assertRaises(refresh.SourceFormatError):
             refresh.archive_changes(archive(False), archive(True), "nfl", 2026, later, current_time=earlier)
 
+    def test_archive_forecast_freeze_direction_keeps_probability_edits_separate(self):
+        checkpoint = refresh.utc("2026-12-13T20:00:49Z")
+        latest = checkpoint + timedelta(hours=1)
+
+        def snapshot(changed):
+            games = {}
+            for code, minute in zip("ACEGIK", ("19:00", "20:00", "20:01") * 2):
+                gid = f"2026_00_{code}_B"
+                games[gid] = dict(id=gid, game_id=ord(code), away=code, home="B", backfilled=False,
+                                  kickoff="2026-12-13T21:00Z", note="private",
+                                  frozen_at="2026-12-13 " + (minute if changed else "19:30"),
+                                  win=dict(raw=0.5, adj=0.6, market=0.7))
+                if changed and code in "GIK":
+                    games[gid]["win"]["market"] = "edit"
+            # Only the last three rows change, below binary float precision.
+            return json.dumps(dict(season=2026, games=games)).replace('"edit"', '0.70000000000000000001')
+
+        for league in ("cfb", "nfl"):
+            changes = refresh.archive_changes(snapshot(False), snapshot(True), league, 2026,
+                                              checkpoint, current_time=latest)
+            self.assertFalse(any(changes["archiveScoreChanges"].values()))
+            row = dict(week=0, **changes["archiveForecastChanges"])
+            self.assertEqual((row["retimed"], row["retimedAndRevised"], row["crossedKickoff"]), (3, 3, 6))
+            for field in ("freezeEarlier", "freezeLaterThrough", "freezeLaterAfter",
+                          "revisedEarlier", "revisedLaterThrough", "revisedLaterAfter"):
+                self.assertEqual(row[field], 1)
+            data = self.football_snapshot(latest, frozen=False)
+            data["audit"]["archiveForecastChanges"] = [row]
+            line, = season.archive_revision_lines(data["audit"])
+            self.assertIn("freeze only · earlier 1, later through checkpoint 1, later after checkpoint 1", line)
+            self.assertIn("freeze and probabilities · earlier 1, later through checkpoint 1, later after checkpoint 1", line)
+            self.assertNotIn("2026_00", line)
+            self.assertNotIn("private", line)
+            self.assertEqual(season.current_football_gaps(data, latest), {"archive weeks needing forecast review": 1})
+            for bad in (dict(row, freezeEarlier=True), dict(row, revisedEarlier=-1),
+                        dict(row, freezeEarlier=0, revisedEarlier=2),
+                        dict(row, bothAtOrAfter=5, crossedKickoff=1),
+                        {k: v for k, v in row.items() if k != "freezeLaterThrough"}):
+                with self.assertRaises(ValueError):
+                    list(season.archive_revision_lines(dict(archiveForecastChanges=[bad])))
+
+    def test_archive_forecast_freeze_direction_at_checkpoint_and_legacy_output(self):
+        minute = refresh.utc("2026-12-13T20:00Z")
+        gid = "2026_01_A_B"
+
+        def snapshot(freeze):
+            game = dict(id=gid, away="A", home="B", kickoff="2026-12-14T00:00Z",
+                        frozen_at="2026-12-13 " + freeze, win=dict(raw=0, adj=0.5, market=1))
+            return json.dumps(dict(season=2026, games={gid: game}))
+
+        for delta, through in ((-1, 0), (0, 1), (1, 1)):
+            previous = minute + timedelta(microseconds=delta)
+            changes = refresh.archive_changes(snapshot("19:59"), snapshot("20:00 UTC"), "nfl", 2026,
+                                              previous, current_time=minute + timedelta(hours=1))
+            row = changes["archiveForecastChanges"]
+            self.assertEqual((row["freezeEarlier"], row["freezeLaterThrough"], row["freezeLaterAfter"]),
+                             (0, through, 1 - through))
+            line, = season.archive_revision_lines(dict(archiveForecastChanges=[dict(week=1, **row)]))
+            self.assertNotIn("freeze and probabilities · earlier", line)
+        old = refresh.archive_changes(snapshot("19:59"), snapshot("20:00"), "nfl", 2026, minute)
+        line, = season.archive_revision_lines(dict(archiveForecastChanges=[dict(week=1, **old["archiveForecastChanges"])]))
+        self.assertNotIn("through checkpoint", line)
+
     def test_archive_forecast_freezes_against_both_kickoffs(self):
         boundary = refresh.utc("2026-12-13T20:00Z")
         later = boundary + timedelta(hours=1)

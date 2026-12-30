@@ -1353,3 +1353,9 @@ Use the archived time only for a six-hour reminder. Keep duplicate identities, r
 A board and weekly file can agree on a future start while the archive already has a score for a different matchup under the same ID. Flag the conflict immediately, even without a previous review. Keep the scheduled game visible for investigation. The earlier archive record cannot confirm that the scheduled game took place or change the forecast.
 
 Use the weekly kickoff for the six-hour transition. A new review with a weekly final or overdue start uses the existing result checks. Keep one identity alert per ID when a frozen result or unmatched listing already needs attention. File age and revision warnings remain independent.
+
+## Distinguish forecast time changes on unchanged matchups · December 30, 2026
+
+A count of changed freeze times can hide an earlier timestamp among later ones. Compare the two UTC minutes only after matching file, game key, event ID, kickoff and ordered teams. Split later freezes at the earlier commit minute because the recorded time lacks seconds. Keep exact probability changes separate.
+
+The comparison cannot establish when a forecast became available. Keep the existing file warning for every edit, including later freezes after the checkpoint. The report uses counts only and leaves the live log, grading rules and prospective cohort intact.

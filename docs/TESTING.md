@@ -1516,3 +1516,7 @@ In the private review, check the table with and without a previous board. A dupl
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_start -k archive_schedule_gap`. Use a synthetic scored archive ID with a different future kickoff on both schedules, then reverse the teams at the same kickoff. Check kickoff itself, one microsecond before six hours, exactly six hours and a weekly final arriving early. Only the regular result gap should remain after either transition. Confirm no double alert on unmatched schedules, no change to verified outcomes and no score or ID in the aggregate.
 
 Check the private page with matching, weekly-only and board-only cards. Verify the warning matches the full event ID, Data health shows both UTC times for timed conflicts, text is escaped and basketball is unaffected.
+
+## Forecast freeze direction · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast`. Test both leagues with earlier and later times, a checkpoint one microsecond on either side of a freeze minute and exact decimal changes below float precision. Check the two totals separately and reject incomplete, negative, boolean or impossible counts. Confirm the private table escapes values, omits unavailable groups and leaves the existing alert active once per file week.

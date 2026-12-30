@@ -409,6 +409,25 @@ assert.match(archiveForecastPanel([lost]),/Lost.*Both before · 1.*Crossed kicko
 assert.doesNotMatch(archiveForecastPanel([{...row,lostBefore:"<bad>",addedCrossedKickoff:"<bad>"}]),/<bad>/);
 """)
 
+    def test_archive_forecast_freeze_direction_is_escaped_and_optional(self):
+        self.run_script(r"""
+const old = {week:0,added:0,lost:0,revised:0,retimed:6,retimedAndRevised:15,
+  differentMatchup:0,addedAfterStart:0,bothBefore:21,crossedKickoff:0,bothAtOrAfter:0};
+const row = {...old,freezeEarlier:1,freezeLaterThrough:2,freezeLaterAfter:3,
+  revisedEarlier:4,revisedLaterThrough:5,revisedLaterAfter:6,note:"secret"};
+const before = JSON.stringify(row);
+assert.doesNotMatch(archiveForecastPanel([old]),/Freeze movement/);
+const html = archiveForecastPanel([row]);
+assert.match(html,/details open.*Freeze movement.*previous board commit.*aria-label="Freeze movement for the same matchup"/s);
+assert.match(html,/Freeze time only<.*>1<.*>2<.*>3<.*Freeze and probabilities<.*>4<.*>5<.*>6</s);
+assert.doesNotMatch(html,/secret/);
+const single = forecastFreezeMoves([{...row,retimed:0,week:"<bad>",revisedEarlier:"<bad>"}]);
+assert.doesNotMatch(single,/<bad>|Freeze time only/);
+assert.match(single,/&lt;bad&gt;/);
+assert.equal(forecastFreezeMoves([{...row,retimed:0,retimedAndRevised:0}]),"");
+assert.equal(JSON.stringify(row),before);
+""")
+
     def test_archive_forecast_kickoff_changes_show_both_freeze_checks(self):
         self.run_script(r"""
 const legacy={week:0,added:0,lost:0,revised:0,differentMatchup:5,addedAfterStart:0,retimed:0,retimedAndRevised:0};

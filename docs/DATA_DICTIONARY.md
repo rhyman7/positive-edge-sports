@@ -888,3 +888,9 @@ The six-hour check uses the archived time at build. The command line groups coun
 Private `audit.archiveStartConflicts` uses the same archive eligibility rules as `archiveScheduleGaps`. A row requires a timed weekly listing with a different kickoff or ordered team codes, no weekly score and less than six hours elapsed since the weekly kickoff. Future listings qualify. Each row carries `id`, weekly `week` and `time`, and `archiveWeek` and `archiveTime`. The boolean `codesDiffer` compares both team codes in order without retaining archive team names. The archive week can be null if file numbering is uncertain. Rows sort by weekly kickoff and ID. No score enters the rows.
 
 Coverage checks weekly membership, timing and the independent notebook status before counting future starts and starts in the first six hours. The list is absent when empty. A matching ID alone never authorizes a join.
+
+## Direction of archive freeze changes
+
+For a comparison with both board commit times, each private `audit.archiveForecastChanges` row partitions `retimed` into `freezeEarlier`, `freezeLaterThrough` and `freezeLaterAfter`. The corresponding counts for `retimedAndRevised` are `revisedEarlier`, `revisedLaterThrough` and `revisedLaterAfter`.
+
+Earlier means the new freeze minute precedes the old one. Through means a later minute at or before the earlier board commit minute in UTC. After means a later minute beyond that checkpoint. The two After counts together cannot exceed `bothBefore` plus `crossedKickoff`, since both comparable records require a pregame freeze. Older comparisons can omit all six counts. Probability-only edits and changed matchups stay outside this breakdown.

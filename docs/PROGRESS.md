@@ -2834,3 +2834,15 @@ At 3 a.m. Eastern, board `6c7acc4490` agreed with all 16 NFL and 14 college star
 Five college weekly finals were overdue. Two had scores in the Week 20 archive file and three lacked scores there. Compared with `a8a5bc1ecb`, that file gained one score and had 14 freeze time changes between pregame commits. One older listing had a ten-minute kickoff discrepancy. This archive check covered Week 20 only and cannot confirm results across files.
 
 Next, check the weekly refresh before 11:30 a.m. Eastern, reconcile the five missing finals against unique original archive records across all weeks and keep the differing kickoff separate.
+
+## Explain changes to recorded forecast times · December 30, 2026
+
+Coverage and Data health now show whether a forecast time moved earlier or later for the same matchup. Later times are split at the previous board commit minute. Separate counts identify edits that also changed probabilities. All existing warnings, models, grades, the 67-game cohort, exclusions and adverse evidence remain unchanged.
+
+The build, 604 tests, public-file checks and 1,632 additional synthetic comparisons passed. Chromium could not launch because its executable was missing.
+
+At 3:52 a.m. Eastern, an independent comparison of college Week 20 at boards `a8a5bc1ecb` and `6c7acc4490` confirmed all 14 changed freeze times moved later, beyond the earlier commit minute. Both snapshots preceded those kickoffs and the three recorded probabilities were unchanged for each edit. This does not establish first publication.
+
+Week 20 at `e6f7abe04b` matched all 14 upcoming college board starts in the seven-day window. The three December 30 kickoffs still need a fresher weekly file. Five weekly finals were overdue. Two had a score in the Week 20 archive and three did not. This targeted check cannot verify a result across all archive files.
+
+Next, check for a newer weekly file before the 11:30 a.m. Eastern kickoff and reconcile missing finals against unique original entries across weeks. Keep the earlier kickoff discrepancy separate.

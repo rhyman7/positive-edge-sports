@@ -3421,6 +3421,22 @@ function forecastKickoffChanges(rows) {
     <p>Freeze counts are part of each move total. Check the schedule history and live log to establish which kickoff applied when the forecast was recorded. A schedule change alone cannot establish when play began.</p>`;
 }
 
+function forecastFreezeMoves(rows) {
+  const entries = [];
+  for (const r of rows) {
+    if (r.freezeEarlier === undefined) continue;
+    if (r.retimed)
+      entries.push([r.week, "Freeze time only", r.freezeEarlier, r.freezeLaterThrough, r.freezeLaterAfter].map(esc));
+    if (r.retimedAndRevised)
+      entries.push([r.week, "Freeze and probabilities", r.revisedEarlier, r.revisedLaterThrough, r.revisedLaterAfter].map(esc));
+  }
+  if (!entries.length) return "";
+  return `<h4>Freeze movement for the same matchup</h4>
+    <p>Earlier and later compare the new freeze minute with the old one. The checkpoint is the previous board commit. <strong>Through checkpoint</strong> includes later freezes up to and including that commit’s UTC minute.</p>
+    ${table(["File week", "Change", "Earlier", "Later · Through checkpoint", "Later · After checkpoint"], entries, "Freeze movement for the same matchup")}
+    <p>These rows break down the freeze changes above. Check the live log for any revised freeze at or before the checkpoint. A recorded minute cannot establish when a forecast became available.</p>`;
+}
+
 function archiveForecastPanel(rows) {
   if (!rows?.length) return "";
   const timed = rows.some((r) => r.bothBefore !== undefined);
@@ -3448,6 +3464,7 @@ function archiveForecastPanel(rows) {
   return `<details${attention ? " open" : ""}><summary>Archive forecast changes since the previous board</summary>
     ${attention ? '<p class="warning">Compare the archive revisions and live log before interpreting retrospective performance.</p>' : ""}
     ${table(["File week", "Forecast records", "Same matchup", ...(timed ? ["Same matchup by commit time"] : []), "Different matchup"], cells, "Changes to original archive forecasts")}
+    ${forecastFreezeMoves(rows)}
     ${forecastKickoffChanges(rows)}
     ${changes.length ? `<h4>Additions and losses by commit time</h4>
       <p>This table groups all additions, including late additions, by the new record’s kickoff. It groups losses by the earlier record’s kickoff. When an addition crosses kickoff, check for independent evidence that the forecast existed before the game.</p>

@@ -318,6 +318,14 @@ FORECAST_MATCHUP_FIELDS = frozenset({
 })
 
 
+# Same-matchup edits only. A later freeze can still be in the earlier
+# checkpoint minute, since the archive only records whole UTC minutes.
+FREEZE_MOVES = {
+    "retimed": ("freezeEarlier", "freezeLaterThrough", "freezeLaterAfter"),
+    "retimedAndRevised": ("revisedEarlier", "revisedLaterThrough", "revisedLaterAfter"),
+}
+
+
 def _compare_forecast_starts(counts, old, new):
     """Compare freezes across schedules only for the same event and ordered teams."""
     old_id, old_start, old_away, old_home = old.matchup
@@ -359,6 +367,8 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
                           lostAtOrAfter=losses["bothAtOrAfter"])
             counts.update(bothBefore=0, crossedKickoff=0, bothAtOrAfter=0)
             counts.update(dict.fromkeys(sorted(FORECAST_MATCHUP_FIELDS), 0))
+            for fields in FREEZE_MOVES.values():
+                counts.update(dict.fromkeys(fields, 0))
     for gid in before.keys() & after.keys():
         old, new = before[gid], after[gid]
         if old.matchup != new.matchup:
@@ -367,7 +377,16 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
                 _compare_forecast_starts(counts, old, new)
             continue
         if old.frozen != new.frozen:
-            counts["retimed" if old.values == new.values else "retimedAndRevised"] += 1
+            change = "retimed" if old.values == new.values else "retimedAndRevised"
+            counts[change] += 1
+            if current_time is not None:
+                earlier, through, after_checkpoint = FREEZE_MOVES[change]
+                if new.frozen < old.frozen:
+                    counts[earlier] += 1
+                elif new.frozen <= previous_time:
+                    counts[through] += 1
+                else:
+                    counts[after_checkpoint] += 1
         elif old.values != new.values:
             counts["revised"] += 1
         else:

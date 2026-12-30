@@ -14,6 +14,7 @@ from build import ROOT, season_page
 from evaluation import (
     ArchiveWeeks,
     FORECAST_MATCHUP_FIELDS,
+    FREEZE_MOVES,
     archive_status,
     evaluate,
     finite,
@@ -2348,6 +2349,24 @@ def _archive_arrival_lines(audit):
                f'kickoff or team mismatch {row["different"]}, ambiguous IDs {row["ambiguous"]}')
 
 
+def _freeze_move_summary(row):
+    """Reconcile both groups before showing any direction counts."""
+    parts = []
+    after_checkpoint = 0
+    for change, fields in FREEZE_MOVES.items():
+        earlier, through, after = (row[k] for k in fields)
+        check(earlier + through + after == row[change])
+        after_checkpoint += after
+        if row[change]:
+            label = "freeze only" if change == "retimed" else "freeze and probabilities"
+            parts.append(f" | {label} · earlier {earlier}, later through checkpoint {through}, "
+                         f"later after checkpoint {after}")
+    # A pregame freeze later than the previous commit requires that commit
+    # to precede kickoff, even if the latest commit crosses kickoff.
+    check(after_checkpoint <= row["bothBefore"] + row["crossedKickoff"])
+    return "".join(parts)
+
+
 def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
     timing = {"bothBefore", "crossedKickoff", "bothAtOrAfter"}
@@ -2369,6 +2388,10 @@ def archive_revision_lines(audit):
             has_matchups = changes_timed and "changedIdentity" in row
             if has_matchups:
                 expected.update(FORECAST_MATCHUP_FIELDS)
+            has_moves = has_matchups and "freezeEarlier" in row
+            if has_moves:
+                for keys in FREEZE_MOVES.values():
+                    expected.update(keys)
             check(set(row) == expected)
             check(all(type(n) is int and n >= 0 for n in row.values()))
             week = row["week"]
@@ -2383,6 +2406,8 @@ def archive_revision_lines(audit):
                     check(sum(row[k] for k in timing) == row["revised"] + row["retimed"] + row["retimedAndRevised"])
                     line += (f' | same matchup by commit time · both before {row["bothBefore"]}, '
                              f'crossed kickoff {row["crossedKickoff"]}, both at or after {row["bothAtOrAfter"]}')
+                if has_moves:
+                    line += _freeze_move_summary(row)
                 if changes_timed:
                     check(row["addedBefore"] + row["addedCrossedKickoff"] == row["added"])
                     check(row["lostBefore"] + row["lostCrossedKickoff"] + row["lostAtOrAfter"] == row["lost"])
