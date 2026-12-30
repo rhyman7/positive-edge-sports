@@ -2822,3 +2822,15 @@ The build, 598 tests, public-file checks and 300 independent synthetic compariso
 At 9:58 p.m. Eastern, all 18 indexed NFL files at `b7863b73e8` and 16 college files at `38bcac0695` matched board `a8a5bc1ecb` on the next seven days of starts by ID, ordered teams and kickoff. The window contained 16 NFL and 14 college starts. All 44 college Week 20 archive records had timed weekly listings. The archive comparison with `74a7c49075` found 14 forecast edits between pregame commits and no Week 20 score changes. This archive check covered Week 20 only.
 
 Three weekly finals were overdue, all in college Week 20. One had a score in that archive file and two did not. Next, check for a newer Week 20 file covering the three December 30 starts in the next day, recheck the 5:30 p.m. game at 11:30 p.m. Eastern and require unique original archive agreement for each weekly final.
+
+## Flag archive score conflicts before weekly results are due · December 30, 2026
+
+Football matchup cards and Data health now warn when an elapsed, scored original archive record shares an ID with a different weekly kickoff or different ordered team codes. The warning works without a prior board. A weekly final or six hours from the weekly start returns the case to the regular result checks. Coverage reports aggregate counts only. Models, grades, exclusions, adverse evidence and the original 67 games are unchanged.
+
+The build, 601 tests, public-file checks and 2,016 additional synthetic cases passed. The full suite caught a JavaScript name collision during development and passed after the helper was renamed. Chromium's executable was missing, so layout checks remain open.
+
+At 3 a.m. Eastern, board `6c7acc4490` agreed with all 16 NFL and 14 college starts in the next seven days by ID, ordered teams and kickoff. Checked 18 indexed NFL files at `00cb9a2b6e` and 16 college files at `e6f7abe04b`. All three December 30 college starts need a newer Week 20 file to stay within 24 hours at kickoff. The board meets that threshold for all three.
+
+Five college weekly finals were overdue. Two had scores in the Week 20 archive file and three lacked scores there. Compared with `a8a5bc1ecb`, that file gained one score and had 14 freeze time changes between pregame commits. One older listing had a ten-minute kickoff discrepancy. This archive check covered Week 20 only and cannot confirm results across files.
+
+Next, check the weekly refresh before 11:30 a.m. Eastern, reconcile the five missing finals against unique original archive records across all weeks and keep the differing kickoff separate.

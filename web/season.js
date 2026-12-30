@@ -238,6 +238,7 @@ function details(g, overlap) {
     <div class="row"><small>${stamp(g.time)}${g.neutral ? " · Neutral site" : ""}</small><button id="save" aria-pressed="${saved}">${saved ? "★ Saved" : "☆ Save"}</button></div>
     <small id="matchTiming" role="status" class="warning" data-timing="${esc(g.id)}"></small>
     ${idOverlapWarning(overlap)}
+    ${archiveStartWarning(g)}
     ${football && g.matched ? matchScoreButton : ""}
     <div class="versus">${pairing.map((t) => `<div><strong>${name(t)}</strong><p>${rank(t)} · ${metrics[0]} ${display(d.teams[t][0], 0)}</p></div>`).join("<em>vs</em>")}</div>
     ${evidence(g)}
@@ -3548,6 +3549,27 @@ function archiveSchedulePanel(rows) {
     ${table(["Event ID", "Archive kickoff", "Weekly schedule", "Schedule check"], entries, "Archive scores without a timed weekly listing")}</details>`;
 }
 
+function archiveStartDifference(row) {
+  if (!row.codesDiffer) return "Kickoff differs";
+  return preciseInstant(row.time) === preciseInstant(row.archiveTime)
+    ? "Team codes or order differ"
+    : "Kickoff and ordered team codes differ";
+}
+
+function archiveStartPanel(rows) {
+  if (!rows?.length) return "";
+  const entries = rows.map((row) => [
+    eventList([row.id]) + "<br>" + archiveStartDifference(row),
+    (row.archiveWeek === null ? "File week uncertain" : "File week " + esc(row.archiveWeek)) + "<br>" + bookUTC(row.archiveTime),
+    "Week " + esc(row.week) + "<br>" + bookUTC(row.time),
+    preciseInstant(row.time) > preciseInstant(data.built) ? "Upcoming" : "First six hours",
+  ]);
+  return `<details open><summary>Archive score identity conflicts · ${rows.length}</summary>
+    <p class="warning">The archive has a score under the same ID, but the kickoff, teams or team order differ. Verify the listing before using a forecast. No result is confirmed.</p>
+    <p>Status is fixed at build time. Check the regular results review once a weekly final arrives or six hours pass after the weekly kickoff.</p>
+    ${table(["Event ID", "Archive kickoff", "Weekly kickoff", "At build"], entries, "Weekly starts conflicting with archive scores")}</details>`;
+}
+
 function resultSummary(a) {
   const finals = d.evaluation.finals;
   const reasons = new Map();
@@ -3556,6 +3578,7 @@ function resultSummary(a) {
   return `<h3>Weekly results across the season</h3>
   ${recentResults()}
   ${archiveSchedulePanel(a.archiveScheduleGaps)}
+  ${archiveStartPanel(a.archiveStartConflicts)}
   ${recentBoardPanel(a.recentBoardOnly)}
   ${recentBoardPanel(a.recentBoardUntimed, true)}
   <p id="nextScoreCheck" tabindex="-1"></p>
@@ -4265,6 +4288,17 @@ function eventList(ids) {
   return ids.map((id) => "Event " + esc(id)).join(", ");
 }
 
+function archiveStartWarning(game, compact = false) {
+  if (!football) return "";
+  const sameId = (row) => row.id === game.id;
+  const conflict = d.audit?.archiveStartConflicts?.find(sameId);
+  const time = conflict?.archiveTime ?? d.audit?.archiveScheduleGaps?.find(sameId)?.time;
+  if (!time) return "";
+  if (compact) return '<span class="warning">Check archive score</span>';
+  const issue = conflict ? archiveStartDifference(conflict) : "There is no timed weekly listing";
+  return `<p class="warning">Archive score under this ID for a kickoff at ${bookUTC(time)}. ${issue}. Verify the event before using a forecast. No result is confirmed.</p>`;
+}
+
 function idOverlapWarning(group) {
   if (!group) return "";
   return `<p class="warning idOverlapWarning">Same team codes and kickoff under different event IDs. Verify the listing before using it.<br>
@@ -4393,6 +4427,7 @@ function weeklyDetails(g, overlap) {
     <h2>${name(g.away)} vs ${name(g.home)}</h2>
     <p id="matchTiming" role="status" class="warning" data-timing="${esc(g.id)}"></p>
     ${idOverlapWarning(overlap)}
+    ${archiveStartWarning(g)}
     ${matchScoreButton}
     <p>Weekly schedule updated ${stamp(g.weeklyAt)}. This event ID is missing from the board. Confirm the kickoff before using it.</p>
     <p>No game forecast, weather, injury report or paper estimate is available here.</p>
@@ -4416,7 +4451,7 @@ function matchupButton(r, overlap) {
     .join("");
   const saved = !r.scheduleOnly && Object.hasOwn(notes, key(r));
   return `<button ${r.scheduleOnly ? "data-weekly-game" : "data-game"}="${esc(r.id)}" aria-pressed="${selected === r.id}"><span>${stamp(r.time)} ${saved ? "★" : ""}</span>
-    <span class="warning" data-timing="${esc(r.id)}"></span>${overlap ? `<span class="warning">Event ${esc(r.id)} · Check event IDs</span>` : ""}${teams}</button>`;
+    <span class="warning" data-timing="${esc(r.id)}"></span>${overlap ? `<span class="warning">Event ${esc(r.id)} · Check event IDs</span>` : ""}${archiveStartWarning(r, true)}${teams}</button>`;
 }
 
 // The weekly listing can explain a missing card, but never authorizes one.

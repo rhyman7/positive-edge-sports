@@ -837,19 +837,37 @@ def archive_arrival_counts(additions, events, archive, verified, checks, now):
     return rows
 
 
+def elapsed_archive_scores(archive, archive_weeks, now):
+    """Yield only unique original scores with usable matchup keys."""
+    for gid, entry in archive.items():
+        if (entry.label == "Score recorded" and entry.kickoff is not None and entry.kickoff < now
+                and resolved_codes(entry.away, entry.home)):
+            yield gid, entry, None if archive_weeks.invalid else archive_weeks.original_files[gid]
+
+
 def archive_schedule_gaps(archive, archive_weeks, events, now):
     """Find original scores outside the timed weekly index, even without a checkpoint."""
     rows = []
-    for gid, entry in archive.items():
-        if (entry.label != "Score recorded" or entry.kickoff is None or entry.kickoff >= now
-                or not resolved_codes(entry.away, entry.home)):
-            continue
+    for gid, entry, number in elapsed_archive_scores(archive, archive_weeks, now):
         event = events.get(gid)
         if event is not None and event["time"] is not None:
             continue
         rows.append(dict(id=gid, time=entry.kickoff.isoformat(),
-                         week=event["week"] if event is not None else None,
-                         archiveWeek=None if archive_weeks.invalid else archive_weeks.original_files[gid]))
+                         week=event["week"] if event is not None else None, archiveWeek=number))
+    return sorted(rows, key=lambda row: (utc(row["time"]), row["id"]))
+
+
+def archive_start_conflicts(archive, archive_weeks, events, now):
+    """Cover timed listings until a weekly final or six-hour gap takes over."""
+    rows = []
+    for gid, entry, number in elapsed_archive_scores(archive, archive_weeks, now):
+        event = events.get(gid)
+        if (not event or event["time"] is None or event["score"] is not None or overdue(event, now)):
+            continue
+        if archive_status(archive, gid, event["time"], event["codes"]) == "Different kickoff or teams":
+            rows.append(dict(id=gid, week=event["week"], time=event["time"].isoformat(),
+                             archiveWeek=number, archiveTime=entry.kickoff.isoformat(),
+                             codesDiffer=[entry.away, entry.home] != event["codes"]))
     return sorted(rows, key=lambda row: (utc(row["time"]), row["id"]))
 
 
@@ -975,6 +993,9 @@ def integrate(base, league, now, *, archive_additions=None):
         missing_starts = archive_schedule_gaps(archive, archive_weeks, events, now)
         if missing_starts:
             audit["archiveScheduleGaps"] = missing_starts
+        start_conflicts = archive_start_conflicts(archive, archive_weeks, events, now)
+        if start_conflicts:
+            audit["archiveStartConflicts"] = start_conflicts
         if archive_additions is not None:
             expected = {r["week"]: r["added"] for r in audit.get("archiveScoreChanges", []) if r["added"]}
             check({w: len(rows) for w, rows in archive_additions.items()} == expected)
@@ -1302,6 +1323,33 @@ def archive_schedule_lines(league, data, now):
     if upcoming:
         lines.append(f"    Next archive schedule check | {upcoming.isoformat()} | IDs {deadlines[upcoming]}")
     return lines
+
+
+def archive_start_lines(data, now):
+    rows = data["audit"].get("archiveStartConflicts", [])
+    check(isinstance(rows, list))
+    if not rows:
+        return []
+    weekly = {row[0]: row for row in data["weeklyV1"]}
+    seen = set()
+    last = None
+    upcoming = 0
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == {"id", "week", "time", "archiveWeek", "archiveTime", "codesDiffer"})
+        gid, start = row["id"], utc(row["time"])
+        check(isinstance(gid, str) and gid in weekly and gid not in seen)
+        seen.add(gid)
+        check(last is None or last < (start, gid))
+        last = start, gid
+        number = row["archiveWeek"]
+        check(number is None or (type(number) is int and 0 <= number <= 99))
+        event = weekly[gid]
+        check(type(row["week"]) is int and row["week"] == event[1] and event[4] == row["time"]
+              and event[5] is None and now - start < SCORE_DELAY and utc(row["archiveTime"]) < now)
+        check(type(row["codesDiffer"]) is bool and (row["codesDiffer"] or utc(row["archiveTime"]) != start))
+        check(data["notebookChecks"][gid]["archive"] == "Different kickoff or teams")
+        upcoming += start > now
+    return [f"  Archive score identity conflicts | upcoming {upcoming}, within six hours {len(rows) - upcoming}"]
 
 
 def recent_board_lines(league, data, now):
@@ -2372,6 +2420,7 @@ def coverage_lines(league, data, now):
         lines.append(f'  Different schedules at the same timestamp | previous rows {len(changes["previous"])}, '
                      f'current rows {len(changes["current"])}')
     lines.extend(archive_schedule_lines(league, data, now))
+    lines.extend(archive_start_lines(data, now))
     lines.extend(recent_board_lines(league, data, now))
     lines.extend(cohort_coverage_lines(data, now))
     return lines
@@ -2481,6 +2530,9 @@ def current_football_gaps(data, now):
             continue
         missing = "listings" if row["week"] is None else "kickoff times"
         counts[f"archive scores missing weekly {missing}"] += 1
+    for row in audit.get("archiveStartConflicts", []):
+        if row["id"] not in reported and row["id"] not in unmatched:
+            counts["archive scores conflicting with weekly starts"] += 1
     if unmatched:
         counts["unmatched schedule IDs"] = len(unmatched)
     return counts

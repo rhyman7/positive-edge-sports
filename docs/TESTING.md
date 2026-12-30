@@ -1510,3 +1510,9 @@ Include duplicate college IDs, an incomplete score, a reconstructed entry, a mis
 Run `PYTHONPATH=tests python -m unittest test_refresh test_evaluation test_matchup_freshness -k archive_schedule_gap -k recent_board`. Include a missing ID older than a day and an untimed Week 0 listing. Check the exact six-hour boundary, a deadline one microsecond later, an uncertain archive week and overlapping frozen and board reminders. The coverage text must omit game IDs and scores.
 
 In the private review, check the table with and without a previous board. A duplicate college ID across files remains excluded even when one copy was reconstructed. Remove the duplicate, restore the weekly ID, then restore kickoff alone. Verify the warning clears without confirming a final. Reject inconsistent or duplicate rows and extra fields.
+
+## Archive score identity conflicts · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_start -k archive_schedule_gap`. Use a synthetic scored archive ID with a different future kickoff on both schedules, then reverse the teams at the same kickoff. Check kickoff itself, one microsecond before six hours, exactly six hours and a weekly final arriving early. Only the regular result gap should remain after either transition. Confirm no double alert on unmatched schedules, no change to verified outcomes and no score or ID in the aggregate.
+
+Check the private page with matching, weekly-only and board-only cards. Verify the warning matches the full event ID, Data health shows both UTC times for timed conflicts, text is escaped and basketball is unaffected.

@@ -523,6 +523,42 @@ assert.doesNotMatch(html,/<test>|Verified final|Weekly final needed/);
 assert.equal(JSON.stringify(rows),before);
 """)
 
+    def test_archive_start_conflicts_link_only_exact_football_ids(self):
+        self.run_script(r"""
+metrics = Array(12).fill("Metric");
+d.teams = {Alpha: Array(12).fill(1), Beta: Array(12).fill(2)};
+d.history = {Alpha: [], Beta: []};
+d.plays = 0;
+d.ratedAt = d.generated;
+d.evaluation = {finals:0};
+recentResults = () => "";
+const row = {id:"ONE", week:0, archiveWeek:null, time:game.time,
+             archiveTime:preciseInstant(built,-1), codesDiffer:false, score:"secret"};
+const weekly = {...game, scheduleOnly:true, matched:false};
+d.audit = {gaps:[], overdue:0, starts:[], archiveStartConflicts:[row, {...row,id:"<bad>",archiveWeek:3}]};
+const html = resultSummary(d.audit);
+assert.match(html,/details open.*Archive score identity conflicts · 2.*Event ONE.*File week uncertain.*11:00:00.000001 UTC.*Week 0.*Event &lt;bad&gt;.*File week 3/s);
+assert.doesNotMatch(html,/<bad>|secret/);
+assert.match(html,/Kickoff differs/);
+assert.match(archiveStartDifference({...row,codesDiffer:true}),/Kickoff and ordered team codes differ/);
+assert.match(archiveStartDifference({...row,codesDiffer:true,time:row.archiveTime}),/Team codes or order differ/);
+for (const markup of [details(game),weeklyDetails(weekly)]) {
+  assert.match(markup,/Archive score under this ID.*11:00:00.000001 UTC.*Verify/s);
+  assert.doesNotMatch(markup,/secret/);
+}
+for (const card of [game,weekly]) {
+  assert.match(matchupButton(card),/Check archive score/);
+  assert.doesNotMatch(matchupButton({...card,id:"ONE0"}),/Check archive score/);
+}
+football = false;
+assert.equal(archiveStartWarning(game),"");
+football = true;
+delete d.audit.archiveStartConflicts;
+assert.equal(archiveStartWarning(game),"");
+d.audit.archiveScheduleGaps=[{id:"ONE",time:row.archiveTime,week:null}];
+assert.match(details({...game,matched:false}),/Archive score under this ID.*no timed weekly listing/s);
+""")
+
     def test_archive_schedule_gaps_distinguish_unlisted_and_untimed(self):
         self.run_script(r"""
 assert.equal(archiveSchedulePanel(undefined),"");

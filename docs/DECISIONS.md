@@ -1347,3 +1347,9 @@ An unresolved identity adds the file week to archive score review once. Reuse ex
 Weekly result gaps start with a weekly listing and a known kickoff. A score on a unique original archive record can lack either. Scan current archive evidence independently of the recent board window and previous revision. Keep the file reference separate from the weekly week. Suppress uncertain file numbers without dropping the schedule check.
 
 Use the archived time only for a six-hour reminder. Keep duplicate identities, reconstructed entries and incomplete scores out of this queue. Once a timed listing exists, rely on the usual matchup and score checks. Never substitute a result from the archive.
+
+## Check archive identity before weekly results are due · December 30, 2026
+
+A board and weekly file can agree on a future start while the archive already has a score for a different matchup under the same ID. Flag the conflict immediately, even without a previous review. Keep the scheduled game visible for investigation. The earlier archive record cannot confirm that the scheduled game took place or change the forecast.
+
+Use the weekly kickoff for the six-hour transition. A new review with a weekly final or overdue start uses the existing result checks. Keep one identity alert per ID when a frozen result or unmatched listing already needs attention. File age and revision warnings remain independent.

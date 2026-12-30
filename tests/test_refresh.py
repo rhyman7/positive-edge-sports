@@ -2105,6 +2105,89 @@ class PrivateOutput(unittest.TestCase):
             with self.assertRaises(ValueError):
                 season.reconcile_arrivals(data, {"1": (1, 0, event["codes"], event["time"], event["generated"])}, now)
 
+    def test_archive_start_conflict_on_matching_board_and_weekly_kickoff(self):
+        write, now = self.verified_nfl_fixture()
+        shutil.rmtree(self.folder / "previous-board")
+        path = "nfl/data/weeks/1.json"
+        week = json.loads((self.folder / path).read_bytes())
+        game = week["schedule"]["games"][0]
+        gid = game["id"]
+        start = now + timedelta(hours=1)
+        game.update(start=start.isoformat(), awayScore=None, homeScore=None)
+        week["generatedAt"] = now.isoformat()
+        write(path, week)
+        board = json.loads(slate("13:00"))
+        board["slate"]["games"] = [dict(id=gid, away="A", home="B", away_name="Alpha",
+                                        home_name="Beta", kickoff=game["start"])]
+        write("fb-value-board/docs/data.json", board)
+        row = dict(id=gid, week=1, archiveWeek=1, time=game["start"],
+                   archiveTime="2026-12-12T12:00:00+00:00", codesDiffer=False)
+        due = start + timedelta(hours=6)
+        for clock in (now, start, due - timedelta(microseconds=1)):
+            data = season.integrate(self.folder, "nfl", clock)
+            audit = data["audit"]
+            if clock == now:
+                self.assertEqual(audit["starts"][0]["status"], "Shown")
+            self.assertEqual(audit["archiveStartConflicts"], [row])
+            self.assertNotIn("archiveScheduleGaps", audit)
+            self.assertFalse(audit["gaps"])
+            self.assertFalse(data["outcomes"])
+            self.assertEqual(data["evaluation"]["finals"], 0)
+            self.assertEqual(season.current_football_gaps(data, clock),
+                             {"archive scores conflicting with weekly starts": 1})
+            lines = season.coverage_lines("nfl", data, clock)
+            self.assertIn(f"Archive score identity conflicts | upcoming {int(clock < start)}, "
+                          f"within six hours {int(clock >= start)}", str(lines))
+            self.assertNotIn(gid, str(lines))
+        for bad in ([row, row], [dict(row, week=True)], [dict(row, score=1)],
+                    [dict(row, codesDiffer=0)], [dict(row, archiveTime=row["time"])],
+                    [dict(row, archiveTime=clock.isoformat())], [dict(row, time=clock.isoformat())]):
+            audit["archiveStartConflicts"] = bad
+            with self.assertRaises(ValueError):
+                season.coverage_lines("nfl", data, clock)
+        data = season.integrate(self.folder, "nfl", due)
+        self.assertNotIn("archiveStartConflicts", data["audit"])
+        self.assertEqual(data["audit"]["gaps"][0]["archive"], "Different kickoff or teams")
+        self.assertEqual(season.current_football_gaps(data, due), {"overdue needing both sources": 1})
+        data = season.integrate(self.folder, "nfl", now)
+        data["audit"]["starts"][0]["status"] = "Absent"
+        self.assertEqual(season.current_football_gaps(data, now), {"unmatched schedule IDs": 1})
+
+    def test_archive_start_conflict_requires_an_original_score_on_a_different_matchup(self):
+        write, now = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        week = json.loads((self.folder / path).read_bytes())
+        start = (now - timedelta(hours=1)).isoformat()
+        game = week["schedule"]["games"][0]
+        game.update(start=start, awayScore=None, homeScore=None)
+        write(path, week)
+        archive = "fb-value-board/docs/archive/2026_w01.json"
+        record = json.loads((self.folder / archive).read_bytes())
+        entry = record["games"][game["id"]]
+        entry["kickoff"] = start
+        for updates, expected in (({}, False), (dict(away="B", home="A"), True),
+                                  (dict(away="TBD"), False), (dict(away="C", backfilled=True), False)):
+            write(archive, dict(record, games={game["id"]: dict(entry, **updates)}))
+            data = season.integrate(self.folder, "nfl", now)
+            self.assertEqual("archiveStartConflicts" in data["audit"], expected)
+            if expected:
+                self.assertTrue(data["audit"]["archiveStartConflicts"][0]["codesDiffer"])
+            season.coverage_lines("nfl", data, now)
+        entry.update(away="B", home="A")
+        write(archive, record)
+        game.update(awayScore=14, homeScore=21)
+        week["generatedAt"] = now.isoformat()
+        write(path, week)
+        data = season.integrate(self.folder, "nfl", now)
+        self.assertNotIn("archiveStartConflicts", data["audit"])
+        self.assertEqual(data["audit"]["gaps"][0]["archive"], "Different kickoff or teams")
+        self.assertFalse(data["outcomes"])
+        game.update(awayScore=None, homeScore=None)
+        write(path, week)
+        entry["away"] = "C"
+        write(archive, dict(record, results={}))
+        self.assertNotIn("archiveStartConflicts", season.integrate(self.folder, "nfl", now)["audit"])
+
     def test_archive_schedule_gaps_survive_a_new_checkpoint_without_altering_grades(self):
         write, now = self.verified_nfl_fixture()
         path = "fb-value-board/docs/archive/2026_w02.json"

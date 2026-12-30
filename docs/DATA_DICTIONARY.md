@@ -882,3 +882,9 @@ With a previous board, optional `audit.archiveArrivals` partitions the `added` c
 Optional private `audit.archiveScheduleGaps` lists unique original archive records with complete scores, resolved opposing codes and a known elapsed kickoff. Each row contains only the event `id`, archived kickoff `time`, `archiveWeek` and weekly `week`. Rows sort by kickoff and then ID. A null weekly week means no listing. A numbered week, including zero, means the listing lacks a confirmed time. A null archive week means the archive file index failed filename or header validation.
 
 The six-hour check uses the archived time at build. The command line groups counts by archive file week and shows the next deadline including ties. Existing game alerts for the same ID take priority. Separate file review counts still describe revision changes. This check supplies no weekly start, final, or forecast evidence.
+
+## Archive scores conflicting with timed weekly starts
+
+Private `audit.archiveStartConflicts` uses the same archive eligibility rules as `archiveScheduleGaps`. A row requires a timed weekly listing with a different kickoff or ordered team codes, no weekly score and less than six hours elapsed since the weekly kickoff. Future listings qualify. Each row carries `id`, weekly `week` and `time`, and `archiveWeek` and `archiveTime`. The boolean `codesDiffer` compares both team codes in order without retaining archive team names. The archive week can be null if file numbering is uncertain. Rows sort by weekly kickoff and ID. No score enters the rows.
+
+Coverage checks weekly membership, timing and the independent notebook status before counting future starts and starts in the first six hours. The list is absent when empty. A matching ID alone never authorizes a join.
