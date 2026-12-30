@@ -1544,3 +1544,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Forecast edits by commit timing · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_forecast -k archive_score -k archive_origin`. Mix probability, freeze and combined edits in a single week for each league. Test equality with either commit and one microsecond on either side. Reject missing, negative or boolean cells, inconsistent row or column totals and impossible freeze movements even when both totals agree. Check that reports without the breakdown still render, pregame-only weeks omit the extra table and no probability values or event identifiers reach the output.
+
+## Score checks before a schedule refresh · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh_score_checks -k shared_refresh`. Compare both leagues with tied checks, Week 0, an unrelated file, an untimed game and an overdue score. Put checks one microsecond before, at and after the first affected kickoff. Only the earlier check belongs in the preview. Advance and rewind the device clock with all rows filtered out. Verify the next deadline, missing inventory safeguards and unchanged results.

@@ -2908,3 +2908,13 @@ At 11:58 a.m. Eastern, board `d5a399d0cd` matched 16 NFL starts in Weeks 17–18
 The comparison from `7856e295ef` to `d5a399d0cd` spanned the 11:30 a.m. college kickoff and showed a change to both the freeze minute and probabilities for that matchup. The same archived values as the 11:34 a.m. commit were already present at 11:12 a.m. in `29ea3ce3e3`. These snapshots do not establish publication time.
 
 Next, check for a weekly final and a matching original archive score at 5:30 p.m. Eastern if still missing. Use a pregame checkpoint for the 3 p.m. start and compare the nearest commits across kickoff.
+
+## Show score checks before each weekly refresh deadline · December 30, 2026
+
+Coverage and Data health now show six-hour score checks due after the build and before the first affected kickoff in each weekly file. The page tracks reminders reached since the build and shows the next check even with all starts filtered out. A check at kickoff stays separate. No change to models, the original 67 games, exclusions, adverse evidence or grades.
+
+The build and 620 tests passed, including public-file checks, synthetic tests for both leagues and Node checks for clock changes. Chromium could not launch because the browser executable was missing.
+
+At 12:56 p.m. Eastern, board `b8bbee765c` matched all 16 NFL starts from Weeks 17–18 at `24eea2d30a` and 13 college starts from Week 20 at `1a3ee018ff` in the next seven days by ID, team order and kickoff. Both remaining December 30 college starts met the freshness limit. Week 20 had no overdue weekly scores and no comparable forecast or score changes since `d5a399d0cd`. The 11:30 a.m. game lacked a weekly final and an exact original score in that archive file. The older kickoff discrepancy remains excluded.
+
+Next, compare the closest board commits around the 3 p.m. Eastern kickoff. Recheck missing results at 5:30 p.m. and 9 p.m. December 30 and 1:30 a.m. December 31 Eastern. Before the December 31 noon start, verify that both board and Week 20 files were generated at or after noon December 30 Eastern. Keep the schedule deadline even if a final remains missing.

@@ -2954,6 +2954,44 @@ assert.doesNotMatch(show(),/data-due-starts/);
 }
 """)
 
+    def test_refresh_score_checks_follow_deadline_and_device_clock(self):
+        self.run_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const updated="2026-10-30T13:00:00.000001+00:00";
+const times=["07:00:00","07:00:00","12:59:59.999999","13:00:00","13:00:00.000001","19:00:00","21:00:00"]
+  .map(t=>"2026-10-31T"+t+"+00:00");
+d.weeklyV1=times.map((time,i)=>[String(i),0,"A","B",time,null]);
+const starts=times.slice(2).map((time,i)=>({id:String(i+2),time,weeklyAt:updated,away:"A",home:"B",
+  status:"Absent",reason:"Unresolved teams",hidden:true}));
+d.games=d.weeklyListings=[];
+d.evaluation={finals:0};
+d.audit={starts,weeklyCount:7,verified:0,overdue:0,matched:0,hidden:5,
+  inventory:{weeks:[{week:0,games:7,missing:7,overdue:0,unverified:0,verified:0,updated}]}};
+const original=JSON.stringify(d);
+const fields={startPriority:{value:"refreshDay",options:[]},startPriorityHelp:{},
+  startRefreshFiles:{parentElement:{}},startQuery:{value:"none"},startDate:{value:""},
+  startStatus:{value:""},startFreshness:{value:""},startCount:{}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>[];
+function plan(now) {
+  filterStarts([],preciseInstant(now));
+  return fields.startRefreshFiles.textContent;
+}
+startTable(d.audit);
+const initial=plan(built);
+assert.match(initial,/3 score checks before this deadline.*Next check.*9:00 AM ET.*13:00:00 UTC.*2 due.*Last .*18:59:59.999999 UTC/);
+assert.match(plan(times[3]),/2 reached since build.*Next check.*18:59:59.999999 UTC.*1 due/);
+assert.match(plan("2026-10-31T18:59:59.999999Z"),/3 reached since build/);
+assert.match(plan(times[5]),/5 score checks before this deadline.*4 reached since build.*19:00:00.000001 UTC/);
+assert.equal(plan(times[6]),"");
+assert.equal(plan(built),initial);
+assert.equal(JSON.stringify(d),original);
+d.audit.inventory.weeks[0].missing--;
+startTable(d.audit);
+assert.doesNotMatch(plan(built),/score checks before this deadline/);
+""")
+
     def test_shared_refresh_uses_latest_overdue_check_and_rolling_schedule(self):
         self.run_script(r"""
 league = "cfb";

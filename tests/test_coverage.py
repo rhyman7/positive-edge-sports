@@ -424,6 +424,34 @@ class RefreshCoverage(unittest.TestCase):
             lines = schedule_coverage_lines("nfl", data, NOW)
             self.assertEqual(sum("Refresh in next 24h | Board" in s for s in lines), expected)
 
+    def test_refresh_score_checks_strictly_before_first_affected_start(self):
+        tick = timedelta(microseconds=1)
+        # The file is recent through hour 1. Earlier, still-fresh starts can
+        # have a score check before the first affected kickoff at hour 7.
+        updated = NOW - timedelta(hours=23) + tick
+        rows = {
+            "overdue": event(-6), "first": event(-5), "tie": event(-5),
+            "unconfirmed": event(None),
+            "before": dict(event(1), time=event(1)["time"] - tick),
+            "exact": event(1), "after": dict(event(1), time=event(1)["time"] + tick),
+            "deadline": event(7), "later": event(9),
+            "unrelated": dict(event(-4), week=1),
+        }
+        for row in rows.values():
+            row.setdefault("week", 0)
+            row["generated"] = updated
+        data = score_evidence(rows, {})
+        blocked = {gid: "Unresolved teams" for gid in rows}
+        data["audit"].update(schedule_audit(rows, [], set(), NOW, blocked))
+        data.update(games=[], generated=updated.isoformat(), weeklyListings=[], undatedBoard=0)
+        for league in ("nfl", "cfb"):
+            lines = schedule_coverage_lines(league, data, NOW)
+            self.assertEqual([line for line in lines if "Score checks before refresh deadline" in line], [
+                "    Score checks before refresh deadline | Week 0 | 3 after build | "
+                "next 2026-12-13T13:00:00+00:00 (2) | last 2026-12-13T18:59:59.999999+00:00"
+            ])
+            self.assertTrue(any("Schedule and overdue checks | Week 0 | 1 overdue" in line for line in lines))
+
     def test_shared_refresh_combines_schedule_and_overdue_checks_by_week(self):
         tick = timedelta(microseconds=1)
         updated = NOW - timedelta(hours=23)

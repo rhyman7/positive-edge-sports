@@ -71,6 +71,8 @@ The scheduled starts table in **Data health** shows the same guidance under **Fi
 
 When a weekly file also has overdue scores, **Schedule and overdue checks** gives one generation time for both tasks. Use a file generated at or after that time and obtain it before the first affected kickoff. The combined target covers the last affected kickoff’s 24-hour freshness requirement and the latest six-hour score check already due at build time. Check each missing final against the archive even if the file meets the target.
 
+**Score checks before refresh deadline** lists six-hour reminders for the same weekly file after the review was built and strictly before the first kickoff needing that file. Data health shows how many reminders have passed and the next check time. Rebuild to confirm each result. Keep the original refresh deadline even if a final is missing. A check due exactly at kickoff requires a separate review.
+
 Look for **Next entry into 24h refresh plan** in coverage or Data health to see the first affected kickoff beyond the current day. The entry time is exactly 24 elapsed hours before kickoff. A replacement generated at that instant still meets the age limit at kickoff. Keep any earlier deadlines for games already in the plan.
 
 Choose **Kickoff priority → Next to enter 24h refresh plan** to find all games tied at that instant. Each game counts once overall and once for each file it needs. At entry, those games move to **Affected kickoffs in next 24h**. The preview advances within the original seven-day window. Rebuild to see schedule or score changes.

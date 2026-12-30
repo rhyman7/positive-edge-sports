@@ -1389,3 +1389,7 @@ A change between reconstructed and original can explain an apparent addition or 
 Separate weekly totals for timing and edit type can hide whether a probability changed in a comparison spanning kickoff. Count both dimensions while the two original records are in memory. Verify the counts against both totals before producing coverage or a page. Keep only aggregate counts. Older reports retain the timing totals they can support.
 
 A comparison across kickoff cannot date the edit. Check closer commits before interpreting the change. The recorded freeze minute and the first commit observed with that minute are separate evidence. Neither establishes publication time.
+
+## Preserve pregame deadlines when planning score checks · December 30, 2026
+
+Show post-build reminders separately from overdue scores. A schedule refresh can be needed even when a prior game has no final. Never delay that refresh to wait for a result. Count reminders only for the affected weekly file, using the existing six-hour clock. A check at the deadline cannot be completed before kickoff.

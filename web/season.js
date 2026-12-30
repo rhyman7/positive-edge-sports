@@ -1730,8 +1730,29 @@ function refreshFiles(starts, refresh, weeks) {
   return [...files.values()].sort((a, b) => a.key - b.key);
 }
 
+// The device clock can advance reminders, never confirm missing results.
+// Keep the schedule deadline strict even for a check exactly at kickoff.
+function checksBeforeRefresh(checks, first, now) {
+  let count = 0, reached = 0, next, last;
+  for (const group of checks) {
+    if (group.due >= first) break;
+    count += group.count;
+    if (group.due <= now) reached += group.count;
+    else next ??= group;
+    last = group.due;
+  }
+  if (!count) return "";
+  let note = ` ${count} score ${count === 1 ? "check" : "checks"} before this deadline.`;
+  if (reached) note += ` ${reached} reached since build. Recheck in a newer review.`;
+  if (next) {
+    note += ` Next check · ${stamp(next.due)} (${bookUTC(next.due)}) · ${next.count} due.`;
+    if (last !== next.due) note += ` Last check before kickoff · ${stamp(last)} (${bookUTC(last)}).`;
+  }
+  return note;
+}
+
 // The source filters and the replacement deadlines use exactly the same rows.
-function refreshFilePlan(starts, files, groups) {
+function refreshFilePlan(starts, files, groups, now) {
   const due = [];
   let missing = false;
   for (const { key, id, source, indexes } of files) {
@@ -1751,11 +1772,13 @@ function refreshFilePlan(starts, files, groups) {
     .map(({ key, source, first, last, count }) => {
       const minimum = preciseInstant(last, -24);
       const plan = `${source} · ${count} ${count === 1 ? "start" : "starts"} · Refresh before ${stamp(first)} (${bookUTC(first)}).`;
-      const shared = scheduleGroups.get(starts)?.shared?.get(key);
-      if (!shared?.latestCheck) return `${plan} Use a file generated at or after ${bookUTC(minimum)}.`;
+      const schedule = scheduleGroups.get(starts);
+      const reminders = checksBeforeRefresh(schedule?.checks?.get(key) || [], first, now);
+      const shared = schedule?.shared?.get(key);
+      if (!shared?.latestCheck) return `${plan} Use a file generated at or after ${bookUTC(minimum)}.${reminders}`;
       const target = shared.latestCheck > minimum ? shared.latestCheck : minimum;
       const checks = shared.overdue === 1 ? "1 overdue score check" : shared.overdue + " overdue score checks";
-      return `${plan} Schedule minimum · ${bookUTC(minimum)}. For the schedule and ${checks} at build, use a file generated at or after ${bookUTC(target)}.`;
+      return `${plan} Schedule minimum · ${bookUTC(minimum)}. For the schedule and ${checks} at build, use a file generated at or after ${bookUTC(target)}.${reminders}`;
     }).join("\n");
 }
 
@@ -1783,7 +1806,7 @@ function filterStarts(ages, now) {
   if (priority) {
     const { groups, summary } = startPriorities(starts, now, refresh, files);
     setTiming($("startPriorityHelp"), summary);
-    const text = refreshFilePlan(starts, files, groups);
+    const text = refreshFilePlan(starts, files, groups, now);
     const plan = $("startRefreshFiles");
     if (plan) {
       setTiming(plan, text);
@@ -2165,6 +2188,13 @@ function startTable({ starts, hidden, matched }) {
   const hasGaps = starts.some(unmatchedStart);
   const shared = sharedWeeklyStarts(starts);
   const refreshList = refreshFiles(starts, refresh, weeks);
+  const checks = new Map();
+  if (refreshList.some(({ key }) => key !== null && key >= 0)) {
+    for (const group of weeklyScoreGroups()) {
+      if (!checks.has(group.week)) checks.set(group.week, []);
+      checks.get(group.week).push(group);
+    }
+  }
   const fileChoices = refreshList.filter((file) => file.key !== null)
     .map(({ id, source }) => [id, `${source} · Refresh in next 24h`]);
   const labels = { ...priorityLabels, ...Object.fromEntries(fileChoices) };
@@ -2176,7 +2206,7 @@ function startTable({ starts, hidden, matched }) {
     if (key.startsWith("match")) return hasMatchRefresh;
     return !key || (key.startsWith("refresh") ? refresh.size : hasGaps);
   });
-  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, refresh, files: refreshList, labels });
+  scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, checks, refresh, files: refreshList, labels });
   return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}
     ${refresh.size ? "<p>A start needs a refresh if a schedule file would be over 24 hours old at kickoff without an update. Games needing both files count once. Check the board status column for the affected source.</p>" : ""}
@@ -2185,7 +2215,7 @@ function startTable({ starts, hidden, matched }) {
     ${refresh.size ? `<div hidden>
       <strong>Files to refresh in the next 24 hours</strong>
       <p id="startRefreshFiles"></p>
-      <p>Choose a file under <strong>Kickoff priority</strong> to see its affected starts. A game needing both files appears under each. Counts and deadlines include starts hidden by other filters. File age alone cannot verify a schedule or score.</p>
+      <p>Choose a file under <strong>Kickoff priority</strong> to see its affected starts. A game needing both files appears under each. Counts and deadlines include starts hidden by other filters. Keep the pregame deadline even if a score is still missing. File age alone cannot verify a schedule or score.</p>
     </div>` : ""}
     ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games.</p>" : ""}
     ${unmatched.choices ? "<p>Under Board status, unmatched starts use the weekly file for schedule-only and hidden games, and the board for board-only games. <strong>Expires before kickoff</strong> means the file was within 24 hours at build but would exceed that limit by kickoff without an update.</p>" : ""}
