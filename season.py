@@ -1160,6 +1160,38 @@ def result_coverage_lines(data, now):
     return lines
 
 
+def weekly_score_plan_lines(data, now):
+    """Plan checks for timed weekly listings, independent of forecast eligibility."""
+    weeks = _coverage_weeks(data["audit"])
+    through = now + timedelta(days=1)
+    groups = Counter()
+    seen = set()
+    for gid, week, _, _, kickoff, result in data["weeklyV1"]:
+        check(gid not in seen)
+        seen.add(gid)
+        if result is not None or kickoff is None:
+            continue
+        due = utc(kickoff) + SCORE_DELAY
+        if now < due <= through:
+            check(type(week) is int and week in weeks and weeks[week]["updated"] <= now)
+            groups[due, week] += 1
+    if not groups:
+        return []
+
+    details = []
+    stale = 0
+    for (due, week), count in sorted(groups.items()):
+        old = due - weeks[week]["updated"] > FILE_LIMIT
+        if old:
+            stale += count
+        phase = "kickoff reached" if due - SCORE_DELAY <= now else "upcoming kickoff"
+        age = "over 24h" if old else "within 24h"
+        details.append(f"    {due.isoformat()} | Week {week} | {count} due | {phase} | {age} at check")
+    noun = "game" if groups.total() == 1 else "games"
+    return [f"  Weekly score checks in next 24h | {groups.total()} {noun} | "
+            f"{stale} with weekly file over 24h at check if unchanged", *details]
+
+
 def _listing_priorities(deadlines, now):
     """Count every due ID and retain all ties at the next distinct deadline."""
     due = sum(count for at, count in deadlines.items() if at <= now)
@@ -2174,6 +2206,7 @@ def coverage_lines(league, data, now):
     lines = schedule_coverage_lines(league, data, now)
     lines.extend(weekly_revision_lines(data["audit"]))
     lines.extend(result_coverage_lines(data, now))
+    lines.extend(weekly_score_plan_lines(data, now))
     lines.extend(recent_result_lines(data, now))
     lines.extend(archive_revision_lines(data["audit"]))
     changes = data["audit"].get("sameMinuteChanges")

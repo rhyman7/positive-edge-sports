@@ -2782,3 +2782,13 @@ The build, 582 tests and public-file checks passed. The command-line and JavaScr
 At 5:53 p.m. Eastern, board `e3d7e2ce4e` matched 16 NFL starts in Weeks 17 and 18 at `75bf278519` and 15 college starts in Week 20 at `64c88198de`. A replay at the 5:30 p.m. kickoff reduced the college count from 16 to 15. Two overdue games and two in their first six hours still lacked scores in both Week 20 files. Compared with board `2faa29f9cb`, the Week 20 archive showed 16 forecast edits between pregame commits and no score changes.
 
 Next, recheck coverage at 7:30 p.m. Eastern on December 29. Two December 30 games already need a newer weekly file. The 7:30 p.m. December 30 game will enter the plan needing both files if unchanged. Copies generated at or after entry would meet the age limit for that start. Recheck the 2 p.m. game at 8 p.m. and the 5:30 p.m. game at 11:30 p.m. if still unscored. Require matching weekly and unique original archive evidence before confirming a result.
+
+## Plan weekly score checks for the next 24 hours · December 29, 2026
+
+Coverage and Data health now group six-hour score checks by deadline and weekly file. The plan distinguishes upcoming kickoffs from starts already reached and flags files that would be over 24 hours old at check time. It leaves forecasts, the original 67 games, exclusions, grades and adverse results unchanged.
+
+The build, 584 tests and public-file checks passed. Both views agreed with independent calculations for 300 synthetic cases and two Week 20 snapshots. Chromium was unavailable for browser testing.
+
+At 6:56 p.m. Eastern, board `d07eca553c` matched 16 NFL starts in Weeks 17 and 18 at `b7863b73e8` and 15 college starts in Week 20 at `64c88198de`. Two overdue games and two within six hours of kickoff still lacked scores in both Week 20 sources. Four checks fell in the next 24 hours. Only the December 30 check at 5:30 p.m. would use a weekly file over 24 hours old if unchanged. Replaying 8 p.m. on December 29 moved one check to recheck and left three ahead.
+
+Next, recheck the two December 30 starts needing a weekly refresh. At 7:30 p.m. Eastern on December 29, the next start enters the refresh plan needing both files if unchanged. Check for scores at 8 p.m. and 11:30 p.m. Eastern. Require matching weekly and unique original archive evidence before confirming any result.

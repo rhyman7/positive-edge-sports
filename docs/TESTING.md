@@ -1486,3 +1486,9 @@ In Data health, compare **Review changed kickoffs and identities** with the cove
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh -k weekly_visibility`. Check unsorted ties across the board, Week 0 and another weekly file. Include a withheld start, an equivalent offset timestamp, a game exactly 24 hours away and one a microsecond beyond it. Verify each game counts once overall. Check that a duplicate listing hides uncertain file assignments.
 
 In Data health, select **Next to enter 24h refresh plan**, search for an exact event and advance through entry. Check the total before search, keyboard focus as the selected row leaves, the next group and the new active file counts. Rewind and repeat across the autumn clock change. Confirm the coverage lines agree at build time and neither view changes the underlying records.
+
+## Weekly score checks in the next 24 hours · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k weekly_score_plan`. Compare the coverage output with Data health at build time. Test simultaneous checks in different weeks with one file exactly 24 hours old and another older by a microsecond. Verify that untimed games and weekly finals are absent, including unverified finals. Reject duplicate listings and suppress the panel for inconsistent inventory.
+
+Advance across the autumn clock change, a new entry, scheduled kickoff and the exact six-hour deadline. Confirm that the last check leaving the focused panel moves keyboard focus to the recheck summary. Rewind to the build time and confirm the original groups return without changing any records.

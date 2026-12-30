@@ -2725,6 +2725,53 @@ assert.equal(age.textContent, "Over 24 hours");
 assert.equal(age.classList.warning, true);
 """)
 
+    def test_weekly_score_plan_rolls_across_dst_and_preserves_focus(self):
+        self.run_score_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const at="2026-11-01T06:00:00.000001+00:00";
+const late="2026-11-01T06:00:00.000002+00:00";
+const row=(id,week,time,result=null)=>[id,week,"A","B",time,result];
+d.weeklyV1=[row("10",10,at),row("2",0,at),row("02",0,at),row("5",0,late),
+  row("3",0,"2026-10-31T06:00:00.000002+00:00"),row("4",0,null),
+  row("6",0,"2026-10-31T06:00:00.000001+00:00"),
+  row("7",0,"2026-10-31T07:00:00+00:00","unverified"),
+  row("8",0,"2026-10-31T08:00:00+00:00",[0,0])];
+d.audit={weeklyCount:9,verified:1,overdue:1,undated:1,inventory:{weeks:[
+  {week:0,games:8,missing:6,unverified:1,verified:1,updated:data.built},
+  {week:10,games:1,missing:1,unverified:0,verified:0,updated:"2026-10-31T12:00:00+00:00"}]}};
+d.evaluation={finals:2};
+const before=JSON.stringify(d);
+const title={dataset:{}}, list={};
+const plan=fields.weeklyScorePlan={hidden:true,contains:el=>el===title,
+  querySelector:q=>q==="summary"?title:list};
+const due=fields.scoreChecks.querySelector("summary");
+due.dataset={};
+due.focus=()=>document.activeElement=due;
+tick("12:00:00.000001");
+assert.equal(plan.hidden,false);
+assert.match(title.textContent,/4 games.*1 with weekly file over 24h/);
+assert.match(list.innerHTML,/12:00:00.000002 UTC.*Kickoff reached.*7:00 AM ET.*Week 0.*2 due.*Within 24h.*Week 10.*1 due.*Over 24h/s);
+assert.doesNotMatch(list.innerHTML,/2026-11-01 12:00:00.000002 UTC/);
+tick("12:00:00.000002");
+assert.match(title.textContent,/4 games.*2 with weekly file over 24h/);
+assert.match(list.innerHTML,/2026-11-01 12:00:00.000002 UTC/);
+assert.doesNotMatch(list.innerHTML,/Kickoff reached/);
+updateScoreChecks(preciseInstant(at));
+assert.match(list.innerHTML,/Kickoff reached.*Upcoming kickoff/s);
+document.activeElement=title;
+updateScoreChecks(preciseInstant(late,6));
+assert.equal(plan.hidden,true);
+assert.equal(document.activeElement,due);
+tick("12:00:00.000001");
+assert.equal(plan.hidden,false);
+assert.equal(JSON.stringify(d),before);
+fields.weeklyScorePlan={...plan};
+d.audit.inventory.weeks[0].missing++;
+tick("12:00:00.000001");
+assert.equal(fields.weeklyScorePlan.hidden,true);
+""")
+
     def test_next_score_check_groups_exact_deadlines_and_advances(self):
         self.run_score_script("""
 const entry = (id, time, result=null) => [id, 1, "Alpha", "Beta", "2026-10-31T"+time, result];

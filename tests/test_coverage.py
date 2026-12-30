@@ -30,6 +30,7 @@ from season import (
     weekly_index,
     weekly_key_index,
     weekly_listings,
+    weekly_score_plan_lines,
 )
 
 NOW = utc("2026-12-13T12:00Z")
@@ -150,6 +151,12 @@ class RefreshCoverage(unittest.TestCase):
             "  Next six-hour check | 2026-12-13T12:00:00.000001+00:00 | 1 due",
             "  Season weekly finals | 0 verified, 1 unverified",
             "    Missing entry, week mapping uncertain | 1 total | Week 0 (1)",
+            "  Weekly score checks in next 24h | 5 games | 2 with weekly file over 24h at check if unchanged",
+            "    2026-12-13T12:00:00.000001+00:00 | Week 0 | 1 due | kickoff reached | within 24h at check",
+            "    2026-12-13T18:00:00+00:00 | Week 0 | 1 due | kickoff reached | within 24h at check",
+            "    2026-12-13T19:00:00+00:00 | Week 0 | 1 due | upcoming kickoff | within 24h at check",
+            "    2026-12-13T19:00:00+00:00 | Week 1 | 1 due | upcoming kickoff | over 24h at check",
+            "    2026-12-13T20:00:00+00:00 | Week 1 | 1 due | upcoming kickoff | over 24h at check",
             "  Weekly kickoffs in past 24h | starts 4 | verified 0, unverified finals 1, awaiting weekly finals 3",
             "    2026-12-13T05:00:00+00:00 | Week 0 | Missing entry, week mapping uncertain 1",
             "    2026-12-13T06:00:00+00:00 | Week 0 | need weekly only 0, both sources 1 | "
@@ -994,6 +1001,44 @@ class ResultCoverage(unittest.TestCase):
             "  Season weekly finals | 0 verified, 1 unverified",
             "    Missing entry, week mapping uncertain | 1 total | Week 1 (1)",
         ])
+
+    def test_weekly_score_plan_keeps_ties_by_week_and_exact_limits(self):
+        tick = timedelta(microseconds=1)
+        rows = {
+            "private-a": dict(event(18), week=10, generated=NOW - tick),
+            "private-b": dict(event(18), week=0),
+            "private-c": dict(event(18), week=0),
+            "after": dict(event(18), week=0, time=event(18)["time"] + tick),
+            "early": dict(event(-6), week=0, time=event(-6)["time"] + tick),
+            "due": dict(event(-6), week=0),
+            "final": dict(event(-1, [3, 0]), week=0),
+            "unknown": dict(event(None), week=0),
+        }
+        data = score_evidence(rows, {"early": "Score recorded"})
+        before = deepcopy(data)
+        self.assertEqual(weekly_score_plan_lines(data, NOW), [
+            "  Weekly score checks in next 24h | 4 games | 1 with weekly file over 24h at check if unchanged",
+            "    2026-12-13T12:00:00.000001+00:00 | Week 0 | 1 due | kickoff reached | within 24h at check",
+            "    2026-12-14T12:00:00+00:00 | Week 0 | 2 due | upcoming kickoff | within 24h at check",
+            "    2026-12-14T12:00:00+00:00 | Week 10 | 1 due | upcoming kickoff | over 24h at check",
+        ])
+        self.assertEqual(data, before)
+        data["weeklyV1"].reverse()
+        advanced = weekly_score_plan_lines(data, NOW + tick)
+        self.assertIn("4 games | 2 with weekly file over 24h", advanced[0])
+        self.assertIn("12:00:00.000001+00:00 | Week 0 | 1 due | upcoming kickoff | over 24h", advanced[-1])
+        self.assertEqual(weekly_score_plan_lines(data, NOW + timedelta(days=1) + tick), [])
+        for change in ("duplicate", "missing", "future"):
+            bad = deepcopy(data)
+            weeks = bad["audit"]["inventory"]["weeks"]
+            if change == "duplicate":
+                bad["weeklyV1"].append(bad["weeklyV1"][0])
+            elif change == "missing":
+                weeks.clear()
+            else:
+                weeks[0]["updated"] = (NOW + tick).isoformat()
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                weekly_score_plan_lines(bad, NOW)
 
     def test_six_hour_check_counts_simultaneous_starts_only(self):
         rows = {k: dict(event(h), week=0) for k, h in enumerate([-6, -5, -5, 0, 1, None])}

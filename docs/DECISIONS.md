@@ -1323,3 +1323,9 @@ Use exact kickoff instants and recorded UTC freeze minutes. Keep the direction c
 Keep starts exactly 24 hours away in the active plan. Preview the first affected kickoff strictly beyond that boundary in the same seven-day window. Use 24 elapsed hours in UTC, preserving fractions through clock changes. A refresh generated too early to cover a later start may still be necessary for an earlier one.
 
 Count each game once in the preview and separately under every file it needs. A withheld game uses its weekly listing. If a weekly assignment cannot be validated, retain the affected games and withhold the file breakdown. The preview does not add alerts or change the current plan, result status or forecast evidence.
+
+## Plan weekly score checks before kickoff · December 29, 2026
+
+Include a timed weekly game without a weekly final when its six-hour deadline is strictly ahead and at most 24 elapsed hours away. Keep simultaneous deadlines together within each week and separate across weeks because their file ages can differ. A file exactly 24 hours old at the deadline remains within the limit.
+
+Use the full weekly inventory independently of forecast eligibility. A clock change can move a game into the recheck list. Only new evidence can establish a result. Keep unverified weekly finals in reconciliation and exclude untimed games from deadline counts.

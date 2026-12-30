@@ -767,6 +767,62 @@ function scoreCheckItem(reminder, files, early) {
   return item;
 }
 
+// Cache validated groups for this rendered panel only. The clock can move
+// in either direction without changing a weekly result or a forecast.
+const weeklyScorePlans = new WeakMap();
+
+function weeklyScoreGroups() {
+  const index = reminderIndex();
+  if (!index) return [];
+  const built = preciseInstant(data.built);
+  const groups = new Map();
+  for (const { week, start, result } of index.games.values()) {
+    const due = scoreCheckTime(start, result, built);
+    if (!due) continue;
+    const key = due + "/" + week;
+    if (!groups.has(key)) {
+      const limit = preciseInstant(index.weeks.get(week).updatedText, 24);
+      groups.set(key, { due, week, start: preciseInstant(start), old: due > limit, count: 0 });
+    }
+    groups.get(key).count++;
+  }
+  return [...groups.values()].sort((a, b) => a.due.localeCompare(b.due) || a.week - b.week);
+}
+
+function updateWeeklyScorePlan(now) {
+  const panel = $("weeklyScorePlan");
+  if (!panel) return;
+  if (!weeklyScorePlans.has(panel))
+    weeklyScorePlans.set(panel, { groups: weeklyScoreGroups() });
+  const plan = weeklyScorePlans.get(panel);
+  if (now >= plan.from && now < plan.until) return;
+  const through = preciseInstant(now, 24);
+  const rows = [];
+  let total = 0, old = 0;
+  plan.from = now;
+  plan.until = through;
+  for (const { due, week, start, count, old: stale } of plan.groups) {
+    if (due <= now) continue;
+    if (due > through) {
+      const entry = preciseInstant(due, -24);
+      if (entry < plan.until) plan.until = entry;
+      break;
+    }
+    const change = start > now ? start : due;
+    if (change < plan.until) plan.until = change;
+    total += count;
+    if (stale) old += count;
+    rows.push(`<li><strong>${stamp(due)}</strong> · ${bookUTC(due)}<br>Week ${week} · ${count} due · ${start <= now ? "Kickoff reached" : "Upcoming kickoff"} · ${stale ? "Over 24h" : "Within 24h"} at check</li>`);
+  }
+  if (!total && panel.contains(document.activeElement))
+    ($("scoreChecks").hidden ? $("nextScoreCheck") : $("scoreChecks").querySelector("summary")).focus();
+  panel.hidden = !total;
+  if (!total) return;
+  setTiming(panel.querySelector("summary"),
+    `Weekly score checks in next 24h · ${total} ${total === 1 ? "game" : "games"} · ${old} with weekly file over 24h at check if unchanged`);
+  panel.querySelector("ol").innerHTML = rows.join("");
+}
+
 function updateScoreChecks(now) {
   const built = preciseInstant(data.built);
   const due = [];
@@ -817,6 +873,7 @@ function updateScoreChecks(now) {
   if (!dueChanged && waiting.childElementCount === early.length) {
     // A file can age out or a game can enter the last hour without a list change.
     if (early.length) filterScoreChecks("earlyScore");
+    updateWeeklyScorePlan(now);
     return;
   }
   const focusedId = reminderId(document.activeElement);
@@ -848,6 +905,7 @@ function updateScoreChecks(now) {
     if (focusedId) focusReminder(focusedId);
   }
   renderScoreList("earlyScore", early.sort(byCheck), files, roster, validated);
+  updateWeeklyScorePlan(now);
 }
 
 function renderScoreList(prefix, rows, files, roster, validated) {
@@ -3448,6 +3506,10 @@ function resultSummary(a) {
   ${recentBoardPanel(a.recentBoardOnly)}
   ${recentBoardPanel(a.recentBoardUntimed, true)}
   <p id="nextScoreCheck" tabindex="-1"></p>
+  <details id="weeklyScorePlan" hidden><summary></summary>
+    <p>These checks fall six hours after scheduled kickoff. They include all timed weekly games without a weekly final, even outside the frozen sample. Times follow your device clock. File ages assume no updates. Check a newer review for schedule changes and results.</p>
+    <ol></ol>
+  </details>
   <details id="earlyScoreChecks" hidden><summary></summary>
   <p>These games have no weekly score in this file. The device clock places them between scheduled kickoff and the six-hour check. Choose <strong>Next check</strong> to see games due at the earliest check time. The selection advances as each deadline passes. Check a newer review at the listed time. Archive evidence alone cannot confirm a final.</p>
   ${scoreFilters("earlyScore")}
