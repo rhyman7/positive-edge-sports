@@ -1329,3 +1329,9 @@ Count each game once in the preview and separately under every file it needs. A 
 Include a timed weekly game without a weekly final when its six-hour deadline is strictly ahead and at most 24 elapsed hours away. Keep simultaneous deadlines together within each week and separate across weeks because their file ages can differ. A file exactly 24 hours old at the deadline remains within the limit.
 
 Use the full weekly inventory independently of forecast eligibility. A clock change can move a game into the recheck list. Only new evidence can establish a result. Keep unverified weekly finals in reconciliation and exclude untimed games from deadline counts.
+
+## Compare file times across week moves · December 29, 2026
+
+Check both the history of each weekly file and the history of each retained ID. When an ID changes weeks, flag a backward timestamp even if both weekly files advanced individually. At equal timestamps flag only changes in matchup or score evidence. Keep the independent file checks in place for silent removals and additions.
+
+Use the same change categories for the listing comparison and the warning. Never pair different IDs for this check. Report counts by origin and destination without saving prior scores or source references. A warning requests evidence review and cannot assign a grade.

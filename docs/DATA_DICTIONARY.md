@@ -747,7 +747,9 @@ With `--recheck --compare`, `week_moves.total` counts each ID present in both sn
 
 - `moves` groups IDs by `previous_week` and current `week`. Each row's `counts` uses the current states from `new_listings`. Opposite moves do not cancel.
 - `origin_file_time` and `destination_file_time` compare each week's timestamp with its own earlier timestamp. Each can be `newer`, `unchanged` or `older`. A dropped origin is `removed_week`. A newly indexed destination is `new_week`.
-- `review_weeks` lists only the files with unchanged or older timestamps and any removed origins. A nonempty list triggers a nonzero exit. A new destination alone supplies no comparison. Other checks still apply.
+- Optional `warnings` compares the current destination file with the earlier origin file for the same ID. The refresh comparison calls this list `moveWarnings`. Each week pair reports `file_time` and affected `games`. An `older` file includes every move in the pair. An `unchanged` file includes only moves with changed evidence.
+- Within each warning, `matchup` counts changed listings and score edits with unresolved teams. `scores` counts additions, withdrawals and revisions for matching games only. These two counts are disjoint. Any remainder represents unchanged evidence in an older file.
+- `review_weeks` includes files with unchanged or older timestamps relative to their own earlier copy, removed origins and both weeks of each warning. A nonempty list triggers a nonzero exit. A new destination has no prior copy of its own but still has the earlier listing for comparison.
 
 ## First observations across two weekly snapshots
 

@@ -2107,11 +2107,45 @@ def _arrival_lines(audit, summary):
     return lines
 
 
+def _move_warning_lines(inventory, summary):
+    rows = summary["moveWarnings"]
+    check(isinstance(rows, list) and rows)
+    origins = {row["week"]: row for row in summary["events"]}
+    capacity = Counter({row["week"]: row["games"] for row in inventory["weeks"]})
+    totals = defaultdict(Counter)
+    last = (-1, -1)
+    lines = []
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == {
+            "previous_week", "week", "file_time", "games", "matchup", "scores"
+        })
+        check(all(type(n) is int and n >= 0 for k, n in row.items() if k != "file_time"))
+        origin, week = row["previous_week"], row["week"]
+        check(origin in origins and origin != week and (origin, week) > last)
+        last = origin, week
+        direction = row["file_time"]
+        check(direction in ("older", "unchanged"))
+        changed = row["matchup"] + row["scores"]
+        check(0 < row["games"] <= capacity[week] and changed <= row["games"])
+        check(direction == "older" or changed == row["games"])
+        capacity[week] -= row["games"]
+        for key in ("games", "matchup", "scores"):
+            totals[origin][key] += row[key]
+        lines.append(f'  Check week move | week {origin} to {week} | {direction} file time | '
+                     f'{row["games"]} affected, matchup checks {row["matchup"]}, score changes {row["scores"]}')
+    for origin, counts in totals.items():
+        event = origins[origin]
+        check(counts["games"] <= event["moved"])
+        check(counts["matchup"] <= event["schedule"] + event["different"])
+        check(counts["scores"] <= event["arrived"] + event["withdrawn"] + event["revised"])
+    return lines
+
+
 def weekly_revision_lines(audit):
     if "scheduleComparison" not in audit:
         return []
     summary = audit["scheduleComparison"]
-    check(isinstance(summary, dict) and set(summary) - {"events", "scoreRechecks", "scoreArrivals"} ==
+    check(isinstance(summary, dict) and set(summary) - {"events", "scoreRechecks", "scoreArrivals", "moveWarnings"} ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
     inventory = audit["inventory"]
@@ -2137,6 +2171,9 @@ def weekly_revision_lines(audit):
         lines.append(f'  Weekly changes | week {last} | new IDs {row["listed"]}, missing {row["missing"]}, '
                      f'moved {row["moved"]} | matchup checks unscored {row["schedule"]}, with score {row["different"]} '
                      f'| scores added {row["arrived"]}, withdrawn {row["withdrawn"]}, revised {row["revised"]}')
+    if "moveWarnings" in summary:
+        check(rows)
+        lines.extend(_move_warning_lines(inventory, summary))
     if "scoreRechecks" in summary:
         lines.extend(_score_recheck_lines(audit, summary))
     if "scoreArrivals" in summary:
@@ -2229,6 +2266,9 @@ def current_football_gaps(data, now):
     if audit.get("sameMinuteChanges"):
         counts["board timestamp conflicts"] = 1
     comparison = audit.get("scheduleComparison", {})
+    moved = sum(row["games"] for row in comparison.get("moveWarnings", []))
+    if moved:
+        counts["week moves needing timestamp review"] = moved
     additional = sum(row["additional"] for row in comparison.get("scoreArrivals", []))
     if additional:
         counts["other added weekly scores needing archive confirmation"] = additional

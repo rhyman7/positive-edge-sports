@@ -1492,3 +1492,9 @@ In Data health, select **Next to enter 24h refresh plan**, search for an exact e
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k weekly_score_plan`. Compare the coverage output with Data health at build time. Test simultaneous checks in different weeks with one file exactly 24 hours old and another older by a microsecond. Verify that untimed games and weekly finals are absent, including unverified finals. Reject duplicate listings and suppress the panel for inconsistent inventory.
 
 Advance across the autumn clock change, a new entry, scheduled kickoff and the exact six-hour deadline. Confirm that the last check leaving the focused panel moves keyboard focus to the recheck summary. Rewind to the build time and confirm the original groups return without changing any records.
+
+## Week moves and timestamp regressions · December 29, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_rechecks test_matchup_freshness -k move -k schedule_checkpoint`. Advance both weekly files and move an untimed ID, a game with a new score and a rescheduled game to a destination one microsecond older than the original listing. Expect three warnings counted in one row. At equal times expect only the two edits. At one microsecond newer expect no cross-week warning.
+
+Check both week numbers in preflight, exit code 3 with `--fail-on-gaps` for an isolated regression, and the expanded Data health table with escaped cells. Reject duplicate pairs, unknown weeks, extra fields and impossible counts. Confirm that fixtures, IDs and scores stay out of the aggregate warning.

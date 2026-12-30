@@ -336,6 +336,21 @@ for(const [kind,ids] of [["archive",["new","existing"]],["conflict",["disagree"]
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_week_move_warnings_open_the_comparison_without_score_details(self):
+        self.run_script(r"""
+const info={previous:"abcdef1234",added:1,newer:1,same:0,conflicts:[]};
+const first={previous_week:0,week:1,file_time:"older",games:3,matchup:1,scores:1,private:"secret"};
+const second={...first,week:2,file_time:"unchanged",games:1,matchup:0};
+const before=JSON.stringify([first,second]);
+const html=weeklyRevisionPanel({...info,moveWarnings:[first,second]});
+assert.match(html,/details open.*class="warning".*aria-label="Week moves needing timestamp review"/s);
+assert.match(html,/<th scope="row">Week 0 to 1.*Older.*3.*Week 0 to 2.*Unchanged/s);
+assert.doesNotMatch(html,/secret/);
+assert.doesNotMatch(weeklyRevisionPanel(info),/details open|Week moves needing/);
+assert.doesNotMatch(weekMoveWarnings([{...first,week:"<bad>",scores:"<bad>"}]),/<bad>/);
+assert.equal(JSON.stringify([first,second]),before);
+""")
+
     def test_schedule_checkpoint_weekly_change_table(self):
         self.run_script(r"""
 const info={previous:"abcdef1234",added:1,newer:4,same:0,conflicts:[]};

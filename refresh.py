@@ -18,7 +18,7 @@ from evaluation import ArchiveCheckpoint, POINT_FIELDS, archive_changes, flagged
 from forward import CUTOFF, REVISION
 from preflight import (
     SourceFormatError, WeeklyEvidence, manifest_weeks, source_json, utc, week_file_coverage,
-    weekly_event_changes, weekly_score_rechecks,
+    weekly_event_changes, weekly_move_warnings, weekly_score_rechecks,
 )
 from season import (
     ARCHIVE_COMPARISONS, OutputPathError, current_football_gaps, football_review, render_review,
@@ -232,6 +232,9 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
     changes = weekly_event_changes(before_season.events, after_season.events, arrivals=arrivals)
     if changes:
         summary["events"] = changes
+    warnings = weekly_move_warnings(before_season.events, after_season.events)
+    if warnings:
+        summary["moveWarnings"] = warnings
     rechecks = weekly_score_rechecks(before_season.events, after_season.events)
     if rechecks:
         summary["scoreRechecks"] = rechecks

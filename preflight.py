@@ -537,6 +537,44 @@ def _known_weekly_teams(event):
     )
 
 
+def _weekly_change_kind(old, new):
+    """Compare evidence separately from the week number and file timestamp."""
+    before, after = old["score"], new["score"]
+    if not _same_weekly_listing(old, new):
+        return "schedule" if before is None and after is None else "different"
+    if before == after:
+        return None
+    if not _known_weekly_teams(old):
+        return "different"
+    if before is None:
+        return "arrived"
+    return "withdrawn" if after is None else "revised"
+
+
+def weekly_move_warnings(previous, current):
+    """Check the clock that follows each ID across files, not just each file's history."""
+    groups = defaultdict(Counter)
+    for gid in previous.keys() & current.keys():
+        old, new = previous[gid], current[gid]
+        if old["week"] == new["week"] or new["generated"] > old["generated"]:
+            continue
+        direction = _file_direction(old["generated"], new["generated"])
+        kind = _weekly_change_kind(old, new)
+        if direction == "unchanged" and kind is None:
+            continue
+        row = groups[old["week"], new["week"], direction]
+        row["games"] += 1
+        if kind in ("schedule", "different"):
+            row["matchup"] += 1
+        elif kind is not None:
+            row["scores"] += 1
+    return [
+        dict(previous_week=origin, week=week, file_time=direction, games=c["games"],
+             matchup=c["matchup"], scores=c["scores"])
+        for (origin, week, direction), c in sorted(groups.items())
+    ]
+
+
 def weekly_score_rechecks(previous, current):
     """Use the file clocks, independent of when the two revisions were read."""
     weeks = defaultdict(Counter)
@@ -571,24 +609,13 @@ def weekly_event_changes(previous, current, *, arrivals=None):
         week = old["week"]
         if new["week"] != week:
             changes[week]["moved"] += 1
-        # Keep identity changes separate from a correction to the same score.
-        before, after = old["score"], new["score"]
-        if not _same_weekly_listing(old, new):
-            kind = "schedule" if before is None and after is None else "different"
-        elif before == after:
+        kind = _weekly_change_kind(old, new)
+        if kind is None:
             continue
-        elif not _known_weekly_teams(old):
-            kind = "different"
-        elif before is None:
-            kind = "arrived"
-            if arrivals is not None:
-                # Temporary join keys only. Never copy an earlier result or
-                # provider reference into the current review.
-                arrivals[gid] = (week, new["week"], new["codes"], new["time"], new["generated"])
-        elif after is None:
-            kind = "withdrawn"
-        else:
-            kind = "revised"
+        if kind == "arrived" and arrivals is not None:
+            # Temporary join keys only. Never copy an earlier result or
+            # provider reference into the current review.
+            arrivals[gid] = (week, new["week"], new["codes"], new["time"], new["generated"])
         changes[week][kind] += 1
     return [
         dict(week=week, **{field: counts[field] for field in WEEK_CHANGE_FIELDS})
@@ -1110,7 +1137,13 @@ def _week_moves(previous, previous_times, current, current_times, now):
             previous_week=origin, week=destination, origin_file_time=departure,
             destination_file_time=arrival, counts=dict(counts),
         ))
-    return dict(total=total, moves=moves, review_weeks=sorted(review))
+    warnings = weekly_move_warnings(previous, current)
+    for row in warnings:
+        review.update((row["previous_week"], row["week"]))
+    result = dict(total=total, moves=moves, review_weeks=sorted(review))
+    if warnings:
+        result["warnings"] = warnings
+    return result
 
 
 def _nfl_event_links(previous, current, now):

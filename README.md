@@ -142,6 +142,8 @@ If a week disappears from the season index or its update time moves backward, th
 
 For each changed week, compare listing IDs and score counts separately. Check missing IDs even if the total number of games stayed the same. A game that keeps its ID when moving weeks appears under its earlier week. A replacement ID appears as missing and new. A move can coincide with a changed kickoff or score. A new listing appears under its current week.
 
+Check **Week moves needing timestamp review** when a game keeps its ID but changes weeks. For example, the original Week 0 listing was updated at noon. Week 1 was updated from 9 a.m. to 11 a.m. and now lists the game. Week 1 advanced, but the game’s listing went back an hour. The warning also appears when matchup or score evidence changes at the same file time. Compare both weeks before relying on the change. `--fail-on-gaps` counts affected IDs once in this warning.
+
 Matchup checks separate unscored changes from cases with a score in either revision. Only a matching ID, ordered teams, source references and kickoff allow a score change to count as added, withdrawn or revised. These counts cannot supply a missing result. Check the current weekly file against the unique original archive entry before grading.
 
 Under **Weekly schedule since revision**, open **Weekly score rechecks** to see what happened when a newer file was generated at least six hours after kickoff. The table separates missing scores where only the newer file reached six hours from missing scores where both files did. It also counts weekly scores added after the earlier file already reached six hours. An update can leave a score missing even when no listing changed.
@@ -212,7 +214,7 @@ Check `team_mapping_changes.review_weeks` first. A game ID and team codes can st
 
 For NFL comparisons, check `nfl_event_links.review_weeks`. A game moved between weeks can receive a new listing ID. Compare the original and destination files under `reassigned`. Look under `changed` for listings that lost or replaced their provider reference. These warnings never transfer scores between listings. If a single snapshot reports **Duplicate NFL provider event**, keep the previous review and check for two copies of a rescheduled game.
 
-Check `week_moves.review_weeks` when an event ID switches weekly files. Compare each flagged week with its own earlier copy. A game can show `new_weekly_score` because the destination file is newer than the game's original file, even if the destination timestamp never advanced. Check both the removal and the addition before relying on that update. A move alone cannot verify the matchup or score.
+Check `week_moves.review_weeks` when an event ID switches weekly files. Compare each flagged week with its own earlier copy. If `week_moves.warnings` is present, also compare the game’s earlier file time with its new one across the two weeks. A game can show `new_weekly_score` because the destination file is newer than the game's original file, even if the destination timestamp never advanced. Check both the removal and the addition before relying on that update. A move alone cannot verify the matchup or score.
 
 Start with `previous_early` for games that were less than six hours past kickoff at the earlier check. Look for missing or changed listings even when the number of games awaiting scores stays the same. `still_waiting` and `became_overdue` separate exact matchups by the six-hour mark. Check `file_times` to see whether their weekly files advanced.
 

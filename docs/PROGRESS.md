@@ -2792,3 +2792,13 @@ The build, 584 tests and public-file checks passed. Both views agreed with indep
 At 6:56 p.m. Eastern, board `d07eca553c` matched 16 NFL starts in Weeks 17 and 18 at `b7863b73e8` and 15 college starts in Week 20 at `64c88198de`. Two overdue games and two within six hours of kickoff still lacked scores in both Week 20 sources. Four checks fell in the next 24 hours. Only the December 30 check at 5:30 p.m. would use a weekly file over 24 hours old if unchanged. Replaying 8 p.m. on December 29 moved one check to recheck and left three ahead.
 
 Next, recheck the two December 30 starts needing a weekly refresh. At 7:30 p.m. Eastern on December 29, the next start enters the refresh plan needing both files if unchanged. Check for scores at 8 p.m. and 11:30 p.m. Eastern. Require matching weekly and unique original archive evidence before confirming any result.
+
+## Check file times when football games move between weeks · December 29, 2026
+
+The local comparison, football coverage check and Data health now flag a retained game ID that moves into an older weekly file, even when each file advanced independently. At equal file times, a changed matchup or score also triggers review. The warning identifies both weeks and counts affected games. The refresh gap check returns exit code 3. Verification, grades, models, the original 67 games, exclusions and adverse results are unchanged.
+
+The build, 589 tests and public-file checks passed. An independent comparison covered 864 synthetic combinations of file times, week changes, matchups and scores. Chromium was unavailable for browser testing.
+
+At 7:55 p.m. Eastern, board `8da12494b5` matched 16 NFL starts in Weeks 17 and 18 at `b7863b73e8` and 15 college starts in Week 20 at `64c88198de` by ID, ordered teams and kickoff. The Week 20 archive was identical to the copy at `d07eca553c`. Three December 30 college starts in the next 24 hours need a newer weekly file if unchanged. The 7:30 p.m. start also needs a newer board.
+
+At 8 p.m. Eastern the source revisions were unchanged. The 2 p.m. start reached six hours, bringing Week 20 to three overdue games without scores in either source. The 5:30 p.m. start also lacked a score. Next, check for newer weekly and board files, review the 9 p.m. kickoff transition and recheck the 5:30 p.m. game at 11:30 p.m. Require matching weekly and unique original archive evidence before confirming any final.

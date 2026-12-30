@@ -204,6 +204,38 @@ class Rechecks(unittest.TestCase):
             self.assertEqual(report["new_listings"]["total"], 0)
         self.assertNotIn("week_moves", self.report())
 
+    def test_moved_listings_can_get_older_even_when_both_weeks_advance(self):
+        hour = timedelta(hours=1)
+        tick = timedelta(microseconds=1)
+        self.add(0, 2 * hour, [hour, None, -8 * hour, 200 * hour])
+        self.add(1, 5 * hour, [hour])
+        previous = self.save_previous()
+        paths = [self.folder / f"weeks/{w}.json" for w in (0, 1)]
+        a, b = [json.loads(path.read_text()) for path in paths]
+        a["generatedAt"] = self.now.isoformat()
+        moved = a["weekGames"][1:]
+        del a["weekGames"][1:]
+        for game in moved:
+            game["week"] = 1
+        moved[1].update(completed=True)
+        moved[1]["away"]["score"], moved[1]["home"]["score"] = 0, 7
+        moved[2]["start"] = (self.now + 201 * hour).isoformat()
+        b["weekGames"].extend(moved)
+        for entry, week in zip(self.manifest["weeks"], [a, b]):
+            entry.update(games=len(week["weekGames"]), ids=[g["id"] for g in week["weekGames"]])
+        paths[0].write_text(json.dumps(a))
+        for delta, direction, n in [(-tick, "older", 3), (timedelta(), "unchanged", 2), (tick, None, 0)]:
+            b["generatedAt"] = (self.now - 2 * hour + delta).astimezone(timezone(-5 * hour)).isoformat()
+            paths[1].write_text(json.dumps(b))
+            report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+            moves = report["week_moves"]
+            self.assertEqual(moves["total"], 3)
+            self.assertEqual(moves["review_weeks"], [0, 1] if n else [])
+            self.assertEqual(moves.get("warnings", []), [dict(
+                previous_week=0, week=1, file_time=direction, games=n, matchup=1, scores=1,
+            )] if n else [])
+            self.assertNotIn("Fixture", str(moves))
+
     def test_swapped_week_ids_cannot_cancel_when_totals_are_unchanged(self):
         hour = timedelta(hours=1)
         self.add(0, 3 * hour, [hour, 200 * hour, None])

@@ -3344,11 +3344,24 @@ function scoreArrivalTable(rows, gaps) {
     <p><strong>Review all</strong> opens every game in that week needing the selected evidence, including scores present before the comparison.</p>`;
 }
 
+function weekMoveWarnings(rows) {
+  if (!rows.length) return "";
+  const cells = rows.map((row) => [
+    `Week ${esc(row.previous_week)} to ${esc(row.week)}`,
+    row.file_time === "older" ? "Older" : "Unchanged",
+    esc(row.games), esc(row.matchup), esc(row.scores),
+  ]);
+  return `<h4>Week moves needing timestamp review</h4>
+    <p class="warning">Check both weeks before relying on these listings. The new file is older than the game’s previous file, or the listing changed at the same file time.</p>
+    ${table(["Move", "File time", "Affected", "Matchup checks", "Score changes"], cells, "Week moves needing timestamp review")}
+    <p>File time follows the game ID across weeks. Matchup checks include changes to teams, source references or kickoff and score edits with unresolved teams. Score changes count only matching games. An older file can trigger a warning even if nothing else changed.</p>`;
+}
+
 function weeklyRevisionPanel(summary, gaps = []) {
   if (!summary) return "";
   const { previous, added, newer, same, conflicts, events = [], scoreRechecks = [] } = summary;
-  const { scoreArrivals = [] } = summary;
-  const pending = scoreRechecks.some((r) => r.crossed || r.repeated)
+  const { scoreArrivals = [], moveWarnings = [] } = summary;
+  const pending = moveWarnings.length || scoreRechecks.some((r) => r.crossed || r.repeated)
     || scoreArrivals.some((r) => r.unconfirmed || r.conflict);
   const review = events.filter((r) => r.missing || r.different || r.withdrawn || r.revised);
   const warning = conflicts.length
@@ -3359,6 +3372,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${warning}
     ${review.length ? `<p class="warning">Check missing listings or changed score evidence in these weeks · ${review.map((r) => esc(r.week)).join(", ")}.</p>` : ""}
     ${weeklyEventTable(events)}
+    ${weekMoveWarnings(moveWarnings)}
     ${scoreRecheckTable(scoreRechecks, gaps)}
     ${scoreArrivalTable(scoreArrivals, gaps)}
     <p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;

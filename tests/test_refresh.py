@@ -358,15 +358,22 @@ class PrivateOutput(unittest.TestCase):
         second = dict(first, id="2", start="2026-12-21T00:00Z")
         week = dict(season=2026, week=0, generatedAt=stamp, weekGames=[first, second])
 
-        def compare(moved):
+        def compare(moved, destination=clock):
             data = [b"", old.encode(), b"1797163200", json.dumps(prior).encode(), json.dumps(week).encode()]
             for n, game in enumerate([first, moved]):
-                (folder / f"{n}.json").write_text(json.dumps(dict(week, week=n, weekGames=[game])))
+                updated = destination if n else clock
+                (folder / f"{n}.json").write_text(json.dumps(dict(
+                    week, week=n, weekGames=[game], generatedAt=updated.isoformat())))
             with patch("refresh.git", side_effect=data):
                 return refresh.compare_schedule(None, self.folder, "CFB", old, current, clock,
-                                                latest, {0: clock, 1: clock})
+                                                latest, {0: clock, 1: destination})
 
         result = compare(dict(second, week=1))
+        self.assertNotIn("moveWarnings", result)
+        older = compare(dict(second, week=1), clock - timedelta(microseconds=1))
+        self.assertEqual(older["moveWarnings"], [
+            dict(previous_week=0, week=1, file_time="older", games=1, matchup=0, scores=0)
+        ])
         self.assertEqual(result["conflicts"], [0])
         self.assertEqual(result["events"], [
             dict(week=0, listed=0, missing=0, moved=1, schedule=0, different=0,
@@ -449,6 +456,84 @@ class PrivateOutput(unittest.TestCase):
         gap["time"] = "2026-12-13T06:00:00.000001Z"
         with self.assertRaises(ValueError):
             season.weekly_revision_lines(audit)
+
+    def test_week_move_warnings_reconcile_multiple_origins_and_destinations(self):
+        at = forward.CUTOFF
+        earlier = at - timedelta(hours=1)
+        game = dict(codes=["A", "B"], mapping=("alpha", "beta"), time=at-timedelta(days=1),
+                    score=[0, 7], generated=at, week=0)
+        before = {"a": game, "b": game, "c": dict(game, week=1, generated=earlier),
+                  "d": dict(game, week=2, mapping=(None, "beta"))}
+        after = {"a": dict(game, week=1, generated=earlier), "b": dict(game, week=2, score=[7, 0]),
+                 "c": dict(game, week=0, generated=earlier, score=None),
+                 "d": dict(before["d"], week=0, generated=earlier, score=None)}
+        rows = refresh.weekly_move_warnings(before, after)
+        self.assertEqual(rows, [
+            dict(previous_week=0, week=1, file_time="older", games=1, matchup=0, scores=0),
+            dict(previous_week=0, week=2, file_time="unchanged", games=1, matchup=0, scores=1),
+            dict(previous_week=1, week=0, file_time="unchanged", games=1, matchup=0, scores=1),
+            dict(previous_week=2, week=0, file_time="older", games=1, matchup=1, scores=0),
+        ])
+        summary = dict(events=weekly_event_changes(before, after), moveWarnings=rows)
+        weeks = [dict(week=n, games=count) for n, count in enumerate([2, 1, 1])]
+        inventory = dict(weeks=weeks)
+        self.assertEqual(len(season._move_warning_lines(inventory, summary)), 4)
+        # Each row fits alone. Combined totals must still fit on both sides.
+        weeks[0]["games"] = 1
+        with self.assertRaises(ValueError):
+            season._move_warning_lines(inventory, summary)
+        weeks[0]["games"] = 2
+        summary["events"][0]["moved"] = 1
+        with self.assertRaises(ValueError):
+            season._move_warning_lines(inventory, summary)
+
+    def test_older_week_move_alone_triggers_refresh_gap_exit(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        audit = cfb["audit"]
+        weeks = audit["inventory"]["weeks"]
+        weeks.append(dict(weeks[0], week=0))
+        weeks[0]["updated"] = (now - timedelta(hours=1)).isoformat()
+        audit.update(weeklyCount=2, verified=2)
+        cfb["evaluation"]["finals"] = 2
+        cfb["outcomes"]["second"] = cfb["outcomes"]["synthetic"]
+        cfb["weeklyV1"].append(["second", 0, *cfb["weeklyV1"][0][2:]])
+        event = dict(week=0, listed=0, missing=0, moved=1, schedule=0, different=0,
+                     arrived=0, withdrawn=0, revised=0)
+        warning = dict(previous_week=0, week=1, file_time="older", games=1, matchup=0, scores=0)
+        audit["scheduleComparison"] = dict(previous="b"*10, same=0, newer=2, added=0,
+                                           conflicts=[], events=[event], moveWarnings=[warning])
+        with patch("refresh.collect", return_value=None), patch("season.integrate", side_effect=[nfl, cfb]), patch(
+            "season.datetime"
+        ) as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as stop:
+                refresh.main(["--check-football", "--fail-on-gaps", "--since-cfb", "b" * 40])
+        self.assertEqual(stop.exception.code, 3)
+        self.assertIn("Check week move | week 0 to 1 | older file time | 1 affected", log.getvalue())
+        self.assertEqual(log.getvalue().splitlines()[-1], "CFB attention | week moves needing timestamp review 1")
+        self.assertNotIn("synthetic", log.getvalue())
+
+    def test_move_warnings_check_week_totals_and_trigger_gap_alert(self):
+        now = forward.CUTOFF
+        cfb = self.football_snapshot(now, frozen=False)
+        audit = cfb["audit"]
+        audit["inventory"]["weeks"].append(dict(week=0, games=1, updated=now.isoformat()))
+        event = dict(week=0, listed=0, missing=0, moved=1, schedule=0, different=0,
+                     arrived=1, withdrawn=0, revised=0)
+        warning = dict(previous_week=0, week=1, file_time="unchanged", games=1, matchup=0, scores=1)
+        report = dict(previous="b"*10, same=0, newer=2, added=0, conflicts=[],
+                      events=[event], moveWarnings=[warning])
+        audit["scheduleComparison"] = report
+        self.assertIn("week 0 to 1 | unchanged file time | 1 affected", season.weekly_revision_lines(audit)[-1])
+        self.assertEqual(season.current_football_gaps(cfb, now), {"week moves needing timestamp review": 1})
+        for bad in ([], [warning, warning], [dict(warning, private=0)], [dict(warning, week=0)],
+                    [dict(warning, previous_week=2)], [dict(warning, games=True)],
+                    [dict(warning, games=2, scores=2)], [dict(warning, scores=0)],
+                    [dict(warning, matchup=1)], [dict(warning, file_time="newer")]):
+            report["moveWarnings"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                season.weekly_revision_lines(audit)
 
     def test_schedule_checkpoint_newer_file_alerts_and_summary_validation(self):
         now = forward.CUTOFF - timedelta(days=1)
