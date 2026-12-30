@@ -2866,3 +2866,13 @@ The build, 608 tests and public-file checks passed. The synthetic two-league che
 At 5:58 a.m. Eastern, board `8f03c1fe7d` matched 16 NFL starts in Weeks 17 and 18 at `00cb9a2b6e` and 14 college starts in Week 20 at `e6f7abe04b` over seven days by ID, ordered teams and kickoff. An isolated Week 20 comparison flagged one older scored entry with a ten-minute kickoff difference. The file showed no comparable forecast or score changes since board `c64364f372`. Five weekly finals remained overdue, two with scores in that archive file and three without. Week 20 alone cannot establish uniqueness across the archive.
 
 Next, check for a Week 20 update generated at or after 3 a.m. Eastern before the 11:30 a.m. kickoff. All three December 30 college starts still need a weekly refresh. Reconcile each missing final against unique original archive evidence and leave the disputed kickoff excluded.
+
+## Open exact weekly gaps from added archive scores · December 30, 2026
+
+Data health now links overdue and disputed additions to the affected weekly games, including games that moved weeks. Coverage reconciles counts by archive and schedule week. Older reviews retain the general evidence filters. The original 67 games, exclusions, adverse evidence, models and grades are unchanged.
+
+The build, 610 tests and public-file checks passed. Synthetic tests covered exact ID filtering, keyboard focus return and invalid links. The local Chromium launcher could not find its browser executable.
+
+At 8:53 a.m. Eastern, board `392bb84a25` matched 16 NFL starts in Weeks 17 and 18 at `00cb9a2b6e` and 14 college starts in Week 20 at `e6f7abe04b` over seven days by ID, team order and kickoff. The targeted Week 20 replay isolated three scores added since `8f03c1fe7d` among five overdue games with archive scores. All five still lacked weekly finals. No duplicate Week 20 IDs appeared in the college archive files checked for Weeks 1–15 and 20. This was a schedule and evidence check only.
+
+Next, recheck Week 20 before the 11:30 a.m. Eastern kickoff. The weekly file still predates the freshness window for all three December 30 starts. Reconcile the five missing finals when the weekly source updates. Keep the separate ten-minute kickoff conflict excluded.

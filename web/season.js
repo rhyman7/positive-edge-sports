@@ -2381,11 +2381,45 @@ function archiveDetails(row) {
     <p>A shared ID cannot confirm this result. Check both schedules for a correction.</p></details>`;
 }
 
+const arrivalLabel = (week) => "Added in archive week " + week;
+
+// Attach only current-build additions. Never infer membership from a week
+// number, the archive label alone or an earlier uploaded review.
+function archiveGapIndex(audit = d.audit) {
+  const links = audit?.archiveArrivalGaps;
+  if (!links || typeof links !== "object" || Array.isArray(links) ||
+      !Array.isArray(audit.archiveArrivals) || !Array.isArray(audit.gaps)) return;
+  const remaining = new Map();
+  for (const { week, conflict, overdue } of audit.archiveArrivals) {
+    if (!Number.isInteger(week) || week < 0 || week > 99 || remaining.has(week) ||
+        !Number.isInteger(conflict) || !Number.isInteger(overdue)) return;
+    remaining.set(week, { conflict, weekly: overdue });
+  }
+  const pending = new Map(Object.entries(links));
+  const labels = new Map();
+  for (const gap of audit.gaps) {
+    if (!Object.hasOwn(links, gap.id)) continue;
+    const week = pending.get(gap.id);
+    const counts = remaining.get(week);
+    if (!counts || typeof gap.id !== "string" || !gap.id.trim() ||
+        gap.archive !== "Score recorded" || gap.final !== (gap.reason === "Score conflict")) return;
+    counts[gapEvidence(gap)]--;
+    pending.delete(gap.id);
+    labels.set(gap, arrivalLabel(week));
+  }
+  if (!labels.size || pending.size || [...remaining.values()].some((r) => r.weekly || r.conflict)) return;
+  return labels;
+}
+
 function archiveFilter(id, rows) {
   const counts = new Map();
   const differences = new Map();
   const weeks = new Map();
+  const additions = new Map();
+  const linked = id === "gapArchive" ? archiveGapIndex() : null;
   for (const row of rows) {
+    const added = linked?.get(row);
+    if (added) additions.set(added, (additions.get(added) || 0) + 1);
     const week = archiveWeekLabel(row);
     if (week) weeks.set(week, (weeks.get(week) || 0) + 1);
     counts.set(row.archive, (counts.get(row.archive) || 0) + 1);
@@ -2400,7 +2434,7 @@ function archiveFilter(id, rows) {
     items.size
       ? `<optgroup label="${label}">${options(choices(items))}</optgroup>`
       : "";
-  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group("Matchup differences", differences)}${group("No entry by archive week", weeks)}</select></label>`;
+  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group("Scores added since the previous board", additions)}${group("Matchup differences", differences)}${group("No entry by archive week", weeks)}</select></label>`;
 }
 // Never infer a frozen match from team names, kickoff or an ID prefix.
 function linkedGap(id) {
@@ -2817,6 +2851,7 @@ function gapUpdate(updated, age) {
 }
 
 function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
+  const additions = archiveGapIndex();
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
     [
@@ -2840,7 +2875,8 @@ function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
       gapUpdate(r.updated, fileAge(r.updated)),
       gapStatus(r),
       esc(r.reason),
-      esc(r.archive) + archiveDetails(r),
+      esc(r.archive) + archiveDetails(r) +
+        (additions?.has(r) ? "<br><small>" + additions.get(r) + "</small>" : ""),
     ]),
     label,
   );
@@ -3026,6 +3062,7 @@ function filterGaps({
         matchesWeeklyEvent(r, groups?.get(r.id), q, exactId),
       )
     : d.audit.gaps;
+  const additions = archiveGapIndex();
   const filters = [
     ["gapFrozen", "Frozen matchup", (r, v) => groups.get(r.id).group === v],
     ["gapTiming", "Status and weekly file timing", matchesGapTiming],
@@ -3038,6 +3075,7 @@ function filterGaps({
       "Archive status",
       (r, v) =>
         v === r.archive ||
+        v === additions?.get(r) ||
         (v === scoredMismatchLabel && scoredArchiveMismatch(r)) ||
         v === archiveDifference(r) ||
         v === archiveWeekLabel(r),
@@ -3105,6 +3143,8 @@ function filterGaps({
     if (!arrivalBack.hidden)
       setTiming(arrivalBack, `Back to added weekly scores for week ${week}`);
   }
+  const addedBack = $("returnArchiveArrival");
+  if (addedBack) addedBack.hidden = !archiveArrivalButton();
   const archiveBack = $("returnArchiveWeek");
   if (archiveBack) {
     archiveBack.hidden =
@@ -3410,18 +3450,26 @@ function weeklyRevisionPanel(summary, gaps = []) {
     <p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
 }
 
+function archiveArrivalButton() {
+  const row = d.audit.archiveArrivals?.find((r) => arrivalLabel(r.week) === $("gapArchive").value);
+  return row && $("archive-arrival-" + row.week + "-" + $("gapEvidence").value);
+}
+
 function archiveArrivalTable(rows) {
   if (!rows.length) return "";
+  const linked = rows === d.audit?.archiveArrivals && archiveGapIndex();
+  const review = (week, kind, n) => !linked || !n ? esc(n) :
+    `<button type="button" id="archive-arrival-${week}-${kind}" data-archive-arrival="${week}" data-arrival-source="${kind}" aria-controls="resultGaps" aria-label="Review ${n} · Archive week ${week} · ${evidenceLabels[kind]}">Review ${n}</button>`;
   const cells = rows.map((r) => [
     esc(r.week),
-    `Verified · ${esc(r.verified)}<br>Scores disagree · ${esc(r.conflict)}`,
-    `First six hours · ${esc(r.waiting)}<br>Overdue · ${esc(r.overdue)}`,
+    `Verified · ${esc(r.verified)}<br>Scores disagree · ${review(r.week, "conflict", r.conflict)}`,
+    `First six hours · ${esc(r.waiting)}<br>Overdue · ${review(r.week, "weekly", r.overdue)}`,
     `No listing · ${esc(r.missing)}<br>Kickoff or teams differ · ${esc(r.different)}<br>Ambiguous ID · ${esc(r.ambiguous)}`,
   ]);
   return `<h4>Added archive scores</h4>
     <p>Each added record counts once under its archive file week. The weekly listing may be in another week. Status is fixed when the review is built.</p>
     ${table(["File week", "Weekly final", "Awaiting weekly final", "Check identity"], cells, "Added archive scores against current weekly evidence")}
-    <p>For overdue matches, check <strong>Weekly final needed</strong> in result gaps. Verify missing listings, team order, kickoff and duplicate IDs before using a score. A verified score alone does not qualify a forecast for grading.</p>`;
+    <p>${linked ? "Choose Review to see only the affected games across schedule weeks." : "For overdue matches, check <strong>Weekly final needed</strong> in result gaps."} Verify missing listings, team order, kickoff and duplicate IDs before using a score. A verified score alone does not qualify a forecast for grading.</p>`;
 }
 
 function archiveScorePanel(rows, arrivals = []) {
@@ -3429,7 +3477,7 @@ function archiveScorePanel(rows, arrivals = []) {
   const attention = rows.some((r) => r.lost || r.revised || r.differentMatchup)
     || arrivals.some((r) => r.conflict || r.overdue || r.missing || r.different || r.ambiguous);
   const cells = rows.map((r) => [r.week, r.added, r.lost, r.revised, r.differentMatchup].map(esc));
-  return `<details${attention ? " open" : ""}><summary>Archive score changes since the previous board</summary>
+  return `<details${attention ? " open" : ""} id="archiveRevision"><summary>Archive score changes since the previous board</summary>
     ${attention ? '<p class="warning">Check the affected archive weeks against the weekly results before relying on a score.</p>' : ""}
     ${table(["File week", "Added", "Lost", "Revised", "Different matchup"], cells, "Changes to original archive score rows")}
     <p>Each row compares the same archive file and game key across two boards. Revised means the score changed for the same event, kickoff and team order. A different matchup takes precedence over a score change.</p>
@@ -3674,6 +3722,7 @@ function resultSummary(a) {
     <button type="button" id="returnOverdueWeek" hidden>Back to overdue scores</button>
     <button type="button" id="returnScoreRecheck" hidden>Back to weekly score rechecks</button>
     <button type="button" id="returnScoreArrival" hidden>Back to added weekly scores</button>
+    <button type="button" id="returnArchiveArrival" hidden>Back to added archive scores</button>
     <button type="button" id="returnArchiveWeek" hidden>Back to missing entries</button>
     <button type="button" id="returnKeyWeek" hidden>Back to weekly files</button></details>`
       : ""
@@ -6374,6 +6423,20 @@ document.addEventListener("click", (e) => {
   if (b.id === "returnDueStarts") {
     $("overdueWeeks").open = true;
     $("due-starts-" + $("startUpcoming").value).focus();
+    return;
+  }
+  if (x.archiveArrival !== undefined) {
+    const archive = arrivalLabel(x.archiveArrival);
+    const evidence = x.arrivalSource;
+    const links = archiveGapIndex();
+    if (!links || !d.audit.gaps.some((r) => links.get(r) === archive && gapEvidence(r) === evidence)) return;
+    showGaps("", { archive, evidence });
+    $("gapArchive").focus();
+    return;
+  }
+  if (b.id === "returnArchiveArrival") {
+    $("archiveRevision").open = true;
+    archiveArrivalButton()?.focus();
     return;
   }
   if (x.scoreArrival !== undefined) {

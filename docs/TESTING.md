@@ -1528,3 +1528,7 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k
 ## Scored archive matchup conflicts · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_coverage test_matchup_freshness -k scored_archive_mismatch -k archive_start -k missing_score_source_links`. Check one microsecond before and exactly 24 hours after kickoff, the six-hour transition, frozen result priority, weekly arrivals, exit 3 without a checkpoint and restoration of full agreement. Reject numeric flags and exclude reconstructed, unresolved, future or unscored archive listings. Check that the archive filter combines with evidence and week filters without revealing disputed scores.
+
+## Added archive scores and weekly gaps · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_arrival_gaps -k added_archive_scores -k archive_additions`. Include archive Week 0, moved games, lookalike IDs, older gaps, a score disagreement and the exact six-hour boundary. Reject duplicate or missing links, invalid file weeks and mismatched totals. Check that coverage omits event IDs. In Data health, use the keyboard to open each Review count, narrow by schedule week and return to the original count. A review without links retains its aggregate table.

@@ -877,6 +877,8 @@ With a previous board, optional `audit.archiveArrivals` partitions the `added` c
 - `waiting` and `overdue` count matching games without a weekly final before and from the six-hour deadline respectively.
 - `verified` and `conflict` distinguish agreement and disagreement with a matching weekly final. The counts say nothing about forecast eligibility.
 
+Optional private `audit.archiveArrivalGaps` maps exact event ID strings to integer archive file weeks, including zero. It covers only the `overdue` and `conflict` groups above. A link requires a unique original archive score, the same ordered teams and kickoff in the weekly listing, and a known archive file week. The schedule week comes from the linked result gap. Coverage reconciles both groups to the file totals and prints only counts by archive and schedule week. Missing mappings leave the general filters available.
+
 ## Archive scores without timed weekly listings
 
 Optional private `audit.archiveScheduleGaps` lists unique original archive records with complete scores, resolved opposing codes and a known elapsed kickoff. Each row contains only the event `id`, archived kickoff `time`, `archiveWeek` and weekly `week`. Rows sort by kickoff and then ID. A null weekly week means no listing. A numbered week, including zero, means the listing lacks a confirmed time. A null archive week means the archive file index failed filename or header validation.

@@ -1371,3 +1371,7 @@ Use validated weekly IDs, file assignments and the build clock for overdue resul
 An unverified final can leave the rolling day while a scored archive record still has a different kickoff or team order. Keep the existing matchup exclusion and record only whether the conflicting archive listing meets the same score and identity checks as the pregame warning.
 
 At six hours, an overdue game still needs both sources for the correct matchup. After a weekly final arrives, keep recent and frozen alerts first. From 24 hours after kickoff, retain an alert for other scored matchup conflicts without requiring a prior snapshot. Suppress the extra weekly arrival alert for the same case. Keep separate file revision warnings.
+
+## Reviewing added archive scores across schedule weeks · December 30, 2026
+
+The weekly file can move while an archive score stays in its original file. Filtering by the archive week as though it were the schedule week can hide the right game and include older gaps. Retain the event ID and archive file week in the private review only after the current matchup passes the existing identity checks. Reconcile totals by evidence type before offering shortcuts. Leave the original gap records, scores and grading path untouched.

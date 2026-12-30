@@ -2461,12 +2461,46 @@ class PrivateOutput(unittest.TestCase):
             self.assertIn("Added archive scores | file week 1", str(lines))
             self.assertNotRegex(str(lines), "Alpha|2026_01_A_B|away_score")
             self.assertEqual(season.current_football_gaps(review, now), {alert: 1} if alert else {})
+            if key != "verified":
+                self.assertEqual(review["audit"].pop("archiveArrivalGaps"), {"2026_01_A_B": 1})
+                self.assertIn("Archive file week 1 | schedule week 1 |", str(lines))
             row, = review["audit"].pop("archiveArrivals")
             self.assertEqual(row[key], 1)
             self.assertEqual(review, baseline)
         for bad in ({}, {1: []}, {1: additions["nfl"][1]*2}, {2: additions["nfl"][1]}):
             with self.assertRaises(refresh.SourceFormatError):
                 season.integrate(self.folder, "nfl", now, archive_additions=bad)
+
+    def test_archive_arrival_gaps_follow_file_week_and_reject_mixed_evidence(self):
+        now = forward.CUTOFF
+        start = now - timedelta(hours=6)
+        ids = ["02", "2", "old", "other"]
+        keys = [(gid, start, "A", "B") for gid in ids]
+        events = {gid: dict(time=start, codes=["A", "B"], score=None, week=2) for gid in ids}
+        events["2"].update(week=3, score=[10, 7])
+        archive = {gid: ArchiveEntry("Score recorded", start, "A", "B") for gid in ids}
+        links = {}
+        rows = season.archive_arrival_counts({0: keys[:2], 1: keys[3:]}, events, archive, set(),
+                                             {"2": "Score conflict"}, now, gap_weeks=links)
+        self.assertEqual(links, {"02": 0, "2": 0, "other": 1})
+        changes = [dict(week=w, added=n, revised=0, lost=0, differentMatchup=0)
+                   for w, n in [(0, 2), (1, 1)]]
+        gaps = [dict(id=gid, week=e["week"], final=e["score"] is not None,
+                     reason="Score conflict" if gid == "2" else "Missing", archive="Score recorded")
+                for gid, e in events.items()]
+        audit = dict(archiveScoreChanges=changes, archiveArrivals=rows, gaps=gaps, archiveArrivalGaps=links)
+        lines = list(season.archive_revision_lines(audit))
+        self.assertIn("    Archive file week 0 | schedule week 2 | overdue 1, scores disagree 0", lines)
+        self.assertIn("    Archive file week 0 | schedule week 3 | overdue 0, scores disagree 1", lines)
+        self.assertNotIn("other", str(lines))
+        for invalid in ({"2": 0}, dict(links, other=True), dict(links, other=0),
+                        dict(links, old=1), dict(links, unknown=0)):
+            with self.assertRaises(ValueError):
+                list(season.archive_revision_lines(dict(audit, archiveArrivalGaps=invalid)))
+        for invalid in (gaps + gaps[:1], [dict(gaps[0], archive="No score"), *gaps[1:]],
+                        [gaps[0], dict(gaps[1], reason="Missing"), *gaps[2:]]):
+            with self.assertRaises(ValueError):
+                list(season.archive_revision_lines(dict(audit, gaps=invalid)))
 
     def test_archive_additions_preserve_ambiguity_timing_and_missing_listings(self):
         now = forward.CUTOFF
@@ -2479,7 +2513,9 @@ class PrivateOutput(unittest.TestCase):
         archive["5"] = ArchiveEntry("Ambiguous event identity")
         del events["3"]
         events["4"]["codes"].reverse()
-        rows = season.archive_arrival_counts({0: keys}, events, archive, set(), {}, now)
+        links = {}
+        rows = season.archive_arrival_counts({0: keys}, events, archive, set(), {}, now, gap_weeks=links)
+        self.assertEqual(links, {"1": 0})
         row = dict(week=0, verified=0, conflict=0, waiting=1, overdue=1, missing=1, different=1, ambiguous=2)
         self.assertEqual(rows, [row])
         data = self.football_snapshot(now, frozen=False)

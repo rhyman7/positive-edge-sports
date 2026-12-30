@@ -445,6 +445,69 @@ assert.doesNotMatch(archiveForecastPanel([{...row,kickoffLater:"<bad>",changedId
 assert.equal(JSON.stringify(row),before);
 """)
 
+    def test_archive_arrival_gaps_filter_exact_ids_across_weeks_and_restore_focus(self):
+        self.run_script(r"""
+const base={week:3,updated:"2026-10-31T11:00:00+00:00",final:false,away:"A",home:"B",
+  time:"2026-10-30T06:00:00+00:00",archive:"Score recorded",reason:"Missing"};
+const gaps=[{...base,id:"02"},{...base,id:"2",final:true,reason:"Score conflict",week:4},
+  {...base,id:"older"},{...base,id:"also",week:0}];
+const changes=[{week:0,added:2,lost:0,revised:0,differentMatchup:0}];
+const rows=[{week:0,verified:0,conflict:1,waiting:0,overdue:1,missing:0,different:0,ambiguous:0}];
+const links={"02":0,"2":0};
+d.audit={gaps,overdue:3,archiveScoreChanges:changes,archiveArrivals:rows,archiveArrivalGaps:links};
+const before=JSON.stringify(d);
+const html=()=>archiveScorePanel(changes,rows);
+assert.match(html(),/data-archive-arrival="0".*data-arrival-source="conflict".*Review 1/s);
+assert.match(html(),/data-archive-arrival="0".*data-arrival-source="weekly".*Review 1/s);
+assert.match(archiveFilter("gapArchive",gaps),/Added in archive week 0 [(]2[)]/);
+assert.doesNotMatch(archiveFilter("other",gaps),/Added in archive/);
+for(const bad of [undefined,{"2":0},{"2":0,"02":false},{...links,older:0},{...links,missing:1}]){
+  d.audit.archiveArrivalGaps=bad;
+  assert.doesNotMatch(html(),/data-archive-arrival/);
+  assert.doesNotMatch(archiveFilter("gapArchive",gaps),/Added in archive/);
+}
+d.audit.archiveArrivalGaps=links;
+gaps.push({...gaps[0]});
+assert.doesNotMatch(html(),/data-archive-arrival/);
+gaps.pop();
+gaps[0].archive="No score";
+assert.doesNotMatch(html(),/data-archive-arrival/);
+gaps[0].archive=base.archive;
+const fields={gapRows:{querySelectorAll:()=>[]},resultGaps:{open:false},returnArchiveArrival:{},archiveRevision:{},
+  gapAge:{value:"old",options:[]},gapPage:{value:"",selectedIndex:0},gapPages:{},
+  gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{}};
+for(const id of ["gapEvidence","gapWeek","gapTeam","gapReason","gapArchive","gapKeys","gapTiming"])
+  fields[id]={value:"prior"};
+for(const field of Object.values(fields)) field.focus=()=>document.activeElement=field;
+document.getElementById=id=>fields[id];
+const click=b=>handlers.click({target:{closest:()=>b}});
+const shown=()=>displayedGaps.get(fields.gapRows).map(r=>r.id);
+click({dataset:{archiveArrival:"3",arrivalSource:"weekly"}});
+assert.equal(fields.resultGaps.open,false);
+for(const [kind,id] of [["weekly","02"],["conflict","2"]]){
+  const button={dataset:{archiveArrival:"0",arrivalSource:kind},focus:()=>document.activeElement=button};
+  fields["archive-arrival-0-"+kind]=button;
+  click(button);
+  assert.ok(fields.resultGaps.open);
+  assert.equal(fields.gapWeek.value,"");
+  assert.equal(fields.gapEvidence.value,kind);
+  assert.deepEqual(shown(),[id]);
+  assert.equal(document.activeElement,fields.gapArchive);
+  assert.equal(fields.returnArchiveArrival.hidden,false);
+  click({id:"returnArchiveArrival",dataset:{}});
+  assert.ok(fields.archiveRevision.open);
+  assert.equal(document.activeElement,button);
+}
+fields.gapEvidence.value="";
+filterGaps();
+assert.deepEqual(shown(),["02","2"]);
+assert.equal(fields.returnArchiveArrival.hidden,true);
+fields.gapWeek.value="3";
+filterGaps();
+assert.deepEqual(shown(),["02"]);
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_added_archive_scores_explain_current_weekly_evidence(self):
         self.run_script(r"""
 const changes=[{week:0,added:2,lost:0,revised:0,differentMatchup:0}];

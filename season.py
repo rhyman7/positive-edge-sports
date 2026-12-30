@@ -820,7 +820,7 @@ def previous_start_gaps(league, previous, board, events, now, season):
 ARCHIVE_ARRIVAL_FIELDS = ("verified", "conflict", "waiting", "overdue", "missing", "different", "ambiguous")
 
 
-def archive_arrival_counts(additions, events, archive, verified, checks, now):
+def archive_arrival_counts(additions, events, archive, verified, checks, now, *, gap_weeks=None):
     """Describe current evidence after evaluation. Never match an ambiguous archive ID."""
     rows = []
     seen = set()
@@ -840,11 +840,16 @@ def archive_arrival_counts(additions, events, archive, verified, checks, now):
                 counts["different"] += 1
             elif gid in verified:
                 counts["verified"] += 1
-            elif event["score"] is None:
-                counts["overdue" if overdue(event, now) else "waiting"] += 1
+            elif event["score"] is None and not overdue(event, now):
+                counts["waiting"] += 1
             else:
-                check(checks[gid] == "Score conflict")
-                counts["conflict"] += 1
+                if event["score"] is None:
+                    counts["overdue"] += 1
+                else:
+                    check(checks[gid] == "Score conflict")
+                    counts["conflict"] += 1
+                if gap_weeks is not None:
+                    gap_weeks[gid] = week
         rows.append(dict(week=week, **{key: counts[key] for key in ARCHIVE_ARRIVAL_FIELDS}))
     return rows
 
@@ -1011,9 +1016,13 @@ def integrate(base, league, now, *, archive_additions=None):
             expected = {r["week"]: r["added"] for r in audit.get("archiveScoreChanges", []) if r["added"]}
             check({w: len(rows) for w, rows in archive_additions.items()} == expected)
             if expected:
+                gap_weeks = {}
                 audit["archiveArrivals"] = archive_arrival_counts(
-                    archive_additions, events, archive, verified, checks, now
+                    archive_additions, events, archive, verified, checks, now, gap_weeks=gap_weeks
                 )
+                if gap_weeks and not archive_weeks.invalid:
+                    check(all(archive_weeks.original_files[gid] == w for gid, w in gap_weeks.items()))
+                    audit["archiveArrivalGaps"] = gap_weeks
     except (KeyError, TypeError, ValueError, IndexError, OverflowError):
         raise SourceFormatError("Inconsistent football review") from None
     return data
@@ -2368,6 +2377,34 @@ def weekly_revision_lines(audit):
     return lines
 
 
+def _archive_gap_lines(audit):
+    """Reconcile private links to gaps before reporting counts by both file weeks."""
+    links = audit["archiveArrivalGaps"]
+    check(isinstance(links, dict) and links)
+    expected = Counter()
+    for row in audit["archiveArrivals"]:
+        for kind in ("overdue", "conflict"):
+            expected[row["week"], kind] = row[kind]
+    grouped = defaultdict(Counter)
+    seen = set()
+    for gap in audit["gaps"]:
+        gid = gap["id"]
+        if gid not in links:
+            continue
+        file, week = links[gid], gap["week"]
+        check(type(file) is int and type(week) is int and 0 <= week <= 99)
+        check(isinstance(gid, str) and gid.strip() and gid not in seen and gap["archive"] == "Score recorded")
+        check(type(gap["final"]) is bool and gap["final"] == (gap["reason"] == "Score conflict"))
+        seen.add(gid)
+        kind = "conflict" if gap["final"] else "overdue"
+        expected[file, kind] -= 1
+        grouped[file, week][kind] += 1
+    check(seen == links.keys() and not any(expected.values()))
+    for (file, week), counts in sorted(grouped.items()):
+        yield (f'    Archive file week {file} | schedule week {week} | '
+               f'overdue {counts["overdue"]}, scores disagree {counts["conflict"]}')
+
+
 def _archive_arrival_lines(audit):
     expected = {r["week"]: r["added"] for r in audit.get("archiveScoreChanges", []) if r["added"]}
     rows = audit["archiveArrivals"]
@@ -2463,6 +2500,9 @@ def archive_revision_lines(audit):
             yield line
     if "archiveArrivals" in audit:
         yield from _archive_arrival_lines(audit)
+    if "archiveArrivalGaps" in audit:
+        check("archiveArrivals" in audit)
+        yield from _archive_gap_lines(audit)
 
 
 def coverage_lines(league, data, now):
