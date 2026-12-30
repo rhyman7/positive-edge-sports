@@ -947,6 +947,10 @@ def integrate(base, league, now, *, archive_additions=None):
         audit["scheduleComparison"] = comparisons[league]
     earlier = base / "previous-board"
     if earlier.exists():
+        flags = refs.get("newExclusions", {})
+        check(isinstance(flags, dict) and flags.keys() <= {"nfl", "cfb"})
+        if league in flags:
+            audit["newExclusions"] = flags[league]
         for name in (*ARCHIVE_COMPARISONS, "archiveOriginChanges"):
             changes_by_week = refs.get(name, {}).get(league, [])
             if changes_by_week:
@@ -2525,6 +2529,15 @@ def _forecast_edit_summary(row):
 
 def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
+    if "newExclusions" in audit:
+        flags = audit["newExclusions"]
+        check(isinstance(flags, dict) and set(flags) == {"through", "later", "liveMinutes", "liveRows"})
+        check(all(type(n) is int and n >= 0 for n in flags.values()))
+        check(flags["through"] + flags["later"] > 0)
+        check(flags["liveMinutes"] <= min(flags["through"], flags["liveRows"]))
+        check(bool(flags["liveMinutes"]) == bool(flags["liveRows"]))
+        yield (f'  New forecast exclusions | through previous commit {flags["through"]}, later {flags["later"]} | '
+               f'previous live log {flags["liveMinutes"]} matching minutes, {flags["liveRows"]} rows')
     origins = audit.get("archiveOriginChanges", [])
     check(isinstance(origins, list))
     seen = set()
@@ -2652,6 +2665,8 @@ def current_football_gaps(data, now):
     conflicts = comparison.get("conflicts")
     if conflicts:
         counts["weekly timestamp conflicts"] = len(conflicts)
+    if flags := audit.get("newExclusions"):
+        counts["new forecast exclusion minutes"] = flags["through"] + flags["later"]
     # Count affected files separately from event gaps. Moves can span two files.
     if audit.get("archiveOriginChanges"):
         counts["archive weeks with origin changes"] = len(audit["archiveOriginChanges"])

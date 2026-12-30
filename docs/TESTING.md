@@ -1548,3 +1548,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Score checks before a schedule refresh · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh_score_checks -k shared_refresh`. Compare both leagues with tied checks, Week 0, an unrelated file, an untimed game and an overdue score. Put checks one microsecond before, at and after the first affected kickoff. Only the earlier check belongs in the preview. Advance and rewind the device clock with all rows filtered out. Verify the next deadline, missing inventory safeguards and unchanged results.
+
+## New forecast exclusions · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k since_board -k new_exclusions`. Test the checkpoint minute, the next minute, duplicate UTC suffix variants, multiple games at one minute and backfills. Confirm separate counts for each league, exit 3 on additions alone, and rejection of a removed flag. Check that current appends cannot contribute to previous live counts. Reject inconsistent counts or extra fields before rendering. Compare the same review with and without the comparison metadata and verify identical grading evidence.

@@ -795,10 +795,13 @@ class PrivateOutput(unittest.TestCase):
                 self.fail("Unexpected source read")
             return b""
 
+        metadata = {}
+
         def render(folder, **kwargs):
             self.assertEqual((folder / "fb-value-board" / path).read_bytes(), header + current)
             self.assertEqual((folder / "previous-board").exists(), since not in (None, revision))
             refs = json.loads((folder / "revisions.json").read_text())
+            metadata.update(refs)
             if since not in (None, revision):
                 self.assertEqual(refs["archiveScoreChanges"], {"nfl": [], "cfb": []})
                 self.assertEqual(refs["archiveForecastChanges"], {"nfl": [], "cfb": []})
@@ -829,6 +832,8 @@ class PrivateOutput(unittest.TestCase):
                 self.assertEqual(calls.count(since + ":" + name), reads)
         for name in logs:
             self.assertEqual(calls.count(forward.REVISION + ":" + name), int(not pinned))
+
+        return metadata
 
     def test_board_clocks_reject_rollback_in_either_league_even_if_other_advances(self):
         for league, path in zip(("NFL", "CFB"), SLATES):
@@ -915,6 +920,62 @@ class PrivateOutput(unittest.TestCase):
                     self.run_with_exclusions(b"", b"", current_seconds=seconds, since=since)
                 self.assertFalse(self.output.exists())
 
+    def test_since_board_new_exclusions_match_prior_live_rows_by_league(self):
+        retained = b"nfl,2026-12-13 14:07,private retained reason\n"
+        flags = (retained + b"cfb,2026-12-13 14:07,private\ncfb,2026-12-13 14:07 UTC,duplicate\n"
+                 b"nfl,2026-12-13 15:07,at checkpoint\ncfb,2026-12-13 15:07,backfill only\n"
+                 b"cfb,2026-12-13 15:08,new minute\n")
+        at = ENTRY.replace(b"14:07", b"15:07")
+        extra = at.replace(b"A_B,A,B", b"C_D,C,D")
+        previous = {
+            LOG_PATHS["nfl"]: LOG_HEADER + ENTRY + at + extra,
+            LOG_PATHS["cfb"]: LOG_HEADER + ENTRY + at.replace(b"live", b"backfill"),
+        }
+        current = {path: raw + at.replace(b"15:07", b"15:08") for path, raw in previous.items()}
+        with redirect_stdout(StringIO()) as log:
+            refs = self.run_with_exclusions(retained, flags, since="b"*40, prior_flags=retained,
+                                            prior_logs=previous, after=current)
+        self.assertEqual(refs["newExclusions"], {
+            "nfl": dict(through=1, later=0, liveMinutes=1, liveRows=2),
+            "cfb": dict(through=2, later=1, liveMinutes=1, liveRows=1),
+        })
+        self.assertNotIn("private", str(refs) + log.getvalue())
+        self.assertNotIn("2026_09", str(refs) + log.getvalue())
+
+    def test_since_board_new_exclusions_do_not_change_grades_or_other_league(self):
+        write, now = self.verified_nfl_fixture()
+        write("revisions.json", {})
+        baseline = season.integrate(self.folder, "nfl", now)
+        row = dict(through=1, later=2, liveMinutes=0, liveRows=0)
+        write("revisions.json", dict(newExclusions=dict(cfb=row)))
+        self.assertEqual(season.integrate(self.folder, "nfl", now), baseline)
+        write("revisions.json", dict(newExclusions=dict(nfl=row)))
+        review = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(season.current_football_gaps(review, now), {"new forecast exclusion minutes": 3})
+        self.assertIn("  New forecast exclusions | through previous commit 1, later 2 | "
+                      "previous live log 0 matching minutes, 0 rows", season.coverage_lines("nfl", review, now))
+        self.assertEqual(review["audit"].pop("newExclusions"), row)
+        self.assertEqual(review, baseline)
+        for invalid in [None, {}, dict.fromkeys(row, 0), dict(row, private=1), dict(row, through=True),
+                        dict(row, later=-1), dict(row, liveMinutes=2, liveRows=2),
+                        dict(row, liveMinutes=1), dict(row, liveRows=1)]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                list(season.archive_revision_lines(dict(newExclusions=invalid)))
+
+    def test_since_board_new_exclusions_alone_raise_gap_alert(self):
+        now = forward.CUTOFF - timedelta(hours=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        cfb["audit"]["newExclusions"] = dict(through=0, later=1, liveMinutes=0, liveRows=0)
+        with patch("refresh.collect", return_value=None), patch(
+            "season.integrate", side_effect=[nfl, cfb]
+        ), patch("season.datetime") as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as caught:
+                refresh.main(["--since-board", "b"*40, "--check-football", "--fail-on-gaps"])
+            self.assertEqual(caught.exception.code, 3)
+            self.assertIn("CFB attention | new forecast exclusion minutes 1", log.getvalue())
+            self.assertNotIn("NFL attention", log.getvalue())
+
     def test_since_board_accepts_additions_and_compares_both_checkpoints(self):
         previous = "b" * 40
         old = ENTRY.replace(b"14:07", b"15:07")
@@ -923,8 +984,9 @@ class PrivateOutput(unittest.TestCase):
         before = {name: LOG_HEADER + ENTRY + old for name in LOG_PATHS.values()}
         after = {name: LOG_HEADER + new + old + ENTRY for name in LOG_PATHS.values()}
         with redirect_stdout(StringIO()) as out:
-            self.run_with_exclusions(b"", flag, after=after, since=previous,
-                                     prior_logs=before, prior_flags=flag)
+            refs = self.run_with_exclusions(b"", flag, after=after, since=previous,
+                                            prior_logs=before, prior_flags=flag)
+        self.assertNotIn("newExclusions", refs)
         self.assertIn("Forecast history checked through 2026-12-13T15:07:16+00:00", out.getvalue())
         self.assertIn("fb-value-board 5 input files " + "a" * 40, out.getvalue())
         self.assertNotIn("private", out.getvalue())
@@ -983,13 +1045,13 @@ class PrivateOutput(unittest.TestCase):
         revision = "a" * 40
         stamp = str(int(forward.CUTOFF.timestamp())).encode()
         with patch("refresh.git", return_value=stamp) as git, patch(
-            "refresh.check_original_exclusions"
+            "refresh.check_original_exclusions", return_value=set()
         ) as flags, patch("refresh.check_original_logs", return_value=0) as logs, redirect_stdout(StringIO()):
             refresh.check_previous_board(None, self.folder, revision, revision, current_time=forward.CUTOFF)
         self.assertTrue(all(c.args[1] == "show" for c in git.call_args_list))
         flags.assert_called_once_with(None, self.folder, revision=revision)
         logs.assert_called_once_with(None, self.folder, revision=revision, cutoff=forward.CUTOFF,
-                                     current_time=forward.CUTOFF)
+                                     current_time=forward.CUTOFF, flagged_rows={})
 
     def test_since_board_requires_full_commit_and_current_mode(self):
         for args in (["--pinned", "--since-board", "a" * 40], ["--since-board", "HEAD"],

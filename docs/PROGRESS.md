@@ -2918,3 +2918,13 @@ The build and 620 tests passed, including public-file checks, synthetic tests fo
 At 12:56 p.m. Eastern, board `b8bbee765c` matched all 16 NFL starts from Weeks 17–18 at `24eea2d30a` and 13 college starts from Week 20 at `1a3ee018ff` in the next seven days by ID, team order and kickoff. Both remaining December 30 college starts met the freshness limit. Week 20 had no overdue weekly scores and no comparable forecast or score changes since `d5a399d0cd`. The 11:30 a.m. game lacked a weekly final and an exact original score in that archive file. The older kickoff discrepancy remains excluded.
 
 Next, compare the closest board commits around the 3 p.m. Eastern kickoff. Recheck missing results at 5:30 p.m. and 9 p.m. December 30 and 1:30 a.m. December 31 Eastern. Before the December 31 noon start, verify that both board and Week 20 files were generated at or after noon December 30 Eastern. Keep the schedule deadline even if a final remains missing.
+
+## Surface newly flagged forecast minutes · December 30, 2026
+
+Board comparisons now report new exclusions by league and show how many match live rows from the previous board. The gap check can return exit 3 on these additions alone. The original 67 games, exclusions, adverse evidence, models and grading rules remain unchanged.
+
+The build, 624 tests and public-file checks passed. Synthetic tests covered both leagues, the commit boundary, duplicate flags, backfills, multiple games and the Data health warning in Node. The local Chromium executable was missing.
+
+At 1:50 p.m. Eastern, board `71a49ec8b7` matched 16 NFL starts in Weeks 17–18 at `24eea2d30a` and 13 college starts in Week 20 at `1a3ee018ff` over seven days. Exclusion pairs matched both `b8bbee765c` and the original December 13 checkpoint. The Week 20 archive showed no comparable score or forecast changes since that previous board. The 11:30 a.m. start still lacked a weekly final and matching original score in that file. No weekly finals were overdue in the checked weeks.
+
+Next, use the closest board commits around the December 30 3 p.m. Eastern kickoff to check for forecast edits. Recheck the first missing result at 5:30 p.m. Eastern. The December 31 noon game still needs a newer board and weekly file. Keep the earlier kickoff discrepancy excluded.

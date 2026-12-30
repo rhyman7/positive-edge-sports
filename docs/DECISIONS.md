@@ -1393,3 +1393,7 @@ A comparison across kickoff cannot date the edit. Check closer commits before in
 ## Preserve pregame deadlines when planning score checks · December 30, 2026
 
 Show post-build reminders separately from overdue scores. A schedule refresh can be needed even when a prior game has no final. Never delay that refresh to wait for a result. Count reminders only for the affected weekly file, using the existing six-hour clock. A check at the deadline cannot be completed before kickoff.
+
+## Review added forecast exclusions · December 30, 2026
+
+A change in the exclusion list can affect historical eligibility without a change in an archive file. Report additions when comparing boards and raise a gap even if no previous live rows match. Freeze minutes may differ from live log minutes. Use the earlier log already read for history verification and retain every original exclusion check. The comparison provides context only and cannot select or regrade a forecast.

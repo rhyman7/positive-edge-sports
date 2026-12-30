@@ -3525,6 +3525,19 @@ function archiveArrivalTable(rows) {
     <p>${linked ? "Choose Review to see only the affected games across schedule weeks." : "For overdue matches, check <strong>Weekly final needed</strong> in result gaps."} Verify missing listings, team order, kickoff and duplicate IDs before using a score. A verified score alone does not qualify a forecast for grading.</p>`;
 }
 
+function exclusionPanel(flags) {
+  if (!flags) return "";
+  return `<details open><summary>New forecast exclusions since the previous board</summary>
+    <p class="warning">This league has newly flagged UTC minutes. Check the earlier live log and archive freezes before comparing grades.</p>
+    <dl>
+      <dt>Through previous commit</dt><dd>${esc(flags.through)}</dd>
+      <dt>Later minutes</dt><dd>${esc(flags.later)}</dd>
+      <dt>Matching live minutes in previous log</dt><dd>${esc(flags.liveMinutes)}</dd>
+      <dt>Live rows at those minutes</dt><dd>${esc(flags.liveRows)}</dd>
+    </dl>
+    <p>One minute can cover several games. A match alone cannot establish that a row was eligible or that a grade changed. Reconstructed rows are excluded from these counts.</p></details>`;
+}
+
 function archiveOriginPanel(rows) {
   if (!rows?.length) return "";
   const direction = (original, rebuilt) =>
@@ -4540,6 +4553,7 @@ function scheduleSummary() {
   ${startTable(a)}
   ${weeklyRevisionPanel(a.scheduleComparison, a.gaps)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}
+  ${exclusionPanel(a.newExclusions)}
   ${archiveOriginPanel(a.archiveOriginChanges)}
   ${archiveScorePanel(a.archiveScoreChanges, a.archiveArrivals)}
   ${archiveForecastPanel(a.archiveForecastChanges)}

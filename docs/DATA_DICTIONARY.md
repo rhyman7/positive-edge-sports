@@ -931,3 +931,7 @@ Counts refer to archive keys. Repeated college event IDs retain their existing a
 ## Six-hour checks before the weekly refresh deadline
 
 For each weekly file requiring a refresh in the next 24 hours, count timed listings without a weekly final where build time < kickoff + six hours < first affected start. The count includes ties and starts whose file will still be fresh at kickoff. The board has no weekly score reminders. The page advances the affected starts with the device clock and marks reminders reached since build separately from overdue results at build. This adds no stored fields or grading evidence.
+
+## New forecast exclusions
+
+With a previous board, `audit.newExclusions` appears only for a league with newly flagged UTC minutes. `through` counts distinct additions at or before the previous commit and `later` counts the rest. `liveMinutes` counts additions matching at least one live row in the previous league log. `liveRows` counts all such rows, including multiple games at one minute. Backfills and rows appended since that commit do not contribute. No event keys, flag reasons or individual times enter this summary.

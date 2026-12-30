@@ -448,6 +448,18 @@ assert.match(archiveForecastPanel([lost]),/Lost.*Both before · 1.*Crossed kicko
 assert.doesNotMatch(archiveForecastPanel([{...row,lostBefore:"<bad>",addedCrossedKickoff:"<bad>"}]),/<bad>/);
 """)
 
+    def test_new_exclusions_show_counts_without_claiming_grade_changes(self):
+        self.run_script(r"""
+assert.equal(exclusionPanel(undefined),"");
+const row={through:2,later:1,liveMinutes:1,liveRows:4,reason:"private",at:"hidden"};
+const html=exclusionPanel(row);
+assert.match(html,/details open.*New forecast exclusions.*class="warning"/s);
+assert.match(html,/Through previous commit.*2.*Later.*1.*Matching live minutes.*1.*Live rows.*4/s);
+assert.match(html,/grade/i);
+assert.doesNotMatch(html,/private|hidden/);
+assert.doesNotMatch(exclusionPanel({...row,through:"<bad>"}),/<bad>/);
+""")
+
     def test_archive_origin_changes_render_counts_only_and_distinguish_matchups(self):
         self.run_script(r"""
 assert.equal(archiveOriginPanel(undefined),"");
