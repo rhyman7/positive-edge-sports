@@ -821,7 +821,7 @@ def previous_start_gaps(league, previous, board, events, now, season):
 ARCHIVE_ARRIVAL_FIELDS = ("verified", "conflict", "waiting", "overdue", "missing", "different", "ambiguous")
 
 
-def archive_arrival_counts(additions, events, archive, verified, checks, now, *, gap_weeks=None):
+def archive_arrival_counts(additions, events, archive, verified, checks, now, *, gap_weeks=None, waiting_weeks=None):
     """Describe current evidence after evaluation. Never match an ambiguous archive ID."""
     rows = []
     seen = set()
@@ -843,6 +843,8 @@ def archive_arrival_counts(additions, events, archive, verified, checks, now, *,
                 counts["verified"] += 1
             elif event["score"] is None and not overdue(event, now):
                 counts["waiting"] += 1
+                if waiting_weeks is not None:
+                    waiting_weeks[gid] = week
             else:
                 if event["score"] is None:
                     counts["overdue"] += 1
@@ -1021,13 +1023,15 @@ def integrate(base, league, now, *, archive_additions=None):
             expected = {r["week"]: r["added"] for r in audit.get("archiveScoreChanges", []) if r["added"]}
             check({w: len(rows) for w, rows in archive_additions.items()} == expected)
             if expected:
-                gap_weeks = {}
+                gap_weeks, waiting_weeks = {}, {}
                 audit["archiveArrivals"] = archive_arrival_counts(
-                    archive_additions, events, archive, verified, checks, now, gap_weeks=gap_weeks
+                    archive_additions, events, archive, verified, checks, now,
+                    gap_weeks=gap_weeks, waiting_weeks=waiting_weeks,
                 )
-                if gap_weeks and not archive_weeks.invalid:
-                    check(all(archive_weeks.original_files[gid] == w for gid, w in gap_weeks.items()))
-                    audit["archiveArrivalGaps"] = gap_weeks
+                for field, links in (("archiveArrivalGaps", gap_weeks), ("archiveWaiting", waiting_weeks)):
+                    if links and not archive_weeks.invalid:
+                        check(all(archive_weeks.original_files[gid] == w for gid, w in links.items()))
+                        audit[field] = links
     except (KeyError, TypeError, ValueError, IndexError, OverflowError):
         raise SourceFormatError("Inconsistent football review") from None
     return data
@@ -2473,6 +2477,31 @@ def _archive_gap_lines(audit):
                f'overdue {counts["overdue"]}, scores disagree {counts["conflict"]}')
 
 
+def _archive_waiting_lines(data, now):
+    """Confirm the exact first-six-hour links without printing event IDs."""
+    audit = data["audit"]
+    links = audit["archiveWaiting"]
+    check(isinstance(links, dict) and links and "archiveArrivals" in audit)
+    expected = Counter({r["week"]: r["waiting"] for r in audit["archiveArrivals"]})
+    grouped = Counter()
+    for gid, week, _, _, kickoff, score in data["weeklyV1"]:
+        if gid not in links:
+            continue
+        file = links[gid]
+        check(type(file) is int and file in expected and type(week) is int and 0 <= week <= 99)
+        check(isinstance(gid, str) and gid.strip() and score is None and kickoff is not None)
+        start = utc(kickoff)
+        check(start < now < start + SCORE_DELAY)
+        evidence = data["notebookChecks"][gid]
+        check(evidence["time"] == kickoff and evidence["overdue"] is False and evidence["archive"] == "Score recorded")
+        expected[file] -= 1
+        grouped[start + SCORE_DELAY, file, week] += 1
+    check(grouped.total() == len(links) and not any(expected.values()))
+    for (due, file, week), count in sorted(grouped.items()):
+        yield (f"    Archive file week {file} | schedule week {week} | "
+               f"weekly check {due.isoformat()} | {count} due")
+
+
 def _archive_arrival_lines(audit):
     expected = {r["week"]: r["added"] for r in audit.get("archiveScoreChanges", []) if r["added"]}
     rows = audit["archiveArrivals"]
@@ -2631,6 +2660,8 @@ def coverage_lines(league, data, now):
     lines.extend(weekly_score_plan_lines(data, now))
     lines.extend(recent_result_lines(data, now))
     lines.extend(archive_revision_lines(data["audit"]))
+    if "archiveWaiting" in data["audit"]:
+        lines.extend(_archive_waiting_lines(data, now))
     changes = data["audit"].get("sameMinuteChanges")
     if changes:
         lines.append(f'  Different schedules at the same timestamp | previous rows {len(changes["previous"])}, '

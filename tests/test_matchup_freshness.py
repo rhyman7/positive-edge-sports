@@ -576,6 +576,64 @@ assert.deepEqual(shown(),["02"]);
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_archive_waiting_opens_exact_check_across_deadline(self):
+        self.run_score_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const start="2026-10-31T07:00:00.000001+00:00", updated="2026-10-31T09:00:00+00:00";
+const additions=[{week:0,waiting:1,verified:0,overdue:0,conflict:0,missing:0,different:0,ambiguous:0}];
+d.audit={weeklyCount:2,verified:0,overdue:0,archiveArrivals:additions,archiveWaiting:{"02":0},
+  inventory:{weeks:[{week:2,updated,games:2,missing:2,verified:0,unverified:0}]}};
+d.evaluation={finals:0};
+d.weeklyV1=["02","2"].map(id=>[id,2,"A","B",start,null]);
+d.notebookChecks=Object.fromEntries(d.weeklyV1.map(([id])=>[id,
+  {time:start,updated,overdue:false,archive:"Score recorded"}]));
+const html=()=>archiveArrivalTable(additions);
+assert.match(html(),/data-archive-check="02".*Week 2.*A vs B.*13:00:00.000001 UTC/s);
+assert.doesNotMatch(html(),/data-archive-check="2"/);
+for(const bad of [undefined,{},{"02":1},{"02":0,"2":0},{"02":false},{"unknown":0}]){
+  d.audit.archiveWaiting=bad;
+  assert.doesNotMatch(html(),/data-archive-check/);
+}
+d.audit.archiveWaiting={"02":0};
+d.notebookChecks["02"].archive="No score";
+assert.doesNotMatch(html(),/data-archive-check/);
+d.notebookChecks["02"].archive="Score recorded";
+const original=JSON.stringify(d);
+const click=b=>handlers.click({target:{closest:()=>b}});
+const link=fields["archive-check-02"]={dataset:{archiveCheck:"02"},focus(){document.activeElement=this;}};
+fields.archiveRevision={open:false};
+d.audit.archiveWaiting={"2":0};
+click(link);
+assert.equal(rows().length,0);
+d.audit.archiveWaiting={"02":0};
+for(const prefix of ["earlyScore","score"]){
+  const input=fields[prefix+"Query"],back=fields[prefix+"ArchiveBack"]={dataset:{},hidden:true};
+  input.focus=()=>document.activeElement=input;
+  reviewClock=()=>preciseInstant(prefix==="earlyScore"?"2026-10-31T13:00:00Z":"2026-10-31T13:00:00.000001Z");
+  fields[prefix+"Archive"].value="No score";
+  click(link);
+  assert.equal(document.activeElement,input);
+  assert.deepEqual(prefix==="earlyScore"?visible():shownDue(),["02"]);
+  assert.equal(back.hidden,false);
+  if (prefix==="earlyScore") {
+    document.activeElement=back;
+    fields.earlyScoreChecks.contains=el=>el===back;
+    tick("13:00:00.000001");
+    assert.equal(document.activeElement,link);
+    tick("13:00:00");
+  }
+  fields.archiveRevision.open=false;
+  click(back);
+  assert.ok(fields.archiveRevision.open);
+  assert.equal(document.activeElement,link);
+  input.value="Event 2";
+  filterScoreChecks(prefix);
+  assert.equal(back.hidden,true);
+}
+assert.equal(JSON.stringify(d),original);
+""")
+
     def test_added_archive_scores_explain_current_weekly_evidence(self):
         self.run_script(r"""
 const changes=[{week:0,added:2,lost:0,revised:0,differentMatchup:0}];

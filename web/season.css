@@ -444,6 +444,13 @@ progress {
   max-height: 55vh;
   overflow: auto;
 }
+#archiveRevision [data-archive-check] {
+  max-width: 16rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  margin: 4px 0;
+}
 #weekInventory [data-key-week],
 #weekInventory [data-older-window],
 #weekInventory [data-older-later] {

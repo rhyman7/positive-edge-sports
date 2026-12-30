@@ -1397,3 +1397,7 @@ Show post-build reminders separately from overdue scores. A schedule refresh can
 ## Review added forecast exclusions · December 30, 2026
 
 A change in the exclusion list can affect historical eligibility without a change in an archive file. Report additions when comparing boards and raise a gap even if no previous live rows match. Freeze minutes may differ from live log minutes. Use the earlier log already read for history verification and retain every original exclusion check. The comparison provides context only and cannot select or regrade a forecast.
+
+## Follow an archive addition before the six-hour check · December 30, 2026
+
+An archive score can arrive first. Link it to the matching weekly reminder only after reconciling the exact matchup, archive file and addition counts. Keep the build classification fixed while the device clock selects the current reminder list. Omit shortcuts if the file mapping or weekly evidence is unavailable. Require a new review to change verification or overdue status.

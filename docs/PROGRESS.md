@@ -2928,3 +2928,13 @@ The build, 624 tests and public-file checks passed. Synthetic tests covered both
 At 1:50 p.m. Eastern, board `71a49ec8b7` matched 16 NFL starts in Weeks 17–18 at `24eea2d30a` and 13 college starts in Week 20 at `1a3ee018ff` over seven days. Exclusion pairs matched both `b8bbee765c` and the original December 13 checkpoint. The Week 20 archive showed no comparable score or forecast changes since that previous board. The 11:30 a.m. start still lacked a weekly final and matching original score in that file. No weekly finals were overdue in the checked weeks.
 
 Next, use the closest board commits around the December 30 3 p.m. Eastern kickoff to check for forecast edits. Recheck the first missing result at 5:30 p.m. Eastern. The December 31 noon game still needs a newer board and weekly file. Keep the earlier kickoff discrepancy excluded.
+
+## Open a pending weekly check from an added archive score · December 30, 2026
+
+Data health now links an added original archive score to the exact weekly reminder during the first six hours after kickoff. The link follows the reminder as the clock advances. Coverage reconciles the archive week, schedule week and six-hour check time. A new review is required to change result status. The original 67 games, exclusions, adverse evidence, models and grades remain unchanged.
+
+The build, 626 tests and public-file checks passed. Synthetic tests included leading-zero IDs, week moves, inconsistent links, the exact six-hour boundary and keyboard focus in Node. The Chromium launcher could not find its browser executable.
+
+At 2:46 p.m. Eastern, board `ba839ad6ca` matched 16 NFL starts in Weeks 17–18 at `24eea2d30a` and 13 college starts in Week 20 at `1a3ee018ff` in the seven-day window. The 3 p.m. start had one matching pregame forecast in the Week 20 file. All 13 comparable forecast edits since `71a49ec8b7` were between pregame commits. The 11:30 a.m. game still lacked a weekly final and a matching original score in that file. No weekly finals were overdue in the checked weeks.
+
+Next, compare the closest commits across the 3 p.m. kickoff. Recheck the missing result at 5:30 p.m. Eastern and retain the earlier kickoff exclusion. The board now meets the 24-hour limit for the December 31 noon and 2 p.m. starts. Week 20 needs a file generated at or after 2 p.m. Eastern December 30 to cover both, obtained before noon December 31.

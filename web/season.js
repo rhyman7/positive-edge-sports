@@ -607,6 +607,13 @@ function filterScoreChecks(prefix = "score") {
       " · Frozen roster could not be validated. Searching weekly listings only.";
   $(early ? "clearEarlyScoreQuery" : "clearScoreQuery").hidden = !input.value;
   updateRecentReturn(prefix, exactId);
+  const back = $(prefix + "ArchiveBack");
+  if (back) {
+    const id = exactId?.toUpperCase();
+    back.hidden = !id || !$("archive-check-" + id);
+    if (back.hidden) delete back.dataset.returnArchiveCheck;
+    else back.dataset.returnArchiveCheck = id;
+  }
   setTiming($(prefix + "CheckCount"), status);
 }
 
@@ -890,7 +897,8 @@ function updateScoreChecks(now) {
     // The last early check can move while the reviewer is using its controls.
     // Return to the same game without replacing a different reminder search.
     const recent = $("earlyScoreRecentBack")?.dataset.returnRecent;
-    if (!recent || !focusRecentEvent(recent))
+    const archive = document.activeElement?.dataset?.returnArchiveCheck;
+    if (!focusArchiveCheck(archive) && (!recent || !focusRecentEvent(recent)))
       (count ? panel.querySelector("summary") : $("nextScoreCheck")).focus();
   }
   earlyPanel.hidden = !early.length;
@@ -3281,7 +3289,8 @@ function scoreFilters(prefix) {
   <p id="${prefix}TimeMissing" hidden>Weekly file time unavailable. This review has no validated weekly inventory.</p>
   <p id="${prefix}QueryHelp">Enter a team code or part of an event ID. For an exact match, type Event followed by a space and the full ID.</p>
   <p role="status" id="${prefix}CheckCount"></p>
-  ${recentReturnButton(prefix)}`;
+  ${recentReturnButton(prefix)}
+  <button type="button" id="${prefix}ArchiveBack" hidden>Back to added archive score</button>`;
 }
 
 function recentReturnButton(prefix) {
@@ -3508,15 +3517,63 @@ function archiveArrivalButton() {
   return row && $("archive-arrival-" + row.week + "-" + $("gapEvidence").value);
 }
 
+// Only the current build can link a new archive score to a weekly reminder.
+// The clock may move the reminder between lists without changing this evidence.
+function archiveWaitingIndex() {
+  const links = d.audit?.archiveWaiting;
+  if (!links || typeof links !== "object" || Array.isArray(links) || !Array.isArray(d.audit.archiveArrivals)) return;
+  const index = reminderIndex();
+  if (!index) return;
+  const remaining = new Map();
+  for (const { week, waiting } of d.audit.archiveArrivals) {
+    if (!Number.isInteger(week) || week < 0 || week > 99 || remaining.has(week) ||
+        !Number.isInteger(waiting) || waiting < 0) return;
+    remaining.set(week, waiting);
+  }
+  const built = reviewTime(data.built);
+  const groups = new Map();
+  for (const [id, file] of Object.entries(links)) {
+    const game = index.games.get(id);
+    if (!remaining.get(file) || game?.missingWindow !== "First six hours" || reviewTime(game.start) >= built) return;
+    try {
+      if (archiveLabel(d.notebookChecks, id, game, index.weeks, built) !== "Score recorded") return;
+    } catch {
+      return;
+    }
+    remaining.set(file, remaining.get(file) - 1);
+    if (!groups.has(file)) groups.set(file, []);
+    groups.get(file).push({ id, game, due: preciseInstant(game.start, 6) });
+  }
+  if ([...remaining.values()].some(Boolean)) return;
+  return groups;
+}
+
+function focusArchiveCheck(id) {
+  const source = id && $("archive-check-" + id);
+  if (!source) return false;
+  $("archiveRevision").open = true;
+  source.focus();
+  return true;
+}
+
+function archiveCheckLinks(entries) {
+  if (!entries) return "";
+  return entries.sort((a, b) => a.due.localeCompare(b.due) || a.id.localeCompare(b.id))
+    .map(({ id, game, due }) => `<br><button type="button" id="archive-check-${esc(id)}" data-archive-check="${esc(id)}"
+      aria-controls="earlyScoreChecks scoreChecks">Find score check<br>Week ${esc(game.week)} · ${schedulePair(game.away, game.home)}
+      <br>Event ${esc(id)}<br>${stamp(due)}<br>${bookUTC(due)}</button>`).join("");
+}
+
 function archiveArrivalTable(rows) {
   if (!rows.length) return "";
   const linked = rows === d.audit?.archiveArrivals && archiveGapIndex();
+  const waiting = rows === d.audit?.archiveArrivals ? archiveWaitingIndex() : null;
   const review = (week, kind, n) => !linked || !n ? esc(n) :
     `<button type="button" id="archive-arrival-${week}-${kind}" data-archive-arrival="${week}" data-arrival-source="${kind}" aria-controls="resultGaps" aria-label="Review ${n} · Archive week ${week} · ${evidenceLabels[kind]}">Review ${n}</button>`;
   const cells = rows.map((r) => [
     esc(r.week),
     `Verified · ${esc(r.verified)}<br>Scores disagree · ${review(r.week, "conflict", r.conflict)}`,
-    `First six hours · ${esc(r.waiting)}<br>Overdue · ${review(r.week, "weekly", r.overdue)}`,
+    `First six hours · ${esc(r.waiting)}${archiveCheckLinks(waiting?.get(r.week))}<br>Overdue · ${review(r.week, "weekly", r.overdue)}`,
     `No listing · ${esc(r.missing)}<br>Kickoff or teams differ · ${esc(r.different)}<br>Ambiguous ID · ${esc(r.ambiguous)}`,
   ]);
   return `<h4>Added archive scores</h4>
@@ -6530,6 +6587,14 @@ document.addEventListener("click", (e) => {
     $("due-starts-" + $("startUpcoming").value).focus();
     return;
   }
+  if (x.archiveCheck !== undefined) {
+    const id = x.archiveCheck;
+    const file = d.audit.archiveWaiting?.[id];
+    if (!archiveWaitingIndex()?.get(file)?.some((row) => row.id === id)) return;
+    updateScoreChecks(reviewClock());
+    return showScoreCheck(id);
+  }
+  if (x.returnArchiveCheck !== undefined) return focusArchiveCheck(x.returnArchiveCheck);
   if (x.archiveArrival !== undefined) {
     const archive = arrivalLabel(x.archiveArrival);
     const evidence = x.arrivalSource;

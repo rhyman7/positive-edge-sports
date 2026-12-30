@@ -1552,3 +1552,7 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k
 ## New forecast exclusions · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k since_board -k new_exclusions`. Test the checkpoint minute, the next minute, duplicate UTC suffix variants, multiple games at one minute and backfills. Confirm separate counts for each league, exit 3 on additions alone, and rejection of a removed flag. Check that current appends cannot contribute to previous live counts. Reject inconsistent counts or extra fields before rendering. Compare the same review with and without the comparison metadata and verify identical grading evidence.
+
+## Early archive score reminders · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_waiting -k archive_arrival -k archive_additions_preserve -k added_archive -k recent_results`. Test a moved college listing with a leading-zero ID, a second score at the same kickoff, and an NFL listing one microsecond before and exactly at the six-hour boundary. Check mismatched counts, unavailable evidence, stale links, exact filtering and keyboard return. Confirm that only a rebuild can turn a pending check into an overdue gap and the log shows no event IDs.

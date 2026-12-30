@@ -2740,6 +2740,39 @@ class PrivateOutput(unittest.TestCase):
             with self.assertRaises(refresh.SourceFormatError):
                 season.integrate(self.folder, "nfl", now, archive_additions=bad)
 
+    def test_archive_waiting_links_stop_at_six_hours_and_preserve_evidence(self):
+        write, now = self.verified_nfl_fixture()
+        weekly = "nfl/data/weeks/1.json"
+        archive = "fb-value-board/docs/archive/2026_w01.json"
+        week = json.loads((self.folder / weekly).read_text())
+        board = json.loads((self.folder / archive).read_text())
+        gid = "2026_01_A_B"
+        start = now - timedelta(hours=6)
+        week["schedule"]["games"][0].update(start=start.isoformat(), awayScore=None, homeScore=None)
+        board["games"][gid]["kickoff"] = start.isoformat()
+        write(weekly, week)
+        write(archive, board)
+        change = dict(week=1, added=1, lost=0, revised=0, differentMatchup=0)
+        write("revisions.json", dict(archiveScoreChanges=dict(nfl=[change])))
+        additions = {1: [(gid, start, "A", "B")]}
+        early = now - timedelta(microseconds=1)
+        baseline = season.integrate(self.folder, "nfl", early)
+        review = season.integrate(self.folder, "nfl", early, archive_additions=additions)
+        lines = season.coverage_lines("nfl", review, early)
+        self.assertIn(f"    Archive file week 1 | schedule week 1 | weekly check {now.isoformat()} | 1 due", lines)
+        self.assertNotIn(gid, str(lines))
+        self.assertEqual(season.current_football_gaps(review, early), {})
+        for bad in ({gid: 2}, {gid: True}, {"other": 1}, {}, None):
+            review["audit"]["archiveWaiting"] = bad
+            with self.assertRaises(ValueError):
+                season.coverage_lines("nfl", review, early)
+        review["audit"].pop("archiveWaiting")
+        review["audit"].pop("archiveArrivals")
+        self.assertEqual(review, baseline)
+        due = season.integrate(self.folder, "nfl", now, archive_additions=additions)
+        self.assertNotIn("archiveWaiting", due["audit"])
+        self.assertEqual(due["audit"]["archiveArrivalGaps"], {gid: 1})
+
     def test_archive_arrival_gaps_follow_file_week_and_reject_mixed_evidence(self):
         now = forward.CUTOFF
         start = now - timedelta(hours=6)
@@ -2783,7 +2816,10 @@ class PrivateOutput(unittest.TestCase):
         del events["3"]
         events["4"]["codes"].reverse()
         links = {}
-        rows = season.archive_arrival_counts({0: keys}, events, archive, set(), {}, now, gap_weeks=links)
+        waiting = {}
+        rows = season.archive_arrival_counts({0: keys}, events, archive, set(), {}, now, gap_weeks=links,
+                                             waiting_weeks=waiting)
+        self.assertEqual(waiting, {"2": 0})
         self.assertEqual(links, {"1": 0})
         row = dict(week=0, verified=0, conflict=0, waiting=1, overdue=1, missing=1, different=1, ambiguous=2)
         self.assertEqual(rows, [row])
