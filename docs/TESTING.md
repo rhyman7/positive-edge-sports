@@ -1536,3 +1536,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Weekly additions by earlier file time · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k score_arrival -k score_recheck -k scored_archive_mismatch`. Exercise Week 0 moves, one microsecond before kickoff, kickoff itself, one microsecond before six hours, exactly six hours and nonadvancing file times. Reconcile each verification category and the six-hour count. Reject injected results, duplicate groups, missing rows and invalid counts. Check older reviews without the table and confirm the breakdown adds no grading controls.
+
+## Archive origin changes · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_origin -k archive_forecast -k archive_score`. Check both directions, including offsetting changes, equivalent offsets, a one-microsecond kickoff change, a changed college ID, reversed teams, unresolved schedules and missing flags. Ensure incomplete rows can trigger exit 3 by themselves. Verify that compared and uncompared builds use identical current grading evidence, and that the accessible table contains only week numbers and counts.

@@ -1379,3 +1379,7 @@ The weekly file can move while an archive score stays in its original file. Filt
 ## Explain weekly additions and the six-hour subset · December 30, 2026
 
 A user can open a pregame file long after a game was due for a score. Count overdue games at review time and use weekly generation times for evidence of a missing score after six hours. Show the same added scores by verification status and file timing. Keep unchanged and older timestamps separate even for moved games. Reconcile each outcome and the exact six-hour subset before rendering. This comparison cannot establish first publication, confirm a score by itself or change a grade.
+
+## Check archive origin independently of scores and forecasts · December 30, 2026
+
+A change between reconstructed and original can explain an apparent addition or loss. It can also go undetected when both records lack usable scores and forecasts. Compare validated source flags in the existing file scan, using only schedule fields from reconstructed records. Keep opposite directions separate so they cannot cancel out. Report one origin alert per affected file week alongside any score and forecast warnings. Retain the current evaluation rules and all exclusions.

@@ -946,7 +946,7 @@ def integrate(base, league, now, *, archive_additions=None):
         audit["scheduleComparison"] = comparisons[league]
     earlier = base / "previous-board"
     if earlier.exists():
-        for name in ARCHIVE_COMPARISONS:
+        for name in (*ARCHIVE_COMPARISONS, "archiveOriginChanges"):
             changes_by_week = refs.get(name, {}).get(league, [])
             if changes_by_week:
                 audit[name] = changes_by_week
@@ -2489,6 +2489,19 @@ def _freeze_move_summary(row):
 
 def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
+    origins = audit.get("archiveOriginChanges", [])
+    check(isinstance(origins, list))
+    seen = set()
+    fields = {"toOriginal", "toReconstructed", "unmatchedToOriginal", "unmatchedToReconstructed"}
+    for row in origins:
+        check(isinstance(row, dict) and set(row) == fields | {"week"})
+        check(all(type(n) is int and n >= 0 for n in row.values()))
+        week = row["week"]
+        check(week <= 99 and week not in seen and any(row[k] for k in fields))
+        seen.add(week)
+        yield (f'  Archive origin changes | file week {week} | same matchup · now original {row["toOriginal"]}, '
+               f'now reconstructed {row["toReconstructed"]} | different or incomplete matchup · '
+               f'now original {row["unmatchedToOriginal"]}, now reconstructed {row["unmatchedToReconstructed"]}')
     timing = {"bothBefore", "crossedKickoff", "bothAtOrAfter"}
     turnover = {"addedBefore", "addedCrossedKickoff", "lostBefore", "lostCrossedKickoff", "lostAtOrAfter"}
     for name, label in ARCHIVE_COMPARISONS.items():
@@ -2598,6 +2611,8 @@ def current_football_gaps(data, now):
     if conflicts:
         counts["weekly timestamp conflicts"] = len(conflicts)
     # Count affected files separately from event gaps. Moves can span two files.
+    if audit.get("archiveOriginChanges"):
+        counts["archive weeks with origin changes"] = len(audit["archiveOriginChanges"])
     for name, label in ARCHIVE_COMPARISONS.items():
         review_fields = ("lost", "revised", "differentMatchup")
         if label == "forecast":

@@ -910,3 +910,12 @@ Use only timed weekly listings with no weekly score that reached six hours by bu
 Optional `audit.gaps[].archiveMatchupScored` is present only as boolean true. It requires a unique original archive entry with a complete score, an elapsed kickoff and resolved opposing codes. The weekly ID matches, but the kickoff or ordered team codes differ. The existing `archiveMatchup` retains schedule fields only. Neither score enters the gap. Absence of the flag in an earlier review says nothing about score availability.
 
 Coverage groups this subset by weekly week and separates overdue starts from unverified weekly finals. The counts overlap the ordinary result gaps. They cannot establish score agreement or disagreement.
+
+## Archive origin changes
+
+Optional private `audit.archiveOriginChanges` compares the validated `backfilled` flag for the same file and game key in both board revisions. A missing NFL flag means original. College records require a boolean. Each affected file `week` carries four disjoint counts.
+
+- `toOriginal` and `toReconstructed` count changes to the indicated label with matching event IDs, ordered team codes and exact kickoff instants.
+- `unmatchedToOriginal` and `unmatchedToReconstructed` count the same directions when schedules differ or either one lacks a usable kickoff or two resolved teams.
+
+Counts refer to archive keys. Repeated college event IDs retain their existing ambiguity exclusions. New, removed and moved keys cannot establish a change of origin across files.

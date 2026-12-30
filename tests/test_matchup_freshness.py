@@ -428,6 +428,23 @@ assert.match(archiveForecastPanel([lost]),/Lost.*Both before · 1.*Crossed kicko
 assert.doesNotMatch(archiveForecastPanel([{...row,lostBefore:"<bad>",addedCrossedKickoff:"<bad>"}]),/<bad>/);
 """)
 
+    def test_archive_origin_changes_render_counts_only_and_distinguish_matchups(self):
+        self.run_script(r"""
+assert.equal(archiveOriginPanel(undefined),"");
+assert.equal(archiveOriginPanel([]),"");
+const rows=[{week:0,toOriginal:2,toReconstructed:1,unmatchedToOriginal:3,unmatchedToReconstructed:4,
+  note:"private",win:{raw:0.987}}];
+const before=JSON.stringify(rows);
+const html=archiveOriginPanel(rows);
+assert.match(html,/details open.*class="warning".*role="region".*aria-label="Archive origin changes by file week"/s);
+assert.match(html,/scope="row">0<.*Now original · 2.*Now reconstructed · 1.*Now original · 3.*Now reconstructed · 4/s);
+assert.match(html,/Different or incomplete matchup/);
+assert.match(html,/live log/);
+assert.doesNotMatch(html,/private|0\.987/);
+assert.equal(JSON.stringify(rows),before);
+assert.doesNotMatch(archiveOriginPanel([{week:"<bad>",toOriginal:"<bad>",unmatchedToReconstructed:"<bad>"}]),/<bad>/);
+""")
+
     def test_archive_forecast_freeze_direction_is_escaped_and_optional(self):
         self.run_script(r"""
 const old = {week:0,added:0,lost:0,revised:0,retimed:6,retimedAndRevised:15,

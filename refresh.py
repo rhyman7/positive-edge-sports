@@ -297,7 +297,7 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
             raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
         for category, counts in summaries.items():
             if any(counts.values()):
-                changes[category][league].append(dict(week=week, **counts))
+                changes.setdefault(category, {"nfl": [], "cfb": []})[league].append(dict(week=week, **counts))
     # Unchanged weeks also existed at the earlier commit. Reuse the selected
     # local bytes and include them in duplicate detection without another fetch.
     for league, checkpoint in checkpoints.items():

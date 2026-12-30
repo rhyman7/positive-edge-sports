@@ -282,18 +282,26 @@ class _ArchiveRecord:
 
 def _archive_records(raw, league, season, *, checkpoint=None, compare=True):
     """Collect comparable original records in memory, independent of grading."""
-    scores, forecasts = {}, {}
+    scores, forecasts, origins = {}, {}, {}
     if raw is None:
-        return scores, forecasts
+        return scores, forecasts, origins
     week = source_json(raw, parse_float=_archive_decimal)
     results = week.get("results")
     for gid, event_id, game in archive_games(week, league, season):
         entry = None if game.get("backfilled") else archive_entry(game, results)
         if checkpoint is not None:
             checkpoint.observe(gid, event_id, game, entry)
-        if not compare or entry is None or entry.kickoff is None or not resolved_codes(entry.away, entry.home):
+        if not compare:
             continue
-        identity = event_id, entry.kickoff, entry.away, entry.home
+        # Keep the source flag even when no forecast or result qualifies.
+        # Reconstructed rows contribute schedule keys only.
+        listing = entry if entry is not None else archive_entry(game, None)
+        identity = None
+        if listing.kickoff is not None and resolved_codes(listing.away, listing.home):
+            identity = event_id, listing.kickoff, listing.away, listing.home
+        origins[gid] = (entry is None, identity)
+        if entry is None or identity is None:
+            continue
         if entry.label == "Score recorded":
             result = results[gid]
             scores[gid] = _ArchiveRecord(identity, (result["away_score"], result["home_score"]))
@@ -309,7 +317,22 @@ def _archive_records(raw, league, season, *, checkpoint=None, compare=True):
         if frozen < entry.kickoff:
             # Compare exact recorded decimals before conversion for scoring.
             forecasts[gid] = _ArchiveRecord(identity, (win["raw"], win["adj"], win["market"]), frozen)
-    return scores, forecasts
+    return scores, forecasts, origins
+
+
+def _origin_changes(before, after):
+    """Follow only shared file keys. Two unknown schedules cannot establish a match."""
+    counts = dict(toOriginal=0, toReconstructed=0, unmatchedToOriginal=0, unmatchedToReconstructed=0)
+    for gid in before.keys() & after.keys():
+        old_flag, old_match = before[gid]
+        new_flag, new_match = after[gid]
+        if old_flag == new_flag:
+            continue
+        if new_match is not None and old_match == new_match:
+            counts["toReconstructed" if new_flag else "toOriginal"] += 1
+        else:
+            counts["unmatchedToReconstructed" if new_flag else "unmatchedToOriginal"] += 1
+    return counts
 
 
 FORECAST_MATCHUP_FIELDS = frozenset({
@@ -405,16 +428,20 @@ def archive_changes(previous, current, league, season, previous_time, *, current
         not isinstance(current_time, datetime) or current_time.utcoffset() is None or current_time < previous_time
     ):
         raise SourceFormatError("Invalid current archive clock")
-    old_scores, old_forecasts = _archive_records(previous, league, season, checkpoint=checkpoint)
-    scores, forecasts = _archive_records(current, league, season)
+    old_scores, old_forecasts, old_origins = _archive_records(previous, league, season, checkpoint=checkpoint)
+    scores, forecasts, origins = _archive_records(current, league, season)
     if added_matchups is not None:
         # Keep one entry per added board key, including duplicate college event IDs.
         added_matchups.extend(scores[key].matchup for key in sorted(scores.keys() - old_scores.keys()))
-    return dict(
+    changes = dict(
         archiveScoreChanges=_archive_changes(old_scores, scores),
         archiveForecastChanges=_archive_changes(old_forecasts, forecasts, previous_time=previous_time,
                                                 current_time=current_time),
     )
+    flags = _origin_changes(old_origins, origins)
+    if any(flags.values()):
+        changes["archiveOriginChanges"] = flags
+    return changes
 
 
 def archive_match_issue(entry, kickoff, codes):

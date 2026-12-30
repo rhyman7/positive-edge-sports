@@ -3495,6 +3495,21 @@ function archiveArrivalTable(rows) {
     <p>${linked ? "Choose Review to see only the affected games across schedule weeks." : "For overdue matches, check <strong>Weekly final needed</strong> in result gaps."} Verify missing listings, team order, kickoff and duplicate IDs before using a score. A verified score alone does not qualify a forecast for grading.</p>`;
 }
 
+function archiveOriginPanel(rows) {
+  if (!rows?.length) return "";
+  const direction = (original, rebuilt) =>
+    `Now original · ${esc(original)}<br>Now reconstructed · ${esc(rebuilt)}`;
+  const cells = rows.map((r) => [
+    esc(r.week),
+    direction(r.toOriginal, r.toReconstructed),
+    direction(r.unmatchedToOriginal, r.unmatchedToReconstructed),
+  ]);
+  return `<details open><summary>Archive origin changes since the previous board</summary>
+    <p class="warning">The archive changed how it labels these records. Check both revisions and the live log before relying on a forecast. An original label alone cannot prove pregame availability.</p>
+    ${table(["File week", "Same matchup", "Different or incomplete matchup"], cells, "Archive origin changes by file week")}
+    <p>Each record shares a file and game key across both boards. A matching schedule also requires the same event ID, kickoff and teams in order. These counts can overlap score or forecast changes and do not affect grades.</p></details>`;
+}
+
 function archiveScorePanel(rows, arrivals = []) {
   if (!rows?.length) return "";
   const attention = rows.some((r) => r.lost || r.revised || r.differentMatchup)
@@ -4473,6 +4488,7 @@ function scheduleSummary() {
   ${startTable(a)}
   ${weeklyRevisionPanel(a.scheduleComparison, a.gaps)}
   ${weekInventory(a.inventory, laterCounts, a.gaps)}
+  ${archiveOriginPanel(a.archiveOriginChanges)}
   ${archiveScorePanel(a.archiveScoreChanges, a.archiveArrivals)}
   ${archiveForecastPanel(a.archiveForecastChanges)}
   ${archiveWeekReview(a)}

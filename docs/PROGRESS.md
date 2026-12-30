@@ -2886,3 +2886,13 @@ The build, 612 tests and public-file checks passed. Node exercised the review ta
 At 9:55 a.m. Eastern, college Week 20 at `1a3ee018ff` had five new finals since `e6f7abe04b`. All five matched the Week 20 archive at `c333f32b24` by event ID, team order, kickoff and score. Three earlier listings came from a pregame file and two from a file generated at least six hours after kickoff. No Week 20 weekly scores remained overdue. The separate ten-minute kickoff conflict remained excluded. This targeted comparison did not recalculate forecast grades.
 
 The same board matched 14 college and 16 NFL starts in the seven-day window against Week 20 and NFL Weeks 17–18 at `00cb9a2b6e`. Both sources met the 24-hour freshness limit at all three December 30 college kickoffs. Next, check the first 11:30 a.m. Eastern start at 5:30 p.m. Eastern if still missing, reconcile any new finals and retain the disputed kickoff exclusion until the sources agree.
+
+## Flag changes between reconstructed and original archive records · December 30, 2026
+
+Data health and coverage now show both directions of origin changes by archive file week, separating matching schedules from changed or incomplete ones. With an earlier board, the check can trigger exit 3 even when neither snapshot has a usable score or forecast. No extra file fetches are needed. The original 67 games, exclusions, adverse evidence, models and grading rules remain intact.
+
+The build, 616 tests and public-file checks passed. Synthetic fixtures verified the alert independently of score and forecast changes. Node checked the table. The Chromium launcher could not find its browser executable.
+
+At 10:57 a.m. Eastern, the two changed football archive files between boards `c333f32b24` and `7856e295ef` showed no origin or score changes. The Week 17 NFL and Week 20 college forecast edits were between pregame commits. The seven-day check matched 16 NFL starts in Weeks 17–18 at `ad396ad62f` and 14 college starts at `1a3ee018ff`. Both sources met the 24-hour freshness limit for the three December 30 college starts. Week 20 had no overdue weekly finals. One older ten-minute kickoff difference remains excluded.
+
+Next, check the first December 30 college start against both sources at the 5:30 p.m. Eastern six-hour mark if still missing. Compare the next board with the pregame checkpoint to identify any forecast edits spanning kickoff.
