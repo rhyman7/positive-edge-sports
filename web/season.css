@@ -101,10 +101,12 @@ article + article {
 article summary {
   font-weight: 600;
 }
+#startRefreshWindows,
 #recentResults ul {
   padding-inline-start: 1.25rem;
   overflow-wrap: anywhere;
 }
+#startRefreshWindows li + li,
 #recentResults li + li {
   margin-top: 12px;
 }

@@ -1560,3 +1560,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Forecasts across kickoff · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_kickoffs`. Check the open lower and closed upper time boundaries, original listings in both leagues, exact decimal edits, incomplete forecasts, mismatched identities and unchanged files. Mixed file weeks should sort together with no extra Git reads. Reject inconsistent change totals, duplicate weeks and unexpected fields. Confirm unchanged gap status and an escaped, labelled table with counts only. Older reviews should omit the section.
+
+## Seven-day refresh windows · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh_window -k next_refresh_entry -k weekly_visibility_age`. Exercise both football leagues, week zero, matched and hidden listings, simultaneous kickoffs, an exact 24-hour separation, a one-microsecond window, the seventh day and the autumn clock change. Check the separate deadline after the first tied starts. A search must preserve the full plan. As the clock advances, groups covered entirely by the daily plan should disappear. An ambiguous weekly assignment should suppress the proposed windows.

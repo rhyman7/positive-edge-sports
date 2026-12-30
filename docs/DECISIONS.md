@@ -1405,3 +1405,7 @@ An archive score can arrive first. Link it to the matching weekly reminder only 
 ## Count unchanged forecasts across kickoff · December 30, 2026
 
 An empty edit list can mean identical forecasts or missing evidence. Count shared original listings across kickoff during the existing archive scan, reusing unchanged files locally. Reconcile edits exactly with the timed change log. Use upper bounds for one-sided forecasts because additions and losses can include changed identities or missing keys. Keep these counts separate from alerts, live-log eligibility and grades.
+
+## Plan later schedule updates by file · December 30, 2026
+
+A file covering several kickoffs has to arrive before the first and remain within 24 hours at the last. Starting with each file’s earliest affected kickoff, group the remaining starts strictly less than 24 elapsed hours from that kickoff. Keep simultaneous games together. Show groups extending beyond the daily plan and label the overlap. A short window can be impractical, so show how to check the first kickoff separately and preserve the generation minimum for the rest. Source availability, schedule identity and score verification still require a fresh review.

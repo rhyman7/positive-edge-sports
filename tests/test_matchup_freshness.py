@@ -1305,6 +1305,7 @@ assert.doesNotMatch(startTable({starts:[starts[4]],matched:1}), /value="refreshE
 const priority={value:"refreshEntry",options:["refreshEntry","refreshDay"].map(value=>({value})),
   focus(){document.activeElement=this;}};
 const fields={startPriority:priority,startPriorityHelp:{},startQuery:{value:""},startDate:{value:""},
+  startRefreshWindows:{set innerHTML(markup){this.textContent=markup.replace(/<\/?li>/g,"");}},
   startRefreshFiles:{parentElement:{}},startStatus:{value:""},startFreshness:{value:""},startCount:{}};
 const rows=starts.map(()=>({hidden:false,contains(el){return el===this;}}));
 document.getElementById=id=>fields[id];
@@ -1318,6 +1319,10 @@ assert.match(fields.startPriorityHelp.textContent,/Next entry into 24h refresh p
 assert.doesNotMatch(fields.startRefreshFiles.textContent,/Week 10/);
 fields.startQuery.value="Event 3";
 assert.deepEqual(shown(),[2]);
+assert.match(html,/<ul id="startRefreshWindows"/);
+assert.match(fields.startRefreshWindows.textContent,/Board · 3 starts.*1 in next 24h.*12:00:00.000002 UTC.*12:00:00.000001 UTC/);
+assert.match(fields.startRefreshWindows.textContent,/Week 0 · 2 starts.*1 in next 24h/);
+assert.match(fields.startRefreshWindows.textContent,/Week 10 · 1 start.*0 in next 24h/);
 assert.match(priority.options[0].textContent,/\(3\)/);
 document.activeElement=rows[2];
 const entered="2026-10-31T12:00:00.000002Z";
@@ -1327,10 +1332,13 @@ fields.startQuery.value="";
 assert.deepEqual(shown(entered),[0]);
 assert.match(fields.startPriorityHelp.textContent,/Next entry into 24h refresh plan.*12:00:00.000003 UTC.*Week 2 \(1\)/);
 assert.match(fields.startRefreshFiles.textContent,/Week 10/);
+assert.doesNotMatch(fields.startRefreshWindows.textContent,/Board|Week 0|Week 10/);
+assert.match(fields.startRefreshWindows.textContent,/Week 2 · 1 start/);
 priority.value="refreshDay";
 assert.deepEqual(shown(entered),[1,2,3,4]);
 priority.value="refreshEntry";
 assert.deepEqual(shown("2026-10-31T12:00:00.000003Z"),[]);
+assert.match(fields.startRefreshWindows.textContent,/No later/);
 assert.doesNotMatch(fields.startPriorityHelp.textContent,/Next entry into 24h refresh plan/);
 assert.deepEqual(shown(),[1,2,3]);
 assert.equal(JSON.stringify(d),original);
@@ -1339,6 +1347,26 @@ startTable(d.audit);
 assert.deepEqual(shown(),[1,2,3]);
 assert.match(fields.startPriorityHelp.textContent,/Check weekly file assignments/);
 assert.doesNotMatch(fields.startPriorityHelp.textContent,/Week 10/);
+assert.match(fields.startRefreshWindows.textContent,/Check weekly file assignments/);
+""")
+
+    def test_refresh_windows_use_elapsed_hours_and_regroup_after_kickoff(self):
+        self.run_script(r"""
+const starts = ["2026-11-01T09:00:00-05:00","2026-10-31T10:00:00-04:00",
+  "2026-11-01T08:59:59.999999-05:00","2026-11-01T14:00:00Z"].map(time=>({time}));
+const files = [{key:0,source:"Week 0",indexes:[0,1,2,3]}];
+const original=JSON.stringify({starts,files});
+const text=refreshWindowText(starts,files,built);
+assert.equal(text.split("\n").length,2);
+assert.match(text.split("\n")[0],/first 1 separately.*remaining 1 before.*13:59:59.999999 UTC/);
+assert.doesNotMatch(text.split("\n")[1],/separately/);
+const tied=[{...files[0],indexes:[1,0,2,3,4]}];
+assert.match(refreshWindowText([...starts,{...starts[1]}],tied,built),/first 2 separately.*remaining 1 before/);
+assert.match(text,/Week 0 · 2 starts.*1 in next 24h.*13:59:59.999999 UTC.*14:00:00 UTC/);
+assert.match(text,/Week 0 · 2 starts.*0 in next 24h.*10-31 14:00:00 UTC.*11-01 14:00:00 UTC/);
+assert.match(refreshWindowText(starts,files,preciseInstant("2026-10-31T13:59:59.999999Z")),/2 starts.*0 in next 24h/);
+assert.match(refreshWindowText(starts,files,preciseInstant(starts[1].time)),/No later/);
+assert.equal(JSON.stringify({starts,files}),original);
 """)
 
     def test_refresh_file_priorities_share_counts_and_keep_week_zero_across_dst(self):

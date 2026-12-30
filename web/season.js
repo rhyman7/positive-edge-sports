@@ -1790,6 +1790,39 @@ function refreshFilePlan(starts, files, groups, now) {
     }).join("\n");
 }
 
+// Group by elapsed time, keeping the first affected kickoff as a strict
+// deadline. Windows entirely inside the rolling day already have a plan.
+function refreshWindowText(starts, files, now) {
+  const through = preciseInstant(now, 24);
+  const windows = [];
+  for (const { key, source, indexes } of files) {
+    const times = indexes.map(i => preciseInstant(starts[i].time)).filter(t => t && t > now).sort();
+    if (key === null && times.length) return "Check weekly file assignments before planning later refreshes.";
+    for (let i = 0; i < times.length;) {
+      const first = times[i];
+      const limit = preciseInstant(first, 24);
+      let j = i + 1;
+      while (j < times.length && times[j] < limit) j++;
+      const last = times[j - 1];
+      if (last > through) {
+        const today = times.slice(i, j).filter(t => t <= through).length;
+        let second = i + 1;
+        while (second < j && times[second] === first) second++;
+        const split = second < j
+          ? ` Or refresh the first ${second - i} separately and use the same generation minimum for the remaining ${j - second} before ${stamp(times[second])} (${bookUTC(times[second])}).`
+          : "";
+        windows.push({ first, key, source, minimum: preciseInstant(last, -24), count: j - i, today, split });
+      }
+      i = j;
+    }
+  }
+  if (!windows.length) return "No later refresh windows remain in this review.";
+  return windows.sort((a, b) => a.first.localeCompare(b.first) || a.key - b.key)
+    .map(({ source, first, minimum, count, today, split }) =>
+      `${source} · ${count} ${count === 1 ? "start" : "starts"} · ${today} in next 24h. Generated at or after ${stamp(minimum)} (${bookUTC(minimum)}). Obtain before ${stamp(first)} (${bookUTC(first)}).${split}`)
+    .join("\n");
+}
+
 function startFilterFocus() {
   const priority = $("startPriority");
   (priority?.value ? priority : $("startFreshness")).focus();
@@ -1815,6 +1848,12 @@ function filterStarts(ages, now) {
     const { groups, summary } = startPriorities(starts, now, refresh, files);
     setTiming($("startPriorityHelp"), summary);
     const text = refreshFilePlan(starts, files, groups, now);
+    const windows = $("startRefreshWindows");
+    if (windows) {
+      const lines = refreshWindowText(starts, files, now);
+      if (windows.textContent !== lines)
+        windows.innerHTML = lines.split("\n").map(line => `<li>${esc(line)}</li>`).join("\n");
+    }
     const plan = $("startRefreshFiles");
     if (plan) {
       setTiming(plan, text);
@@ -2215,7 +2254,13 @@ function startTable({ starts, hidden, matched }) {
     return !key || (key.startsWith("refresh") ? refresh.size : hasGaps);
   });
   scheduleGroups.set(starts, { ...frozen, conflicts, sourceAges, shared, checks, refresh, files: refreshList, labels });
-  return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}<details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
+  return `${ages.summary}${priorities.length > 1 ? '<p id="startPriorityHelp" role="status"></p>' : ""}
+  ${hasPreview ? `<details><summary>Later refresh windows for the seven-day schedule</summary>
+    <p>Each line groups starts one file could cover, including at least one beyond the next 24 hours. Starts in the next 24 hours also appear in the daily plan. Keep the earlier deadline and refresh separately if the shared window is too short.</p>
+    <ul id="startRefreshWindows"></ul>
+    <p>These times cover file age only. Recheck scores separately. The list uses all remaining starts from this review, regardless of filters.</p>
+  </details>` : ""}
+  <details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}
     ${refresh.size ? "<p>A start needs a refresh if a schedule file would be over 24 hours old at kickoff without an update. Games needing both files count once. Check the board status column for the affected source.</p>" : ""}
     ${hasPreview ? "<p><strong>Next to enter 24h refresh plan</strong> previews the first affected games beyond the next 24 hours. A file generated before the entry time will be too old at that kickoff. Keep earlier refresh deadlines.</p>" : ""}

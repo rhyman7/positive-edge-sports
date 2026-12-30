@@ -132,6 +132,8 @@ class RefreshCoverage(unittest.TestCase):
             "generated at or after 2026-12-12T14:00:00+00:00",
             "  Refresh in next 24h | Week 1 | 2 starts | before 2026-12-13T13:00:00+00:00 | "
             "generated at or after 2026-12-12T14:00:00+00:00",
+            "  Later refresh window | Week 2 | 1 start, 0 in next 24h | generated at or after "
+            "2026-12-19T12:00:00+00:00 | obtain before 2026-12-20T12:00:00+00:00",
             "  Next unmatched kickoff | 2026-12-13T13:00:00+00:00 | schedule only 0, hidden 1, board only 0",
             "  Unmatched kickoffs in next 24 hours | schedule only 0, hidden 2, board only 1",
             "  Unmatched file age | schedule only · weekly | within 24h at kickoff 0, expiring before kickoff 1, stale at build 0",
@@ -402,6 +404,40 @@ class RefreshCoverage(unittest.TestCase):
         self.assertEqual(data, original)
         self.assertFalse(any("Next entry into 24h refresh plan" in s
                              for s in schedule_coverage_lines("nfl", self.schedule_data(), NOW)))
+
+    def test_refresh_windows_split_at_exact_day_and_keep_tied_kickoffs(self):
+        # A file generated exactly at the first kickoff cannot cover that game pregame.
+        tick = timedelta(microseconds=1)
+        times = [49, 25, 1, 25, 168, 1]
+        rows = {str(i): dict(event(h), week=0) for i, h in enumerate(times)}
+        rows["late"] = dict(event(25), week=0, time=event(25)["time"] - tick)
+        rows["other"] = dict(event(25), week=2)
+        for row in rows.values():
+            row["generated"] = NOW - timedelta(days=1)
+        data = score_evidence(rows, {})
+        games = [dict(game("other", 25), weeklyAt=rows["other"]["generated"].isoformat())]
+        data["audit"].update(schedule_audit(rows, games, {"other"}, NOW,
+                                             {k: "withheld" for k in rows if k != "other"}))
+        data.update(games=games, weeklyListings=[], generated=NOW.isoformat(), undatedBoard=0)
+        original = deepcopy(data)
+        for league in ("nfl", "cfb"):
+            lines = schedule_coverage_lines(league, data, NOW)
+            windows = [s for s in lines if "Later refresh window" in s]
+            self.assertEqual(windows, [
+                f"  Later refresh window | {source} | {count} {noun}, {today} in next 24h | "
+                f"generated at or after {minimum.isoformat()} | obtain before {event(first)['time'].isoformat()}"
+                + (f" | split option · first 2 separately, remaining 1 before "
+                   f"{(event(25)['time'] - tick).isoformat()} using the same minimum" if first == 1 else "")
+                for source, count, noun, today, minimum, first in (
+                    ("Week 0", 3, "starts", 2, event(1)["time"] - tick, 1),
+                    ("Board", 1, "start", 0, event(1)["time"], 25),
+                    ("Week 0", 2, "starts", 0, event(1)["time"], 25),
+                    ("Week 2", 1, "start", 0, event(1)["time"], 25),
+                    ("Week 0", 1, "start", 0, event(25)["time"], 49),
+                    ("Week 0", 1, "start", 0, event(144)["time"], 168),
+                )
+            ])
+        self.assertEqual(data, original)
 
     def test_refresh_by_file_uses_first_affected_start_and_covers_the_last(self):
         data = self.schedule_data()

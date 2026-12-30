@@ -2948,3 +2948,13 @@ The Week 20 comparison from `ba839ad6ca` to `aec04f1cdf` showed one freeze-only 
 At 3:58 p.m. Eastern, board `aec04f1cdf` matched 16 NFL starts in Weeks 17–18 at `0f78d13375` and 12 college starts in Week 20 at `43916c84c4` over seven days. The 11:30 a.m. and 3 p.m. college games still lacked weekly finals and matching original scores in the Week 20 archive. Neither was overdue. Both sources met the freshness limit for the 7:30 p.m. start.
 
 Next, recheck those missing results at 5:30 and 9 p.m. Eastern respectively. For December 31, refresh Week 20 before noon and the board before 3:45 p.m. Files generated at or after 3:45 p.m. Eastern December 30 cover the noon, 2 p.m. and 3:45 p.m. starts under the 24-hour rule. Retain the earlier kickoff discrepancy exclusion.
+
+## Plan updates across the seven-day schedule · December 30, 2026
+
+Data health and football coverage now group affected starts by the file and time window that can cover them. The later windows show the overlap with the daily plan. When a shared window is short, the split option keeps the first kickoff and its ties together and gives a separate deadline for the rest.
+
+The build, 632 tests and public-file checks passed. Both implementations agreed with an independent calculation on 240 synthetic schedules. The Chromium launcher still lacked its browser executable. The 67-game cohort, exclusions, adverse evidence, models and grades remain unchanged.
+
+At 4:58 p.m. Eastern, board `aec04f1cdf` matched all 16 upcoming NFL starts in Weeks 17–18 at `0f78d13375` and all 12 upcoming college starts in Week 20 at `43916c84c4` in the seven-day window. The 11:30 a.m. and 3 p.m. college starts still lacked weekly finals and matching original Week 20 scores. Neither was overdue. For 13 NFL starts, each file would have only five minutes on January 2 to cover the group in one update. Check the first game separately before 4:30 p.m. Eastern and obtain both files generated at or after 4:25 p.m. before 8 p.m. for the other 12.
+
+Next, recheck the missing results at 5:30 and 9 p.m. Eastern December 30. Obtain Week 20 before noon December 31. A file generated at or after 7:30 p.m. December 30 can cover all four December 31 starts. Refresh the college board before 3:45 p.m. December 31. Keep the earlier kickoff discrepancy excluded.

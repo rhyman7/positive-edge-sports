@@ -2013,6 +2013,37 @@ def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks):
                    f"next {next_due.isoformat()} ({before.count(next_due)}){suffix}")
 
 
+def _later_refresh_lines(deadlines, now):
+    """Group each file's affected starts by a shared pregame generation window."""
+    through = now + FILE_LIMIT
+    windows = []
+    for (_, week), starts in deadlines.items():
+        # The earliest start sets a strict deadline. Take every start one
+        # replacement can reach before then, including ties at the last start.
+        times = sorted(starts)
+        i = 0
+        while i < len(times):
+            first = times[i]
+            j = i + 1
+            while j < len(times) and times[j] - first < FILE_LIMIT:
+                j += 1
+            last = times[j - 1]
+            if last > through:
+                today = sum(t <= through for t in times[i:j])
+                second = next((k for k in range(i + 1, j) if times[k] > first), None)
+                split = ""
+                if second is not None:
+                    split = (f" | split option · first {second - i} separately, remaining {j - second} "
+                             f"before {times[second].isoformat()} using the same minimum")
+                windows.append((first, -1 if week is None else week, last - FILE_LIMIT, j - i, today, split))
+            i = j
+    for first, week, minimum, count, today, split in sorted(windows):
+        source = "Board" if week == -1 else f"Week {week}"
+        noun = "start" if count == 1 else "starts"
+        yield (f"  Later refresh window | {source} | {count} {noun}, {today} in next 24h | "
+               f"generated at or after {minimum.isoformat()} | obtain before {first.isoformat()}{split}")
+
+
 def _unmatched_start_lines(gaps, now):
     """Keep board-only games separate from weekly starts, including at tied kickoffs."""
     if not gaps:
@@ -2210,6 +2241,7 @@ def schedule_coverage_lines(league, data, now):
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
     lines.extend(_next_refresh_lines(matches, gaps, board, now, deadlines))
     lines.extend(_refresh_file_lines(deadlines, now, overdue_checks, pending_checks))
+    lines.extend(_later_refresh_lines(deadlines, now))
     lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))
     pending = audit.get("inventory", {}).get("pendingRounds")

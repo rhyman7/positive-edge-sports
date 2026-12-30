@@ -74,6 +74,10 @@ When a weekly file also has overdue scores, **Schedule and overdue checks** give
 
 **Score checks before refresh deadline** lists six-hour reminders for the same weekly file after the review was built and strictly before the first kickoff needing that file. Data health shows how many reminders have passed and the next check time. Rebuild to confirm each result. Keep the original refresh deadline even if a final is missing. A check due exactly at kickoff requires a separate review.
 
+For the rest of the seven-day schedule, open **Data health → Later refresh windows for the seven-day schedule** or look for **Later refresh window** in coverage. Each line groups kickoffs one replacement file could cover. Get it before the first affected kickoff, with a timestamp at least as recent as the last kickoff minus 24 hours. A game needing both files appears under each. The count in the next 24 hours overlaps the daily plan.
+
+If the window is short, refresh the first kickoff and all its ties separately. For the remaining games, use the same generation minimum and the second deadline shown. Keep the daily deadlines and score checks even if a later file is unavailable. The page recalculates the groups as kickoffs pass. Rebuild to check new files or schedule changes.
+
 Look for **Next entry into 24h refresh plan** in coverage or Data health to see the first affected kickoff beyond the current day. The entry time is exactly 24 elapsed hours before kickoff. A replacement generated at that instant still meets the age limit at kickoff. Keep any earlier deadlines for games already in the plan.
 
 Choose **Kickoff priority → Next to enter 24h refresh plan** to find all games tied at that instant. Each game counts once overall and once for each file it needs. At entry, those games move to **Affected kickoffs in next 24h**. The preview advances within the original seven-day window. Rebuild to see schedule or score changes.
