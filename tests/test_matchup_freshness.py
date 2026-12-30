@@ -292,6 +292,25 @@ assert.equal(fields.returnScoreRecheck.hidden,true);
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_score_arrival_timing_explains_six_hour_subset_without_extra_grades(self):
+        self.run_script(r"""
+const summary={previous:"abcd123456",added:0,newer:1,same:0,conflicts:[],
+  scoreArrivals:[{week:0,verified:4,unconfirmed:1,conflict:1,additional:0}]};
+assert.doesNotMatch(weeklyRevisionPanel(summary),/File timing for added weekly scores/);
+const timing=[
+  {week:0,timing:"before_kickoff",verified:3,unconfirmed:0,conflict:0},
+  {week:0,timing:"six_hours_or_later",verified:1,unconfirmed:1,conflict:0},
+  {week:0,timing:"current_not_newer",verified:0,unconfirmed:0,conflict:1}];
+const original=JSON.stringify(timing);
+const html=weeklyRevisionPanel({...summary,scoreArrivalTiming:timing});
+assert.match(html,/File timing for added weekly scores.*aria-label="Added weekly scores by file timing"/s);
+assert.match(html,/Before kickoff.*>3<.*6\+ hours after kickoff.*>1<.*Current file time did not advance/s);
+assert.match(html,/same additions/);
+assert.doesNotMatch(html,/data-score-arrival/);
+assert.equal(JSON.stringify(timing),original);
+assert.doesNotMatch(scoreArrivalTimingTable([{week:"<bad>",timing:"<bad>",verified:"<bad>"}]),/<bad>/);
+""")
+
     def test_score_arrivals_filter_current_week_and_restore_focus_without_overdue(self):
         self.run_script(r"""
 const counts={week:0,verified:1,unconfirmed:1,conflict:1,additional:1};

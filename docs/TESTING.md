@@ -1532,3 +1532,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_coverage test_matchup
 ## Added archive scores and weekly gaps · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k archive_arrival_gaps -k added_archive_scores -k archive_additions`. Include archive Week 0, moved games, lookalike IDs, older gaps, a score disagreement and the exact six-hour boundary. Reject duplicate or missing links, invalid file weeks and mismatched totals. Check that coverage omits event IDs. In Data health, use the keyboard to open each Review count, narrow by schedule week and return to the original count. A review without links retains its aggregate table.
+
+## Weekly additions by earlier file time · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k score_arrival -k score_recheck -k scored_archive_mismatch`. Exercise Week 0 moves, one microsecond before kickoff, kickoff itself, one microsecond before six hours, exactly six hours and nonadvancing file times. Reconcile each verification category and the six-hour count. Reject injected results, duplicate groups, missing rows and invalid counts. Check older reviews without the table and confirm the breakdown adds no grading controls.

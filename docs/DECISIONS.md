@@ -1375,3 +1375,7 @@ At six hours, an overdue game still needs both sources for the correct matchup. 
 ## Reviewing added archive scores across schedule weeks · December 30, 2026
 
 The weekly file can move while an archive score stays in its original file. Filtering by the archive week as though it were the schedule week can hide the right game and include older gaps. Retain the event ID and archive file week in the private review only after the current matchup passes the existing identity checks. Reconcile totals by evidence type before offering shortcuts. Leave the original gap records, scores and grading path untouched.
+
+## Explain weekly additions and the six-hour subset · December 30, 2026
+
+A user can open a pregame file long after a game was due for a score. Count overdue games at review time and use weekly generation times for evidence of a missing score after six hours. Show the same added scores by verification status and file timing. Keep unchanged and older timestamps separate even for moved games. Reconcile each outcome and the exact six-hour subset before rendering. This comparison cannot establish first publication, confirm a score by itself or change a grade.

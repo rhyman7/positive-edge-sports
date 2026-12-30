@@ -2876,3 +2876,13 @@ The build, 610 tests and public-file checks passed. Synthetic tests covered exac
 At 8:53 a.m. Eastern, board `392bb84a25` matched 16 NFL starts in Weeks 17 and 18 at `00cb9a2b6e` and 14 college starts in Week 20 at `e6f7abe04b` over seven days by ID, team order and kickoff. The targeted Week 20 replay isolated three scores added since `8f03c1fe7d` among five overdue games with archive scores. All five still lacked weekly finals. No duplicate Week 20 IDs appeared in the college archive files checked for Weeks 1–15 and 20. This was a schedule and evidence check only.
 
 Next, recheck Week 20 before the 11:30 a.m. Eastern kickoff. The weekly file still predates the freshness window for all three December 30 starts. Reconcile the five missing finals when the weekly source updates. Keep the separate ten-minute kickoff conflict excluded.
+
+## Reconcile weekly additions with six-hour rechecks · December 30, 2026
+
+Data health and coverage now group added weekly scores by the earlier file’s generation time and current verification status. Counts must agree with both the added totals and the six-hour recheck subset. Same-time and older updates stay separate, including across week moves. The original 67 games, exclusions, adverse evidence, models and grading rules are unchanged.
+
+The build, 612 tests and public-file checks passed. Node exercised the review table. Chromium could not launch because the executable was missing.
+
+At 9:55 a.m. Eastern, college Week 20 at `1a3ee018ff` had five new finals since `e6f7abe04b`. All five matched the Week 20 archive at `c333f32b24` by event ID, team order, kickoff and score. Three earlier listings came from a pregame file and two from a file generated at least six hours after kickoff. No Week 20 weekly scores remained overdue. The separate ten-minute kickoff conflict remained excluded. This targeted comparison did not recalculate forecast grades.
+
+The same board matched 14 college and 16 NFL starts in the seven-day window against Week 20 and NFL Weeks 17–18 at `00cb9a2b6e`. Both sources met the 24-hour freshness limit at all three December 30 college kickoffs. Next, check the first 11:30 a.m. Eastern start at 5:30 p.m. Eastern if still missing, reconcile any new finals and retain the disputed kickoff exclusion until the sources agree.

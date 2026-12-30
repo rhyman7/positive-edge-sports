@@ -3416,6 +3416,28 @@ function scoreArrivalTable(rows, gaps) {
     <p><strong>Review all</strong> opens every game in that week needing the selected evidence, including scores present before the comparison.</p>`;
 }
 
+function scoreArrivalTimingTable(rows) {
+  if (!rows?.length) return "";
+  const labels = new Map([
+    ["before_kickoff", "Before kickoff"],
+    ["at_kickoff", "At kickoff"],
+    ["first_six_hours", "After kickoff, under 6 hours"],
+    ["six_hours_or_later", "6+ hours after kickoff"],
+    ["current_not_newer", "Current file time did not advance"],
+  ]);
+  const cells = rows.map((row) => [
+    esc(row.week),
+    labels.get(row.timing) || "Timing unavailable",
+    esc(row.verified),
+    esc(row.unconfirmed),
+    esc(row.conflict),
+  ]);
+  return `<details><summary>File timing for added weekly scores</summary>
+    <p>These are the same additions grouped by when the earlier weekly file was generated. The 6+ hours group matches the added scores in Weekly score rechecks. A game could already be overdue when you opened an older file generated before kickoff.</p>
+    ${table(["Current week", "File timing", "Verified", evidenceLabels.archive, evidenceLabels.conflict], cells, "Added weekly scores by file timing")}
+    <p>If the current file has the same or an older timestamp, the game appears separately and does not count as a recheck. File times cannot establish when a game ended or when a score first became available.</p></details>`;
+}
+
 function weekMoveWarnings(rows) {
   if (!rows.length) return "";
   const cells = rows.map((row) => [
@@ -3447,6 +3469,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${weekMoveWarnings(moveWarnings)}
     ${scoreRecheckTable(scoreRechecks, gaps)}
     ${scoreArrivalTable(scoreArrivals, gaps)}
+    ${scoreArrivalTimingTable(summary.scoreArrivalTiming)}
     <p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
 }
 

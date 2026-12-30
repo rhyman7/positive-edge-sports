@@ -942,7 +942,7 @@ def integrate(base, league, now, *, archive_additions=None):
     comparisons = refs.get("scheduleComparisons", {})
     if league in comparisons:
         # Arrival outcomes must be derived from this review, never supplied.
-        check("scoreArrivals" not in comparisons[league])
+        check(not {"scoreArrivals", "scoreArrivalTiming"}.intersection(comparisons[league]))
         audit["scheduleComparison"] = comparisons[league]
     earlier = base / "previous-board"
     if earlier.exists():
@@ -2237,6 +2237,16 @@ def _frozen_result_due(row, now):
     return row["status"] == "Unverified" and now - utc(row["time"]) >= SCORE_DELAY
 
 
+ARRIVAL_TIMING = {
+    "before_kickoff": "earlier file before kickoff",
+    "at_kickoff": "earlier file at kickoff",
+    "first_six_hours": "earlier file during first six hours",
+    "six_hours_or_later": "earlier file 6h+ after kickoff",
+    "current_not_newer": "current file time did not advance",
+}
+ARRIVAL_OUTCOMES = ("verified", "unconfirmed", "conflict")
+
+
 def reconcile_arrivals(data, arrivals, now):
     """Join new weekly candidates to current verification without retaining the IDs."""
     audit = data["audit"]
@@ -2251,29 +2261,66 @@ def reconcile_arrivals(data, arrivals, now):
     frozen = {row["id"] for row in (data["forward"] or {}).get("audit", [])
               if _frozen_result_due(row, now)}
     counts = defaultdict(Counter)
-    for gid, (_, week, codes, kickoff, updated) in arrivals.items():
+    by_time = defaultdict(Counter)
+    for gid, (_, week, codes, kickoff, updated, earlier) in arrivals.items():
         _, current, away, home, start, score = weekly[gid]
         check(week == current and codes == [away, home] and kickoff == utc(start))
-        check(files[week]["updated"] == updated)
+        check(files[week]["updated"] == updated and kickoff < updated <= now and earlier <= now)
         if score != "unverified":
             check(valid_weekly_pair(score) and gid not in gaps)
-            counts[week]["verified"] += 1
+            outcome = "verified"
         else:
             gap = gaps[gid]
             check(gap["final"] and gap["week"] == week)
             if _final_gap_label(gap) == "Score conflict":
-                counts[week]["conflict"] += 1
+                outcome = "conflict"
             else:
-                counts[week]["unconfirmed"] += 1
+                outcome = "unconfirmed"
                 # Recent, frozen and scored mismatch alerts persist independently.
                 if (kickoff <= now - timedelta(days=1) and gid not in frozen
                         and not gap.get("archiveMatchupScored")):
                     counts[week]["additional"] += 1
+        # A moved game can land in an older file. Only an advancing
+        # timestamp qualifies as a recheck, even after the six-hour mark.
+        timing = score_file_timing(kickoff, earlier) if updated > earlier else "current_not_newer"
+        counts[week][outcome] += 1
+        by_time[week, timing][outcome] += 1
     summary["scoreArrivals"] = [
         dict(week=week, verified=c["verified"], conflict=c["conflict"],
              unconfirmed=c["unconfirmed"], additional=c["additional"])
         for week, c in sorted(counts.items())
     ]
+    summary["scoreArrivalTiming"] = [
+        dict(week=week, timing=timing, **{key: by_time[week, timing][key] for key in ARRIVAL_OUTCOMES})
+        for week in sorted(counts) for timing in ARRIVAL_TIMING if (week, timing) in by_time
+    ]
+
+
+def _arrival_timing_lines(summary):
+    """The timing rows partition weekly additions and explain the recheck subset."""
+    rows = summary["scoreArrivalTiming"]
+    check(isinstance(rows, list) and rows and "scoreArrivals" in summary)
+    expected = {row["week"]: Counter({key: row[key] for key in ARRIVAL_OUTCOMES})
+                for row in summary["scoreArrivals"]}
+    late = {row["week"]: row["arrived"] for row in summary.get("scoreRechecks", []) if row["arrived"]}
+    seen = set()
+    lines = []
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == {"week", "timing", *ARRIVAL_OUTCOMES})
+        week, timing = row["week"], row["timing"]
+        check(type(week) is int and week in expected and timing in ARRIVAL_TIMING)
+        check((week, timing) not in seen)
+        seen.add((week, timing))
+        counts = {key: row[key] for key in ARRIVAL_OUTCOMES}
+        check(all(type(n) is int and n >= 0 for n in counts.values()) and any(counts.values()))
+        expected[week].subtract(counts)
+        if timing == "six_hours_or_later":
+            check(late.pop(week, 0) == sum(counts.values()))
+        lines.append(f'    Added scores | current week {week} | {ARRIVAL_TIMING[timing]} | '
+                     f'verified {row["verified"]}, archive confirmation needed {row["unconfirmed"]}, '
+                     f'scores disagree {row["conflict"]}')
+    check(not late and all(not any(c.values()) for c in expected.values()))
+    return lines
 
 
 def _arrival_lines(audit, summary):
@@ -2341,7 +2388,8 @@ def weekly_revision_lines(audit):
     if "scheduleComparison" not in audit:
         return []
     summary = audit["scheduleComparison"]
-    check(isinstance(summary, dict) and set(summary) - {"events", "scoreRechecks", "scoreArrivals", "moveWarnings"} ==
+    optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming", "moveWarnings"}
+    check(isinstance(summary, dict) and set(summary) - optional ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
     inventory = audit["inventory"]
@@ -2374,6 +2422,8 @@ def weekly_revision_lines(audit):
         lines.extend(_score_recheck_lines(audit, summary))
     if "scoreArrivals" in summary:
         lines.extend(_arrival_lines(audit, summary))
+    if "scoreArrivalTiming" in summary:
+        lines.extend(_arrival_timing_lines(summary))
     return lines
 
 

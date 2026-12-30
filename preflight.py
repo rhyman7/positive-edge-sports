@@ -615,7 +615,8 @@ def weekly_event_changes(previous, current, *, arrivals=None):
         if kind == "arrived" and arrivals is not None:
             # Temporary join keys only. Never copy an earlier result or
             # provider reference into the current review.
-            arrivals[gid] = (week, new["week"], new["codes"], new["time"], new["generated"])
+            arrivals[gid] = (week, new["week"], new["codes"], new["time"],
+                             new["generated"], old["generated"])
         changes[week][kind] += 1
     return [
         dict(week=week, **{field: counts[field] for field in WEEK_CHANGE_FIELDS})

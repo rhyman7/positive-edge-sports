@@ -2098,11 +2098,22 @@ class PrivateOutput(unittest.TestCase):
             counts[key] = 1
             comparison = review["audit"]["scheduleComparison"]
             self.assertEqual(comparison["scoreArrivals"], [counts])
+            counts.pop("additional")
+            self.assertEqual(comparison["scoreArrivalTiming"], [dict(counts, timing="six_hours_or_later")])
             self.assertEqual(season.current_football_gaps(review, now), {alert: 1} if alert else {})
             self.assertIn("Added weekly scores | current week 1", str(lines))
             self.assertNotRegex(str(lines), "Alpha|2026_01_A_B")
             self.assertEqual(review["audit"].pop("scheduleComparison"), comparison)
             self.assertEqual(review, baseline)
+
+        # The saved source metadata cannot supply verification or timing outcomes.
+        for key in ("scoreArrivals", "scoreArrivalTiming"):
+            forged = json.loads(refs)
+            forged["scheduleComparisons"]["nfl"][key] = []
+            write("revisions.json", forged)
+            with self.assertRaises(ValueError):
+                season.integrate(self.folder, "nfl", now)
+        write("revisions.json", refs)
 
         # Pass the same comparison through both user-facing refresh paths.
         def collected(folder, pinned, *, arrivals, **options):
@@ -2127,6 +2138,60 @@ class PrivateOutput(unittest.TestCase):
                                   log.getvalue())
                 self.assertIn("archive confirmation needed 1", log.getvalue())
                 self.assertNotIn(game["id"], log.getvalue())
+
+    def test_score_arrival_timing_matches_rechecks_across_week_moves(self):
+        now = forward.CUTOFF
+        tick = timedelta(microseconds=1)
+        due = timedelta(hours=6)
+        updated = now - timedelta(hours=2)
+        start = updated - timedelta(hours=7)
+        # Each old week has a distinct clock. All candidates move to Week 0.
+        prior = [start-tick, start, start+due-tick, start+due, updated, updated+tick]
+        before = {f"synthetic{i}": dict(week=i, codes=["A", "B"], mapping=("a", "b"),
+                                      time=start, generated=t, score=None)
+                  for i, t in enumerate(prior, 1)}
+        after = {k: dict(v, week=0, score=[0, 0], generated=updated) for k, v in before.items()}
+        arrivals = {}
+        summary = dict(previous="a"*10, added=1, newer=6, same=0, conflicts=[],
+                       events=weekly_event_changes(before, after, arrivals=arrivals),
+                       scoreRechecks=refresh.weekly_score_rechecks(before, after))
+        data = self.football_snapshot(now, frozen=False)
+        audit = data["audit"]
+        audit["scheduleComparison"] = summary
+        audit["inventory"]["weeks"] = [
+            dict(week=w, updated=updated.isoformat(), verified=3, unverified=3) for w in range(7)]
+        data["weeklyV1"] = []
+        for i, gid in enumerate(before, 1):
+            final = i in (1, 3, 5)
+            data["weeklyV1"].append([gid, 0, "A", "B", start.isoformat(), [0, 0] if final else "unverified"])
+            if not final:
+                audit["gaps"].append(dict(id=gid, week=0, final=True, archive="Score recorded" if i == 4 else "No score",
+                                          reason="Score conflict" if i == 4 else "Archive score missing"))
+        season.reconcile_arrivals(data, arrivals, now)
+        rows = summary["scoreArrivalTiming"]
+        self.assertEqual(rows, [
+            dict(week=0, timing=t, verified=v, unconfirmed=u, conflict=c)
+            for t, v, u, c in [
+                ("before_kickoff", 1, 0, 0), ("at_kickoff", 0, 1, 0), ("first_six_hours", 1, 0, 0),
+                ("six_hours_or_later", 0, 0, 1), ("current_not_newer", 1, 1, 0)
+            ]])
+        lines = str(season.weekly_revision_lines(audit))
+        self.assertIn("earlier file 6h+ after kickoff", lines)
+        self.assertNotIn("synthetic", lines)
+        self.assertEqual(summary["scoreRechecks"][0]["arrived"], 1)
+        for bad in ([], rows[1:], rows+rows[:1], [dict(rows[0], verified=True), *rows[1:]],
+                    [dict(rows[0], timing="secret"), *rows[1:]], [dict(rows[0], extra=0), *rows[1:]],
+                    [dict(rows[0], verified=0, conflict=1), *rows[1:]]):
+            with self.assertRaises(ValueError):
+                season.weekly_revision_lines(dict(audit, scheduleComparison=dict(summary, scoreArrivalTiming=bad)))
+        summary["scoreRechecks"][0]["arrived"] = 2
+        with self.assertRaises(ValueError):
+            season.weekly_revision_lines(audit)
+        del summary["scoreRechecks"]
+        with self.assertRaises(ValueError):
+            season.weekly_revision_lines(audit)
+        del summary["scoreArrivalTiming"]
+        self.assertNotIn("earlier file", str(season.weekly_revision_lines(audit)))
 
     def test_score_arrivals_week_moves_alert_boundaries_and_invalid_evidence(self):
         now = forward.CUTOFF
@@ -2166,7 +2231,8 @@ class PrivateOutput(unittest.TestCase):
         for changes in [dict(time=start+tick), dict(codes=["B", "A"]), dict(generated=now)]:
             event = dict(after, **changes)
             with self.assertRaises(ValueError):
-                season.reconcile_arrivals(data, {"1": (1, 0, event["codes"], event["time"], event["generated"])}, now)
+                arrival = (1, 0, event["codes"], event["time"], event["generated"], before["generated"])
+                season.reconcile_arrivals(data, {"1": arrival}, now)
 
     def test_scored_archive_mismatch_stays_actionable_without_an_earlier_board(self):
         write, _ = self.verified_nfl_fixture()
@@ -2211,7 +2277,7 @@ class PrivateOutput(unittest.TestCase):
         summary = dict(previous="b"*10, added=0, newer=1, same=0, conflicts=[],
                        events=[dict(week=1, **{k: int(k == "arrived") for k in season.WEEK_CHANGE_FIELDS})])
         review["audit"]["scheduleComparison"] = summary
-        season.reconcile_arrivals(review, {gid: (1, 1, ["A", "B"], kickoff, refresh.utc(gap["updated"]))}, now)
+        season.reconcile_arrivals(review, {gid: (1, 1, ["A", "B"], kickoff, refresh.utc(gap["updated"]), kickoff)}, now)
         self.assertEqual(summary["scoreArrivals"][0]["additional"], 0)
         self.assertEqual(summary["scoreArrivals"][0]["unconfirmed"], 1)
         season.coverage_lines("nfl", review, now)
