@@ -2550,19 +2550,7 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(review["audit"].pop("scheduleComparison"), summary)
             self.assertEqual(review, baseline)
 
-    def test_score_arrivals_reconcile_without_changing_grades(self):
-        write, _ = self.verified_nfl_fixture()
-        now = forward.CUTOFF - timedelta(hours=1)
-        old, current = "a" * 40, "b" * 40
-        folder = self.folder / "nfl/data"
-        path = folder / "weeks/1.json"
-        prior = json.loads(path.read_text())
-        game = prior["schedule"]["games"][0]
-        game.update(awayScore=None, homeScore=None)
-        prior["generatedAt"] = "2026-12-12T18:00Z"
-        archive = "fb-value-board/docs/archive/2026_w01.json"
-        record = json.loads((self.folder / archive).read_text())
-
+    def collect_weekly_changes(self, prior, old, current, now):
         def source(cache, op, *args):
             if op == "rev-parse":
                 return (old if args[0].endswith("^{commit}") else current).encode()
@@ -2577,13 +2565,127 @@ class PrivateOutput(unittest.TestCase):
                 return (self.folder / "nfl" / name).read_bytes()
             return b""
 
-        arrivals = {}
+        arrivals, edits = {}, {}
         target = self.folder / "collected"
         with patch.dict(refresh.SOURCES, {"nfl": current}, clear=True), patch(
             "refresh.git", side_effect=source
         ), redirect_stdout(StringIO()):
-            refresh.collect(target, False, since_schedules={"nfl": old}, arrivals=arrivals)
+            refresh.collect(target, False, since_schedules={"nfl": old}, arrivals=arrivals, score_revisions=edits)
         refs = (target / "revisions.json").read_bytes()
+        return refs, arrivals, edits
+
+    def test_score_revisions_reconcile_with_current_archive_without_regrading(self):
+        write, _ = self.verified_nfl_fixture()
+        now = forward.CUTOFF - timedelta(hours=1)
+        prior = json.loads((self.folder / "nfl/data/weeks/1.json").read_text())
+        game = prior["schedule"]["games"][0]
+        game.update(awayScore=35, homeScore=7)
+        prior["generatedAt"] = "2026-12-12T18:00Z"
+        refs, arrivals, edits = self.collect_weekly_changes(prior, "a" * 40, "b" * 40, now)
+        self.assertEqual(arrivals, {"nfl": {}})
+        self.assertNotIn(game["id"].encode(), refs)
+        self.assertNotIn(b"scoreRevisions", refs)
+        self.assertEqual(edits["nfl"][game["id"]][2]["score"], [14, 21])
+        archive = "fb-value-board/docs/archive/2026_w01.json"
+        record = json.loads((self.folder / archive).read_text())
+        for result, kind in [(dict(away_score=14, home_score=21), "verified"),
+                             (dict(away_score=35, home_score=7), "conflict"), (None, "unconfirmed")]:
+            record["results"] = {} if result is None else {game["id"]: result}
+            write(archive, record)
+            write("revisions.json", refs)
+            baseline = season.integrate(self.folder, "nfl", now)
+            review = season.integrate(self.folder, "nfl", now, score_revisions=edits["nfl"])
+            lines = season.coverage_lines("nfl", review, now)
+            self.assertIn("Revised weekly scores | earlier week 1, current week 1 | Winner reversed", str(lines))
+            self.assertNotRegex(str(lines), "Alpha|2026_01_A_B")
+            self.assertEqual(season.current_football_gaps(review, now), season.current_football_gaps(baseline, now))
+            summary = review["audit"]["scheduleComparison"]
+            counts = dict(previous_week=1, week=1, change="winner_reversed", verified=0, unconfirmed=0, conflict=0)
+            counts[kind] = 1
+            self.assertEqual(summary.pop("scoreRevisions"), [counts])
+            self.assertEqual(review, baseline)
+        # Check the same comparison through the CLI and the saved review.
+        integrate = season.integrate
+
+        def fixture_review(folder, league, at, **kwargs):
+            if league == "nfl":
+                return integrate(self.folder, league, at, **kwargs)
+            return self.football_snapshot(at, frozen=False)
+
+        def collected(folder, pinned, *, arrivals, score_revisions, **kwargs):
+            arrivals["nfl"] = {}
+            score_revisions.update(edits)
+
+        with patch("refresh.collect", side_effect=collected), patch("season.integrate", side_effect=fixture_review), patch(
+            "season.datetime"
+        ) as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as stop:
+                refresh.main(["--check-football", "--fail-on-gaps", "--since-nfl", "a" * 40])
+            self.assertEqual(stop.exception.code, 3)
+            self.assertIn("Winner reversed | verified 0, archive confirmation needed 1", log.getvalue())
+            self.assertIn("weeks needing listing or score review 1", log.getvalue())
+            self.assertNotIn(game["id"], log.getvalue())
+            refresh.run_refresh(self.output, False, since_schedules={"nfl": "a" * 40})
+            self.assertIn('"scoreRevisions":[{"previous_week":1', self.output.read_text())
+
+        origin, label, new = edits["nfl"][game["id"]]
+        for bad in ({}, {game["id"]: (0, label, new)}, {game["id"]: (origin, label, dict(new, score=[35, 7]))},
+                    {game["id"]: (origin, "became_tie", new)}):
+            with self.assertRaises(refresh.SourceFormatError):
+                season.integrate(self.folder, "nfl", now, score_revisions=bad)
+
+    def test_score_revisions_moved_games_ties_and_invalid_partitions(self):
+        now = forward.CUTOFF
+        old = dict(week=0, time=now - timedelta(days=1), generated=now - timedelta(hours=1),
+                   codes=["A", "B"], mapping=("Alpha", "Beta"), resolved=True, score=[0, 7])
+        pairs = [([0, 7], [0, 10]), ([0, 7], [7, 0]), ([7, 7], [10, 10]), ([0, 7], [7, 7]), ([7, 7], [0, 7])]
+        before = {str(i): dict(old, score=a) for i, (a, b) in enumerate(pairs)}
+        after = {str(i): dict(old, week=1, generated=now, score=b) for i, (a, b) in enumerate(pairs)}
+        for i, edit in enumerate([dict(codes=["B", "A"]), dict(provider="1"), dict(mapping=("Other", "Beta")),
+                                  dict(time=now - timedelta(hours=2)), dict(score=None)]):
+            gid = "excluded" + str(i)
+            before[gid] = old
+            after[gid] = dict(old, score=[7, 0]) | edit
+        revisions = {}
+        changes = weekly_event_changes(before, after, score_revisions=revisions)
+        self.assertEqual(len(revisions), 5)
+        summary = dict(previous="a" * 10, added=0, newer=2, same=0, conflicts=[], events=changes)
+        audit = dict(scheduleComparison=summary, gaps=[], inventory=dict(weeks=[
+            dict(week=w, updated=now.isoformat(), verified=5) for w in (0, 1)]))
+        season._reconcile_score_revisions(audit, revisions, after, set(revisions))
+        lines = season.weekly_revision_lines(audit)
+        self.assertEqual(sum("earlier week 0, current week 1" in line for line in lines), 5)
+        rows = summary["scoreRevisions"]
+        self.assertEqual({r["change"] for r in rows}, set(season.REVISION_LABELS))
+        invalid = [[], rows[:-1], rows[1:] + rows[1:2]]
+        for edit in (dict(change="private"), dict(verified=True), dict(week=3), dict(verified=0, conflict=1)):
+            invalid.append([dict(rows[0], **edit), *rows[1:]])
+        for bad in invalid:
+            with self.assertRaises(ValueError):
+                season.weekly_revision_lines(dict(audit, scheduleComparison=dict(summary, scoreRevisions=bad)))
+        with patch.dict(changes[0], arrived=1), patch.dict(summary, scoreArrivals=[
+            dict(week=1, verified=1, unconfirmed=0, conflict=0, additional=0)
+        ]), self.assertRaises(ValueError):
+            season.weekly_revision_lines(audit)
+        with patch.dict(changes[0], moved=4), self.assertRaises(ValueError):
+            season.weekly_revision_lines(audit)
+
+    def test_score_arrivals_reconcile_without_changing_grades(self):
+        write, _ = self.verified_nfl_fixture()
+        now = forward.CUTOFF - timedelta(hours=1)
+        old, current = "a" * 40, "b" * 40
+        folder = self.folder / "nfl/data"
+        path = folder / "weeks/1.json"
+        prior = json.loads(path.read_text())
+        game = prior["schedule"]["games"][0]
+        game.update(awayScore=None, homeScore=None)
+        prior["generatedAt"] = "2026-12-12T18:00Z"
+        archive = "fb-value-board/docs/archive/2026_w01.json"
+        record = json.loads((self.folder / archive).read_text())
+
+        refs, arrivals, edits = self.collect_weekly_changes(prior, old, current, now)
+        self.assertEqual(edits, {"nfl": {}})
         self.assertNotIn(game["id"].encode(), refs)
         self.assertEqual(list(arrivals["nfl"]), [game["id"]])
         for result, key, alert in [
@@ -2617,7 +2719,7 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(review, baseline)
 
         # The saved source metadata cannot supply verification or timing outcomes.
-        for key in ("scoreArrivals", "scoreArrivalTiming"):
+        for key in ("scoreArrivals", "scoreArrivalTiming", "scoreRevisions"):
             forged = json.loads(refs)
             forged["scheduleComparisons"]["nfl"][key] = []
             write("revisions.json", forged)

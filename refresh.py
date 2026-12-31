@@ -188,7 +188,8 @@ def check_week_clocks(folder, league, indexed, committed):
     return times
 
 
-def compare_schedule(cache, folder, league, previous, current, committed, manifest, times, *, arrivals=None):
+def compare_schedule(cache, folder, league, previous, current, committed, manifest, times, *,
+                     arrivals=None, score_revisions=None):
     """Check the prior index and compare only canonical weeks from that revision."""
     if not re.fullmatch("[0-9a-f]{40}", previous):
         raise SourceFormatError(f"Invalid previous {league} revision")
@@ -240,7 +241,8 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
             conflicts.append(number)
     summary = dict(added=len(times) - len(indexed), newer=newer,
                    same=len(indexed) - newer, conflicts=conflicts)
-    changes = weekly_event_changes(before_season.events, after_season.events, arrivals=arrivals)
+    changes = weekly_event_changes(before_season.events, after_season.events,
+                                   arrivals=arrivals, score_revisions=score_revisions)
     if changes:
         summary["events"] = changes
     warnings = weekly_move_warnings(before_season.events, after_season.events)
@@ -378,7 +380,7 @@ def check_board_clocks(tmp, current_time, previous_time=None):
 
 
 def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedules=None,
-            arrivals=None, archive_additions=None):
+            arrivals=None, archive_additions=None, score_revisions=None):
     since_schedules = since_schedules or {}
     if since_schedules.keys() - BOARD_PATHS.keys():
         raise SourceFormatError("Invalid schedule league")
@@ -444,9 +446,11 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
             times = check_week_clocks(folder, repo.upper(), indexed, committed)
             refs.setdefault("scheduleCommittedAt", {})[repo] = committed.isoformat()
             if repo in since_schedules:
-                candidates = {}
+                candidates, edits = {}, {}
                 summary = compare_schedule(cache, folder, repo.upper(), since_schedules[repo],
-                                           sha, committed, schedule, times, arrivals=candidates)
+                                           sha, committed, schedule, times, arrivals=candidates, score_revisions=edits)
+                if score_revisions is not None:
+                    score_revisions[repo] = edits
                 if arrivals is not None:
                     arrivals[repo] = candidates
                 refs.setdefault("scheduleComparisons", {})[repo] = dict(summary, previous=since_schedules[repo][:10])
@@ -501,7 +505,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
 def check_football(pinned, *, fail_on_gaps=False, since_board=None, since_schedules=None):
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        comparison = dict(arrivals={}) if since_schedules else {}
+        comparison = dict(arrivals={}, score_revisions={}) if since_schedules else {}
         if since_board:
             comparison["archive_additions"] = {}
         week_names = collect(inputs, pinned, football_only=True, since_board=since_board,
@@ -528,7 +532,7 @@ def run_refresh(output, pinned, *, coverage=False, football_only=False, since_bo
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         inputs = Path(folder)
-        comparison = dict(arrivals={}) if since_schedules else {}
+        comparison = dict(arrivals={}, score_revisions={}) if since_schedules else {}
         if since_board:
             comparison["archive_additions"] = {}
         week_names = collect(inputs, pinned, football_only=football_only, since_board=since_board,

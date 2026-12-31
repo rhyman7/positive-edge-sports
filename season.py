@@ -912,7 +912,7 @@ def _same_score_files(audit, archive_weeks, comparison):
         audit["sameScoreFiles"] = dict(previous=previous.isoformat(), files=files)
 
 
-def integrate(base, league, now, *, archive_additions=None):
+def integrate(base, league, now, *, archive_additions=None, score_revisions=None):
     folder = base / league / "data"
     root = base / "fb-value-board"
     docs = root / "docs"
@@ -966,8 +966,8 @@ def integrate(base, league, now, *, archive_additions=None):
     )
     comparisons = refs.get("scheduleComparisons", {})
     if league in comparisons:
-        # Arrival outcomes must be derived from this review, never supplied.
-        check(not {"scoreArrivals", "scoreArrivalTiming"}.intersection(comparisons[league]))
+        # Score outcomes must be derived from this review, never supplied.
+        check(not {"scoreArrivals", "scoreArrivalTiming", "scoreRevisions"}.intersection(comparisons[league]))
         audit["scheduleComparison"] = comparisons[league]
     earlier = base / "previous-board"
     if earlier.exists():
@@ -1046,6 +1046,8 @@ def integrate(base, league, now, *, archive_additions=None):
         check_team_results(
             data, events, names, verified, checks, archive, now, archive_weeks=archive_weeks
         )
+        if score_revisions is not None:
+            _reconcile_score_revisions(audit, score_revisions, events, verified)
         if earlier.exists():
             _same_score_files(audit, archive_weeks, refs.get("sameArchiveFiles", {}).get(league))
         missing_starts = archive_schedule_gaps(archive, archive_weeks, events, now)
@@ -2433,7 +2435,47 @@ ARRIVAL_TIMING = {
     "six_hours_or_later": "earlier file 6h+ after kickoff",
     "current_not_newer": "current file time did not advance",
 }
-ARRIVAL_OUTCOMES = ("verified", "unconfirmed", "conflict")
+WEEKLY_SCORE_OUTCOMES = ("verified", "unconfirmed", "conflict")
+
+
+REVISION_LABELS = {
+    "winner_reversed": "Winner reversed",
+    "became_tie": "Became a tie",
+    "tie_removed": "Tie removed",
+    "same_winner": "Same winner",
+    "tie_score_changed": "Still tied",
+}
+
+
+def _reconcile_score_revisions(audit, revisions, events, verified):
+    """Join exact weekly edits to current evidence only after evaluation."""
+    summary = audit["scheduleComparison"]
+    check("scoreRevisions" not in summary)
+    expected = Counter({r["week"]: r["revised"] for r in summary.get("events", [])})
+    check(Counter(origin for origin, _, _ in revisions.values()) == expected)
+    if not revisions:
+        return
+    gaps = {r["id"]: r for r in audit["gaps"]}
+    counts = defaultdict(Counter)
+    for gid, (origin, change, candidate) in revisions.items():
+        event = events[gid]
+        check(change in REVISION_LABELS and event["resolved"] and valid_weekly_pair(event["score"]))
+        check(candidate == {k: event[k] for k in ("week", "codes", "time", "generated", "score")})
+        away, home = event["score"]
+        check((away == home) == (change in ("became_tie", "tie_score_changed")))
+        if gid in verified:
+            check(gid not in gaps)
+            outcome = "verified"
+        else:
+            gap = gaps[gid]
+            check(gap["final"] and gap["week"] == event["week"])
+            outcome = "conflict" if _final_gap_label(gap) == "Score conflict" else "unconfirmed"
+        counts[origin, event["week"], change][outcome] += 1
+    summary["scoreRevisions"] = [
+        dict(previous_week=origin, week=week, change=change,
+             **{key: group[key] for key in WEEKLY_SCORE_OUTCOMES})
+        for (origin, week, change), group in sorted(counts.items())
+    ]
 
 
 def reconcile_arrivals(data, arrivals, now):
@@ -2484,7 +2526,7 @@ def reconcile_arrivals(data, arrivals, now):
         for week, c in sorted(counts.items())
     ]
     summary["scoreArrivalTiming"] = [
-        dict(week=week, timing=timing, **{key: by_time[week, timing][key] for key in ARRIVAL_OUTCOMES})
+        dict(week=week, timing=timing, **{key: by_time[week, timing][key] for key in WEEKLY_SCORE_OUTCOMES})
         for week in sorted(counts) for timing in ARRIVAL_TIMING if (week, timing) in by_time
     ]
     if links:
@@ -2521,18 +2563,18 @@ def _arrival_timing_lines(summary):
     """The timing rows partition weekly additions and explain the recheck subset."""
     rows = summary["scoreArrivalTiming"]
     check(isinstance(rows, list) and rows and "scoreArrivals" in summary)
-    expected = {row["week"]: Counter({key: row[key] for key in ARRIVAL_OUTCOMES})
+    expected = {row["week"]: Counter({key: row[key] for key in WEEKLY_SCORE_OUTCOMES})
                 for row in summary["scoreArrivals"]}
     late = {row["week"]: row["arrived"] for row in summary.get("scoreRechecks", []) if row["arrived"]}
     seen = set()
     lines = []
     for row in rows:
-        check(isinstance(row, dict) and set(row) == {"week", "timing", *ARRIVAL_OUTCOMES})
+        check(isinstance(row, dict) and set(row) == {"week", "timing", *WEEKLY_SCORE_OUTCOMES})
         week, timing = row["week"], row["timing"]
         check(type(week) is int and week in expected and timing in ARRIVAL_TIMING)
         check((week, timing) not in seen)
         seen.add((week, timing))
-        counts = {key: row[key] for key in ARRIVAL_OUTCOMES}
+        counts = {key: row[key] for key in WEEKLY_SCORE_OUTCOMES}
         check(all(type(n) is int and n >= 0 for n in counts.values()) and any(counts.values()))
         expected[week].subtract(counts)
         if timing == "six_hours_or_later":
@@ -2544,12 +2586,23 @@ def _arrival_timing_lines(summary):
     return lines
 
 
+def _weekly_score_capacity(audit, files):
+    """Count distinct current finals available to both additions and revisions."""
+    counts = Counter()
+    for week, file in files.items():
+        counts[week, "verified"] = file["verified"]
+    for gap in audit["gaps"]:
+        if gap["final"]:
+            kind = "conflict" if _final_gap_label(gap) == "Score conflict" else "unconfirmed"
+            counts[gap["week"], kind] += 1
+    return counts
+
+
 def _arrival_lines(audit, summary):
     rows = summary["scoreArrivals"]
     check(isinstance(rows, list) and rows)
     files = _coverage_weeks(audit)
-    available = Counter((r["week"], _final_gap_label(r) == "Score conflict")
-                        for r in audit["gaps"] if r["final"])
+    available = _weekly_score_capacity(audit, files)
     late = {r["week"]: r["arrived"] for r in summary.get("scoreRechecks", []) if r["arrived"]}
     lines = []
     total, last = 0, -1
@@ -2559,15 +2612,50 @@ def _arrival_lines(audit, summary):
         week = row["week"]
         check(week in files and week > last)
         last = week
-        check(row["verified"] <= files[week]["verified"])
-        check(row["additional"] <= row["unconfirmed"] <= available[week, False])
-        check(row["conflict"] <= available[week, True])
+        check(row["additional"] <= row["unconfirmed"])
+        check(all(row[k] <= available[week, k] for k in WEEKLY_SCORE_OUTCOMES))
         count = row["verified"] + row["unconfirmed"] + row["conflict"]
         check(count > 0 and count >= late.pop(week, 0))
         total += count
         lines.append(f'  Added weekly scores | current week {week} | verified {row["verified"]}, '
                      f'archive confirmation needed {row["unconfirmed"]}, scores disagree {row["conflict"]}')
     check(not late and total == sum(r["arrived"] for r in summary.get("events", [])))
+    return lines
+
+
+def _revision_lines(audit, summary):
+    rows = summary["scoreRevisions"]
+    check(isinstance(rows, list) and rows)
+    files = _coverage_weeks(audit)
+    origins = {r["week"]: r for r in summary["events"]}
+    remaining = {w: row["revised"] for w, row in origins.items()}
+    moves = {w: row["moved"] for w, row in origins.items()}
+    # New scores and edits are disjoint, even when games move between files.
+    available = _weekly_score_capacity(audit, files)
+    for row in summary.get("scoreArrivals", []):
+        for key in WEEKLY_SCORE_OUTCOMES:
+            available[row["week"], key] -= row[key]
+    seen = set()
+    lines = []
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == {"previous_week", "week", "change", *WEEKLY_SCORE_OUTCOMES})
+        old, week, change = row["previous_week"], row["week"], row["change"]
+        check(type(old) is int and old in origins and type(week) is int and week in files)
+        check(isinstance(change, str) and change in REVISION_LABELS and (old, week, change) not in seen)
+        seen.add((old, week, change))
+        check(all(type(row[k]) is int and 0 <= row[k] <= available[week, k] for k in WEEKLY_SCORE_OUTCOMES))
+        total = sum(row[k] for k in WEEKLY_SCORE_OUTCOMES)
+        check(total > 0)
+        for key in WEEKLY_SCORE_OUTCOMES:
+            available[week, key] -= row[key]
+        remaining[old] -= total
+        if old != week:
+            moves[old] -= total
+            check(moves[old] >= 0)
+        lines.append(f'  Revised weekly scores | earlier week {old}, current week {week} | {REVISION_LABELS[change]} | '
+                     f'verified {row["verified"]}, archive confirmation needed {row["unconfirmed"]}, '
+                     f'scores disagree {row["conflict"]}')
+    check(not any(remaining.values()))
     return lines
 
 
@@ -2610,7 +2698,7 @@ def weekly_revision_lines(audit):
         check("weeklyArrivalGaps" not in audit)
         return []
     summary = audit["scheduleComparison"]
-    optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming", "moveWarnings"}
+    optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming", "moveWarnings", "scoreRevisions"}
     check(isinstance(summary, dict) and set(summary) - optional ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
@@ -2646,6 +2734,9 @@ def weekly_revision_lines(audit):
         lines.extend(_arrival_lines(audit, summary))
     if "scoreArrivalTiming" in summary:
         lines.extend(_arrival_timing_lines(summary))
+    if "scoreRevisions" in summary:
+        check(rows)
+        lines.extend(_revision_lines(audit, summary))
     if "weeklyArrivalGaps" in audit:
         _check_weekly_arrival_gaps(audit)
     return lines
@@ -3042,7 +3133,8 @@ def current_football_gaps(data, now):
     return counts
 
 
-def football_review(folder, *, require_forward=False, week_names=None, arrivals=None, archive_additions=None):
+def football_review(folder, *, require_forward=False, week_names=None, arrivals=None,
+                    archive_additions=None, score_revisions=None):
     """Validate both football leagues together at one instant."""
     now = datetime.now(timezone.utc)
     snapshot = {}
@@ -3050,6 +3142,8 @@ def football_review(folder, *, require_forward=False, week_names=None, arrivals=
         raise SourceFormatError("Incomplete archive comparison")
     for league in ("nfl", "cfb"):
         options = {"archive_additions": archive_additions[league]} if archive_additions else {}
+        if score_revisions is not None and league in score_revisions:
+            options["score_revisions"] = score_revisions[league]
         snapshot[league] = integrate(folder, league, now, **options)
     # load_review checks each digest and size. Reject a partial pair before
     # producing either the page or its optional coverage summary.
@@ -3085,9 +3179,10 @@ def football_review(folder, *, require_forward=False, week_names=None, arrivals=
 
 
 def render_review(folder, *, coverage=None, require_forward=False, week_names=None, arrivals=None,
-                  archive_additions=None):
+                  archive_additions=None, score_revisions=None):
     snapshot, now, lines = football_review(folder, require_forward=require_forward, week_names=week_names,
-                                         arrivals=arrivals, archive_additions=archive_additions)
+                                         arrivals=arrivals, archive_additions=archive_additions,
+                                         score_revisions=score_revisions)
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"
         if path.exists():

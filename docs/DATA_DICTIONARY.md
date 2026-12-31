@@ -865,6 +865,12 @@ Optional private `audit.scheduleComparison.scoreRechecks` groups counts by curre
 
 The first two groups are subsets of current overdue gaps. Arrivals overlap the ordinary weekly additions, which use the earlier week for moved games. The comparison retains only counts and current week numbers. Review all uses the current gap list independently of earlier membership.
 
+### Revised weekly scores
+
+Optional private `audit.scheduleComparison.scoreRevisions` groups changes to existing weekly scores by `previous_week`, current `week` and `change`. The comparison requires the same ID, ordered teams, team mappings, applicable source references and kickoff. Categories are `winner_reversed`, `same_winner`, `became_tie`, `tie_removed` and `tie_score_changed`. Both ties must have different scores to count as a revision.
+
+Each group splits into `verified`, `unconfirmed` and `conflict` using the current weekly and original archive evidence. Totals by earlier week reproduce `events.revised`. Cross-week edits also count toward `events.moved`. Edits and additions together cannot exceed the available finals in each current week and evidence category. The summary contains no IDs, scores or prior grades. Older comparisons may have only the revised total.
+
 ### Verification of added weekly scores
 
 Optional private `audit.scheduleComparison.scoreArrivals` groups `events.arrived` by **current** `week`. The earlier file can predate kickoff. An unchanged generation time still triggers the separate file conflict check. Games with a new ID or changed matchup stay outside this comparison.

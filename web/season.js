@@ -3558,6 +3558,25 @@ function weeklyEventTable(rows) {
     <p>Weekly score changes require the same ID and matching teams, references and kickoff. Only the current weekly and archive evidence can verify a result.</p>`;
 }
 
+function scoreRevisionTable(rows) {
+  if (!rows?.length) return "";
+  const changes = new Map([
+    ["winner_reversed", "Winner reversed"],
+    ["became_tie", "Became a tie"],
+    ["tie_removed", "Tie removed"],
+    ["same_winner", "Same winner"],
+    ["tie_score_changed", "Still tied"],
+  ]);
+  const cells = rows.map((r) => [
+    esc(r.previous_week) + " → " + esc(r.week),
+    changes.get(r.change) || "Change unavailable",
+    esc(r.verified), esc(r.unconfirmed), esc(r.conflict),
+  ]);
+  return `<h4>Revised weekly scores</h4>
+    <p>Each row compares two weekly scores for the same matchup. The last three columns check the current score against the original archive. A change in the reported winner does not establish a change in forecast grades.</p>
+    ${table(["Earlier → current week", "Weekly change", "Verified", evidenceLabels.archive, evidenceLabels.conflict], cells, "Revised weekly scores by week and current evidence")}`;
+}
+
 function scoreRecheckTable(rows, gaps) {
   if (!rows.length) return "";
   const counts = new Map();
@@ -3714,6 +3733,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${warning}
     ${review.length ? `<p class="warning">Check missing listings or changed score evidence in these weeks · ${review.map((r) => esc(r.week)).join(", ")}.</p>` : ""}
     ${weeklyEventTable(events)}
+    ${scoreRevisionTable(summary.scoreRevisions)}
     ${weekMoveWarnings(moveWarnings)}
     ${scoreRecheckTable(scoreRechecks, gaps)}
     ${scoreArrivalTable(scoreArrivals, gaps)}

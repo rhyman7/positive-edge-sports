@@ -3006,3 +3006,13 @@ Private reviews built with `--since-nfl` or `--since-cfb` now open only newly sc
 At 10:57 p.m. Eastern, board `ee8019f2d3` matched all 16 upcoming NFL listings across Weeks 17–18 at `6fc9fc5cb5` and 11 college Week 20 listings at `6f9793605f` over seven days by ID, ordered teams and kickoff. Both boards met the 24-hour requirement for December 31. Both weekly files still needed refreshes. A limited Week 20 replay found no weekly or archive score for any of the three December 30 starts. Two were overdue. No new final was verified.
 
 Next, recheck both sources for the two overdue games and the third at its 1:30 a.m. Eastern check on December 31. A Week 20 file generated from then and obtained before noon could cover all three checks and four upcoming starts. NFL Week 17 needs a file generated from 8:15 p.m. December 30 and obtained before 8:15 p.m. December 31. Preserve the earlier kickoff exclusion.
+
+## Check revised weekly scores against current archive evidence · December 30, 2026
+
+With `--since-nfl` or `--since-cfb`, private coverage and Data health now distinguish reported winner reversals, changes involving ties and point changes that preserve the winner. Each group follows the game from the earlier week to its current week and separates archive agreement, missing confirmation and disagreement. The comparison preserves weekly review alerts, models, the original 67-game cohort, exclusions and adverse results.
+
+The build and 649 tests passed, including 19 focused synthetic checks. Browser acceptance remains open because the Chromium launcher lacks its executable.
+
+At 11:50 p.m. Eastern, board `ee8019f2d3` matched all 16 upcoming NFL starts across Weeks 17–18 at `6fc9fc5cb5` and 11 college starts in Week 20 at `6f9793605f` by ID, ordered teams and kickoff over seven days. Both boards met the December 31 age requirement. The weekly files still needed updates. The three December 30 college games lacked scores in the weekly listing and matching Week 20 archive. Two checks were overdue. No new final was verified.
+
+Next, recheck those two games and the third at its 1:30 a.m. Eastern check December 31. A Week 20 file generated from then and obtained before noon could cover all three checks and the four December 31 starts. Week 17 still needs a file generated from 8:15 p.m. December 30 and obtained before 8:15 p.m. December 31. Keep the earlier kickoff discrepancy excluded.

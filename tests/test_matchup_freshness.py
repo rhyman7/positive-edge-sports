@@ -444,6 +444,25 @@ assert.doesNotMatch(weekMoveWarnings([{...first,week:"<bad>",scores:"<bad>"}]),/
 assert.equal(JSON.stringify([first,second]),before);
 """)
 
+    def test_score_revisions_show_current_evidence_and_preserve_old_reviews(self):
+        self.run_script(r"""
+const row={week:0,listed:0,missing:0,moved:3,schedule:0,different:0,arrived:0,withdrawn:0,revised:3};
+const info={previous:"abcdef1234",added:1,newer:1,same:0,conflicts:[],events:[row]};
+assert.doesNotMatch(weeklyRevisionPanel(info),/Revised weekly scores/);
+const result={previous_week:0,week:2,change:"winner_reversed",verified:1,unconfirmed:0,conflict:2};
+info.scoreRevisions=[result];
+const before=JSON.stringify(info);
+const html=weeklyRevisionPanel(info);
+assert.match(html,/details open.*weeks · 0.*Revised weekly scores/s);
+assert.match(html,/aria-label="Revised weekly scores by week and current evidence"/);
+assert.match(html,/scope="row">0 → 2.*Winner reversed.*>1<.*>0<.*>2</s);
+assert.equal(JSON.stringify(info),before);
+for(const [change,label] of [["tie_removed","Tie removed"],["became_tie","Became a tie"],
+  ["same_winner","Same winner"],["tie_score_changed","Still tied"]])
+  assert.ok(scoreRevisionTable([{...result,change}]).includes(label));
+assert.doesNotMatch(scoreRevisionTable([{...result,change:"<bad>",conflict:"<bad>"}]),/<bad>/);
+""")
+
     def test_schedule_checkpoint_weekly_change_table(self):
         self.run_script(r"""
 const info={previous:"abcdef1234",added:1,newer:4,same:0,conflicts:[]};

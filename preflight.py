@@ -597,7 +597,7 @@ def weekly_score_rechecks(previous, current):
     ]
 
 
-def weekly_event_changes(previous, current, *, arrivals=None):
+def weekly_event_changes(previous, current, *, arrivals=None, score_revisions=None):
     """Compare the full season by ID so a move is not a disappearance."""
     changes = defaultdict(Counter)
     for gid in previous.keys() - current.keys():
@@ -617,6 +617,10 @@ def weekly_event_changes(previous, current, *, arrivals=None):
             # provider reference into the current review.
             arrivals[gid] = (week, new["week"], new["codes"], new["time"],
                              new["generated"], old["generated"])
+        if kind == "revised" and score_revisions is not None:
+            # Only the change category and current evidence survive this comparison.
+            current_result = {k: new[k] for k in ("week", "codes", "time", "generated", "score")}
+            score_revisions[gid] = (week, _score_change(old["score"], new["score"]), current_result)
         changes[week][kind] += 1
     return [
         dict(week=week, **{field: counts[field] for field in WEEK_CHANGE_FIELDS})

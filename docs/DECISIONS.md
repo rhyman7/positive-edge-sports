@@ -1429,3 +1429,7 @@ A flagged minute can contain multiple games, and a freeze can rely on a live row
 ## Keep new weekly scores separate from older gaps · December 30, 2026
 
 A week can contain many unresolved scores before a new one arrives. Derive the links while comparing exact matchups and file times. A week total or a recent file cannot identify which games gained scores. Keep links inside the private review and validate them against both weekly and timing counts. If the page lacks consistent links, label the broader shortcut **Review all**. The comparison changes navigation only. Verification and forecast eligibility still require their existing evidence.
+
+## Separate changes in weekly winners from verification · December 30, 2026
+
+A weekly correction can reverse the reported winner while the archive still records the earlier score. Classify the edit during the exact matchup comparison. After evaluation, check the current candidate against the reviewed listing and group by current evidence. Only aggregate counts enter the new summary. Keep the existing review alert by earlier week so a correction does not produce a second alert. No previous result can supply a missing score or establish a change in grades.

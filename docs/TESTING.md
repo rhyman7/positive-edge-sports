@@ -1584,3 +1584,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Review only newly reported weekly scores · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness test_coverage -k score_arrival -k weekly_addition -k archive_arrival -k scored_archive_mismatch`. Mix new scores and older gaps across pages in week zero. Check that the two evidence buttons open separate subsets, file timing narrows those subsets and the return button restores focus. Reveal an older event and keep its compatible filters. Check missing, duplicate, inconsistent and unknown links, including a moved game, and retain full-week navigation for older reviews. Verify the command summary contains no event IDs.
+
+## Revised weekly scores and current archive evidence · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_rechecks test_matchup_freshness -k score_revisions -k score_arrival -k schedule_checkpoint`. Check all five changes, week zero, moved games, mismatched references, withdrawals, conflicting and missing archive results, and disjoint counts for additions and corrections. Verify the command and saved review paths, rejection of supplied outcomes and inconsistent groups, older summaries and escaped table cells. Changing the comparison alone must leave evaluations and gap alerts intact.
