@@ -497,6 +497,8 @@ For overdue scores, open **Status and weekly file timing → At or past six hour
 
 Choose **Schedule commit reached six hours, weekly file did not** to isolate overdue starts where the selected schedule revision reached the check time but the week's file predates it. Open **File** to compare the schedule commit, weekly update and board commit. Combine this filter with **Evidence needed** to see whether the archive also lacks a matching score.
 
+With `--since-nfl` or `--since-cfb`, the **Same weekly file** filters identify overdue games whose weekly file was identical at both selected commits and still predates the six-hour check. **Already due** means the earlier commit had reached the check. **Newly due** means only the later commit had reached it. Combine either filter with **Evidence needed**. The daily refresh plan also flags identical files that miss the pregame generation minimum. A newer repository revision alone cannot resolve these warnings.
+
 With `--since-board`, choose **Unchanged archive file across six hours** for overdue games with an exact original record marked **No score** in a file identical at both commits. The earlier commit precedes the six-hour mark and the later one reaches or passes it. This comparison cannot establish what happened between commits. Check a newer archive and weekly file before grading.
 
 When scores are overdue, use **Status and weekly file timing** to find files generated before kickoff, at kickoff, during the next six hours or later. Open **File** in the Status column to compare the exact kickoff, file and review times. Combine the filter with an archive status, week, reason or team search. A missing score can reflect a postponement.

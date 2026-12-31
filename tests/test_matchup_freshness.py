@@ -2924,6 +2924,43 @@ assert.doesNotMatch(gapStatus(gaps[1]),/<bad>|Board commit/);
 assert.doesNotMatch(gapTimingFilter(d.audit),/Board commit only/);
 """)
 
+    def test_identical_weekly_file_filters_follow_schedule_without_board_clock(self):
+        self.run_script(r"""
+data.built="2026-10-31T12:00:00.000001+00:00";
+const earlier="2026-10-31T10:00:00+00:00", updated="2026-10-31T08:00:00+00:00";
+const base={week:0,updated,final:false,archive:"No score",time:"2026-10-31T04:00:00+00:00"};
+const gaps=[base,{...base,time:"2026-10-31T04:00:00.000001+00:00",archive:"Score recorded"},
+  {...base,time:"2026-10-31T05:00:00+00:00"},{...base,time:"2026-10-31T05:00:00.000001+00:00"},
+  {...base,week:1},{...base,final:true},{...base,updated:earlier}];
+const proof={previous:earlier,weeks:[0]};
+const summary={previous:"abcdef1234",same:1,newer:1,conflicts:[],identicalFiles:proof};
+d.audit={gaps,overdue:6,scheduleCommittedAt:"2026-10-31T11:00:00Z",scheduleComparison:summary,
+  inventory:{weeks:[{week:0,updated},{week:1,updated}]}};
+const original=JSON.stringify(d);
+const filter=key=>gaps.filter(g=>matchesGapTiming(g,key));
+assert.deepEqual(filter("weeklyAlreadyDue"),[gaps[0]]);
+assert.deepEqual(filter("weeklyNewlyDue"),[gaps[1],gaps[2]]);
+assert.deepEqual(filter("sixSchedule"),[...gaps.slice(0,3),gaps[4]]);
+assert.match(gapTimingFilter(d.audit),/Same weekly file · already due \(1\)/);
+assert.match(gapTimingFilter(d.audit),/Same weekly file · newly due \(2\)/);
+assert.match(gapStatus(base),/identical.*10:00:00 UTC.*already due/s);
+assert.match(gapStatus(gaps[1]),/identical.*10:00:00 UTC.*newly due/s);
+assert.doesNotMatch(gapStatus(gaps[4]),/identical/);
+assert.equal(JSON.stringify(d),original);
+d.audit.boardCommittedAt="2026-10-31T12:00:00Z";
+d.generated=updated;
+assert.match(gapStatus(base),/Board commit.*identical/s);
+for(const bad of [undefined,{...proof,previous:"<bad>"},{...proof,previous:d.audit.scheduleCommittedAt},
+  {...proof,weeks:[false]},{...proof,weeks:[0,0]},{...proof,previous:"2026-10-31T07:59:59Z"}]){
+  summary.identicalFiles=bad;
+  assert.doesNotMatch(gapTimingFilter(d.audit),/Same weekly file/);
+  assert.doesNotMatch(gapStatus(base),/identical|<bad>/);
+}
+summary.identicalFiles=proof;
+summary.conflicts=[0];
+assert.deepEqual(filter("weeklyAlreadyDue"),[]);
+""")
+
     def test_overdue_kickoff_filters_use_build_time_and_keep_ties_across_weeks(self):
         self.run_script(r"""
 data.built="2026-10-31T12:00:00.000001+00:00";
@@ -3525,6 +3562,9 @@ assert.equal(plan(future[2]),"");
 assert.equal(JSON.stringify(d),original);
 d.audit.scheduleCommittedAt="2026-10-31T10:00:00Z";
 assert.match(plan(built),/Repository updated.*15:00:00 UTC.*predates the schedule minimum/);
+d.audit.scheduleComparison={same:1,conflicts:[],identicalFiles:{weeks:[0],previous:"2026-10-31T05:00:00Z"}};
+assert.match(plan(built),/identical.*05:00:00 UTC/);
+assert.doesNotMatch(plan("2026-10-31T12:00:00.000002Z"),/identical/);
 assert.doesNotMatch(plan("2026-10-31T12:00:00.000002Z"),/Repository updated/);
 for (const bad of ["2026-10-31T09:59:59Z","2026-10-31T12:00:01Z","<bad>"]) {
   d.audit.scheduleCommittedAt=bad;

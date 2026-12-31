@@ -1245,7 +1245,7 @@ def _weekly_follow_up(waiting, now, inventory):
     return lines
 
 
-def _overdue_snapshot_lines(waiting, committed, schedule):
+def _overdue_snapshot_lines(waiting, committed):
     """Compare snapshot times with each due time, independently of score availability."""
     labels = {
         (True, True): "both",
@@ -1255,7 +1255,6 @@ def _overdue_snapshot_lines(waiting, committed, schedule):
     }
     groups = defaultdict(Counter)
     latest = {}
-    behind = defaultdict(Counter)
     for start, week, updated, is_late, recorded in sorted(waiting):
         if not is_late:
             continue
@@ -1263,8 +1262,6 @@ def _overdue_snapshot_lines(waiting, committed, schedule):
         key = week, labels[updated >= due, committed >= due]
         groups[key]["weekly" if recorded else "both"] += 1
         latest[key] = due, updated
-        if schedule and updated < due <= schedule:
-            behind[week, updated]["weekly" if recorded else "both"] += 1
     if groups:
         yield f"  Overdue scores | board commit {committed.isoformat()} | archive files may be older"
     for (week, label), counts in groups.items():
@@ -1272,10 +1269,45 @@ def _overdue_snapshot_lines(waiting, committed, schedule):
         yield (f"    Overdue snapshot timing | Week {week} | at or past 6h · {label} | "
                f'need weekly only {counts["weekly"]}, both sources {counts["both"]} | '
                f"latest check {due.isoformat()} | weekly file {updated.isoformat()}")
-    for (week, updated), counts in behind.items():
+
+
+def _identical_weekly_files(audit, inventory):
+    """Return the earlier commit for populated weeks with identical bytes."""
+    summary = audit.get("scheduleComparison", {})
+    if "identicalFiles" not in summary:
+        return {}
+    proof = summary["identicalFiles"]
+    check(isinstance(proof, dict) and set(proof) == {"previous", "weeks"})
+    weeks = proof["weeks"]
+    check(isinstance(weeks, list) and weeks and all(type(w) is int and w in inventory for w in weeks))
+    check(weeks == sorted(set(weeks)) and not set(weeks).intersection(summary["conflicts"]))
+    check(len(weeks) + len(summary["conflicts"]) <= summary["same"])
+    previous = utc(proof["previous"])
+    check("scheduleCommittedAt" in audit and previous.microsecond == 0 and previous < utc(audit["scheduleCommittedAt"]))
+    check(all(inventory[w]["updated"].replace(microsecond=0) <= previous for w in weeks))
+    return dict.fromkeys(weeks, previous)
+
+
+def _schedule_lag_lines(waiting, schedule, identical):
+    behind = defaultdict(Counter)
+    unchanged = defaultdict(Counter)
+    for start, week, updated, is_late, recorded in waiting:
+        due = start + SCORE_DELAY
+        if not is_late or updated >= due or due > schedule:
+            continue
+        needed = "weekly" if recorded else "both"
+        behind[week, updated][needed] += 1
+        if week in identical:
+            phase = "already due" if due <= identical[week] else "newly due"
+            unchanged[week, phase][needed] += 1
+    for (week, updated), counts in sorted(behind.items()):
         yield (f"    Schedule commit reached 6h, weekly file did not | Week {week} | "
                f'need weekly only {counts["weekly"]}, both sources {counts["both"]} | '
                f"commit {schedule.isoformat()} | weekly file {updated.isoformat()}")
+    for (week, phase), counts in sorted(unchanged.items()):
+        yield (f"    Identical weekly file | Week {week} | {phase} | "
+               f'need weekly only {counts["weekly"]}, both sources {counts["both"]} | '
+               f"earlier commit {identical[week].isoformat()}")
 
 
 def _same_score_file_lines(audit):
@@ -1363,7 +1395,11 @@ def result_coverage_lines(data, now):
     if "boardCommittedAt" in audit:
         committed = utc(audit["boardCommittedAt"])
         check(utc(data["generated"]) <= committed <= now)
-        lines.extend(_overdue_snapshot_lines(waiting, committed, _schedule_commit(audit, inventory, now)))
+        lines.extend(_overdue_snapshot_lines(waiting, committed))
+    schedule = _schedule_commit(audit, inventory, now)
+    identical = _identical_weekly_files(audit, inventory)
+    if schedule:
+        lines.extend(_schedule_lag_lines(waiting, schedule, identical))
     if "sameScoreFiles" in audit:
         check("boardCommittedAt" in audit)
         lines.extend(_same_score_file_lines(audit))
@@ -2123,7 +2159,7 @@ def _next_refresh_lines(matches, gaps, board, now, deadlines):
                    f"kickoff {upcoming.isoformat()} | {count} {noun} | {sources}")
 
 
-def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks, board_commit, schedule_commit):
+def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks, board_commit, schedule_commit, identical):
     """One replacement per source can cover the next day's affected kickoffs."""
     end = now + timedelta(days=1)
     due = []
@@ -2143,6 +2179,8 @@ def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks, board_co
         if committed and generated < earliest <= committed:
             yield (f"    Commit reached the schedule minimum, file did not | {source} | "
                    f"commit {committed.isoformat()} | generated {generated.isoformat()}")
+            if week in identical:
+                yield (f"    Identical weekly file | {source} | earlier commit {identical[week].isoformat()}")
         # Keep the schedule minimum separate. A replacement meeting it
         # may still predate a missing final's six-hour check in the same file.
         if week == -1:
@@ -2410,7 +2448,8 @@ def schedule_coverage_lines(league, data, now):
     if board_commit is not None:
         check(board <= board_commit <= now)
     lines.extend(_refresh_file_lines(deadlines, now, overdue_checks, pending_checks,
-                                     board_commit, _schedule_commit(audit, inventory, now)))
+                                     board_commit, _schedule_commit(audit, inventory, now),
+                                     _identical_weekly_files(audit, inventory)))
     lines.extend(_later_refresh_lines(deadlines, now))
     lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))
@@ -2784,7 +2823,8 @@ def weekly_revision_lines(audit):
         check("weeklyArrivalGaps" not in audit)
         return []
     summary = audit["scheduleComparison"]
-    optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming", "moveWarnings", "scoreRevisions"}
+    optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming",
+                "moveWarnings", "scoreRevisions", "identicalFiles"}
     check(isinstance(summary, dict) and set(summary) - optional ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
@@ -2800,6 +2840,8 @@ def weekly_revision_lines(audit):
     if conflicts:
         lines.append("  Weekly records changed without a newer timestamp | weeks " +
                      ", ".join(map(str, conflicts)))
+    if "identicalFiles" in summary:
+        _identical_weekly_files(audit, _coverage_weeks(audit))
     rows = summary.get("events", [])
     check(isinstance(rows, list))
     last = -1

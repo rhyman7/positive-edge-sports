@@ -440,6 +440,21 @@ class RefreshCoverage(unittest.TestCase):
             ])
         self.assertEqual(data, original)
 
+    def test_identical_weekly_file_tracks_schedule_minimum_without_refreshing(self):
+        data = self.schedule_data()
+        audit = data["audit"]
+        audit["boardCommittedAt"] = audit["scheduleCommittedAt"] = NOW.isoformat()
+        original = schedule_coverage_lines("nfl", data, NOW)
+        comparison = dict(previous="a"*10, same=1, newer=1, added=0, conflicts=[],
+                          identicalFiles=dict(previous=event(-18)["time"].isoformat(), weeks=[1]))
+        audit["scheduleComparison"] = comparison
+        lines = schedule_coverage_lines("nfl", data, NOW)
+        extra = [s for s in lines if "Identical weekly file" in s]
+        self.assertEqual(len(extra), 1)
+        self.assertIn("Week 1", extra[0])
+        self.assertIn(event(-18)["time"].isoformat(), extra[0])
+        self.assertEqual([s for s in lines if s not in extra], original)
+
     def test_schedule_commit_does_not_refresh_weekly_or_board_files(self):
         data = self.schedule_data()
         audit = data["audit"]
@@ -1099,6 +1114,37 @@ class ResultCoverage(unittest.TestCase):
         self.assertIn("Week 0", lines[0])
         self.assertIn("need weekly only 1, both sources 1", lines[0])
         self.assertIn(old.isoformat(), lines[0])
+
+    def test_identical_weekly_file_separates_new_checks_from_existing_lag(self):
+        tick = timedelta(microseconds=1)
+        earlier = NOW - timedelta(hours=1)
+        old = earlier - timedelta(hours=1)
+        rows = {str(i): dict(event(-7), week=0, time=earlier - timedelta(hours=6) + delta, generated=old)
+                for i, delta in enumerate([timedelta(), tick, timedelta(hours=1), timedelta(hours=1)+tick])}
+        rows["other"] = dict(event(-7), week=1, generated=old)
+        rows["recent"] = dict(event(-7), week=2, generated=earlier)
+        data = score_evidence(rows, {"0": "Score recorded", "1": "Score recorded"})
+        audit = data["audit"]
+        identical = dict(previous=earlier.isoformat(), weeks=[0, 2])
+        summary = dict(previous="a"*10, same=3, conflicts=[], added=0, newer=0, identicalFiles=identical)
+        audit.update(scheduleComparison=summary, scheduleCommittedAt=NOW.isoformat())
+        def details():
+            return [s for s in result_coverage_lines(data, NOW) if "Identical weekly file" in s]
+        lines = details()
+        self.assertEqual(len(lines), 2)
+        self.assertIn("Week 0 | already due | need weekly only 1, both sources 0", str(lines))
+        self.assertIn("Week 0 | newly due | need weekly only 1, both sources 1", str(lines))
+        audit["boardCommittedAt"] = data["generated"] = NOW.isoformat()
+        self.assertEqual(details(), lines)
+        for bad in [dict(previous=NOW.isoformat()), dict(previous=(old-tick).isoformat()),
+                    dict(previous=(earlier+tick).isoformat()), dict(weeks=[]), dict(weeks=[0, 0]),
+                    dict(weeks=[False]), dict(weeks=[3]), dict(extra="private")]:
+            with patch.dict(identical, bad), self.assertRaises(ValueError):
+                details()
+        with patch.dict(summary, conflicts=[2]), self.assertRaises(ValueError):
+            details()
+        del summary["identicalFiles"]
+        self.assertEqual(details(), [])
 
     def test_overdue_snapshot_timing_counts_only_missing_weekly_scores(self):
         tick = timedelta(microseconds=1)

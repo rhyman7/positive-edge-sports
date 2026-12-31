@@ -987,3 +987,9 @@ Recent kickoff counts still exclude starts exactly 24 hours old. At that boundar
 Private football collection stores `scheduleCommittedAt` by league in local revision metadata. Each league’s `audit.scheduleCommittedAt` contains only its own UTC commit time. Reviews with this metadata also retain `audit.boardCommittedAt` when available even without overdue scores. Older reviews can omit these fields.
 
 For each file in the daily refresh plan, compare generation time and the corresponding commit with the last affected kickoff minus 24 hours. For an overdue weekly score, use the scheduled kickoff plus six hours and the schedule commit. A warning requires generation strictly before the target and a recorded commit at or after it. These comparisons supply no score, grade or evidence of a file change.
+
+### Identical weekly files at two schedule commits
+
+Optional private `audit.scheduleComparison.identicalFiles` records the earlier UTC commit time in `previous` and sorted, unique populated week numbers in `weeks`. It requires two strictly increasing commit times. These weeks are a subset of `same` and exclude timestamp conflicts, new files and pending rounds. Equal file times alone cannot populate this field.
+
+For overdue games, the file must predate kickoff plus six hours and the current schedule commit must reach that instant. The check was already due if the earlier commit also reached it. Otherwise it is newly due. Both groups overlap the existing schedule lag counts. The daily refresh plan compares the same file with the last affected kickoff minus 24 hours. No counts enter grading.

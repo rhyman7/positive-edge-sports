@@ -1600,3 +1600,7 @@ Run `PYTHONPATH=tests python -m unittest test_evaluation test_coverage test_refr
 ## Withdrawn weekly scores · December 31, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k score_withdrawals -k score_revisions -k recent_results -k schedule_checkpoint`. Remove a weekly score while keeping the exact listing. Check matching and retimed archives before and at six hours and beyond one day. Compare grades, alerts and outcomes with a build without the comparison links. Cover Week 0 moves shared with score revisions, similar IDs, invalid counts, mismatched gaps, keyboard return and older reviews.
+
+## Weekly files unchanged at two commits · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness -k identical_weekly -k schedule_commit -k overdue_snapshot -k shared_refresh -k schedule_checkpoint -k refresh_by_file`. Compare identical bytes, equivalent JSON with a whitespace change and equal commit times for both leagues. Check Week 0, a fractional generation time within a Git second, both six-hour boundaries and the rolling pregame minimum. Remove the board clock, try malformed or conflicting file evidence and verify that evaluations and alerts remain unchanged.

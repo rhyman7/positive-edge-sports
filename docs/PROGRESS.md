@@ -3044,3 +3044,13 @@ Private football comparisons now link withdrawn weekly scores to the current rem
 The standalone build and 656 tests passed, including 18 focused synthetic checks and 47 public release and forward checks. Browser acceptance remains open because the Chromium executable is missing.
 
 At 2:57 a.m. Eastern the NFL, college and board revisions were unchanged from the previous review. No new result was verified. Next, check for a fresh college Week 20 file before noon and reconcile the three outstanding December 30 games against the original archive. Keep the earlier kickoff discrepancy excluded. NFL Week 17 still needs a fresh file before the 8:15 p.m. kickoff.
+
+## Identify weekly files unchanged at two commits · December 31, 2026
+
+Schedule comparisons now distinguish identical weekly files from files with only matching timestamps. Private Data health filters separate score checks already due at the earlier commit from checks that became due by the later commit. The daily refresh plan flags identical files that still miss the pregame minimum. No extra source reads, grades or gap alerts were added. The original 67-game cohort, exclusions, adverse results and models are unchanged.
+
+The standalone build and 661 tests passed, including 25 focused synthetic checks and 47 release and forward checks. Browser acceptance remains open because the Chromium launcher lacks its executable.
+
+At 3:48 a.m. Eastern, the seven-day board matched 16 NFL and 11 college starts by ID, ordered teams and kickoff in the checked weeks. A limited Week 20 replay compared college revisions `6f9793605f` and `78a1ddc9c2`. The weekly file was byte-identical. One December 30 score check was already due and two became due between commits. The weekly file and corresponding archive at board `ee8019f2d3` still lacked all three scores. No new result was verified.
+
+Next, check Week 20 for a file generated at or after 1:30 a.m. Eastern and obtained before noon to cover all three checks and four December 31 starts. Confirm any scores against the original archive across weeks. Keep the earlier kickoff discrepancy excluded. NFL Week 17 still needs a fresh file before 8:15 p.m. Eastern.

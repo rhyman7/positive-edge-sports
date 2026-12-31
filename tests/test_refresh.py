@@ -293,6 +293,37 @@ class PrivateOutput(unittest.TestCase):
             render.assert_not_called()
             self.assertFalse(self.output.exists())
 
+    def test_schedule_checkpoint_identical_weekly_files_require_exact_bytes(self):
+        old, current = "a"*40, "b"*40
+        earlier = refresh.utc("2026-12-13T12:00Z")
+        updated = earlier + timedelta(microseconds=1)
+        folder = self.folder / "weeks"
+        folder.mkdir()
+        for league in ("NFL", "CFB"):
+            week = int(league == "NFL")
+            index = dict(season=2026, weeks=[dict(week=week, games=1, ids=["1"])])
+            start = "2026-12-13T07:00Z"
+            if league == "NFL":
+                game = dict(id="2026_01_A_B", away="Alpha", home="Beta", start=start,
+                            awayScore=None, homeScore=None)
+                body = dict(schedule=dict(week=week, games=[game], byes=[]))
+            else:
+                game = dict(id="1", week=0, completed=False, timeTbd=False, start=start,
+                            away=dict(name="Alpha", key="alpha", abbr="A"),
+                            home=dict(name="Beta", key="beta", abbr="B"))
+                body = dict(weekGames=[game])
+            raw = json.dumps(dict(season=2026, week=week, generatedAt=updated.isoformat(), **body)).encode()
+            (folder / f"{week}.json").write_bytes(raw)
+            for prior, hours, same in [(raw, 1, True), (raw + b" ", 1, False), (raw, 0, False)]:
+                responses = [b"", old.encode(), str(int(earlier.timestamp())).encode(), json.dumps(index).encode(), prior]
+                with patch("refresh.git", side_effect=responses) as git:
+                    summary = refresh.compare_schedule(None, self.folder, league, old, current,
+                                                       earlier + timedelta(hours=hours), index, {week: updated})
+                self.assertEqual(git.call_count, 5)
+                self.assertEqual(summary.pop("identicalFiles", None),
+                                 dict(previous=earlier.isoformat(), weeks=[week]) if same else None)
+                self.assertEqual(summary, dict(same=1, conflicts=[], added=0, newer=0))
+
     def test_schedule_checkpoint_protects_index_and_pending_weeks(self):
         current, old = "a" * 40, "b" * 40
         committed = refresh.utc("2026-12-13T12:00Z")
@@ -2558,7 +2589,7 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(review["audit"].pop("scheduleComparison"), summary)
             self.assertEqual(review, baseline)
 
-    def collect_weekly_changes(self, prior, old, current, now):
+    def collect_weekly_changes(self, prior, old, current, now, *, earlier=None):
         def source(cache, op, *args):
             if op == "rev-parse":
                 return (old if args[0].endswith("^{commit}") else current).encode()
@@ -2566,7 +2597,8 @@ class PrivateOutput(unittest.TestCase):
                 return b"data/season.json\ndata/weeks/1.json"
             if op == "show":
                 if "--format=%ct" in args:
-                    return str(int(now.timestamp())).encode()
+                    commit = earlier if earlier and args[-1] == old else now
+                    return str(int(commit.timestamp())).encode()
                 ref, name = args[0].split(":")
                 if ref == old and name.endswith("1.json"):
                     return json.dumps(prior).encode()
@@ -2581,6 +2613,30 @@ class PrivateOutput(unittest.TestCase):
             refresh.collect(target, False, since_schedules={"nfl": old}, arrivals=arrivals, score_revisions=edits)
         refs = (target / "revisions.json").read_bytes()
         return refs, arrivals, edits
+
+    def test_identical_weekly_file_preserves_gap_counts_and_grading(self):
+        write, now = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        week = json.loads((self.folder / path).read_bytes())
+        week["schedule"]["games"][0].update(awayScore=None, homeScore=None)
+        week["generatedAt"] = "2026-12-12T17:59:59.999999Z"
+        write(path, week)
+        baseline = season.integrate(self.folder, "nfl", now)
+        due = refresh.utc("2026-12-12T18:00Z")
+        refs, arrivals, edits = self.collect_weekly_changes(
+            week, "a"*40, "b"*40, due, earlier=due - timedelta(seconds=1)
+        )
+        self.assertNotIn(b"2026_01_A_B", refs)
+        write("revisions.json", refs)
+        review = season.integrate(self.folder, "nfl", now, score_revisions=edits["nfl"])
+        season.reconcile_arrivals(review, arrivals["nfl"], now)
+        lines = season.coverage_lines("nfl", review, now)
+        self.assertIn("Identical weekly file | Week 1 | newly due | need weekly only 1, both sources 0", str(lines))
+        self.assertNotIn("2026_01_A_B", str(lines))
+        self.assertEqual(season.current_football_gaps(review, now), season.current_football_gaps(baseline, now))
+        self.assertEqual(review["audit"].pop("scheduleCommittedAt"), due.isoformat())
+        self.assertEqual(review["audit"].pop("scheduleComparison")["identicalFiles"]["weeks"], [1])
+        self.assertEqual(review, baseline)
 
     def test_score_revisions_reconcile_with_current_archive_without_regrading(self):
         write, _ = self.verified_nfl_fixture()

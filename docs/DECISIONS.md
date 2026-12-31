@@ -1445,3 +1445,7 @@ The 24-hour cutoff limits the recent kickoff list. A delayed weekly score can re
 ## Follow withdrawn weekly scores without carrying scores forward · December 31, 2026
 
 Use the earlier weekly file only to identify the withdrawal and the original week. Join the current listing after evaluation. An unchanged matchup with a missing weekly score can require a reminder even before six hours. At six hours, link to the existing gap so the same game never creates a second overdue alert. Keep mismatched listings in the separate identity checks.
+
+## Check weekly file bytes independently of repository activity · December 31, 2026
+
+Compare both validated weekly files already read for the selected schedule revisions. Use exact bytes so even a formatting change prevents an identical-file claim. The two commits cannot establish what happened between them. Keep the schedule check independent of the board clock. Split the existing overdue count at the earlier commit and preserve the current alert totals. Git commit times have whole-second precision. Retain fractional seconds when comparing file generation and check deadlines.

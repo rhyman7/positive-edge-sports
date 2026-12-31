@@ -213,11 +213,13 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
 
     newer = 0
     conflicts = []
+    identical = []
     after_season = WeeklyEvidence(league, manifest, committed.replace(microsecond=999999))
     if after_season.indexed.keys() != times.keys():
         raise SourceFormatError(f"Incomplete current {league} weekly timestamps")
     for number in sorted(times):
-        latest = source_json((folder / "weeks" / f"{number}.json").read_bytes())
+        current_raw = (folder / "weeks" / f"{number}.json").read_bytes()
+        latest = source_json(current_raw)
         if utc(latest["generatedAt"]) != times[number]:
             raise SourceFormatError(f"Invalid current {league} week {number}")
         after = after_season.add(number, latest)
@@ -239,8 +241,13 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
             newer += 1
         elif before != after:
             conflicts.append(number)
+        elif after and earlier < committed and raw == current_raw:
+            # Equal clocks or equivalent parsed rows alone cannot establish this.
+            identical.append(number)
     summary = dict(added=len(times) - len(indexed), newer=newer,
                    same=len(indexed) - newer, conflicts=conflicts)
+    if identical:
+        summary["identicalFiles"] = dict(previous=earlier.isoformat(), weeks=identical)
     changes = weekly_event_changes(before_season.events, after_season.events,
                                    arrivals=arrivals, score_revisions=score_revisions)
     if changes:
