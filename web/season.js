@@ -2032,6 +2032,10 @@ function openStart(index) {
     top: scroll.scrollTop,
     left: scroll.scrollLeft,
   };
+  openMatchupCard(game);
+}
+
+function openMatchupCard(game) {
   selected = game.id;
   page = "Board";
   configure();
@@ -5433,7 +5437,109 @@ function board() {
   return `<div class="grid"><aside><div class="row"><h2>${league.toUpperCase()}</h2><small>${shown.length} ${unit}${shown.length === 1 ? "" : "S"}</small></div><div class="list">
     ${shown.map((row) => matchupButton(row, overlaps.get(row.id))).join("")}</div></aside>${g.scheduleOnly ? weeklyDetails(g, overlap) : details(g, overlap)}</div>`;
 }
+// Group by the weekly listing at build time, including games with no board
+// card. A moving device clock can update warnings but cannot supply a final.
+function teamScheduleRows(team) {
+  const index = reminderIndex();
+  if (!index || !d.notebookChecks || !Object.hasOwn(d.teams, team)) return;
+  const { games, weeks } = index;
+  const built = reviewTime(data.built);
+  const rows = [];
+  for (const [id, game] of games) {
+    if (Array.isArray(game.result)) continue;
+    const check = d.notebookChecks[id];
+    if (!check) return;
+    if (!Array.isArray(check.pair) || !check.pair.includes(team)) continue;
+    const [away, home] = check.pair;
+    const { week, start, result, missingWindow } = game;
+    const file = weeks.get(week);
+    if (!sameBookTeams({ away, home }, check.pair) ||
+        !check.pair.every(t => Object.hasOwn(d.teams, t)) ||
+        unresolvedTeams(game.away, game.home) || d.outcomes?.[id] ||
+        check.time !== start || check.updated !== file.updatedText ||
+        check.overdue !== game.overdue) return;
+    const kind = !start ? "pending" : missingWindow === "Before kickoff" ? "scheduled" : "results";
+    const time = start ? reviewTime(start) : null;
+    let link;
+    if (kind === "results" && time < built && archiveLabels.has(check.archive) &&
+        (result === "unverified" || check.reason === bookMissingReason(check.updated, preciseInstant(start))))
+      link = weeklyResultEvidence(id, { away, home, start }, check);
+    rows.push({ id, game, file, kind, time, away, home, link });
+  }
+  rows.sort((a, b) => a.time - b.time || a.game.week - b.game.week || a.id.localeCompare(b.id));
+  let coverage;
+  try {
+    coverage = boardWindow(d, games, weeks, built);
+  } catch {
+    // The weekly schedule is independently usable when board checks fail.
+  }
+  for (const row of rows) {
+    const entry = coverage?.rows.get(row.id);
+    if (entry) {
+      row.card = startCard(entry);
+      if (entry.hidden || row.card) row.entry = entry;
+    }
+  }
+  return { rows, built };
+}
+
+function teamScheduleContent(team) {
+  const schedule = teamScheduleRows(team);
+  if (!schedule)
+    return '<p class="warning">Weekly schedule unavailable. Check the weekly files and team mappings in Data health.</p>';
+  const { rows, built } = schedule;
+  function status({ id, game, time, file, kind, link, entry, card }) {
+    if (kind === "pending") return "Kickoff unknown";
+    if (kind === "results") {
+      const label = game.result === "unverified" ? "Unverified final" : game.missingWindow;
+      if (!link) return time === built
+        ? label + " · Check from " + bookUTC(preciseInstant(game.start, 6))
+        : label + " · Check evidence in Data health";
+      return `${label} · ${evidenceLabels[gapEvidence(link.gap)]}<br>
+        <button type="button" data-team-result="${esc(id)}" data-schedule-team="${name(team)}"
+          aria-haspopup="dialog" aria-label="Review result evidence for event ${esc(id)}">Review result evidence</button>`;
+    }
+    const open = card ? `<br><button type="button" data-team-match="${esc(id)}"
+      data-schedule-team="${name(team)}" aria-label="Open matchup for event ${esc(id)}">Open matchup</button>` : "";
+    const source = time > built + weeklyWindow ? "Beyond seven days"
+      : !entry ? "Board comparison unavailable"
+      : entry.hidden ? esc(entry.status) + " · " + esc(entry.reason)
+      : entry.status === "Shown" ? "Board and weekly" : "Schedule only";
+    const age = stale(file.updatedText, 24, preciseInstant(game.start))
+      ? '<span class="warning">Over 24 hours at kickoff</span>'
+      : "Within 24 hours at kickoff";
+    return `${source}<span class="warning" data-later-start="${time}"></span><br>Weekly file · ${age}${open}`;
+  }
+  function group(kind, title) {
+    const items = rows.filter(row => row.kind === kind);
+    if (!items.length) return "";
+    return `<section><h3>${title} · ${items.length}</h3><ul>${items.map(row => `
+      <li><strong>${schedulePair(row.away, row.home)}</strong><br>
+      Week ${row.game.week} · Event ${esc(row.id)}<br>
+      ${row.time === null ? "" : exactKickoff(row.game.start) + "<br>"}
+      ${status(row)}<br>Weekly update · ${stamp(row.file.updatedText)} · <span data-file-age="${row.file.index}"></span></li>`).join("")}</ul></section>`;
+  }
+  const { gaps, unlisted } = d.audit.inventory;
+  return `<p>Weekly listings at ${bookUTC(data.built)} with both teams identified. Verified finals and board-only games are excluded. Ages at kickoff assume no file updates.</p>
+    ${gaps?.length || unlisted?.length ? '<p class="warning">Check weekly file gaps in Data health.</p>' : ""}
+    ${rows.length ? "" : "<p>No matching weekly listings. Coverage can be incomplete.</p>"}
+    ${group("scheduled", "Scheduled")}${group("pending", "Kickoff pending")}${group("results", "Unresolved results")}`;
+}
+
+function openTeamSchedule(button) {
+  const team = button.dataset.teamSchedule;
+  if (page !== "Teams" || !football || !d.audit?.inventory || !Object.hasOwn(d.teams, team)) return;
+  const dialog = document.createElement("dialog");
+  dialog.id = "teamSchedule";
+  dialog.setAttribute("aria-labelledby", "teamScheduleTitle");
+  dialog.innerHTML = `<div class="row"><h2 id="teamScheduleTitle">${name(team)} · Weekly schedule</h2>
+    <button type="button" autofocus>Close</button></div>${teamScheduleContent(team)}`;
+  document.body.append(dialog);
+  showReview(dialog, button);
+}
+
 function rankings() {
+  const schedules = football && d.audit?.inventory && d.weeklyV1 && d.notebookChecks;
   const field = Number($("sort").value),
     q = $("search").value.trim().toLowerCase();
   const lower = (football ? [7, 8, 9, 10, 11] : [5, 7, 8, 11]).includes(field);
@@ -5446,12 +5552,14 @@ function rankings() {
   const cols = [...new Set([field, 0, 3, 8, 6, 11])];
   return `<article><h2>${metrics[field]} · ${lower ? "lowest" : "highest"} first</h2><p>${coverage()} · Rank always refers to ${metrics[0].toLowerCase()}.</p>
     ${table(
-      ["Team", "Rank", ...cols.map((i) => metrics[i])],
+      ["Team", "Rank", ...(schedules ? ["Weekly games"] : []), ...cols.map((i) => metrics[i])],
       all
         .filter((t) => t.toLowerCase().includes(q))
         .map((t) => [
           `<button class="tableButton" data-team="${esc(t)}">${name(t)}</button>`,
           rank(t),
+          ...(schedules ? [`<button type="button" class="tableButton" data-team-schedule="${name(t)}"
+            aria-haspopup="dialog" aria-label="Schedule and result checks for ${name(t)}">Schedule</button>`] : []),
           ...cols.map((i) => display(d.teams[t][i], i)),
         ]),
     )}
@@ -7087,6 +7195,19 @@ document.addEventListener("click", (e) => {
   if (x.duplicateEvent !== undefined) return reviewDuplicate(b);
   if (x.earlyEvent !== undefined) return reviewEarly(b);
   if (x.gapEvent !== undefined) return reviewGap(b);
+  if (x.teamSchedule !== undefined) return openTeamSchedule(b);
+  if (x.teamResult !== undefined || x.teamMatch !== undefined) {
+    if (page !== "Teams" || !football || !d.audit?.inventory) return;
+    const id = x.teamResult ?? x.teamMatch;
+    const row = teamScheduleRows(x.scheduleTeam)?.rows.find(r => r.id === id);
+    if (x.teamResult !== undefined) {
+      if (row?.link) showGapReview(b, row.link, "nearby");
+    } else if (row?.card) {
+      $("teamSchedule").close();
+      openMatchupCard(row.card);
+    }
+    return;
+  }
   if (x.nearbyEvent !== undefined) {
     const link = nearbyEvidence(x.nearbyMatch, x.nearbyTeam, x.nearbyEvent);
     if (link) showGapReview(b, link, "nearby");

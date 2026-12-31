@@ -3074,3 +3074,13 @@ At 7:00 a.m. Eastern, board `0a2cfb434b` matched all 16 NFL and 11 college start
 The standalone build and 667 tests passed, including four focused checks and 47 release and forward checks. The browser suites could not launch because the Chromium executable is missing. Keyboard return and responsive layout still need browser verification.
 
 Next, check for a college Week 20 file generated at or after 1:30 a.m. Eastern and obtained before noon to cover the three overdue checks and four December 31 starts. Compare any weekly finals against unique original archive entries across weeks and retain the earlier kickoff exclusion. NFL Week 17 needs a file generated at or after 8:15 p.m. Eastern December 30 and obtained before the December 31 kickoff at 8:15 p.m.
+
+## Weekly schedule and result checks from Rankings · December 31, 2026
+
+NFL and college Rankings now group one team's scheduled games, pending kickoff times and unresolved results. The view shows weekly file age now and at kickoff, withheld games and links to matching seven-day cards and result evidence. It excludes board-only listings, games without two mapped teams and verified finals. No model, grade, exclusion, adverse result or membership in the original 67-game cohort changed.
+
+The standalone build and 670 automated tests passed, including three focused schedule tests and 47 release and forward checks. A simulated dialog check covered focus return and retained filters. Both browser suites stopped before launch because Chromium was missing. Responsive layout and keyboard checks in a browser remain open.
+
+At 7:57 a.m. Eastern, board `b6663355c7` matched all 16 NFL and 11 college starts in the next seven days against NFL Weeks 17–18 and college Week 20 by ID, kickoff and team order. The four college games and one NFL game today still need newer weekly files to stay within 24 hours at kickoff. Three December 30 archive scores still lacked weekly confirmation. This check did not verify a new result or establish archive uniqueness across weeks.
+
+Next, look for a Week 20 file generated at or after 1:30 a.m. Eastern and obtained before noon. Check weekly finals against unique original archive entries across weeks and preserve the earlier kickoff exclusion. Week 17 needs an NFL file generated at or after 8:15 p.m. Eastern December 30 and obtained before the December 31 kickoff at 8:15 p.m.

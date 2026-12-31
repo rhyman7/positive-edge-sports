@@ -144,6 +144,19 @@ dialog {
   background: var(--panel);
   padding: 30px;
 }
+#teamSchedule {
+  width: min(94vw, 580px);
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+#teamSchedule ul {
+  list-style: none;
+  padding: 0;
+}
+#teamSchedule li {
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
 dialog::backdrop {
   background: #0a101cfa;
 }

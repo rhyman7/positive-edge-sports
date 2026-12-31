@@ -380,6 +380,12 @@ Choose **Open game** on an eligible row, then **Back to coverage** to restore th
 
 A college game can have a scheduled start before either opponent is known. Look for **Opponent pending** in Data health. These listings stay out of Matchups until the teams can be identified. The kickoff may also be pending.
 
+## Check one football team's weekly schedule
+
+In **Rankings**, choose **Schedule** beside an NFL or college team. Scheduled games appear first, then games awaiting kickoff times and unresolved results. Only weekly listings with both teams identified appear here. A missing game does not establish a bye. Check **Data health** for file gaps, unmapped opponents and board-only listings.
+
+Compare the current weekly file age with its age at kickoff if unchanged. **Open matchup** goes to the exact card in the seven-day window, including schedule-only cards. Withheld starts show the reason. **Review result evidence** opens the weekly and archive checks for an unresolved game. Press Escape to return to the schedule, then Escape again to return to the same ranking and search.
+
 ## Check the games around a football matchup
 
 Open **Nearby weekly starts** in Matchups or inside a later game's **Compare histories** dialog. Each team has its own earlier and later listings with opponent, Eastern kickoff, event ID and weekly update time. The interval shows elapsed hours and whole minutes from the selected kickoff, including across daylight saving changes. A missing listing does not establish a bye or confirm time off.

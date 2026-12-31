@@ -235,6 +235,37 @@ def locate_board_event(browser, url, width):
     search.fill("Event <img src=x>")
     assert not page.locator("img").count()
     assert page.evaluate("priorBoard===JSON.stringify([d,notes,localStorage])")
+    # Join the identified gap to the same mapped teams as the ranking.
+    page.evaluate("""() => {
+      for (const gap of d.audit.gaps) {
+        const check=d.notebookChecks[gap.id];
+        check.reason=gap.reason;
+        gap.pair=check.pair;
+      }
+    }""")
+    page.click("nav [data-page=Teams]")
+    search.fill("visit")
+    page.select_option("#sort", "8")
+    schedule = page.get_by_role("button", name="Schedule and result checks for Visitors")
+    schedule.press("Enter")
+    panel = page.get_by_role("dialog", name="Visitors · Weekly schedule")
+    assert "Scheduled · 5" in panel.inner_text()
+    assert "Kickoff pending · 2" in panel.inner_text()
+    assert "Unresolved results · 3" in panel.inner_text()
+    assert panel.locator("[data-team-match]").count() == 2
+    assert panel.evaluate("el=>el.scrollWidth<=el.clientWidth")
+    result = panel.locator('[data-team-result="3"]')
+    result.press("Enter")
+    assert "Overdue score" in page.get_by_role("dialog", name="Weekly evidence").inner_text()
+    page.keyboard.press("Escape")
+    expect(result).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(schedule).to_be_focused()
+    assert page.input_value("#sort") == "8" and search.input_value() == "visit"
+    schedule.press("Enter")
+    panel.locator('[data-team-match="100"]').press("Enter")
+    expect(page.locator("#match")).to_be_focused()
+    assert page.evaluate("selected==='100'")
     page.evaluate("d.weeklyV1.push(d.weeklyV1[0])")
     search.fill("Event 1")
     assert "Weekly status unavailable" in page.inner_text("#view") and not link.count()

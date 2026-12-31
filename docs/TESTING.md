@@ -1612,3 +1612,9 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Nearby kickoffs and unresolved results · December 31, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage.AdjacentStarts test_matchup_freshness -k nearby -k AdjacentStarts`. Check the fall clock change, a microsecond interval, simultaneous starts, similar IDs, team order and conflicting or duplicated evidence. Confirm that an archive score without a weekly final stays unverified on both sides of six hours. Run `python tests/context_browser.py` with Chromium. In Nearby weekly starts, open the result evidence with Enter, dismiss it with Escape and check focus, draft contents and file ages.
+
+## Weekly games from football Rankings · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k ranking_schedule`. Check overlapping team names, week zero, simultaneous games, the 24-hour freshness and seven-day coverage limits, hidden games, pending times and the six-hour result boundary. Try duplicate IDs, mismatched clocks and stale card or evidence links. Verify that basketball rankings stay unchanged.
+
+Run `python tests/context_browser.py` with Chromium. In Rankings, narrow a team search, change the sort, open Schedule and inspect an overdue result. Press Escape twice and check both focus returns and unchanged controls. Open the schedule again and launch a different matchup. Check the selected ID and keyboard focus at each width.

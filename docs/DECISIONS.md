@@ -1457,3 +1457,7 @@ A board update can change other games in the same archive while leaving a missin
 ## Check the previous game from the football matchup · December 31, 2026
 
 Show elapsed time between scheduled starts. Local calendar days can conceal a clock change, and a kickoff cannot establish how long a team rested. Keep simultaneous listings separate. Reuse the weekly evidence checks for the earlier game and repeat them when opening the dialog. Explain why the game is absent from verified team history without assuming a saved forecast or membership in the prospective cohort. Keep the original build clock for result status.
+
+## Keep a team's weekly games visible outside Matchups · December 31, 2026
+
+Use the weekly index and its team mapping to group open games in Rankings. Require both names and keep verified results in team history. The seven-day comparison can fail independently of the weekly file. Show the available schedule when that happens and withhold card links. Recheck each destination when the reader selects it. Keep results tied to the build clock even as weekly files age and scheduled starts pass.

@@ -31,6 +31,117 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_ranking_schedule_checks_exact_teams_clocks_and_result_evidence(self):
+        self.run_script(r"""
+league="cfb"; page="Teams";
+const when=s=>"2026-10-"+s+"+00:00";
+const updated=data.built=when("24T12:00:00");
+const end=when("31T12:00:00"), later=when("31T12:00:00.000001");
+const first=when("25T12:00:00"), late=when("25T12:00:00.000001");
+const previous=when("24T06:00:00"), early=when("24T06:00:00.000001");
+const teams=["Alpha","<Other>","Alpha State","Beta"];
+const rows=[["10",late],["01",previous],["1",first],["3",later],["4",null],
+  ["5",early],["6",previous,"unverified"],["7",end],["8",previous,[0,0]],["9",null]];
+const checks={}, starts=[], gaps=[], games=[], weeklyListings=[];
+for(const [id,time,result] of rows){
+  const pair=id==="9"?teams.slice(2):id==="8"?null:teams.slice(0,2);
+  const reason=result==="unverified"?"Score conflict":!time?"Kickoff unknown":
+    time<updated?"Post-kickoff file missing score":"Awaiting kickoff";
+  const archive=time && time<updated?"Score recorded":"No score";
+  if(!Array.isArray(result)) checks[id]={time,pair,reason,updated,archive,overdue:id==="01"};
+  if(id==="01"||id==="6") gaps.push({id,week:0,time,pair,reason,archive,updated,
+    away:"A",home:"B",final:id==="6"});
+  if(time>updated && time<=end){
+    const card={id,time,weeklyAt:updated,codes:["A","B"],away:"Alpha",home:"<Other>"};
+    const hidden=id==="7", only=id==="10";
+    if(only) weeklyListings.push({...card,scheduleOnly:true});
+    else if(!hidden) games.push({...card,matched:true});
+    starts.push({id,time,weeklyAt:updated,away:"A",home:"B",hidden,
+      status:hidden?"Withheld":only?"Absent":"Shown",
+      reason:hidden?"<Revised>":only?"Schedule only":"Teams and kickoff agree"});
+  }
+}
+const file={week:0,updated,games:10,verified:1,unverified:1,missing:8,undated:2,overdue:1};
+Object.assign(d,{games,weeklyListings,notebookChecks:checks,evaluation:{finals:2},
+  weeklyV1:rows.map(([id,t,r])=>[id,0,"A","B",t,r??null]),
+  teams:Object.fromEntries(teams.map(t=>[t,[]])),
+  audit:{weeklyCount:10,verified:1,overdue:1,undated:2,inventory:{weeks:[file],gaps:[],unlisted:[]},
+    gaps,starts,end,expected:3,matched:1,hidden:1,withheld:1,absent:1,onlyBoard:0}});
+const original=JSON.stringify([d,notes]);
+const view=()=>teamScheduleContent("Alpha");
+const html=view();
+assert.match(html,/Scheduled · 4/);
+assert.match(html,/Kickoff pending · 1/);
+assert.match(html,/Unresolved results · 3/);
+assert.match(html,/Event 1<.*Within 24 hours at kickoff.*Event 10<.*Over 24 hours at kickoff/s);
+assert.match(html,/Board and weekly/);
+assert.match(html,/Schedule only/);
+assert.match(html,/Withheld · &lt;Revised&gt;/);
+assert.match(html,/Beyond seven days/);
+assert.match(html,/&lt;Other&gt;/);
+assert.doesNotMatch(html,/<Other>|<Revised>|Event [89]</);
+assert.match(html,/Overdue/);
+assert.match(html,/First six hours/);
+assert.match(html,/Unverified final/);
+assert.match(html,/Scores disagree/);
+assert.equal((html.match(/data-team-result=/g)||[]).length,3);
+assert.equal((html.match(/data-team-match=/g)||[]).length,2);
+assert.match(html,/data-team-match="10"/);
+assert.doesNotMatch(html,/data-team-match="7"/);
+assert.equal((html.match(/data-file-age="0"/g)||[]).length,8);
+assert.equal(JSON.stringify([d,notes]),original);
+let opened;
+showGapReview=(button,link,source)=>{opened=[link.gap.id,source]};
+const click=()=>handlers.click({target:{closest:()=>({dataset:{teamResult:"01",scheduleTeam:"Alpha"}})}});
+click();
+assert.deepEqual(opened,["01","nearby"]);
+opened=null;
+gaps[0].home="X";
+click();
+assert.equal(opened,null);
+assert.doesNotMatch(view(),/data-team-result="01"/);
+gaps[0].home="B";
+let closed=false;
+document.getElementById=id=>id==="teamSchedule"?{close(){closed=true}}:null;
+openMatchupCard=card=>{opened=card};
+const match=()=>handlers.click({target:{closest:()=>({dataset:{teamMatch:"10",scheduleTeam:"Alpha"}})}});
+weeklyListings[0].home="Beta";
+match();
+assert.equal(opened,null);
+assert.ok(!closed);
+weeklyListings[0].home="<Other>";
+match();
+assert.ok(closed);
+assert.equal(opened,weeklyListings[0]);
+starts[0].home="X";
+assert.match(view(),/Board comparison unavailable/);
+assert.doesNotMatch(view(),/Board and weekly/);
+checks["10"].updated=previous;
+assert.match(view(),/Weekly schedule unavailable/);
+checks["10"].updated=updated;
+d.weeklyV1.push(d.weeklyV1[0]);
+assert.match(view(),/Weekly schedule unavailable/);
+""")
+
+    def test_ranking_schedule_nfl_week_zero_and_incomplete_coverage(self):
+        self.run_script(r"""
+league="nfl"; page="Teams";
+const updated=data.built="2026-10-31T12:00:00+00:00";
+const id="2026_00_A_B";
+Object.assign(d,{teams:{Alpha:[],Beta:[],Other:[]},weeklyV1:[[id,0,"A","B",updated,null]],
+  notebookChecks:{[id]:{pair:["Alpha","Beta"],time:updated,updated,overdue:false,
+    archive:"No score",reason:"Awaiting kickoff"}},evaluation:{finals:0},
+  audit:{weeklyCount:1,verified:0,gaps:[],inventory:{gaps:[1],unlisted:[],
+    weeks:[{week:0,games:1,missing:1,verified:0,unverified:0,updated}]}}});
+assert.match(teamScheduleContent("Beta"),/First six hours/);
+assert.match(teamScheduleContent("Beta"),/Week 0/);
+assert.match(teamScheduleContent("Other"),/No matching weekly listings/);
+assert.match(teamScheduleContent("Other"),/weekly file gaps/i);
+assert.doesNotMatch(teamScheduleContent("Beta"),/data-team-result=/);
+d.notebookChecks[id].pair=null;
+assert.doesNotMatch(teamScheduleContent("Alpha"),/Event 2026/);
+""")
+
     def test_nearby_starts_use_elapsed_time_and_keep_simultaneous_games(self):
         self.run_script(r"""
 const earlier="2026-10-31T16:00:00+00:00", selectedAt="2026-11-01T17:00:00+00:00";
@@ -2695,6 +2806,45 @@ Object.assign(d, {games:[card], outcomes:{}, evaluation:{finals:0},
 selected = card.id;
 const due = preciseInstant(start, 6);
 """ + checks)
+
+    def test_ranking_schedule_returns_focus_without_resetting_team_filters(self):
+        self.run_card_score_script(r"""
+page="Teams";
+d.teams={Alpha:[],Beta:[],Gamma:[],Delta:[]};
+Object.assign(d,{week:1,plays:0,through:"2026-10-31",count:0});
+metrics=Array(12).fill("Field");
+fields.sort={value:"8"};
+fields.search={value:"alph"};
+assert.match(rankings(),/data-team-schedule="Alpha"/);
+assert.doesNotMatch(rankings(),/data-team-schedule="Beta"/);
+football=false;
+assert.doesNotMatch(rankings(),/data-team-schedule/);
+football=true;
+let close, opened=0;
+const dialog={
+  setAttribute(k,v){this[k]=v;},
+  querySelector(){return {addEventListener(){}};},
+  addEventListener(type,fn){if(type==="close")close=fn;},
+  showModal(){opened++;},remove(){this.removed=true;}
+};
+document.createElement=()=>dialog;
+document.body={append(){}};
+updateTimes=()=>{};
+const trigger={dataset:{teamSchedule:"Alpha"},hasAttribute:()=>false,closest:()=>null,
+  focus(){document.activeElement=this;}};
+const state=()=>JSON.stringify([page,selected,query,notes,d,fields.sort,fields.search]);
+const before=state();
+handlers.click({target:{closest:()=>trigger}});
+assert.equal(opened,1);
+assert.equal(dialog["aria-labelledby"],"teamScheduleTitle");
+assert.match(dialog.innerHTML,/Alpha · Weekly schedule/);
+assert.match(dialog.innerHTML,/Event 10</);
+assert.doesNotMatch(dialog.innerHTML,/Event 101</);
+close();
+assert.ok(dialog.removed);
+assert.equal(document.activeElement,trigger);
+assert.equal(state(),before);
+""")
 
     def test_schedule_only_history_keeps_selection_filters_and_focus(self):
         self.run_card_score_script(r"""
