@@ -1604,3 +1604,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k 
 ## Weekly files unchanged at two commits · December 31, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness -k identical_weekly -k schedule_commit -k overdue_snapshot -k shared_refresh -k schedule_checkpoint -k refresh_by_file`. Compare identical bytes, equivalent JSON with a whitespace change and equal commit times for both leagues. Check Week 0, a fractional generation time within a Git second, both six-hour boundaries and the rolling pregame minimum. Remove the board clock, try malformed or conflicting file evidence and verify that evaluations and alerts remain unchanged.
+
+## Changed archives with missing scores · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k changed_archive_gaps -k archive_arrival -k archive_additions -k previous_archive_clock -k overdue_snapshot`. Check the two commit boundaries, Week 0, previous duplicates in unchanged files, differing keys and kickoffs, absent and partial results, reconstruction, and exact ID filtering with leading zeroes. Exercise both coverage and saved review output. Confirm the comparison cannot change evaluation or add alerts.

@@ -993,3 +993,9 @@ For each file in the daily refresh plan, compare generation time and the corresp
 Optional private `audit.scheduleComparison.identicalFiles` records the earlier UTC commit time in `previous` and sorted, unique populated week numbers in `weeks`. It requires two strictly increasing commit times. These weeks are a subset of `same` and exclude timestamp conflicts, new files and pending rounds. Equal file times alone cannot populate this field.
 
 For overdue games, the file must predate kickoff plus six hours and the current schedule commit must reach that instant. The check was already due if the earlier commit also reached it. Otherwise it is newly due. Both groups overlap the existing schedule lag counts. The daily refresh plan compares the same file with the last affected kickoff minus 24 hours. No counts enter grading.
+
+### Games without scores in two versions of a changed archive
+
+Private `audit.changedArchiveGaps` stores the earlier board commit in `previous` and maps current gap IDs to archive file weeks in `files`. It requires two distinct, time-ordered commits, a changed file and the same original archive key, event ID, kickoff and ordered teams in both revisions. Each must have **No score**. A missing results container, incomplete or invalid score, duplicate event ID or reconstruction cannot establish this match.
+
+The current weekly listing must match the archive and remain in result gaps. The six-hour check must fall at or before the later board commit. A check at or before the earlier commit was already due. Coverage groups the rest as newly due and separates missing archive confirmation from games needing both sources. These are subsets of existing gaps. No earlier scores or forecast values enter the field.

@@ -1449,3 +1449,7 @@ Use the earlier weekly file only to identify the withdrawal and the original wee
 ## Check weekly file bytes independently of repository activity · December 31, 2026
 
 Compare both validated weekly files already read for the selected schedule revisions. Use exact bytes so even a formatting change prevents an identical-file claim. The two commits cannot establish what happened between them. Keep the schedule check independent of the board clock. Split the existing overdue count at the earlier commit and preserve the current alert totals. Git commit times have whole-second precision. Retain fractional seconds when comparing file generation and check deadlines.
+
+## Check individual games inside changed archive files · December 31, 2026
+
+A board update can change other games in the same archive while leaving a missing result unresolved. Compare both original records during the existing file reads, then resolve earlier duplicates across the entire checkpoint before joining current gaps. Keep comparison keys in memory and expose only the linked gaps in the private review. The two commits cannot establish what happened between them. Preserve score eligibility, alert counts and the separate unchanged-file check.

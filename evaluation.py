@@ -270,6 +270,10 @@ class ArchiveCheckpoint:
         else:
             self.issues[event_id] = _archive_clock_issue(game, entry, self.committed)
 
+    def unique_event(self, event_id):
+        """Use only after all earlier files, including unchanged ones, were scanned."""
+        return event_id in self.issues and event_id not in self._duplicates
+
     def observe_freeze(self, gid, event_id, entry, frozen):
         # A later archive file may still invalidate this event's identity.
         if frozen <= self.committed and frozen in self.flagged_rows:
@@ -313,7 +317,7 @@ class _ArchiveRecord:
     frozen: datetime | None = None
 
 
-def _archive_records(raw, league, season, *, checkpoint=None, compare=True):
+def _archive_records(raw, league, season, *, checkpoint=None, compare=True, unscored=None):
     """Collect comparable original records in memory, independent of grading."""
     scores, forecasts, origins = {}, {}, {}
     if raw is None:
@@ -335,6 +339,8 @@ def _archive_records(raw, league, season, *, checkpoint=None, compare=True):
         origins[gid] = (entry is None, identity)
         if entry is None or identity is None:
             continue
+        if unscored is not None and entry.label == "No score":
+            unscored[gid] = identity
         if entry.label == "Score recorded":
             result = results[gid]
             scores[gid] = _ArchiveRecord(identity, (result["away_score"], result["home_score"]))
@@ -488,7 +494,7 @@ def _archive_changes(before, after, *, previous_time=None, current_time=None):
 
 
 def archive_changes(previous, current, league, season, previous_time, *, current_time=None, checkpoint=None,
-                    added_matchups=None):
+                    added_matchups=None, pending_matchups=None):
     """Compare records once. Optionally keep current join keys in memory, never scores."""
     if not isinstance(previous_time, datetime) or previous_time.utcoffset() is None:
         raise SourceFormatError("Invalid previous archive clock")
@@ -496,8 +502,16 @@ def archive_changes(previous, current, league, season, previous_time, *, current
         not isinstance(current_time, datetime) or current_time.utcoffset() is None or current_time < previous_time
     ):
         raise SourceFormatError("Invalid current archive clock")
-    old_scores, old_forecasts, old_origins = _archive_records(previous, league, season, checkpoint=checkpoint)
-    scores, forecasts, origins = _archive_records(current, league, season)
+    compare_pending = (pending_matchups is not None and previous is not None
+                       and current is not None and previous != current)
+    before, after = ({}, {}) if compare_pending else (None, None)
+    old_scores, old_forecasts, old_origins = _archive_records(
+        previous, league, season, checkpoint=checkpoint, unscored=before
+    )
+    scores, forecasts, origins = _archive_records(current, league, season, unscored=after)
+    if compare_pending:
+        # Require both the same archive key and the full weekly identity.
+        pending_matchups.extend(match for gid, match in after.items() if before.get(gid) == match)
     if added_matchups is not None:
         # Keep one entry per added board key, including duplicate college event IDs.
         added_matchups.extend(scores[key].matchup for key in sorted(scores.keys() - old_scores.keys()))

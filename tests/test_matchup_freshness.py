@@ -670,6 +670,51 @@ assert.doesNotMatch(archiveForecastPanel([{...row,kickoffLater:"<bad>",changedId
 assert.equal(JSON.stringify(row),before);
 """)
 
+    def test_changed_archive_gaps_use_exact_ids_and_commit_times(self):
+        self.run_script(r"""
+const previous="2026-10-31T10:00:00+00:00", current="2026-10-31T11:00:00+00:00";
+const base={week:2,updated:current,away:"A",home:"B",archive:"No score",final:false,
+  time:"2026-10-31T04:00:00+00:00",reason:"Missing"};
+const gaps=[{...base,id:"02"},{...base,id:"2",time:"2026-10-31T04:00:00.000001+00:00"},
+  {...base,id:"3",final:true,reason:"Archive score missing",time:"2026-10-31T05:00:00+00:00"},
+  {...base,id:"4",time:"2026-10-31T05:00:00.000001+00:00"}];
+d.audit={boardCommittedAt:current,gaps,overdue:3};
+d.generated=previous;
+const optionsHtml=()=>archiveFilter("gapArchive",gaps);
+assert.doesNotMatch(optionsHtml(),/No score at either commit/);
+const links={"02":0,"2":0,"3":1};
+d.audit.changedArchiveGaps={previous,files:links};
+const original=JSON.stringify(d);
+const old="No score at either commit · already due", fresh="No score at either commit · newly due";
+assert.ok(optionsHtml().includes(old+" (1)") && optionsHtml().includes(fresh+" (2)"));
+assert.doesNotMatch(archiveFilter("other",gaps),/No score at either commit/);
+assert.match(gapTable(gaps,"Gaps"),/Archive week 0.*10:00:00 UTC.*11:00:00 UTC/s);
+const fields={gapRows:{querySelectorAll:()=>[]},gapAge:{value:"",options:[]},gapPage:{value:"",selectedIndex:0},
+  gapPages:{},gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{}};
+for(const key of ["gapEvidence","gapTeam","gapWeek","gapArchive","gapReason","gapTiming"])
+  fields[key]={value:""};
+document.getElementById=id=>fields[id];
+const ids=()=>{filterGaps();return displayedGaps.get(fields.gapRows).map(r=>r.id);};
+fields.gapArchive.value=old;
+assert.deepEqual(ids(),["02"]);
+fields.gapArchive.value=fresh;
+assert.deepEqual(ids(),["2","3"]);
+fields.gapEvidence.value="archive";
+assert.deepEqual(ids(),["3"]);
+assert.equal(JSON.stringify(d),original);
+for (const bad of [{previous:current,files:links},{previous:"<bad>",files:links},
+  ...[{"02":false},{"unknown":2},{"4":1}].map(files=>({previous,files}))]){
+  d.audit.changedArchiveGaps=bad;
+  assert.doesNotMatch(optionsHtml(),/No score at either commit|<bad>/);
+}
+d.audit.changedArchiveGaps={previous,files:links};
+gaps[0].archive="Incomplete score";
+assert.doesNotMatch(optionsHtml(),/No score at either commit/);
+gaps[0].archive="No score";
+d.audit.sameScoreFiles={previous,files:{"2":0}};
+assert.doesNotMatch(optionsHtml(),/No score at either commit/);
+""")
+
     def test_archive_arrival_gaps_filter_exact_ids_across_weeks_and_restore_focus(self):
         self.run_script(r"""
 const base={week:3,updated:"2026-10-31T11:00:00+00:00",final:false,away:"A",home:"B",

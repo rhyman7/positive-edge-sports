@@ -2499,6 +2499,126 @@ class PrivateOutput(unittest.TestCase):
             with self.assertRaises(ValueError):
                 season.integrate(self.folder, "nfl", now)
 
+    def test_changed_archive_gaps_retain_exact_unscored_games_only(self):
+        write, now = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        weekly = json.loads((self.folder / path).read_bytes())
+        root = self.folder / "fb-value-board"
+        file = "docs/archive/2026_w01.json"
+        gid = "2026_01_A_B"
+        archive = json.loads((root / file).read_bytes())
+        archive["results"] = {}
+        write("fb-value-board/" + file, archive)
+        write("fb-value-board/docs/data.json", slate("13:00").replace(b"12-13", b"12-12"))
+        due = refresh.utc("2026-12-12T18:00Z")
+        tick = timedelta(microseconds=1)
+
+        def compare(prior, before=due-tick, after=due):
+            pending = {}
+            with patch("refresh.git", side_effect=[f"M\0{file}\0".encode(), json.dumps(prior).encode()]) as git:
+                refs = refresh.changed_archive_weeks(None, root, "a"*40, "b"*40, before, after,
+                                                     archive_pending=pending)
+            self.assertEqual(git.call_count, 2)
+            self.assertNotIn(gid, json.dumps(refs))
+            write("revisions.json", dict(refs, boardCommittedAt=after.isoformat(),
+                                         scheduleCommittedAt={"nfl": now.isoformat()}))
+            baseline = season.integrate(self.folder, "nfl", now)
+            review = season.integrate(self.folder, "nfl", now, archive_pending=pending.get("nfl"))
+            lines = season.coverage_lines("nfl", review, now)
+            self.assertNotIn(gid, str(lines))
+            self.assertEqual(season.current_football_gaps(review, now), season.current_football_gaps(baseline, now))
+            links = review["audit"].pop("changedArchiveGaps", None)
+            self.assertEqual(review, baseline)
+            return links, str(lines)
+
+        prior = dict(archive, earlier=True)
+        links, lines = compare(prior)
+        self.assertEqual(links, dict(previous=(due-tick).isoformat(), files={gid: 1}))
+        self.assertIn("newly due | need archive only 1, both sources 0", lines)
+        weekly["schedule"]["games"][0].update(awayScore=None, homeScore=None)
+        write(path, weekly)
+        self.assertIn("already due | need archive only 0, both sources 1", compare(prior, due, now)[1])
+        self.assertIsNone(compare(prior, due-2*tick, due-tick)[0])
+        self.assertIsNone(compare(prior, due, due)[0])
+        self.assertIsNone(compare(archive)[0])
+        for result in (None, {}, dict(away_score=0), dict(away_score=0, home_score=7)):
+            # Absent result containers and partial scores are separate evidence states.
+            old = dict(prior, results=None if result is None else {gid: result})
+            self.assertEqual(compare(old)[0] is not None, result == {})
+        for change in (dict(backfilled=True), dict(kickoff="2026-12-12T12:01Z"), dict(away="C")):
+            self.assertIsNone(compare(dict(prior, games={gid: dict(archive["games"][gid], **change)}))[0])
+        weekly["schedule"]["games"][0]["start"] = "2026-12-12T12:01Z"
+        write(path, weekly)
+        self.assertIsNone(compare(prior, due, now)[0])
+
+    def test_changed_archive_gaps_reach_coverage_and_saved_review(self):
+        write, _ = self.verified_nfl_fixture()
+        now = forward.CUTOFF - timedelta(hours=1)
+        gid = "2026_01_A_B"
+        path = "fb-value-board/docs/archive/2026_w01.json"
+        archive = json.loads((self.folder / path).read_bytes())
+        archive["results"] = {}
+        write(path, archive)
+        write("revisions.json", dict(boardCommittedAt=now.isoformat()))
+        kickoff = refresh.utc(archive["games"][gid]["kickoff"])
+        matches = {gid: (1, kickoff, "A", "B")}
+        pending = (now - timedelta(hours=1), now, matches)
+        real = season.integrate
+
+        def collected(folder, pinned, *, archive_pending, **kwargs):
+            archive_pending["nfl"] = pending
+
+        def integrate(folder, league, clock, **kwargs):
+            if league == "nfl":
+                return real(self.folder, league, clock, **kwargs)
+            self.assertNotIn("archive_pending", kwargs)
+            return self.football_snapshot(clock, frozen=False)
+
+        with patch("refresh.collect", side_effect=collected), patch("season.integrate", side_effect=integrate), patch(
+            "season.datetime"
+        ) as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            refresh.check_football(False, since_board="a"*40)
+            refresh.run_refresh(self.output, False, coverage=True, since_board="a"*40)
+        self.assertEqual(log.getvalue().count("No score in both archive revisions"), 2)
+        self.assertNotIn(gid, log.getvalue())
+        self.assertIn('"changedArchiveGaps":{"previous":', self.output.read_text())
+        audit = real(self.folder, "nfl", now, archive_pending=pending)["audit"]
+        for bad in (dict(previous=now.isoformat()), dict(files={"missing": 1}), dict(files={gid: True})):
+            with patch.dict(audit["changedArchiveGaps"], bad), self.assertRaises(ValueError):
+                list(season._changed_archive_gap_lines(audit))
+        with patch.dict(audit, sameScoreFiles=dict(files={gid: 1})), self.assertRaises(ValueError):
+            list(season._changed_archive_gap_lines(audit))
+        for label in ("Ambiguous event identity", "Reconstructed archive", "No entry", "Incomplete score"):
+            copy = dict(audit, gaps=[dict(audit["gaps"][0], archive=label)])
+            del copy["changedArchiveGaps"]
+            weeks = season.ArchiveWeeks()
+            weeks.original_files[gid] = 1
+            season._changed_archive_gaps(copy, weeks, pending)
+            self.assertNotIn("changedArchiveGaps", copy)
+
+    def test_changed_archive_gaps_exclude_prior_duplicates_even_in_unchanged_weeks(self):
+        earlier = forward.CUTOFF
+        later = earlier + timedelta(hours=1)
+        folder = self.folder / "docs/cfb/archive"
+        folder.mkdir(parents=True)
+        def raw(week, *, backfilled=False, **extra):
+            gid = f"2026_{week:02d}_A_B"
+            game = dict(id=gid, game_id="17", backfilled=backfilled, away="A", home="B",
+                        kickoff="2026-12-12T01:00Z")
+            return json.dumps(dict(season=2026, week=week, games={gid: game}, results={}, **extra)).encode()
+        (folder / "2026_w00.json").write_bytes(raw(0))
+        def compare(previous):
+            pending = {}
+            with patch("refresh.git", side_effect=[b"M\0docs/cfb/archive/2026_w00.json\0", previous]):
+                refresh.changed_archive_weeks(None, self.folder, "a"*40, "b"*40, earlier, later,
+                                              archive_pending=pending)
+            return pending
+        self.assertEqual(compare(raw(0, older=True))["cfb"][2]["17"][0], 0)
+        self.assertFalse(compare(raw(1)))
+        (folder / "2026_w01.json").write_bytes(raw(1, backfilled=True))
+        self.assertFalse(compare(raw(0, older=True)))
+
     def test_overdue_snapshot_identical_archive_across_check(self):
         write, now = self.verified_nfl_fixture()
         path = "nfl/data/weeks/1.json"

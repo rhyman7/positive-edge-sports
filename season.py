@@ -912,7 +912,30 @@ def _same_score_files(audit, archive_weeks, comparison):
         audit["sameScoreFiles"] = dict(previous=previous.isoformat(), files=files)
 
 
-def integrate(base, league, now, *, archive_additions=None, score_revisions=None):
+def _changed_archive_gaps(audit, archive_weeks, pending):
+    """Use current result gaps only after evaluating archive identity across weeks."""
+    if not pending or archive_weeks.invalid:
+        return
+    previous, current, matches = pending
+    if "boardCommittedAt" not in audit:
+        return
+    check(previous < current == utc(audit["boardCommittedAt"]))
+    files = {}
+    for gap in audit["gaps"]:
+        gid = gap["id"]
+        if gid not in matches or gap["archive"] != "No score":
+            continue
+        week, start, away, home = matches[gid]
+        if archive_weeks.original_files.get(gid) != week:
+            continue
+        check((start, away, home) == (utc(gap["time"]), gap["away"], gap["home"]))
+        check(current - start >= SCORE_DELAY)
+        files[gid] = week
+    if files:
+        audit["changedArchiveGaps"] = dict(previous=previous.isoformat(), files=files)
+
+
+def integrate(base, league, now, *, archive_additions=None, score_revisions=None, archive_pending=None):
     folder = base / league / "data"
     root = base / "fb-value-board"
     docs = root / "docs"
@@ -1005,7 +1028,7 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
         check(isinstance(clocks, dict) and league in clocks)
         audit["scheduleCommittedAt"] = utc(clocks[league]).isoformat()
         _schedule_commit(audit, _coverage_weeks(audit), now)
-    if archive_commit is not None and (audit["overdue"] or "scheduleCommittedAt" in audit):
+    if archive_commit is not None and (audit["overdue"] or "scheduleCommittedAt" in audit or archive_pending):
         audit["boardCommittedAt"] = archive_commit.isoformat()
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
     data = dict(
@@ -1050,6 +1073,7 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
             _reconcile_score_revisions(audit, score_revisions, events, verified)
         if earlier.exists():
             _same_score_files(audit, archive_weeks, refs.get("sameArchiveFiles", {}).get(league))
+            _changed_archive_gaps(audit, archive_weeks, archive_pending)
         missing_starts = archive_schedule_gaps(archive, archive_weeks, events, now)
         if missing_starts:
             audit["archiveScheduleGaps"] = missing_starts
@@ -1331,6 +1355,33 @@ def _same_score_file_lines(audit):
                f"overdue {count} | earlier commit {previous.isoformat()}")
 
 
+def _changed_archive_gap_lines(audit):
+    comparison = audit["changedArchiveGaps"]
+    check(isinstance(comparison, dict) and set(comparison) == {"previous", "files"})
+    previous, current = utc(comparison["previous"]), utc(audit["boardCommittedAt"])
+    files = comparison["files"]
+    check(previous < current and isinstance(files, dict) and files)
+    check(files.keys().isdisjoint(audit.get("sameScoreFiles", {}).get("files", {})))
+    groups = defaultdict(Counter)
+    seen = set()
+    for gap in audit["gaps"]:
+        gid = gap["id"]
+        if gid not in files:
+            continue
+        week = files[gid]
+        due = utc(gap["time"]) + SCORE_DELAY
+        check(type(week) is int and 0 <= week <= 99 and due <= current)
+        check(gid not in seen and gap["archive"] == "No score")
+        seen.add(gid)
+        phase = "already due" if due <= previous else "newly due"
+        groups[week, gap["week"], phase]["archive" if gap["final"] else "both"] += 1
+    check(len(seen) == len(files))
+    for (week, schedule, phase), counts in sorted(groups.items()):
+        yield (f"    No score in both archive revisions | archive week {week} | schedule week {schedule} | "
+               f'{phase} | need archive only {counts["archive"]}, both sources {counts["both"]} | '
+               f"earlier commit {previous.isoformat()}")
+
+
 def result_coverage_lines(data, now):
     """Separate starts awaiting weekly scores from finals awaiting corroboration."""
     audit = data["audit"]
@@ -1403,6 +1454,9 @@ def result_coverage_lines(data, now):
     if "sameScoreFiles" in audit:
         check("boardCommittedAt" in audit)
         lines.extend(_same_score_file_lines(audit))
+    if "changedArchiveGaps" in audit:
+        check("boardCommittedAt" in audit)
+        lines.extend(_changed_archive_gap_lines(audit))
     if deadlines:
         due = min(deadlines)
         lines.append(f'  Next six-hour check | {due.isoformat()} | {deadlines[due]} due')
@@ -3264,7 +3318,7 @@ def current_football_gaps(data, now):
 
 
 def football_review(folder, *, require_forward=False, week_names=None, arrivals=None,
-                    archive_additions=None, score_revisions=None):
+                    archive_additions=None, score_revisions=None, archive_pending=None):
     """Validate both football leagues together at one instant."""
     now = datetime.now(timezone.utc)
     snapshot = {}
@@ -3272,6 +3326,8 @@ def football_review(folder, *, require_forward=False, week_names=None, arrivals=
         raise SourceFormatError("Incomplete archive comparison")
     for league in ("nfl", "cfb"):
         options = {"archive_additions": archive_additions[league]} if archive_additions else {}
+        if archive_pending and league in archive_pending:
+            options["archive_pending"] = archive_pending[league]
         if score_revisions is not None and league in score_revisions:
             options["score_revisions"] = score_revisions[league]
         snapshot[league] = integrate(folder, league, now, **options)
@@ -3309,10 +3365,10 @@ def football_review(folder, *, require_forward=False, week_names=None, arrivals=
 
 
 def render_review(folder, *, coverage=None, require_forward=False, week_names=None, arrivals=None,
-                  archive_additions=None, score_revisions=None):
+                  archive_additions=None, score_revisions=None, archive_pending=None):
     snapshot, now, lines = football_review(folder, require_forward=require_forward, week_names=week_names,
                                          arrivals=arrivals, archive_additions=archive_additions,
-                                         score_revisions=score_revisions)
+                                         score_revisions=score_revisions, archive_pending=archive_pending)
     for league in ("nba", "cbb"):
         path = folder / league / "data/data.json"
         if path.exists():

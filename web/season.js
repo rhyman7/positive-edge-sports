@@ -2578,13 +2578,51 @@ function archiveGapIndex(audit = d.audit) {
   return labels;
 }
 
+// A modified archive can leave a specific game unscored. Require a link
+// checked across both revisions, even for games sharing the same kickoff.
+function changedArchiveIndex(audit = d.audit) {
+  const comparison = audit?.changedArchiveGaps;
+  if (!comparison) return;
+  const { files } = comparison;
+  const previous = preciseInstant(comparison.previous);
+  const current = preciseInstant(audit.boardCommittedAt);
+  const built = preciseInstant(data.built);
+  if (!previous || !current || !built || previous >= current || current > built ||
+      !Array.isArray(audit.gaps) || !files || typeof files !== "object" || Array.isArray(files)) return;
+  const remaining = new Map(Object.entries(files));
+  const index = new Map();
+  for (const gap of audit.gaps) {
+    if (!Object.hasOwn(files, gap.id)) continue;
+    const week = remaining.get(gap.id);
+    const due = preciseInstant(gap.time, 6);
+    if (!Number.isInteger(week) || week < 0 || week > 99 || !due || due > current ||
+        gap.archive !== "No score" || Object.hasOwn(audit.sameScoreFiles?.files || {}, gap.id)) return;
+    const already = due <= previous;
+    const label = "No score at either commit · " + (already ? "already due" : "newly due");
+    index.set(gap, { label, week, previous, current, already });
+    remaining.delete(gap.id);
+  }
+  if (index.size && !remaining.size) return index;
+}
+
+function changedArchiveNote(link) {
+  if (!link) return "";
+  return `<details><summary>${link.label}</summary>
+    <p>Archive week ${link.week} changed between ${bookUTC(link.previous)} and ${bookUTC(link.current)}.
+    This game had no score in either version. The six-hour check was ${link.already ? "already due at the earlier commit" : "due between these commits"}.</p></details>`;
+}
+
 function archiveFilter(id, rows) {
   const counts = new Map();
   const differences = new Map();
   const weeks = new Map();
   const additions = new Map();
   const linked = id === "gapArchive" ? archiveGapIndex() : null;
+  const pending = id === "gapArchive" ? changedArchiveIndex() : null;
+  const missing = new Map();
   for (const row of rows) {
+    const unscored = pending?.get(row)?.label;
+    if (unscored) missing.set(unscored, (missing.get(unscored) || 0) + 1);
     const added = linked?.get(row);
     if (added) additions.set(added, (additions.get(added) || 0) + 1);
     const week = archiveWeekLabel(row);
@@ -2601,7 +2639,7 @@ function archiveFilter(id, rows) {
     items.size
       ? `<optgroup label="${label}">${options(choices(items))}</optgroup>`
       : "";
-  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group("Scores added since the previous board", additions)}${group("Matchup differences", differences)}${group("No entry by archive week", weeks)}</select></label>`;
+  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group("Scores added since the previous board", additions)}${group("Changed archive files", missing)}${group("Matchup differences", differences)}${group("No entry by archive week", weeks)}</select></label>`;
 }
 // Never infer a frozen match from team names, kickoff or an ID prefix.
 function linkedGap(id) {
@@ -3102,6 +3140,7 @@ function gapUpdate(updated, age) {
 
 function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock()), forecasts) {
   const additions = archiveGapIndex();
+  const pending = changedArchiveIndex();
   const weekly = weeklyGapIndex();
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
@@ -3127,7 +3166,7 @@ function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock()), fo
         (weekly?.has(r) ? "<br><small>Added weekly score · " + arrivalTimingLabels.get(weekly.get(r)) + "</small>" : ""),
       gapStatus(r) + (forecasts?.has(r) ? "<br>Ungraded forecast · " + esc(forecasts.get(r)) : ""),
       esc(r.reason),
-      esc(r.archive) + archiveDetails(r) +
+      esc(r.archive) + archiveDetails(r) + changedArchiveNote(pending?.get(r)) +
         (additions?.has(r) ? "<br><small>" + additions.get(r) + "</small>" : ""),
     ]),
     label,
@@ -3360,6 +3399,7 @@ function filterGaps({
       )
     : d.audit.gaps;
   const additions = archiveGapIndex();
+  const pending = changedArchiveIndex();
   const weekly = weeklyGapIndex();
   const filters = [
     ["gapForecast", "Ungraded forecast", (r, v) => forecasts?.has(r) && (v === "checked" || forecasts.get(r) === v)],
@@ -3376,6 +3416,7 @@ function filterGaps({
       (r, v) =>
         v === r.archive ||
         v === additions?.get(r) ||
+        v === pending?.get(r)?.label ||
         (v === scoredMismatchLabel && scoredArchiveMismatch(r)) ||
         v === archiveDifference(r) ||
         v === archiveWeekLabel(r),

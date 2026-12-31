@@ -17,7 +17,7 @@ import time
 from evaluation import ArchiveCheckpoint, POINT_FIELDS, archive_changes, flagged_builds, forecast_rows, stamp
 from forward import CUTOFF, REVISION
 from preflight import (
-    SourceFormatError, WeeklyEvidence, manifest_weeks, source_json, utc, week_file_coverage,
+    SCORE_DELAY, SourceFormatError, WeeklyEvidence, manifest_weeks, source_json, utc, week_file_coverage,
     weekly_event_changes, weekly_move_warnings, weekly_score_rechecks,
 )
 from season import (
@@ -290,7 +290,7 @@ def check_previous_board(cache, board, previous, current, *, current_time):
 
 
 def changed_archive_weeks(cache, board, previous, current, previous_time, current_time=None, *,
-                          archive_additions=None, flagged_rows=None):
+                          archive_additions=None, flagged_rows=None, archive_pending=None):
     """Read earlier blobs only for changed, approved football archive paths."""
     diff = git(cache, "diff-tree", "-r", "--no-commit-id", "--no-renames", "--name-status",
                "-z", previous, current, "--", "docs/archive", "docs/cfb/archive")
@@ -306,6 +306,8 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
     }
     changed = set()
     candidates = {league: {} for league in BOARD_PATHS}
+    pending = {league: {} for league in BOARD_PATHS}
+    compare_pending = archive_pending is not None and current_time is not None and previous_time < current_time
     for status, name in zip(fields[::2], fields[1::2]):
         path = os.fsdecode(name)
         if "/archive/" not in path or not re.fullmatch(pattern, path):
@@ -319,9 +321,13 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
         new = None if status == b"D" else (board / path).read_bytes()
         try:
             added = []
+            unscored = []
             summaries = archive_changes(old, new, league, CUTOFF.year, previous_time,
                                         current_time=current_time, checkpoint=checkpoints[league],
-                                        added_matchups=added)
+                                        added_matchups=added, pending_matchups=unscored if compare_pending else None)
+            for event, kickoff, away, home in unscored:
+                if current_time - kickoff >= SCORE_DELAY:
+                    pending[league][event] = (week, kickoff, away, home)
             if added:
                 candidates[league][week] = added
         except (KeyError, TypeError, ValueError, AttributeError):
@@ -348,6 +354,10 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
                 week = int(file.stem[-2:])
                 raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
         checkpoint.verify()
+        # A duplicate in an unchanged or deleted file also disqualifies a match.
+        unique = {k: v for k, v in pending[league].items() if checkpoint.unique_event(k)}
+        if unique:
+            archive_pending[league] = (previous_time, current_time, unique)
         if checkpoint.flagged_rows:
             changes.setdefault("newExclusions", {})[league] = checkpoint.exclusion_summary()
         if unchanged_weeks and current_time is not None and previous_time < current_time:
@@ -387,7 +397,7 @@ def check_board_clocks(tmp, current_time, previous_time=None):
 
 
 def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedules=None,
-            arrivals=None, archive_additions=None, score_revisions=None):
+            arrivals=None, archive_additions=None, score_revisions=None, archive_pending=None):
     since_schedules = since_schedules or {}
     if since_schedules.keys() - BOARD_PATHS.keys():
         raise SourceFormatError("Invalid schedule league")
@@ -495,7 +505,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
                 snapshots["previous-board"] = since_board
                 refs.update(changed_archive_weeks(cache, tmp / repo, since_board, sha, previous_time,
                                                   current_time, archive_additions=archive_additions,
-                                                  flagged_rows=flagged_rows))
+                                                  flagged_rows=flagged_rows, archive_pending=archive_pending))
             for folder, ref in snapshots.items():
                 target = tmp / folder
                 target.mkdir()
@@ -514,7 +524,7 @@ def check_football(pinned, *, fail_on_gaps=False, since_board=None, since_schedu
         inputs = Path(folder)
         comparison = dict(arrivals={}, score_revisions={}) if since_schedules else {}
         if since_board:
-            comparison["archive_additions"] = {}
+            comparison.update(archive_additions={}, archive_pending={})
         week_names = collect(inputs, pinned, football_only=True, since_board=since_board,
                              since_schedules=since_schedules, **comparison)
         snapshot, now, lines = football_review(inputs, require_forward=not pinned, week_names=week_names,
@@ -541,7 +551,7 @@ def run_refresh(output, pinned, *, coverage=False, football_only=False, since_bo
         inputs = Path(folder)
         comparison = dict(arrivals={}, score_revisions={}) if since_schedules else {}
         if since_board:
-            comparison["archive_additions"] = {}
+            comparison.update(archive_additions={}, archive_pending={})
         week_names = collect(inputs, pinned, football_only=football_only, since_board=since_board,
                              since_schedules=since_schedules, **comparison)
         lines = []

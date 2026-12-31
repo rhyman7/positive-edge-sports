@@ -3054,3 +3054,13 @@ The standalone build and 661 tests passed, including 25 focused synthetic checks
 At 3:48 a.m. Eastern, the seven-day board matched 16 NFL and 11 college starts by ID, ordered teams and kickoff in the checked weeks. A limited Week 20 replay compared college revisions `6f9793605f` and `78a1ddc9c2`. The weekly file was byte-identical. One December 30 score check was already due and two became due between commits. The weekly file and corresponding archive at board `ee8019f2d3` still lacked all three scores. No new result was verified.
 
 Next, check Week 20 for a file generated at or after 1:30 a.m. Eastern and obtained before noon to cover all three checks and four December 31 starts. Confirm any scores against the original archive across weeks. Keep the earlier kickoff discrepancy excluded. NFL Week 17 still needs a fresh file before 8:15 p.m. Eastern.
+
+## Trace missing results through changed archive files · December 31, 2026
+
+Private football reviews using `--since-board` now identify exact games still missing scores in both versions of a changed archive file. Data health separates checks already due from newly due checks and shows both board commit times. Coverage reports only grouped counts. Current verification, alerts, models, the original 67-game cohort, exclusions and adverse evidence are unchanged.
+
+The standalone build and 665 tests passed, including 13 focused synthetic tests and 47 release and forward checks. Browser acceptance remains open because the Chromium executable is missing.
+
+At 4:53 a.m. Eastern the seven-day board at `821f1e9cde` matched 16 NFL and 11 college starts by ID, ordered teams and kickoff in the checked weeks. A limited Week 20 replay against `ee8019f2d3` found three December 30 games without scores in either archive version or the weekly file. Two checks were already due by the earlier board commit and one became due afterward. This replay did not establish uniqueness across all weeks or verify any new result.
+
+Next, look for a Week 20 file generated at or after 1:30 a.m. Eastern and obtained before noon. Reconcile any scores against original archives across weeks and preserve the earlier kickoff exclusion. Week 17 still needs an updated NFL file before the 8:15 p.m. kickoff.
