@@ -1441,3 +1441,7 @@ A weekly file can satisfy the schedule age limit at several kickoffs and still p
 ## Keep forecast checks visible while results are overdue · December 31, 2026
 
 The 24-hour cutoff limits the recent kickoff list. A delayed weekly score can remain missing much longer. Recheck the original archive record against the live log on each build and keep only its diagnostic label for exact, unique matchups. Group older checks separately to preserve recent totals. A label can help locate a flagged freeze while waiting for a score. It cannot supply a result, authorize grading or prove publication.
+
+## Follow withdrawn weekly scores without carrying scores forward · December 31, 2026
+
+Use the earlier weekly file only to identify the withdrawal and the original week. Join the current listing after evaluation. An unchanged matchup with a missing weekly score can require a reminder even before six hours. At six hours, link to the existing gap so the same game never creates a second overdue alert. Keep mismatched listings in the separate identity checks.

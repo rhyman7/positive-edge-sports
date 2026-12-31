@@ -1596,3 +1596,7 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k
 ## Ungraded forecasts after the first day · December 31, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_evaluation test_coverage test_refresh test_matchup_freshness -k pending_forecast -k recent_results -k probability_exclusion -k gap_filter -k weekly_additions`. Check both leagues immediately before kickoff, at kickoff, on either side of the recent cutoff and after 30 days. Confirm the older counts exclude reconstructed records and separate missing weekly scores from cases missing both sources. Test exact ID reveal, combined age and forecast filters, clearing filters, invalid labels and mismatched IDs. Supply a weekly score and check that the pending label clears while exclusions still apply.
+
+## Withdrawn weekly scores · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k score_withdrawals -k score_revisions -k recent_results -k schedule_checkpoint`. Remove a weekly score while keeping the exact listing. Check matching and retimed archives before and at six hours and beyond one day. Compare grades, alerts and outcomes with a build without the comparison links. Cover Week 0 moves shared with score revisions, similar IDs, invalid counts, mismatched gaps, keyboard return and older reviews.

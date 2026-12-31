@@ -2483,17 +2483,29 @@ REVISION_LABELS = {
 def _reconcile_score_revisions(audit, revisions, events, verified):
     """Join exact weekly edits to current evidence only after evaluation."""
     summary = audit["scheduleComparison"]
-    check("scoreRevisions" not in summary)
-    expected = Counter({r["week"]: r["revised"] for r in summary.get("events", [])})
-    check(Counter(origin for origin, _, _ in revisions.values()) == expected)
+    check("scoreRevisions" not in summary and "weeklyWithdrawals" not in audit)
+    rows = summary.get("events", [])
+    expected = Counter({(r["week"], k): r[k] for r in rows for k in ("withdrawn", "revised")})
+    moves = Counter({r["week"]: r["moved"] for r in rows})
+    check(Counter((origin, "withdrawn" if change == "withdrawn" else "revised")
+                  for origin, change, _ in revisions.values()) == expected)
     if not revisions:
         return
     gaps = {r["id"]: r for r in audit["gaps"]}
     counts = defaultdict(Counter)
+    withdrawals = {}
     for gid, (origin, change, candidate) in revisions.items():
         event = events[gid]
-        check(change in REVISION_LABELS and event["resolved"] and valid_weekly_pair(event["score"]))
+        check(type(origin) is int and event["resolved"])
         check(candidate == {k: event[k] for k in ("week", "codes", "time", "generated", "score")})
+        if origin != event["week"]:
+            moves[origin] -= 1
+            check(moves[origin] >= 0)
+        if change == "withdrawn":
+            check(event["score"] is None and event["time"] is not None and gid not in verified)
+            withdrawals[gid] = origin
+            continue
+        check(change in REVISION_LABELS and valid_weekly_pair(event["score"]))
         away, home = event["score"]
         check((away == home) == (change in ("became_tie", "tie_score_changed")))
         if gid in verified:
@@ -2504,11 +2516,52 @@ def _reconcile_score_revisions(audit, revisions, events, verified):
             check(gap["final"] and gap["week"] == event["week"])
             outcome = "conflict" if _final_gap_label(gap) == "Score conflict" else "unconfirmed"
         counts[origin, event["week"], change][outcome] += 1
+    if withdrawals:
+        audit["weeklyWithdrawals"] = dict(sorted(withdrawals.items()))
+    if not counts:
+        return
     summary["scoreRevisions"] = [
         dict(previous_week=origin, week=week, change=change,
              **{key: group[key] for key in WEEKLY_SCORE_OUTCOMES})
         for (origin, week, change), group in sorted(counts.items())
     ]
+
+
+def _withdrawal_lines(data, now):
+    """Report missing current evidence, including withdrawals before the first check."""
+    audit = data["audit"]
+    links = audit["weeklyWithdrawals"]
+    check(isinstance(links, dict) and links)
+    rows = audit["scheduleComparison"]["events"]
+    remaining = Counter({r["week"]: r["withdrawn"] for r in rows})
+    files = _coverage_weeks(audit)
+    gaps = {r["id"]: r for r in audit["gaps"]}
+    grouped = Counter()
+    seen = set()
+    for gid, week, away, home, kickoff, score in data["weeklyV1"]:
+        if gid not in links:
+            continue
+        origin = links[gid]
+        check(type(origin) is int and remaining[origin] > 0 and gid not in seen)
+        seen.add(gid)
+        remaining[origin] -= 1
+        check(score is None and kickoff and utc(kickoff) < now)
+        due = utc(kickoff) + SCORE_DELAY
+        note = data["notebookChecks"][gid]
+        check(note["time"] == kickoff and note["overdue"] is (due <= now))
+        check(note["archive"] in _UNVERIFIED_REASONS and utc(note["updated"]) == files[week]["updated"])
+        check((gid in gaps) == note["overdue"])
+        if gid in gaps:
+            gap = gaps[gid]
+            check(not gap["final"] and (gap["week"], gap["away"], gap["home"]) == (week, away, home))
+            check(all(note[k] == gap[k] for k in ("time", "archive", "updated")))
+        need = "weekly only" if note["archive"] == "Score recorded" else "both sources"
+        grouped[origin, week, due, need] += 1
+    check(len(seen) == len(links) and not any(remaining.values()))
+    for (origin, week, due, need), count in sorted(grouped.items()):
+        status = "overdue" if due <= now else "first six hours"
+        yield (f"  Withdrawn weekly scores | earlier week {origin}, current week {week} | {status} | "
+               f"need {need} {count} | check from {due.isoformat()}")
 
 
 def reconcile_arrivals(data, arrivals, now):
@@ -3025,6 +3078,8 @@ def coverage_lines(league, data, now):
     """Aggregate the same football review used for the page. Never print records."""
     lines = schedule_coverage_lines(league, data, now)
     lines.extend(weekly_revision_lines(data["audit"]))
+    if "weeklyWithdrawals" in data["audit"]:
+        lines.extend(_withdrawal_lines(data, now))
     lines.extend(result_coverage_lines(data, now))
     lines.extend(weekly_score_plan_lines(data, now))
     lines.extend(recent_result_lines(data, now))

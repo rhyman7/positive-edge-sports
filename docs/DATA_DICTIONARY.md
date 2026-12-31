@@ -871,6 +871,12 @@ Optional private `audit.scheduleComparison.scoreRevisions` groups changes to exi
 
 Each group splits into `verified`, `unconfirmed` and `conflict` using the current weekly and original archive evidence. Totals by earlier week reproduce `events.revised`. Cross-week edits also count toward `events.moved`. Edits and additions together cannot exceed the available finals in each current week and evidence category. The summary contains no IDs, scores or prior grades. Older comparisons may have only the revised total.
 
+### Withdrawn weekly scores
+
+Optional private `audit.weeklyWithdrawals` maps an event ID to its earlier week. Each ID must still have the same matchup and kickoff under the weekly comparison rules, with a score in the earlier file and none in the current one. Totals reproduce `events.withdrawn` by earlier week. Moves across weeks share the `events.moved` limit with revisions.
+
+The current weekly index supplies the destination week. The notebook check supplies the archive status. Only **Score recorded** leaves the weekly final as the sole missing evidence. At six hours after kickoff the event must have a corresponding overdue gap. Coverage groups by both weeks, check time and evidence needed. Older comparisons can omit the links.
+
 ### Verification of added weekly scores
 
 Optional private `audit.scheduleComparison.scoreArrivals` groups `events.arrived` by **current** `week`. The earlier file can predate kickoff. An unchanged generation time still triggers the separate file conflict check. Games with a new ID or changed matchup stay outside this comparison.

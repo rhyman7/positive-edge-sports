@@ -617,10 +617,11 @@ def weekly_event_changes(previous, current, *, arrivals=None, score_revisions=No
             # provider reference into the current review.
             arrivals[gid] = (week, new["week"], new["codes"], new["time"],
                              new["generated"], old["generated"])
-        if kind == "revised" and score_revisions is not None:
+        if kind in ("revised", "withdrawn") and score_revisions is not None:
             # Only the change category and current evidence survive this comparison.
             current_result = {k: new[k] for k in ("week", "codes", "time", "generated", "score")}
-            score_revisions[gid] = (week, _score_change(old["score"], new["score"]), current_result)
+            label = kind if kind == "withdrawn" else _score_change(old["score"], new["score"])
+            score_revisions[gid] = (week, label, current_result)
         changes[week][kind] += 1
     return [
         dict(week=week, **{field: counts[field] for field in WEEK_CHANGE_FIELDS})

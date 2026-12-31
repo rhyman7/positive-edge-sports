@@ -2643,6 +2643,52 @@ class PrivateOutput(unittest.TestCase):
             with self.assertRaises(refresh.SourceFormatError):
                 season.integrate(self.folder, "nfl", now, score_revisions=bad)
 
+    def test_score_withdrawals_track_missing_evidence_without_restoring_scores(self):
+        write, _ = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        file = "fb-value-board/docs/archive/2026_w01.json"
+        week = json.loads((self.folder / path).read_bytes())
+        archive = json.loads((self.folder / file).read_bytes())
+        gid = "2026_01_A_B"
+        kickoff = "2026-12-13T07:00Z"
+        due = refresh.utc(kickoff) + timedelta(hours=6)
+        write("fb-value-board/docs/data.json", slate("12:00"))
+        game = week["schedule"]["games"][0]
+        game["start"] = kickoff
+        week["generatedAt"] = "2026-12-13T10:00Z"
+        prior = deepcopy(week)
+        game.update(awayScore=None, homeScore=None)
+        week["generatedAt"] = "2026-12-13T11:00Z"
+        write(path, week)
+        refs, arrivals, edits = self.collect_weekly_changes(prior, "a" * 40, "b" * 40, due - timedelta(seconds=1))
+        write("revisions.json", refs)
+        self.assertEqual(arrivals["nfl"], {})
+        self.assertNotIn(gid.encode(), refs)
+        self.assertEqual(edits["nfl"][gid][1], "withdrawn")
+        self.assertIsNone(edits["nfl"][gid][2]["score"])
+        for start, need in [(kickoff, "weekly only"), ("2026-12-13T07:01Z", "both sources")]:
+            archive["games"][gid]["kickoff"] = start
+            write(file, archive)
+            for now, status in [(due - timedelta(microseconds=1), "first six hours"),
+                                (due, "overdue"), (due + timedelta(days=1), "overdue")]:
+                baseline = season.integrate(self.folder, "nfl", now)
+                review = season.integrate(self.folder, "nfl", now, score_revisions=edits["nfl"])
+                lines = season.coverage_lines("nfl", review, now)
+                self.assertIn(f"Withdrawn weekly scores | earlier week 1, current week 1 | {status} | need {need} 1",
+                              str(lines))
+                self.assertNotRegex(str(lines), "Alpha|2026_01_A_B")
+                self.assertEqual(review["evaluation"]["finals"], 0)
+                self.assertNotIn(gid, review["outcomes"])
+                self.assertEqual(season.current_football_gaps(review, now), season.current_football_gaps(baseline, now))
+                for bad in ({}, {gid: False}, {gid: 0}, {"wrong": 1}):
+                    with patch.dict(review["audit"], weeklyWithdrawals=bad), self.assertRaises(ValueError):
+                        season.coverage_lines("nfl", review, now)
+                self.assertEqual(review["audit"].pop("weeklyWithdrawals"), {gid: 1})
+                self.assertEqual(review, baseline)
+        for bad in ({}, {gid: (1, "withdrawn", dict(edits["nfl"][gid][2], score=[14, 21]))}):
+            with self.assertRaises(refresh.SourceFormatError):
+                season.integrate(self.folder, "nfl", now, score_revisions=bad)
+
     def test_score_revisions_moved_games_ties_and_invalid_partitions(self):
         now = forward.CUTOFF
         old = dict(week=0, time=now - timedelta(days=1), generated=now - timedelta(hours=1),
@@ -2651,17 +2697,23 @@ class PrivateOutput(unittest.TestCase):
         before = {str(i): dict(old, score=a) for i, (a, b) in enumerate(pairs)}
         after = {str(i): dict(old, week=1, generated=now, score=b) for i, (a, b) in enumerate(pairs)}
         for i, edit in enumerate([dict(codes=["B", "A"]), dict(provider="1"), dict(mapping=("Other", "Beta")),
-                                  dict(time=now - timedelta(hours=2)), dict(score=None)]):
+                                  dict(time=now - timedelta(hours=2))]):
             gid = "excluded" + str(i)
             before[gid] = old
             after[gid] = dict(old, score=[7, 0]) | edit
+        before["lost"] = old
+        after["lost"] = dict(old, week=1, generated=now, score=None)
         revisions = {}
         changes = weekly_event_changes(before, after, score_revisions=revisions)
-        self.assertEqual(len(revisions), 5)
+        self.assertEqual(len(revisions), 6)
         summary = dict(previous="a" * 10, added=0, newer=2, same=0, conflicts=[], events=changes)
         audit = dict(scheduleComparison=summary, gaps=[], inventory=dict(weeks=[
             dict(week=w, updated=now.isoformat(), verified=5) for w in (0, 1)]))
-        season._reconcile_score_revisions(audit, revisions, after, set(revisions))
+        season._reconcile_score_revisions(audit, revisions, after, set(revisions) - {"lost"})
+        self.assertEqual(audit["weeklyWithdrawals"], {"lost": 0})
+        with patch.dict(changes[0], moved=5), self.assertRaises(ValueError):
+            season._reconcile_score_revisions(dict(scheduleComparison=dict(summary), gaps=[]),
+                                              revisions, after, set(revisions) - {"lost"})
         lines = season.weekly_revision_lines(audit)
         self.assertEqual(sum("earlier week 0, current week 1" in line for line in lines), 5)
         rows = summary["scoreRevisions"]

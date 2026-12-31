@@ -3036,3 +3036,11 @@ The build and 654 tests passed, including 14 focused synthetic checks. Browser a
 At 1:54 a.m. Eastern on December 31, board `ee8019f2d3` matched 16 NFL and 11 college starts over seven days by ID, ordered teams and kickoff. The newer NFL revision `a5a71a8d17` retained byte-identical Week 17 and 18 files from `6fc9fc5cb5`. The college Week 20 file at `6f9793605f` still predated the three December 30 kickoffs. All three had reached six hours without a score in either source. A limited Week 20 replay retained all three forecast checks and verified no new result.
 
 Next, recheck each missing score against the original archive when the weekly file or board changes. Week 20 needs a file generated from 1:30 a.m. Eastern and obtained before noon to cover all three checks and four upcoming starts. The next separate check is at 6 p.m. Week 17 needs a file generated from 8:15 p.m. December 30 and obtained before 8:15 p.m. December 31. Keep the earlier kickoff discrepancy excluded.
+
+## Follow withdrawn weekly scores to the exact game · December 31, 2026
+
+Private football comparisons now link withdrawn weekly scores to the current reminder or overdue gap. Data health shows the earlier and current weeks, the six-hour deadline and whether the archive has a matching score. Coverage reports grouped counts without IDs. The prior score never enters grading. The models, original 67-game cohort, exclusions and adverse results are unchanged.
+
+The standalone build and 656 tests passed, including 18 focused synthetic checks and 47 public release and forward checks. Browser acceptance remains open because the Chromium executable is missing.
+
+At 2:57 a.m. Eastern the NFL, college and board revisions were unchanged from the previous review. No new result was verified. Next, check for a fresh college Week 20 file before noon and reconcile the three outstanding December 30 games against the original archive. Keep the earlier kickoff discrepancy excluded. NFL Week 17 still needs a fresh file before the 8:15 p.m. kickoff.

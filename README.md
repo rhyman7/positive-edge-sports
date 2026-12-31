@@ -164,6 +164,8 @@ Check **Week moves needing timestamp review** when a game keeps its ID but chang
 
 Matchup checks separate unscored changes from cases with a score in either revision. Only a matching ID, ordered teams, source references and kickoff allow a score change to count as added, withdrawn or revised. These counts cannot supply a missing result. Check the current weekly file against the unique original archive entry before grading.
 
+Under **Withdrawn weekly scores**, find the game whose weekly final disappeared. **Find score check** opens its six-hour reminder. If the check was already due at build time, choose **Review result gap** instead. **Back to withdrawn score** returns to the same game. An archive score can show which source still needs checking. It cannot restore the earlier weekly result.
+
 In **Revised weekly scores**, follow the earlier week to the current week. Check whether the reported winner changed, the game became or stopped being a tie, or only the points changed. The evidence columns show whether the original archive confirms the current weekly score, lacks usable confirmation or disagrees. These counts explain the revised total above. They do not show whether the earlier score was ever verified or graded.
 
 Under **Weekly schedule since revision**, open **Weekly score rechecks** to see what happened when a newer file was generated at least six hours after kickoff. The table separates missing scores where only the newer file reached six hours from missing scores where both files did. It also counts weekly scores added after the earlier file already reached six hours. An update can leave a score missing even when no listing changed.

@@ -444,6 +444,44 @@ assert.doesNotMatch(weekMoveWarnings([{...first,week:"<bad>",scores:"<bad>"}]),/
 assert.equal(JSON.stringify([first,second]),before);
 """)
 
+    def test_score_withdrawals_require_exact_weekly_and_archive_evidence(self):
+        self.run_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const updated="2026-10-31T10:00:00+00:00", start="2026-10-31T06:00:00.000001+00:00";
+const early="2026-10-31T06:00:00.000002+00:00";
+const row={week:0,listed:0,missing:0,moved:2,schedule:0,different:0,arrived:0,withdrawn:2,revised:0};
+const info={previous:"aabbccddee",added:0,newer:2,same:0,conflicts:[],events:[row]};
+const gap={id:"02",week:2,time:start,away:"A",home:"B",updated,archive:"Score recorded",final:false};
+d.audit={weeklyCount:2,verified:0,overdue:1,gaps:[gap],scheduleComparison:info,
+  inventory:{weeks:[{week:2,updated,games:2,missing:2,verified:0,unverified:0}]}};
+d.evaluation={finals:0};
+d.weeklyV1=[["02",2,"A","B",start,null],["2",2,"C","D",early,null]];
+d.notebookChecks={"02":{time:start,updated,overdue:true,archive:"Score recorded"},
+  "2":{time:early,updated,overdue:false,archive:"Different kickoff or teams"}};
+const html=()=>weeklyRevisionPanel(info,d.audit.gaps);
+assert.doesNotMatch(html(),/Withdrawn weekly scores/);
+d.audit.weeklyWithdrawals={"02":0,"2":0};
+const original=JSON.stringify(d);
+assert.match(html(),/aria-label="Withdrawn weekly scores by game"/);
+assert.match(html(),/0 → 2.*A vs B.*Overdue.*Weekly final needed.*data-recent-event="02" data-recent-target="gap"/s);
+assert.match(html(),/C vs D.*First six hours.*Both sources needed.*data-recent-event="2" data-recent-target="check"/s);
+assert.equal(JSON.stringify(d),original);
+for(const bad of [{},{"2":0},{"2":0,"02":false},{"02":0,"20":0},{"2":0,"02":1}]){
+  d.audit.weeklyWithdrawals=bad;
+  assert.doesNotMatch(html(),/data-recent-event/);
+}
+d.audit.weeklyWithdrawals={"02":0,"2":0};
+row.moved=1;
+assert.doesNotMatch(html(),/data-recent-event/);
+row.moved=2;
+gap.id="2";
+assert.doesNotMatch(html(),/data-recent-event/);
+gap.id="02";
+d.notebookChecks["2"].archive="<bad>";
+assert.doesNotMatch(html(),/data-recent-event|<bad>/);
+""")
+
     def test_score_revisions_show_current_evidence_and_preserve_old_reviews(self):
         self.run_script(r"""
 const row={week:0,listed:0,missing:0,moved:3,schedule:0,different:0,arrived:0,withdrawn:0,revised:3};
@@ -3016,9 +3054,19 @@ assert.equal(back.hidden,false);
 click(back);
 assert.ok(fields.recentResults.open && kickoff.open);
 assert.equal(document.activeElement,link);
+const withdrawn=fields["withdrawal-event-02"]={...link,focus(){document.activeElement=this;}};
+const returnLink=fields.gapWithdrawalBack={dataset:{},hidden:true};
+fields.weeklyRevision={open:false};
+click(withdrawn);
+assert.equal(returnLink.hidden,false);
+assert.deepEqual(displayedGaps.get(fields.gapRows).map(r=>r.id),["02"]);
+click(returnLink);
+assert.ok(fields.weeklyRevision.open);
+assert.equal(document.activeElement,withdrawn);
 fields.gapTeam.value="02";
 filterGaps();
 assert.equal(back.hidden,true);
+assert.equal(returnLink.hidden,true);
 assert.equal(JSON.stringify(d),before);
 """)
 

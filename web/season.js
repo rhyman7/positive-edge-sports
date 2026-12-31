@@ -924,7 +924,8 @@ function updateScoreChecks(now) {
     // Return to the same game without replacing a different reminder search.
     const recent = $("earlyScoreRecentBack")?.dataset.returnRecent;
     const archive = document.activeElement?.dataset?.returnArchiveCheck;
-    if (!focusArchiveCheck(archive) && (!recent || !focusRecentEvent(recent)))
+    const withdrawn = $("earlyScoreWithdrawalBack")?.dataset.returnWithdrawal;
+    if (!focusArchiveCheck(archive) && !focusWithdrawal(withdrawn) && (!recent || !focusRecentEvent(recent)))
       (count ? panel.querySelector("summary") : $("nextScoreCheck")).focus();
   }
   earlyPanel.hidden = !early.length;
@@ -3505,7 +3506,16 @@ function scoreFilters(prefix) {
 }
 
 function recentReturnButton(prefix) {
-  return `<button type="button" id="${prefix}RecentBack" hidden>Back to recent kickoff</button>`;
+  return `<button type="button" id="${prefix}RecentBack" hidden>Back to recent kickoff</button>
+    <button type="button" id="${prefix}WithdrawalBack" hidden>Back to withdrawn score</button>`;
+}
+
+function focusWithdrawal(id) {
+  const source = id && $("withdrawal-event-" + id);
+  if (!source) return false;
+  $("weeklyRevision").open = true;
+  source.focus();
+  return true;
 }
 
 function focusRecentEvent(id) {
@@ -3518,16 +3528,21 @@ function focusRecentEvent(id) {
 }
 
 function updateRecentReturn(prefix, exactId) {
-  const back = $(prefix + "RecentBack");
-  if (!back) return;
   const id = exactId?.toUpperCase();
-  const source = id && $("recent-event-" + id);
-  back.hidden = source?.dataset.recentTarget !== (prefix === "gap" ? "gap" : "check");
-  if (back.hidden) {
-    delete back.dataset.returnRecent;
-  } else {
-    back.dataset.returnRecent = id;
-    setTiming(back, "Back to recent kickoff for event " + id);
+  const target = prefix === "gap" ? "gap" : "check";
+  for (const [kind, source, label] of [
+    ["Recent", "recent", "recent kickoff"],
+    ["Withdrawal", "withdrawal", "withdrawn score"],
+  ]) {
+    const back = $(prefix + kind + "Back");
+    if (!back) continue;
+    const link = id && $(source + "-event-" + id);
+    back.hidden = link?.dataset.recentTarget !== target;
+    if (back.hidden) delete back.dataset["return" + kind];
+    else {
+      back.dataset["return" + kind] = id;
+      setTiming(back, "Back to " + label + " for event " + id);
+    }
   }
 }
 
@@ -3596,9 +3611,7 @@ function recentResultGroups(index, built) {
       evidence = ` · ${evidenceLabels[needed]}<br>Archive · ${esc(archive)}`;
       if (gap?.final) evidence += `<br>${esc(gapFollowUp(gap))}`;
       if (pending.has(id)) evidence += `<br>Ungraded forecast · ${esc(pending.get(id))}`;
-      const label = gap ? "Review result gap" : "Find score check";
-      action = ` <button type="button" id="recent-event-${esc(id)}" data-recent-event="${esc(id)}" data-recent-target="${gap ? "gap" : "check"}"
-        aria-controls="${gap ? "resultGaps" : "earlyScoreChecks scoreChecks"}" aria-label="${label} for event ${esc(id)}">${label}</button>`;
+      action = resultReviewButton(id, gap, "recent");
     }
     group.entries.push(`<li><strong>${schedulePair(game.away, game.home)}</strong>
       · Event ${esc(id)}<br>${status}${evidence}${action}</li>`);
@@ -3652,6 +3665,54 @@ function weeklyEventTable(rows) {
     <p>Changes appear under the earlier week. New IDs use their current week. A shared ID that moved weeks can also have another change. A replacement ID counts separately as missing and new.</p>
     <p>Matchup checks cover changes to teams, kickoff or source references. With score means either file had a score and the matchup could not be confirmed across both. Compare the files before treating a change as a correction.</p>
     <p>Weekly score changes require the same ID and matching teams, references and kickoff. Only the current weekly and archive evidence can verify a result.</p>`;
+}
+
+function resultReviewButton(id, gap, source) {
+  const label = gap ? "Review result gap" : "Find score check";
+  return ` <button type="button" id="${source}-event-${esc(id)}" data-recent-event="${esc(id)}" data-recent-target="${gap ? "gap" : "check"}"
+    aria-controls="${gap ? "resultGaps" : "earlyScoreChecks scoreChecks"}" aria-label="${label} for event ${esc(id)}">${label}</button>`;
+}
+
+function withdrawalTable(summary) {
+  const links = d.audit?.weeklyWithdrawals;
+  if (links === undefined || summary !== d.audit.scheduleComparison) return "";
+  const unavailable = '<p class="warning">Withdrawn score details unavailable. Check the weekly files.</p>';
+  try {
+    const { games, weeks } = reminderIndex();
+    const built = reviewTime(data.built);
+    const labels = gapLabels(d, games, weeks, built);
+    if (!labels || d.audit.gaps.some((r) => !labels.has(r.id)) || !links ||
+        typeof links !== "object" || Array.isArray(links)) return unavailable;
+    const remaining = new Map();
+    for (const { week, moved, withdrawn } of summary.events) {
+      if (remaining.has(week) || ![week, moved, withdrawn].every(n => Number.isInteger(n) && n >= 0))
+        return unavailable;
+      remaining.set(week, { moved, withdrawn });
+    }
+    const cells = [];
+    for (const [id, origin] of Object.entries(links)) {
+      const row = remaining.get(origin);
+      const game = games.get(id);
+      if (!row || !game?.start || game.result !== null || reviewTime(game.start) >= built)
+        return unavailable;
+      row.withdrawn--;
+      if (origin !== game.week) row.moved--;
+      if (row.withdrawn < 0 || row.moved < 0) return unavailable;
+      const archive = labels.get(id) ?? archiveLabel(d.notebookChecks, id, game, weeks, built);
+      const needed = evidenceLabels[gapEvidence({ final: false, archive })];
+      cells.push([
+        `${origin} → ${game.week}<br>${schedulePair(game.away, game.home)}<br>Event ${esc(id)}`,
+        `${game.missingWindow}<br>Check from ${bookUTC(preciseInstant(game.start, 6))}`,
+        `${needed}<br>Archive · ${esc(archive)}<br>${resultReviewButton(id, game.overdue, "withdrawal")}`,
+      ]);
+    }
+    if (!cells.length || [...remaining.values()].some(r => r.withdrawn)) return unavailable;
+    return `<h4>Withdrawn weekly scores</h4>
+      <p>The current weekly file no longer reports a final for the same game. The earlier score stays out of grading.</p>
+      ${table(["Earlier → current week", "At build", "Evidence needed"], cells, "Withdrawn weekly scores by game")}`;
+  } catch {
+    return unavailable;
+  }
 }
 
 function scoreRevisionTable(rows) {
@@ -3830,6 +3891,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${review.length ? `<p class="warning">Check missing listings or changed score evidence in these weeks · ${review.map((r) => esc(r.week)).join(", ")}.</p>` : ""}
     ${weeklyEventTable(events)}
     ${scoreRevisionTable(summary.scoreRevisions)}
+    ${withdrawalTable(summary)}
     ${weekMoveWarnings(moveWarnings)}
     ${scoreRecheckTable(scoreRechecks, gaps)}
     ${scoreArrivalTable(scoreArrivals, gaps)}
@@ -6934,6 +6996,7 @@ document.addEventListener("click", (e) => {
     return showScoreCheck(x.recentEvent);
   }
   if (x.returnRecent !== undefined) return focusRecentEvent(x.returnRecent);
+  if (x.returnWithdrawal !== undefined) return focusWithdrawal(x.returnWithdrawal);
   if (b.id === "clearGaps") return showGaps();
   if (x.dueStarts !== undefined) {
     if (b.getAttribute("aria-disabled") !== "true")
