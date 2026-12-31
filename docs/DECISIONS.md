@@ -1433,3 +1433,7 @@ A week can contain many unresolved scores before a new one arrives. Derive the l
 ## Separate changes in weekly winners from verification · December 30, 2026
 
 A weekly correction can reverse the reported winner while the archive still records the earlier score. Classify the edit during the exact matchup comparison. After evaluation, check the current candidate against the reviewed listing and group by current evidence. Only aggregate counts enter the new summary. Keep the existing review alert by earlier week so a correction does not produce a second alert. No previous result can supply a missing score or establish a change in grades.
+
+## Separate pregame refreshes from later score checks · December 31, 2026
+
+A weekly file can satisfy the schedule age limit at several kickoffs and still predate their score checks. Show the optional combined window alongside the existing schedule minimum. Keep the first affected kickoff as the strict deadline, including when a score check is due at the same instant. Group later checks by file and count ties at the first check. Use the same weekly assignments in the score list and the refresh plan. Recomputing a reminder cannot change verification, missingness or grades.

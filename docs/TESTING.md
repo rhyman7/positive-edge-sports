@@ -1588,3 +1588,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness tes
 ## Revised weekly scores and current archive evidence · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_rechecks test_matchup_freshness -k score_revisions -k score_arrival -k schedule_checkpoint`. Check all five changes, week zero, moved games, mismatched references, withdrawals, conflicting and missing archive results, and disjoint counts for additions and corrections. Verify the command and saved review paths, rejection of supplied outcomes and inconsistent groups, older summaries and escaped table cells. Changing the comparison alone must leave evaluations and gap alerts intact.
+
+## Weekly refresh windows and separate checks · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh_score -k shared_refresh -k refresh_by_file -k weekly_score_plan -k refresh_files_follow -k next_refresh_entry -k schedule_commit -k weekly_visibility_age`. Check a score reminder one microsecond before, exactly at and one microsecond after the first affected kickoff. Keep ties, week zero, hidden games and the exact 24-hour endpoint. Exclude board-only games and unrelated weeks. Advance and reverse the clock across a deadline, a new entry into the rolling day and daylight saving time. Check invalid assignments and unchanged review data.

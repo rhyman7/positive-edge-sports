@@ -797,6 +797,26 @@ function weeklyScoreGroups() {
   return [...groups.values()].sort((a, b) => a.due.localeCompare(b.due) || a.week - b.week);
 }
 
+// Only use starts linked to a weekly file by the schedule review. Invalidate
+// the score list when that file enters the daily plan or its deadline passes.
+function scoreRefreshDeadlines(plan, now, through) {
+  const starts = d.audit.starts;
+  const deadlines = new Map();
+  for (const { key, indexes } of scheduleGroups.get(starts)?.files || []) {
+    if (key === -1) continue;
+    for (const i of indexes) {
+      const at = preciseInstant(starts[i].time);
+      if (!at || at <= now) continue;
+      const change = at > through ? preciseInstant(at, -24) : at;
+      if (change < plan.until) plan.until = change;
+      if (at <= through && (!deadlines.has(key) || at < deadlines.get(key)))
+        deadlines.set(key, at);
+    }
+  }
+  // The schedule planner also withholds its advice for unknown assignments.
+  return deadlines.has(null) ? new Map() : deadlines;
+}
+
 function updateWeeklyScorePlan(now) {
   const panel = $("weeklyScorePlan");
   if (!panel) return;
@@ -809,6 +829,7 @@ function updateWeeklyScorePlan(now) {
   let total = 0, old = 0;
   plan.from = now;
   plan.until = through;
+  const deadlines = scoreRefreshDeadlines(plan, now, through);
   for (const { due, week, start, count, old: stale } of plan.groups) {
     if (due <= now) continue;
     if (due > through) {
@@ -820,7 +841,12 @@ function updateWeeklyScorePlan(now) {
     if (change < plan.until) plan.until = change;
     total += count;
     if (stale) old += count;
-    rows.push(`<li><strong>${stamp(due)}</strong> · ${bookUTC(due)}<br>Week ${week} · ${count} due · ${start <= now ? "Kickoff reached" : "Upcoming kickoff"} · ${stale ? "Over 24h" : "Within 24h"} at check</li>`);
+    const deadline = deadlines.get(week);
+    const phase = due < deadline ? "Before" : due === deadline ? "At" : "After";
+    const timing = deadline
+      ? `<br>${phase} weekly refresh deadline · ${bookUTC(deadline)}${due >= deadline ? " · Separate check needed" : ""}`
+      : "";
+    rows.push(`<li><strong>${stamp(due)}</strong> · ${bookUTC(due)}<br>Week ${week} · ${count} due · ${start <= now ? "Kickoff reached" : "Upcoming kickoff"} · ${stale ? "Over 24h" : "Within 24h"} at check${timing}</li>`);
   }
   if (!total && panel.contains(document.activeElement))
     ($("scoreChecks").hidden ? $("nextScoreCheck") : $("scoreChecks").querySelector("summary")).focus();
@@ -1740,21 +1766,39 @@ function refreshFiles(starts, refresh, weeks) {
 
 // The device clock can advance reminders, never confirm missing results.
 // Keep the schedule deadline strict even for a check exactly at kickoff.
-function checksBeforeRefresh(checks, first, now) {
-  let count = 0, reached = 0, next, last;
+function refreshScoreWindows(checks, first, now, minimum, overdue) {
+  if (!checks.length) return "";
+  const through = preciseInstant(now, 24);
+  let count = 0, reached = 0, next, last, separate = 0, followUp;
   for (const group of checks) {
-    if (group.due >= first) break;
+    if (group.due > through) break;
+    if (group.due >= first) {
+      separate += group.count;
+      followUp ??= group;
+      continue;
+    }
     count += group.count;
     if (group.due <= now) reached += group.count;
     else next ??= group;
     last = group.due;
   }
-  if (!count) return "";
-  let note = ` ${count} score ${count === 1 ? "check" : "checks"} before this deadline.`;
-  if (reached) note += ` ${reached} reached since build. Recheck in a newer review.`;
-  if (next) {
-    note += ` Next check · ${stamp(next.due)} (${bookUTC(next.due)}) · ${next.count} due.`;
-    if (last !== next.due) note += ` Last check before kickoff · ${stamp(last)} (${bookUTC(last)}).`;
+  let note = "";
+  if (count) {
+    note += ` ${count} score ${count === 1 ? "check" : "checks"} before this deadline.`;
+    if (reached) note += ` ${reached} reached since build. Recheck in a newer review.`;
+    if (next) {
+      note += ` Next check · ${stamp(next.due)} (${bookUTC(next.due)}) · ${next.count} due.`;
+      if (last !== next.due) note += ` Last check before kickoff · ${stamp(last)} (${bookUTC(last)}).`;
+    }
+    // As later starts enter the rolling day, their schedule minimum can
+    // overtake even the last reminder that passed since the review was built.
+    const target = minimum > last ? minimum : last;
+    const total = count + overdue;
+    note += ` Combined file window · ${total} ${total === 1 ? "check" : "checks"}${overdue ? " including overdue" : ""} · generated at or after ${bookUTC(target)}, obtained before ${bookUTC(first)}.`;
+  }
+  if (followUp) {
+    const collision = followUp.due === first ? " at the refresh deadline" : "";
+    note += ` Separate score checks in next 24h · ${separate} ${separate === 1 ? "game" : "games"}. First · ${stamp(followUp.due)} (${bookUTC(followUp.due)}) · ${followUp.count} due${collision}.`;
   }
   return note;
 }
@@ -1796,8 +1840,10 @@ function refreshFilePlan(starts, files, groups, now) {
         : "";
       const plan = `${source} · ${count} ${count === 1 ? "start" : "starts"} · Refresh before ${stamp(first)} (${bookUTC(first)}).`;
       const schedule = scheduleGroups.get(starts);
-      const reminders = lag + checksBeforeRefresh(schedule?.checks?.get(key) || [], first, now);
       const shared = schedule?.shared?.get(key);
+      const reminders = lag + refreshScoreWindows(
+        schedule?.checks?.get(key) || [], first, now, minimum, shared?.overdue ?? 0,
+      );
       if (!shared?.latestCheck) return `${plan} Use a file generated at or after ${bookUTC(minimum)}.${reminders}`;
       const target = shared.latestCheck > minimum ? shared.latestCheck : minimum;
       const checks = shared.overdue === 1 ? "1 overdue score check" : shared.overdue + " overdue score checks";
@@ -2283,7 +2329,7 @@ function startTable({ starts, hidden, matched }) {
     ${refresh.size ? `<div hidden>
       <strong>Files to refresh in the next 24 hours</strong>
       <p id="startRefreshFiles"></p>
-      <p>Choose a file under <strong>Kickoff priority</strong> to see its affected starts. A game needing both files appears under each. Counts and deadlines include starts hidden by other filters. Keep the pregame deadline even if a score is still missing. File age alone cannot verify a schedule or score.</p>
+      <p>Choose a file under <strong>Kickoff priority</strong> to see its affected starts. A game needing both files appears under each. Counts and deadlines include starts hidden by other filters. Refresh the schedule first if the combined window is too short. Checks at or after the deadline need a separate review. File age alone cannot verify a schedule or score.</p>
     </div>` : ""}
     ${hasGaps ? "<p>Unmatched kickoffs include schedule-only cards, hidden weekly starts and board-only games.</p>" : ""}
     ${unmatched.choices ? "<p>Under Board status, unmatched starts use the weekly file for schedule-only and hidden games, and the board for board-only games. <strong>Expires before kickoff</strong> means the file was within 24 hours at build but would exceed that limit by kickoff without an update.</p>" : ""}

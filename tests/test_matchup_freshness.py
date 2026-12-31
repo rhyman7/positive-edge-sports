@@ -3285,17 +3285,92 @@ function plan(now) {
   return fields.startRefreshFiles.textContent;
 }
 startTable(d.audit);
+const title={}, list={};
+fields.weeklyScorePlan={querySelector:q=>q==="summary"?title:list,contains:()=>false};
+function reminders(now) {
+  updateWeeklyScorePlan(preciseInstant(now));
+  return list.innerHTML;
+}
 const initial=plan(built);
+const tasks=reminders(built);
+assert.match(tasks,/Before weekly refresh deadline · 2026-10-31 19:00:00 UTC/);
+assert.match(tasks,/At weekly refresh deadline · 2026-10-31 19:00:00 UTC · Separate check needed/);
+assert.match(tasks,/After weekly refresh deadline · 2026-10-31 19:00:00 UTC · Separate check needed/);
+assert.equal((tasks.match(/Separate check needed/g)||[]).length,4);
+assert.match(reminders(times[5]),/Before weekly refresh deadline · 2026-10-31 21:00:00 UTC/);
+assert.doesNotMatch(reminders(times[6]),/weekly refresh deadline/);
+assert.equal(reminders(built),tasks);
 assert.match(initial,/3 score checks before this deadline.*Next check.*9:00 AM ET.*13:00:00 UTC.*2 due.*Last .*18:59:59.999999 UTC/);
+assert.match(initial,/Combined file window.*3 checks.*generated at or after 2026-10-31 18:59:59.999999 UTC.*before 2026-10-31 19:00:00 UTC/);
+assert.match(initial,/Separate score checks in next 24h · 4 games.*19:00:00 UTC.*1 due at the refresh deadline/);
 assert.match(plan(times[3]),/2 reached since build.*Next check.*18:59:59.999999 UTC.*1 due/);
 assert.match(plan("2026-10-31T18:59:59.999999Z"),/3 reached since build/);
-assert.match(plan(times[5]),/5 score checks before this deadline.*4 reached since build.*19:00:00.000001 UTC/);
+const moved=plan(times[5]);
+assert.match(moved,/5 score checks before this deadline.*4 reached since build.*19:00:00.000001 UTC/);
+assert.match(moved,/Combined file window.*5 checks.*19:00:00.000001 UTC.*before 2026-10-31 21:00:00 UTC/);
+assert.match(moved,/Separate score checks in next 24h · 2 games.*2026-11-01 01:00:00 UTC/);
+assert.doesNotMatch(moved,/due at the refresh deadline/);
 assert.equal(plan(times[6]),"");
 assert.equal(plan(built),initial);
 assert.equal(JSON.stringify(d),original);
 d.audit.inventory.weeks[0].missing--;
 startTable(d.audit);
-assert.doesNotMatch(plan(built),/score checks before this deadline/);
+assert.doesNotMatch(plan(built),/score checks before this deadline|Separate score checks|Combined file window/);
+""")
+
+    def test_weekly_score_plan_changes_when_hidden_deadline_enters_rolling_day(self):
+        self.run_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const updated="2026-10-31T11:00:00+00:00";
+const first="2026-11-01T12:00:00.000002+00:00";
+const start={id:"2",time:first,weeklyAt:updated,away:"A",home:"B",
+  status:"Absent",reason:"Unresolved teams",hidden:true};
+d.weeklyV1=[["1",0,"A","B","2026-10-31T11:00:00+00:00",null],["2",0,"A","B",first,null]];
+d.games=d.weeklyListings=[];
+d.evaluation={finals:0};
+d.audit={starts:[start],weeklyCount:2,verified:0,overdue:0,matched:0,hidden:1,
+  inventory:{weeks:[{week:0,games:2,missing:2,overdue:0,unverified:0,verified:0,updated}]}};
+const title={}, list={};
+const panel={querySelector:q=>q==="summary"?title:list,contains:()=>false};
+document.getElementById=id=>id==="weeklyScorePlan"?panel:null;
+startTable(d.audit);
+updateWeeklyScorePlan(built);
+const initial=list.innerHTML;
+assert.match(initial,/Week 0 · 1 due/);
+assert.doesNotMatch(initial,/weekly refresh deadline/);
+const entry=preciseInstant(first,-24);
+updateWeeklyScorePlan(entry);
+assert.match(list.innerHTML,/Before weekly refresh deadline · 2026-11-01 12:00:00.000002 UTC/);
+updateWeeklyScorePlan(built);
+assert.equal(list.innerHTML,initial);
+d.audit.starts.push({...start,id:"3"});
+startTable(d.audit);
+updateWeeklyScorePlan(entry);
+assert.equal(list.innerHTML,initial);
+""")
+
+    def test_refresh_score_windows_roll_across_dst_and_keep_schedule_minimum(self):
+        self.run_script(r"""
+const instant = t => preciseInstant("2026-11-01T"+t+"Z");
+const checks = [
+  {due:instant("05:30:00"),count:2},
+  {due:instant("06:30:00"),count:1},
+  {due:instant("07:00:00"),count:2},
+  {due:instant("12:00:00.000001"),count:1},
+  {due:instant("12:00:00.000002"),count:1},
+];
+const original=JSON.stringify(checks);
+const first=instant("07:00:00");
+const plan=(now,minimum)=>refreshScoreWindows(checks,first,now,minimum,2);
+const atBuild=plan(preciseInstant("2026-10-31T12:00:00.000001Z"),preciseInstant("2026-10-31T12:00:00Z"));
+assert.match(atBuild,/Combined file window.*5 checks.*06:30:00 UTC/);
+assert.match(atBuild,/Separate score checks in next 24h · 3 games.*2 due at the refresh deadline/);
+const shifted=plan(instant("06:45:00"),instant("06:40:00"));
+assert.match(shifted,/3 reached since build.*Combined file window.*5 checks.*06:40:00 UTC/);
+assert.match(shifted,/Separate score checks in next 24h · 4 games/);
+assert.equal(JSON.stringify(checks),original);
+assert.equal(refreshScoreWindows([],first,instant("06:45:00"),instant("06:40:00"),2),"");
 """)
 
     def test_shared_refresh_uses_latest_overdue_check_and_rolling_schedule(self):

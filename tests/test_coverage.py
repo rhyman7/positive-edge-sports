@@ -132,6 +132,7 @@ class RefreshCoverage(unittest.TestCase):
             "generated at or after 2026-12-12T14:00:00+00:00",
             "  Refresh in next 24h | Week 1 | 2 starts | before 2026-12-13T13:00:00+00:00 | "
             "generated at or after 2026-12-12T14:00:00+00:00",
+            "    Separate score checks in next 24h | Week 1 | 2 games | first 2026-12-13T19:00:00+00:00 (1)",
             "  Later refresh window | Week 2 | 1 start, 0 in next 24h | generated at or after "
             "2026-12-19T12:00:00+00:00 | obtain before 2026-12-20T12:00:00+00:00",
             "  Next unmatched kickoff | 2026-12-13T13:00:00+00:00 | schedule only 0, hidden 1, board only 0",
@@ -511,6 +512,39 @@ class RefreshCoverage(unittest.TestCase):
             ])
             self.assertTrue(any("Schedule and overdue checks | Week 0 | 1 overdue" in line for line in lines))
 
+            self.assertIn("    Combined file window | Week 0 | 4 checks including overdue | "
+                          "generated at or after 2026-12-13T18:59:59.999999+00:00 | "
+                          "obtain before 2026-12-13T19:00:00+00:00", lines)
+            self.assertIn("    Separate score checks in next 24h | Week 0 | 4 games | "
+                          "first 2026-12-13T19:00:00+00:00 (1) | at refresh deadline", lines)
+
+    def test_refresh_score_follow_up_counts_ties_and_exact_day_only(self):
+        tick = timedelta(microseconds=1)
+        # The Week 0 schedule needs a replacement by hour 3. A file
+        # collected before then cannot include any of its six-hour checks.
+        rows = {
+            "first": event(3), "tie": event(3),
+            "boundary": event(18), "later": dict(event(18), time=event(18)["time"] + tick),
+            "unknown": event(None), "other": dict(event(19), week=2),
+        }
+        for row in rows.values():
+            row.setdefault("week", 0)
+            row["generated"] = NOW - timedelta(hours=23)
+        data = score_evidence(rows, {})
+        blocked = {gid: "Unresolved teams" for gid in rows}
+        board = [game("board", 3, False)]
+        data["audit"].update(schedule_audit(rows, board, {"board"}, NOW, blocked))
+        data.update(games=board, generated=event(-23)["time"].isoformat(), weeklyListings=[], undatedBoard=0)
+        before = deepcopy(data)
+        lines = schedule_coverage_lines("cfb", data, NOW)
+        self.assertEqual([s for s in lines if "Separate score checks" in s], [
+            "    Separate score checks in next 24h | Week 0 | 3 games | "
+            "first 2026-12-13T21:00:00+00:00 (2)"
+        ])
+        self.assertFalse(any("Combined file window" in s for s in lines))
+        self.assertNotIn("boundary", str(lines))
+        self.assertEqual(data, before)
+
     def test_shared_refresh_combines_schedule_and_overdue_checks_by_week(self):
         tick = timedelta(microseconds=1)
         updated = NOW - timedelta(hours=23)
@@ -543,6 +577,9 @@ class RefreshCoverage(unittest.TestCase):
             combined = [line for line in lines if "Schedule and overdue checks" in line]
             self.assertEqual(combined, [f"    Schedule and overdue checks | Week 0 | 2 overdue | "
                                         f"generated at or after {target.isoformat()}"])
+            self.assertIn("    Combined file window | Week 0 | 3 checks including overdue | "
+                          "generated at or after 2026-12-13T12:00:00.000001+00:00 | "
+                          "obtain before 2026-12-13T14:00:00+00:00", lines)
             self.assertEqual(data, original)
 
     def test_refresh_by_file_keeps_weeks_separate_and_omits_later_starts(self):

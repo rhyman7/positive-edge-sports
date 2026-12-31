@@ -2131,19 +2131,38 @@ def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks, board_co
                    f"commit {committed.isoformat()} | generated {generated.isoformat()}")
         # Keep the schedule minimum separate. A replacement meeting it
         # may still predate a missing final's six-hour check in the same file.
-        if checks := overdue_checks.get(week):
+        if week == -1:
+            continue
+        checks = overdue_checks.get(week, ())
+        if checks:
             target = max(earliest, max(checks))
             yield (f"    Schedule and overdue checks | {source} | {len(checks)} overdue | "
                    f"generated at or after {target.isoformat()}")
 
         # A check at kickoff is already too late for a pregame refresh.
-        before = [due_at for due_at in pending_checks.get(week, ()) if due_at < first]
+        pending = pending_checks.get(week, ())
+        before = [due_at for due_at in pending if due_at < first]
         if before:
             next_due = min(before)
             last = max(before)
             suffix = f" | last {last.isoformat()}" if last > next_due else ""
             yield (f"    Score checks before refresh deadline | {source} | {len(before)} after build | "
                    f"next {next_due.isoformat()} ({before.count(next_due)}){suffix}")
+            # Post-build checks are later than every overdue check and
+            # today's schedule minimum. Never relax the pregame deadline.
+            total = len(checks) + len(before)
+            noun = "check" if total == 1 else "checks"
+            included = " including overdue" if checks else ""
+            yield (f"    Combined file window | {source} | {total} {noun}{included} | "
+                   f"generated at or after {last.isoformat()} | obtain before {first.isoformat()}")
+
+        separate = [due_at for due_at in pending if first <= due_at <= end]
+        if separate:
+            follow_up = min(separate)
+            noun = "game" if len(separate) == 1 else "games"
+            collision = " | at refresh deadline" if follow_up == first else ""
+            yield (f"    Separate score checks in next 24h | {source} | {len(separate)} {noun} | "
+                   f"first {follow_up.isoformat()} ({separate.count(follow_up)}){collision}")
 
 
 def _later_refresh_lines(deadlines, now):
