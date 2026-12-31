@@ -464,7 +464,11 @@ def schedule_context(browser, url, width):
         const item = {before:[["EARLY","Rivals"]],after:[["LATE","Other"],["TIE","<img src=x>"]],
                       overlap:0,undated:1};
         const other = {before:[],after:[],overlap:1,undated:0};
+        const evidence={time:when(-48),updated:weeks[0].updated,pair:["Visitors","Rivals"],
+          archive:"Score recorded",reason:"Score conflict"};
+        d.notebookChecks={EARLY:{...evidence,overdue:false}};
         d.audit = {starts:[],expected:0,onlyBoard:1,overdue:0,
+                   gaps:[{...evidence,id:"EARLY",week:0,away:"V",home:"R",final:true}],
                    inventory:{weeks,gaps:[1],unlisted:[]}};
         d.weeklyV1 = [["TIE",2,"X","V",when(48),null],["EARLY",0,"V","R",when(-48),"unverified"],
                       ["LATE",2,"V","O",when(48),null],["FIRST",2,"V","H",d.games[0].time,null]];
@@ -486,6 +490,8 @@ def schedule_context(browser, url, width):
         "Other",
         "<img src=x>",
         "Multiple listings",
+        "78 hr before this matchup",
+        "18 hr after this matchup",
         "No earlier start listed",
         "No later start listed",
         "Same kickoff",
@@ -501,6 +507,14 @@ def schedule_context(browser, url, width):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.click("#entry summary")
     page.fill("#note", "draft")
+    evidence = panel.get_by_role("button", name="Review result evidence for Visitors, event EARLY")
+    evidence.press("Enter")
+    dialog = page.get_by_role("dialog", name="Weekly evidence")
+    assert "recorded scores disagree" in dialog.inner_text()
+    assert "frozen sample" not in dialog.inner_text()
+    page.keyboard.press("Escape")
+    expect(evidence).to_be_focused()
+    assert page.evaluate("dirty && !Object.keys(notes).length")
     page.clock.fast_forward(49 * HOUR)
     assert "Within 24 hours" not in panel.inner_text()
     assert panel.inner_text().count("Start passed") == 2

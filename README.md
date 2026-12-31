@@ -382,7 +382,9 @@ A college game can have a scheduled start before either opponent is known. Look 
 
 ## Check the games around a football matchup
 
-Open **Nearby weekly starts** in Matchups or inside a later game's **Compare histories** dialog. Each team has its own earlier and later listings with opponent, Eastern kickoff, event ID and weekly update time. A missing listing does not establish a bye. Check conflicting or incomplete listings in Data health before using the schedule.
+Open **Nearby weekly starts** in Matchups or inside a later game's **Compare histories** dialog. Each team has its own earlier and later listings with opponent, Eastern kickoff, event ID and weekly update time. The interval shows elapsed hours and whole minutes from the selected kickoff, including across daylight saving changes. A missing listing does not establish a bye or confirm time off.
+
+For an earlier game with a missing or unverified result, choose **Review result evidence** to compare weekly and archive status without leaving the matchup. The dialog shows the six-hour check for an early delay and explains what to check next. An archive score alone cannot confirm a final. If the records cannot be linked, check Data health.
 
 ## Plan a schedule recheck before kickoff
 

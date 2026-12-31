@@ -37,7 +37,7 @@ The original order is a starting point for prioritization, not an immutable deve
 | 29 | Model comparison views | Advanced | Paired football benchmarks |
 | 30 | Weather and venue conditions | MVP | Limited wind and neutral-site flag |
 | 31 | Saved research and notes | Expansion | Portable notebook and local filters |
-| 32 | Rest, travel, and scheduling | MVP | Basketball rest and adjacent football kickoffs with coverage warnings |
+| 32 | Rest, travel, and scheduling | MVP | Basketball rest and elapsed time between nearby football kickoffs with coverage warnings and links to unresolved results |
 | 33 | Correlation risk explanations | Expansion | Pending |
 | 34 | Closing line review | Advanced | Pending |
 | 35 | Source-linked AI summaries | Expansion | Pending |

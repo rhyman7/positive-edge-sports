@@ -1453,3 +1453,7 @@ Compare both validated weekly files already read for the selected schedule revis
 ## Check individual games inside changed archive files · December 31, 2026
 
 A board update can change other games in the same archive while leaving a missing result unresolved. Compare both original records during the existing file reads, then resolve earlier duplicates across the entire checkpoint before joining current gaps. Keep comparison keys in memory and expose only the linked gaps in the private review. The two commits cannot establish what happened between them. Preserve score eligibility, alert counts and the separate unchanged-file check.
+
+## Check the previous game from the football matchup · December 31, 2026
+
+Show elapsed time between scheduled starts. Local calendar days can conceal a clock change, and a kickoff cannot establish how long a team rested. Keep simultaneous listings separate. Reuse the weekly evidence checks for the earlier game and repeat them when opening the dialog. Explain why the game is absent from verified team history without assuming a saved forecast or membership in the prospective cohort. Keep the original build clock for result status.

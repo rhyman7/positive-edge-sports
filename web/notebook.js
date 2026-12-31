@@ -96,9 +96,9 @@ function sameBookTeams(record, pair) {
   );
 }
 
-// Use the saved team names and exact instant, never just an event ID.
+// Match the ordered team names and exact instant, never just an event ID.
 // A missing score in the first six hours has no result-gap row yet.
-function notebookEvidence(game, record, check) {
+function weeklyResultEvidence(game, record, check) {
   const { time, updated, reason, archive, overdue } = check;
   if (!sameBookTeams(record, check.pair) || !sameBookStart(record.start, time))
     return;
@@ -167,7 +167,7 @@ function reviewNotebookEvidence(button) {
   const game = button.dataset.bookEvent;
   const record = notes[[league, d.season, game].join("/")];
   const link = record && notebookVerdict(game, record).evidence;
-  if (link) showGapReview(button, link, true);
+  if (link) showGapReview(button, link, "notebook");
 }
 
 function reviewBookSchedule(button) {
@@ -260,7 +260,7 @@ function notebookVerdict(game, record) {
   if (noteOnly) return verdict;
   return {
     label: reason,
-    evidence: notebookEvidence(game, record, check),
+    evidence: weeklyResultEvidence(game, record, check),
     detail:
       "Weekly update · " +
       stamp(updated) +
@@ -310,7 +310,7 @@ function notebookRefreshPlans(prefix) {
     // A build-time gap needs the same unique evidence as the weekly dialog,
     // even when the saved entry has no estimate to grade.
     if (overdue) {
-      if (!gaps?.has(id) || !notebookEvidence(id, saved, check)) continue;
+      if (!gaps?.has(id) || !weeklyResultEvidence(id, saved, check)) continue;
     } else if (gaps?.has(id)) continue;
     if (kickoff < built) {
       if (!gaps || check.reason !== bookMissingReason(updated, kickoff))

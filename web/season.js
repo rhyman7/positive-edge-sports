@@ -2721,8 +2721,13 @@ function reviewGap(button) {
   if (link) showGapReview(button, link);
 }
 
-function showGapReview(button, { gap: g, index, early }, personal = false) {
-  const precise = personal || early;
+function showGapReview(button, { gap: g, index, early }, source = "frozen") {
+  const precise = source !== "frozen" || early;
+  const note = source === "nearby"
+    ? "This result is excluded from verified team history. Refresh the review to check for new evidence."
+    : source === "notebook"
+      ? "This saved estimate remains ungraded and does not affect your Brier score."
+      : "This game stays in the frozen sample without a grade. Refresh the review to check for new evidence.";
   const formatTime = precise ? bookUTC : stamp;
   const status = g.final
     ? "Unverified final"
@@ -2749,7 +2754,7 @@ function showGapReview(button, { gap: g, index, early }, personal = false) {
     <p><strong>Archive</strong> · ${esc(g.archive)}</p>${archiveDetails(g)}
     <p class="warning">${esc(g.reason)}</p>
     <p>${esc(next)}</p>
-    <p>${personal ? "This saved estimate remains ungraded and does not affect your Brier score." : "This game stays in the frozen sample without a grade. Refresh the review to check for new evidence."}</p>`;
+    <p>${note}</p>`;
   document.body.append(dialog);
   showReview(dialog, button);
 }
@@ -5146,6 +5151,36 @@ function matchupList() {
   );
 }
 
+// Compare actual elapsed time between weekly kickoffs, including across
+// changes in Eastern offset. Do not round a partial minute up to a full one.
+function kickoffSpacing(micros) {
+  const minutes = Math.floor(micros / 60_000_000);
+  if (!minutes) return "Less than 1 min";
+  const hours = Math.floor(minutes / 60);
+  return [hours && hours + " hr", minutes % 60 && minutes % 60 + " min"]
+    .filter(Boolean).join(" ");
+}
+
+// A previous listing can be absent from the frozen sample and notebook.
+// Check its own weekly evidence again when the reader opens the dialog.
+function nearbyEvidence(match, team, id) {
+  const rows = d.adjacent?.byGame[match]?.[team]?.before?.filter(([key]) => key === id);
+  const check = d.notebookChecks?.[id];
+  if (rows?.length !== 1 || !Array.isArray(check?.pair) ||
+      !archiveLabels.has(check.archive) || d.outcomes?.[id]) return;
+  const opponent = rows[0][1];
+  const [away, home] = check.pair;
+  if (!((away === team && home === opponent) || (home === team && away === opponent))) return;
+  const start = preciseInstant(check.time);
+  const built = preciseInstant(data.built);
+  const anchors = d.weeklyV1.filter(([key]) => key === match);
+  if (!start || start >= built || anchors.length !== 1 ||
+      preciseInstant(anchors[0][4]) <= built || anchors[0][5] !== null) return;
+  const link = weeklyResultEvidence(id, { away, home, start }, check);
+  if (!link || (!link.gap.final && check.reason !== bookMissingReason(check.updated, start))) return;
+  return link;
+}
+
 function adjacentStarts(id, away, home) {
   if (!football || !d.adjacent) return "";
   const context = d.adjacent.byGame[id];
@@ -5153,32 +5188,52 @@ function adjacentStarts(id, away, home) {
     return '<p class="warning">No matching weekly start with two confirmed teams. Nearby games unavailable.</p>';
   const { weeks, gaps, unlisted } = d.audit.inventory;
   const indexes = new Map(weeks.map((w, i) => [w.week, i]));
-  const events = new Map(d.weeklyV1.map((row) => [row[0], row]));
-  function listing([key, opponent]) {
-    const [, week, , , start, result] = events.get(key);
+  const events = new Map();
+  for (const row of d.weeklyV1)
+    events.set(row[0], events.has(row[0]) ? null : row);
+  const anchor = events.get(id);
+  if (!anchor?.[4]) return '<p class="warning">Weekly kickoff unavailable. Check the schedule in Data health.</p>';
+  const selectedStart = reviewTime(anchor[4]);
+  function listing([key, opponent], team) {
+    const row = events.get(key);
+    if (!row?.[4] || !indexes.has(row[1]))
+      return '<p class="warning">Nearby listing unavailable. Check the schedule in Data health.</p>';
+    const [, week, , , start, result] = row;
+    const delta = reviewTime(start) - selectedStart;
+    const spacing = kickoffSpacing(Math.abs(delta)) + (delta < 0 ? " before" : " after");
+    const link = delta < 0 ? nearbyEvidence(id, team, key) : null;
+    const review = link ? `<br>Archive · ${esc(link.gap.archive)}
+      <button type="button" aria-haspopup="dialog" data-nearby-event="${esc(key)}"
+        data-nearby-match="${esc(id)}" data-nearby-team="${esc(team)}"
+        aria-label="Review result evidence for ${name(team)}, event ${esc(key)}">Review result evidence</button>` : "";
     const i = indexes.get(week);
-    const status =
-      result === null
-        ? `<span class="warning" data-later-start="${reviewTime(start)}"></span>`
-        : result === "unverified"
-          ? '<span class="warning"> · Unverified final</span>'
-          : " · Verified final";
-    return `<p>vs ${name(opponent)} · Week ${week} · ${stamp(start)}${status}
+    let status = '<span class="warning"> · Result status unavailable</span>';
+    if (Array.isArray(result) && result.length === 2 &&
+        result.every(n => Number.isInteger(n) && n >= 0 && n <= 150) &&
+        preciseInstant(start) < preciseInstant(data.built) && !d.notebookChecks?.[key])
+      status = " · Verified final";
+    else if (result === "unverified")
+      status = '<span class="warning"> · Unverified final</span>';
+    else if (result === null)
+      status = link
+        ? `<span class="warning"> · ${link.early ? "First six hours" : "Overdue"} at build · No weekly score</span>`
+        : `<span class="warning" data-later-start="${reviewTime(start)}"></span>`;
+    return `<p>vs ${name(opponent)} · Week ${week} · ${stamp(start)}<br>${spacing} this matchup${status}${review}
        <span class="fileInfo">Event ${esc(key)}<br>Updated ${stamp(weeks[i].updated)} · <span data-file-age="${i}"></span></span></p>`;
   }
-  function group(label, rows) {
+  function group(label, rows, team) {
     if (!rows.length) return `<p>No ${label.toLowerCase()} start listed.</p>`;
-    return `<strong>${label} start</strong>${rows.length > 1 ? '<span class="warning"> · Multiple listings at this time</span>' : ""}${rows.map(listing).join("")}`;
+    return `<strong>${label} start</strong>${rows.length > 1 ? '<span class="warning"> · Multiple listings at this time</span>' : ""}${rows.map(row => listing(row, team)).join("")}`;
   }
   function team(t) {
     const { before, after, overlap, undated } = context[t];
     return `<section><h3>${name(t)}</h3>
       ${overlap ? `<p class="warning">Same kickoff as the selected game · ${overlap} other ${overlap === 1 ? "listing" : "listings"}</p>` : ""}
       ${undated ? `<p class="warning">Kickoff pending · ${undated} excluded from the timeline</p>` : ""}
-      ${group("Earlier", before)}${group("Later", after)}</section>`;
+      ${group("Earlier", before, t)}${group("Later", after, t)}</section>`;
   }
   return `<details id="adjacentStarts"><summary>Nearby weekly starts</summary>
-    <p>Closest listed kickoffs in Eastern time. Listings can be incomplete and cannot confirm games played or days of rest.</p>
+    <p>Times are Eastern. Intervals between listed kickoffs use elapsed hours and whole minutes. Listings can be incomplete and cannot confirm games played or days of rest.</p>
     ${gaps.length || unlisted.length ? '<p class="warning">Check weekly file gaps in Data health.</p>' : ""}
     ${d.adjacent.unmapped ? `<p class="warning">Unmapped games excluded · ${d.adjacent.unmapped} league-wide</p>` : ""}
     <div class="nearbyTeams">${team(away)}${team(home)}</div></details>`;
@@ -7032,6 +7087,11 @@ document.addEventListener("click", (e) => {
   if (x.duplicateEvent !== undefined) return reviewDuplicate(b);
   if (x.earlyEvent !== undefined) return reviewEarly(b);
   if (x.gapEvent !== undefined) return reviewGap(b);
+  if (x.nearbyEvent !== undefined) {
+    const link = nearbyEvidence(x.nearbyMatch, x.nearbyTeam, x.nearbyEvent);
+    if (link) showGapReview(b, link, "nearby");
+    return;
+  }
   if (x.bookSchedule !== undefined) return reviewBookSchedule(b);
   if (x.bookEvent !== undefined) return reviewNotebookEvidence(b);
   if (x.historyEvent !== undefined || x.weeklyHistory !== undefined)

@@ -3064,3 +3064,13 @@ The standalone build and 665 tests passed, including 13 focused synthetic tests 
 At 4:53 a.m. Eastern the seven-day board at `821f1e9cde` matched 16 NFL and 11 college starts by ID, ordered teams and kickoff in the checked weeks. A limited Week 20 replay against `ee8019f2d3` found three December 30 games without scores in either archive version or the weekly file. Two checks were already due by the earlier board commit and one became due afterward. This replay did not establish uniqueness across all weeks or verify any new result.
 
 Next, look for a Week 20 file generated at or after 1:30 a.m. Eastern and obtained before noon. Reconcile any scores against original archives across weeks and preserve the earlier kickoff exclusion. Week 17 still needs an updated NFL file before the 8:15 p.m. kickoff.
+
+## Review nearby kickoff spacing and unresolved results · December 31, 2026
+
+Nearby weekly starts now shows elapsed time from the selected kickoff. For earlier games, readers can open weekly and archive evidence for a missing score or an unverified final without leaving the matchup or saving a draft. Evidence is checked again at click time. Intervals do not establish rest. No model, grade, original 67-game cohort, exclusion or adverse result changed.
+
+At 7:00 a.m. Eastern, board `0a2cfb434b` matched all 16 NFL and 11 college starts in the next seven days by ID, ordered teams and kickoff in NFL Weeks 17–18 and college Week 20. Compared with `821f1e9cde`, the Week 20 archive now records scores for the three December 30 games. The weekly file still lacks all three. This limited check did not establish uniqueness across weeks or verify a result.
+
+The standalone build and 667 tests passed, including four focused checks and 47 release and forward checks. The browser suites could not launch because the Chromium executable is missing. Keyboard return and responsive layout still need browser verification.
+
+Next, check for a college Week 20 file generated at or after 1:30 a.m. Eastern and obtained before noon to cover the three overdue checks and four December 31 starts. Compare any weekly finals against unique original archive entries across weeks and retain the earlier kickoff exclusion. NFL Week 17 needs a file generated at or after 8:15 p.m. Eastern December 30 and obtained before the December 31 kickoff at 8:15 p.m.

@@ -31,6 +31,100 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_nearby_starts_use_elapsed_time_and_keep_simultaneous_games(self):
+        self.run_script(r"""
+const earlier="2026-10-31T16:00:00+00:00", selectedAt="2026-11-01T17:00:00+00:00";
+const later="2026-11-01T17:00:00.000001+00:00";
+const empty={before:[],after:[],overlap:0,undated:0};
+d.adjacent={byGame:{ONE:{Alpha:{...empty,before:[["A","Beta"],["B","<Other>"]],
+  after:[["C","Beta"]]},Beta:empty}}};
+d.audit={inventory:{weeks:[{week:0,updated:built}],gaps:[],unlisted:[]}};
+d.weeklyV1=[["ONE",0,"A","B",selectedAt,null],["A",0,"A","B",earlier,null],
+  ["B",0,"A","O",earlier,null],["C",0,"B","A",later,null]];
+const view=()=>adjacentStarts("ONE","Alpha","Beta");
+const html=view();
+assert.equal((html.match(/25 hr before/g)||[]).length,2);
+assert.match(html,/Less than 1 min after/);
+assert.match(html,/Multiple listings/);
+assert.match(html,/&lt;Other&gt;/);
+assert.doesNotMatch(html,/data-nearby-event|<Other>/);
+assert.equal(kickoffSpacing(90*60000000),"1 hr 30 min");
+assert.equal(kickoffSpacing(60*60000000-1),"59 min");
+assert.equal(kickoffSpacing(60000000),"1 min");
+assert.equal(adjacentStarts("OTHER","Alpha","Beta").includes("25 hr"),false);
+""")
+
+    def test_nearby_result_review_requires_exact_evidence_and_leaves_drafts_alone(self):
+        self.run_script(r"""
+data.built="2026-10-31T12:00:00+00:00";
+const start="2026-10-31T06:00:00+00:00", target="2026-11-02T10:00:00+00:00";
+const updated="2026-10-31T07:00:00+00:00";
+const empty={before:[],after:[],overlap:0,undated:0};
+const team={...empty,before:[["001","Rivals"],["1","Other"]]};
+const check={time:start,updated,pair:["Rivals","Alpha"],reason:"Post-kickoff file missing score",
+  overdue:true,archive:"Score recorded"};
+const gap={...check,id:"001",week:0,away:"R",home:"A",final:false};
+delete gap.overdue;
+d.adjacent={byGame:{ONE:{Alpha:team,Beta:empty}}};
+d.notebookChecks={"001":check};
+d.weeklyV1=[["001",0,"R","A",start,null],["1",0,"A","O",start,[0,0]],["ONE",1,"A","B",target,null]];
+d.audit={gaps:[gap],inventory:{weeks:[{week:0,updated},{week:1,updated}],gaps:[],unlisted:[]}};
+const view=()=>adjacentStarts("ONE","Alpha","Beta");
+const original=JSON.stringify(d);
+const html=view();
+assert.equal((html.match(/data-nearby-event/g)||[]).length,1);
+assert.match(html,/data-nearby-event="001"/);
+assert.match(html,/Overdue/);
+assert.match(html,/Verified final/);
+assert.match(html,/Archive · Score recorded/);
+const button={dataset:{nearbyEvent:"001",nearbyTeam:"Alpha",nearbyMatch:"ONE"}};
+let dialog;
+document.createElement=()=>({setAttribute(){}});
+document.body={append(el){dialog=el}};
+showReview=(el,trigger)=>{assert.equal(el,dialog);assert.equal(trigger,button)};
+const click=()=>handlers.click({target:{closest(){return button}}});
+dirty=true;
+click();
+assert.match(dialog.innerHTML,/Weekly evidence/);
+assert.match(dialog.innerHTML,/archive alone cannot verify/);
+assert.doesNotMatch(dialog.innerHTML,/saved estimate|frozen sample/);
+assert.ok(dirty);
+assert.equal(JSON.stringify(d),original);
+dialog=null;
+for (const [object,key,value] of [[gap,"away","A"],[gap,"week",1],[gap,"archive","No entry"],
+    [gap,"time","2026-10-31T06:00:00.000001+00:00"],[check,"pair",["Alpha","Rivals"]],
+    [team,"before",[["001","Other"]]],[check,"updated",data.built],[check,"overdue",false]]){
+  const before=object[key]; object[key]=value;
+  assert.doesNotMatch(view(),/data-nearby-event/);
+  click();
+  assert.equal(dialog,null);
+  object[key]=before;
+}
+for (const invalid of [undefined,[0],[0,151],[0,0.1],"verified"]){
+  d.weeklyV1[1][5]=invalid;
+  assert.doesNotMatch(view(),/Verified final/);
+}
+d.weeklyV1[1][5]=[0,0];
+d.weeklyV1.push(d.weeklyV1[0]);
+assert.doesNotMatch(view(),/data-nearby-event/);
+d.weeklyV1.pop();
+d.audit.gaps.push(gap);
+assert.doesNotMatch(view(),/data-nearby-event/);
+d.audit.gaps=[];
+data.built="2026-10-31T11:59:59.999999+00:00";
+check.overdue=false;
+assert.match(view(),/First six hours/);
+click();
+assert.match(dialog.innerHTML,/Six-hour check/);
+d.audit.gaps=[gap];
+d.weeklyV1[0][5]="unverified";
+gap.final=true;
+gap.reason=check.reason="Score conflict";
+assert.match(view(),/Unverified final/);
+click();
+assert.match(dialog.innerHTML,/recorded scores disagree/);
+""")
+
     def test_note_only_autosave_preserves_schedule_until_explicit_move(self):
         self.run_script(r"""
 selected=game.id;

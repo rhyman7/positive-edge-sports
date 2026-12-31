@@ -128,7 +128,7 @@ A meeting is a row in the first team's football history with the second team as 
 
 In a private football snapshot, adjacent.unmapped counts weekly events without two distinct, uniquely mapped, supported teams. adjacent.byGame covers mapped, timed, unscored events strictly after the build clock. Each team has before and after lists of event ID and opponent pairs for the closest distinct kickoff on each side. Equal-time candidates appear together in event ID order. An empty list means no qualifying start is indexed in that direction.
 
-For each team, overlap counts other listings at the selected kickoff and undated counts mapped games without a time. Neither enters the chronological lists. The view reads kickoff and result status from weeklyV1 and update times from the weekly inventory. The new index contains no scores.
+For each team, overlap counts other listings at the selected kickoff and undated counts mapped games without a time. Neither enters the chronological lists. The view reads kickoff and result status from weeklyV1 and update times from the weekly inventory. The index contains no scores. The page subtracts UTC kickoff times at microsecond precision and displays whole elapsed minutes, with a separate label for intervals shorter than a minute. The earlier game's evidence comes from its own weekly row, notebookChecks and, for an overdue score or unverified final, the matching audit gap. No saved note or forecast is required.
 
 ## Seven-day search fields
 

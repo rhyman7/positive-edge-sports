@@ -1608,3 +1608,7 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup
 ## Changed archives with missing scores · December 31, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k changed_archive_gaps -k archive_arrival -k archive_additions -k previous_archive_clock -k overdue_snapshot`. Check the two commit boundaries, Week 0, previous duplicates in unchanged files, differing keys and kickoffs, absent and partial results, reconstruction, and exact ID filtering with leading zeroes. Exercise both coverage and saved review output. Confirm the comparison cannot change evaluation or add alerts.
+
+## Nearby kickoffs and unresolved results · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage.AdjacentStarts test_matchup_freshness -k nearby -k AdjacentStarts`. Check the fall clock change, a microsecond interval, simultaneous starts, similar IDs, team order and conflicting or duplicated evidence. Confirm that an archive score without a weekly final stays unverified on both sides of six hours. Run `python tests/context_browser.py` with Chromium. In Nearby weekly starts, open the result evidence with Enter, dismiss it with Escape and check focus, draft contents and file ages.
