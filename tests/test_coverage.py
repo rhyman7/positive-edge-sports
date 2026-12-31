@@ -874,6 +874,33 @@ class RecentResults(unittest.TestCase):
             with self.assertRaises(ValueError):
                 recent_result_lines(data, NOW)
 
+    def test_pending_forecast_older_groups_keep_week_and_evidence_separate(self):
+        tick = timedelta(microseconds=1)
+        rows = {"private": event(-24), "recorded": event(-24), "other": event(-40),
+                "legacy": event(-27), "recent": dict(event(-24), time=NOW - timedelta(days=1) + tick)}
+        for gid, row in rows.items():
+            row["week"] = 3 if gid == "other" else 0
+        data = score_evidence(rows, {"private": "No score", "recorded": "Score recorded", "other": "No score",
+                                     "legacy": "Reconstructed archive", "recent": "Incomplete score"})
+        baseline = recent_result_lines(data, NOW)
+        labels = {"private": "Flagged freeze", "recorded": "Flagged freeze",
+                  "other": "Earlier live match", "recent": "Missing freeze"}
+        data["audit"]["pendingForecasts"] = labels
+        lines = recent_result_lines(data, NOW)
+        self.assertEqual(lines[0], baseline[0])
+        self.assertIn("Ungraded forecast checks · Missing freeze 1", lines[1])
+        self.assertEqual(lines[2:], [
+            "  Ungraded forecasts 24h+ | Week 0 | need weekly only | Flagged freeze 1",
+            "  Ungraded forecasts 24h+ | Week 0 | need both sources | Flagged freeze 1",
+            "  Ungraded forecasts 24h+ | Week 3 | need both sources | Earlier live match 1",
+        ])
+        self.assertNotIn("private", str(lines))
+        for bad in (dict(labels, private="private"), dict(labels, legacy="Flagged freeze"),
+                    {k:v for k,v in labels.items() if k != "other"}):
+            data["audit"]["pendingForecasts"] = bad
+            with self.assertRaises(ValueError):
+                recent_result_lines(data, NOW)
+
     def test_recent_groups_separate_weeks_and_keep_exact_instants(self):
         tick = timedelta(microseconds=1)
         rows = {

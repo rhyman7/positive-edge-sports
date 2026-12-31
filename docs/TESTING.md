@@ -1592,3 +1592,7 @@ Run `PYTHONPATH=tests python -m unittest test_refresh test_rechecks test_matchup
 ## Weekly refresh windows and separate checks · December 31, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh_score -k shared_refresh -k refresh_by_file -k weekly_score_plan -k refresh_files_follow -k next_refresh_entry -k schedule_commit -k weekly_visibility_age`. Check a score reminder one microsecond before, exactly at and one microsecond after the first affected kickoff. Keep ties, week zero, hidden games and the exact 24-hour endpoint. Exclude board-only games and unrelated weeks. Advance and reverse the clock across a deadline, a new entry into the rolling day and daylight saving time. Check invalid assignments and unchanged review data.
+
+## Ungraded forecasts after the first day · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_coverage test_refresh test_matchup_freshness -k pending_forecast -k recent_results -k probability_exclusion -k gap_filter -k weekly_additions`. Check both leagues immediately before kickoff, at kickoff, on either side of the recent cutoff and after 30 days. Confirm the older counts exclude reconstructed records and separate missing weekly scores from cases missing both sources. Test exact ID reveal, combined age and forecast filters, clearing filters, invalid labels and mismatched IDs. Supply a weekly score and check that the pending label clears while exclusions still apply.

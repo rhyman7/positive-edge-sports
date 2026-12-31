@@ -968,11 +968,13 @@ Private football reviews with overdue weekly scores and a known board commit inc
 
 Optional `audit.sameScoreFiles` stores the earlier board commit time in `previous` and maps event IDs to archive file weeks in `files`. Each event has a unique original match on ID, ordered teams and kickoff with **No score**. The file is identical in the two selected revisions and the six-hour check lies strictly after the first commit and at or before the second. This subset overlaps the timing groups. Coverage emits only aggregate counts, weeks and times.
 
-## Recent ungraded forecasts
+## Ungraded forecasts awaiting a weekly final
 
-Optional private football `audit.pendingForecasts` maps weekly event IDs to fixed labels. When present, it covers exactly the starts from kickoff until 24 hours later that lack a weekly score and have a unique original archive match on ID, ordered resolved teams and kickoff. An archive score alone leaves the game pending. Look up the live log by the archive game ID, which can differ from the weekly ID.
+Optional private football `audit.pendingForecasts` maps weekly event IDs to fixed labels. When present in new reviews, it covers exactly the starts at or before build time that lack a weekly score and have a unique original archive match on ID, ordered resolved teams and kickoff. An archive score alone leaves the game pending. Look up the live log by the archive game ID, which can differ from the weekly ID.
 
 A label gives the first failed freeze, live log or probability check. Otherwise it describes the latest eligible live entry at or before the freeze as **Earlier live match**, **Same-minute live match** or **Latest live matchup differs**. The last case requires an earlier matching entry. No score, forecast value or publication timestamp is stored in this field.
+
+Recent kickoff counts still exclude starts exactly 24 hours old. At that boundary, separate coverage lines count the checks by weekly week, evidence needed and label. The overdue filter covers matching starts at least six hours old. Earlier builds limited forecast checks to recent kickoffs. Rebuild before interpreting an absent label for an older game.
 
 ## Schedule revision time
 

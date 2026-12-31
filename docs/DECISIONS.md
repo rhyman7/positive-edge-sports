@@ -1437,3 +1437,7 @@ A weekly correction can reverse the reported winner while the archive still reco
 ## Separate pregame refreshes from later score checks · December 31, 2026
 
 A weekly file can satisfy the schedule age limit at several kickoffs and still predate their score checks. Show the optional combined window alongside the existing schedule minimum. Keep the first affected kickoff as the strict deadline, including when a score check is due at the same instant. Group later checks by file and count ties at the first check. Use the same weekly assignments in the score list and the refresh plan. Recomputing a reminder cannot change verification, missingness or grades.
+
+## Keep forecast checks visible while results are overdue · December 31, 2026
+
+The 24-hour cutoff limits the recent kickoff list. A delayed weekly score can remain missing much longer. Recheck the original archive record against the live log on each build and keep only its diagnostic label for exact, unique matchups. Group older checks separately to preserve recent totals. A label can help locate a flagged freeze while waiting for a score. It cannot supply a result, authorize grading or prove publication.

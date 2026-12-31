@@ -3101,6 +3101,74 @@ assert.equal(recentResults(),"");
 }
 """)
 
+    def test_pending_forecast_filter_includes_older_overdue_only_with_exact_evidence(self):
+        self.run_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const updated="2026-10-31T11:00:00+00:00";
+const old="2026-10-30T12:00:00.000001+00:00", recent="2026-10-30T12:00:00.000002+00:00";
+const early="2026-10-31T10:00:00+00:00";
+const gaps=[["1",old,"Score recorded"],["2",recent,"No score"],["3",old,"Reconstructed archive"],
+  ["4",old,"Score recorded"]].map(([id,time,archive])=>({id,time,archive,week:0,updated,away:"A",home:"B",
+    final:id==="4",reason:id==="4"?"Score conflict":"Missing score"}));
+d.weeklyV1=gaps.map(g=>[g.id,0,"A","B",g.time,g.final?"unverified":null]);
+d.weeklyV1.push(["5",0,"A","B",early,null]);
+d.evaluation={finals:1};
+const pending={"1":"Flagged freeze","2":"Earlier live match","5":"Missing freeze"};
+d.audit={weeklyCount:5,verified:0,overdue:3,gaps,pendingForecasts:pending,inventory:{weeks:[
+  {week:0,games:5,verified:0,unverified:1,missing:4,overdue:3,updated}]}};
+d.notebookChecks=Object.fromEntries(gaps.map(g=>[g.id,{time:g.time,updated,archive:g.archive,overdue:!g.final}]));
+d.notebookChecks["5"]={time:early,updated,archive:"No score",overdue:false};
+const original=JSON.stringify(d);
+const fields={resultGaps:{},gapRows:{querySelectorAll:()=>[]},gapForecastControls:{},
+  gapAge:{value:"",options:[]},gapPage:{value:"",selectedIndex:0},gapPages:{},
+  gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{}};
+for(const id of ["gapTeam","gapWeek","gapEvidence","gapForecast","gapTiming","gapArchive","gapReason"])
+  fields[id]={value:""};
+document.getElementById=id=>fields[id];
+const shown=()=>displayedGaps.get(fields.gapRows).map(g=>g.id);
+const select=value=>{
+  fields.gapForecast.value=value;
+  handlers.change({target:{id:"gapForecast"}});
+};
+assert.match(resultSummary(d.audit),/id="gapForecastControls"/);
+const recentHtml=recentResults();
+assert.match(recentHtml,/past 24h · 2 starts/);
+assert.doesNotMatch(recentHtml,/Flagged freeze/);
+showGaps();
+assert.match(fields.gapForecastControls.innerHTML,/All overdue forecast checks .2.*Earlier live match.*Flagged freeze/s);
+assert.doesNotMatch(fields.gapForecastControls.innerHTML,/Missing freeze/);
+assert.equal((fields.gapRows.innerHTML.match(/Ungraded forecast ·/g)||[]).length,2);
+select("checked");
+assert.deepEqual(shown(),["1","2"]);
+fields.gapTiming.value="dayOld";
+select("checked");
+assert.deepEqual(shown(),["1"]);
+assert.match(fields.gapRows.innerHTML,/Ungraded forecast · Flagged freeze/);
+fields.gapTeam.value="Event 2";
+filterGaps();
+assert.equal(fields.revealGap.hidden,false);
+filterGaps({reveal:true});
+assert.deepEqual(shown(),["2"]);
+assert.equal(fields.gapForecast.value,"checked");
+fields.gapTeam.value="";
+select("Flagged freeze");
+assert.deepEqual(shown(),["1"]);
+showGaps();
+assert.equal(fields.gapForecast.value,"");
+assert.deepEqual(shown(),["1","2","3","4"]);
+assert.equal(JSON.stringify(d),original);
+for(const bad of [{"2":pending["2"],"5":pending["5"]},{...pending,"1":"<bad>"},
+                  {...pending,"3":"Flagged freeze"},{...pending,"4":"Missing freeze"}]){
+  d.audit.pendingForecasts=bad;
+  fields.gapForecastControls={};
+  fields.gapRows={querySelectorAll:()=>[]};
+  showGaps();
+  assert.match(fields.gapForecastControls.textContent,/unavailable/);
+  assert.doesNotMatch(fields.gapRows.innerHTML,/Ungraded forecast ·|<bad>/);
+}
+""")
+
     def test_recent_results_group_by_week_and_instant_without_grading(self):
         labels = json.dumps(sorted(PENDING_FORECAST_LABELS))
         self.run_script("const pendingLabels = " + labels + ";" + r"""

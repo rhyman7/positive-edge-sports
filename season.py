@@ -1573,9 +1573,10 @@ def recent_board_lines(league, data, now):
 
 
 def recent_result_lines(data, now):
-    """Group the reconciled weekly results by scheduled start, never by upload time."""
+    """Keep older pending diagnostics separate from the rolling kickoff counts."""
     groups = defaultdict(Counter)
     diagnostics = defaultdict(Counter)
+    older = defaultdict(Counter)
     checked = set()
     pending = data["audit"].get("pendingForecasts")
     if "pendingForecasts" in data["audit"]:
@@ -1583,10 +1584,12 @@ def recent_result_lines(data, now):
     finals = {row["id"]: row for row in data["audit"]["gaps"] if row["final"]}
     cutoff = now - timedelta(days=1)
     for gid, week, away, home, kickoff, score in data["weeklyV1"]:
-        if kickoff is None or not cutoff < (start := utc(kickoff)) <= now:
+        if kickoff is None or (start := utc(kickoff)) > now:
+            continue
+        recent = start > cutoff
+        if not recent and (score is not None or pending is None):
             continue
         check(type(week) is int and 0 <= week <= 99)
-        counts = groups[start, week]
         if score is None:
             note = data["notebookChecks"][gid]
             check(note["time"] == kickoff and note["overdue"] is (now - start >= SCORE_DELAY))
@@ -1597,9 +1600,15 @@ def recent_result_lines(data, now):
                 label = pending.get(gid)
                 check(isinstance(label, str) and label in PENDING_FORECAST_LABELS and gid not in checked)
                 checked.add(gid)
-                diagnostics[start, week][label] += 1
-            counts["weekly" if note["archive"] == "Score recorded" else "both"] += 1
-        elif score == "unverified":
+                if recent:
+                    diagnostics[start, week][label] += 1
+                else:
+                    older[week, note["archive"] != "Score recorded"][label] += 1
+            if recent:
+                groups[start, week]["weekly" if note["archive"] == "Score recorded" else "both"] += 1
+            continue
+        counts = groups[start, week]
+        if score == "unverified":
             gap = finals[gid]
             check((gap["week"], gap["away"], gap["home"], gap["time"]) == (week, away, home, kickoff))
             counts[_final_gap_label(gap)] += 1
@@ -1609,8 +1618,13 @@ def recent_result_lines(data, now):
 
     if pending is not None:
         check(checked == pending.keys())
+    older_lines = []
+    for (week, needs_archive), labels in sorted(older.items()):
+        need = "both sources" if needs_archive else "weekly only"
+        detail = ", ".join(f"{label} {n}" for label, n in sorted(labels.items()))
+        older_lines.append(f"  Ungraded forecasts 24h+ | Week {week} | need {need} | {detail}")
     if not groups:
-        return []
+        return older_lines
     totals = Counter()
     details = []
     for (start, week), counts in sorted(groups.items()):
@@ -1635,7 +1649,7 @@ def recent_result_lines(data, now):
     unverified = totals.total() - totals["verified"] - waiting
     summary = (f'  Weekly kickoffs in past 24h | starts {totals.total()} | verified {totals["verified"]}, '
                f'unverified finals {unverified}, awaiting weekly finals {waiting}')
-    return [summary, *details]
+    return [summary, *details, *older_lines]
 
 
 def _check_frozen_result(row, now, weekly, gaps, inventory):

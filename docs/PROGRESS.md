@@ -3026,3 +3026,13 @@ The build and 652 tests passed, including 17 focused synthetic checks. Browser a
 At 12:57 a.m. Eastern on December 31, board `ee8019f2d3` matched 16 NFL starts across Weeks 17–18 at `6fc9fc5cb5` and 11 college Week 20 starts at `6f9793605f` by ID, ordered teams and kickoff over seven days. Both boards met today's age requirement. Both weekly files still needed updates. The three December 30 college games had no score in the weekly file or matching Week 20 archive. Two checks were overdue.
 
 Next, check both sources for all three games at 1:30 a.m. Eastern. The new plan identified a Week 20 file generated at or after 1:30 a.m. and obtained before noon as sufficient for the timing of these checks and four upcoming starts. Three more checks in the rolling day need a separate review beginning at 6 p.m. NFL Week 17 still needs a file generated from 8:15 p.m. December 30 and obtained before 8:15 p.m. December 31. Preserve the earlier kickoff exclusion.
+
+## Retain ungraded forecast checks for overdue results · December 31, 2026
+
+An exact original football archive match now keeps its ungraded forecast check available after the weekly kickoff leaves the past-day list. Data health can filter overdue games by live log or freeze check, including flagged freezes. Private coverage groups older checks by week and missing evidence without IDs. The recent window, models, grading, original 67-game cohort, exclusions and adverse results are unchanged.
+
+The build and 654 tests passed, including 14 focused synthetic checks. Browser acceptance remains open because the Chromium launcher lacks its executable.
+
+At 1:54 a.m. Eastern on December 31, board `ee8019f2d3` matched 16 NFL and 11 college starts over seven days by ID, ordered teams and kickoff. The newer NFL revision `a5a71a8d17` retained byte-identical Week 17 and 18 files from `6fc9fc5cb5`. The college Week 20 file at `6f9793605f` still predated the three December 30 kickoffs. All three had reached six hours without a score in either source. A limited Week 20 replay retained all three forecast checks and verified no new result.
+
+Next, recheck each missing score against the original archive when the weekly file or board changes. Week 20 needs a file generated from 1:30 a.m. Eastern and obtained before noon to cover all three checks and four upcoming starts. The next separate check is at 6 p.m. Week 17 needs a file generated from 8:15 p.m. December 30 and obtained before 8:15 p.m. December 31. Keep the earlier kickoff discrepancy excluded.

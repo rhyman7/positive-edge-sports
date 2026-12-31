@@ -3051,7 +3051,7 @@ function gapUpdate(updated, age) {
   return `${stamp(updated)}<br><span data-gap-age="${esc(updated)}" class="${age === "old" ? "warning" : ""}">${startAgeLabels[age]}</span>`;
 }
 
-function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
+function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock()), forecasts) {
   const additions = archiveGapIndex();
   const weekly = weeklyGapIndex();
   if (!rows.length) return "<p>No games match this filter.</p>";
@@ -3076,7 +3076,7 @@ function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
       stamp(r.time),
       gapUpdate(r.updated, fileAge(r.updated)) +
         (weekly?.has(r) ? "<br><small>Added weekly score · " + arrivalTimingLabels.get(weekly.get(r)) + "</small>" : ""),
-      gapStatus(r),
+      gapStatus(r) + (forecasts?.has(r) ? "<br>Ungraded forecast · " + esc(forecasts.get(r)) : ""),
       esc(r.reason),
       esc(r.archive) + archiveDetails(r) +
         (additions?.has(r) ? "<br><small>" + additions.get(r) + "</small>" : ""),
@@ -3104,6 +3104,42 @@ function matchesGapTiming(row, timing, audit = d.audit) {
 const displayedGaps = new WeakMap();
 const frozenGapGroups = new WeakMap();
 const gapPageSize = 50;
+const forecastGapGroups = new WeakMap();
+
+function gapForecasts(panel) {
+  const controls = $("gapForecastControls");
+  if (!controls) return;
+  if (forecastGapGroups.has(panel)) return forecastGapGroups.get(panel);
+  const rows = new Map();
+  try {
+    const index = reminderIndex();
+    if (!index) throw Error();
+    const built = reviewTime(data.built);
+    const labels = gapLabels(d, index.games, index.weeks, built);
+    const checked = checkedPendingForecasts(index, labels, built);
+    const counts = new Map();
+    for (const row of d.audit.gaps) {
+      if (!labels.has(row.id)) throw Error();
+      if (row.final || !checked.has(row.id)) continue;
+      const label = checked.get(row.id);
+      rows.set(row, label);
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    if (rows.size) {
+      const choices = [...counts].sort(([a], [b]) => a.localeCompare(b));
+      controls.innerHTML = `<label>Ungraded forecast<select id="gapForecast" aria-describedby="gapForecastHelp">${options([
+        ["", "All result gaps"], ["checked", "All overdue forecast checks (" + rows.size + ")"],
+        ...choices.map(([label, n]) => [label, label + " (" + n + ")"]),
+      ])}</select></label>
+      <p id="gapForecastHelp">This filter covers overdue games with a matching original archive entry. The label describes the pregame record and live log. It cannot confirm a result or establish publication time.</p>`;
+    }
+  } catch {
+    rows.clear();
+    controls.textContent = "Ungraded forecast checks unavailable. Check the weekly and archive records.";
+  }
+  forecastGapGroups.set(panel, rows);
+  return rows;
+}
 
 // Validate once when the panel opens. Legacy gaps without IDs cannot be
 // linked by team or time alone, even when the rest of the review is valid.
@@ -3164,6 +3200,7 @@ function renderGapPage(fileAge) {
     "Weekly result gaps",
     frozenGapGroups.get(panel),
     fileAge,
+    forecastGapGroups.get(panel),
   );
 }
 
@@ -3180,6 +3217,7 @@ function showGaps(
   $("gapTeam").value = "";
   if ($("gapTiming")) $("gapTiming").value = timing;
   if ($("gapAdded")) $("gapAdded").value = added;
+  if ($("gapForecast")) $("gapForecast").value = "";
   if ($("gapKeys")) $("gapKeys").value = keys;
   if ($("gapFrozen")) $("gapFrozen").value = "";
   filterGaps({ resetRange: true });
@@ -3261,6 +3299,7 @@ function filterGaps({
   if (clockTick && !age.value) return updateGapLabels(panel, fileAge);
   const focused = document.activeElement;
   const groups = gapGroups(panel);
+  const forecasts = gapForecasts(panel);
   const q = $("gapTeam").value.trim().toLowerCase();
   const exactId = exactEventId(q);
   updateRecentReturn("gap", exactId);
@@ -3272,6 +3311,7 @@ function filterGaps({
   const additions = archiveGapIndex();
   const weekly = weeklyGapIndex();
   const filters = [
+    ["gapForecast", "Ungraded forecast", (r, v) => forecasts?.has(r) && (v === "checked" || forecasts.get(r) === v)],
     ["gapAdded", "Added weekly scores", (r, v) => weekly?.has(r) && (v === "added" || weekly.get(r) === v)],
     ["gapFrozen", "Frozen matchup", (r, v) => groups.get(r.id).group === v],
     ["gapTiming", "Status and weekly file timing", matchesGapTiming],
@@ -3491,6 +3531,32 @@ function updateRecentReturn(prefix, exactId) {
   }
 }
 
+// A pending forecast belongs to an exact, elapsed, unscored listing.
+// Old kickoffs leave the daily panel but remain in the overdue list.
+function checkedPendingForecasts({ games, weeks }, labels, built) {
+  const pending = d.audit.pendingForecasts;
+  const forecastLabels = new Set([
+    "Earlier live match", "Same-minute live match", "Latest live matchup differs",
+    "Invalid freeze time", "Missing freeze", "Freeze at or after kickoff", "Flagged freeze",
+    "No eligible live entry", "Live teams or kickoff differ",
+    "First matching live entry after freeze", "Invalid probability",
+  ]);
+  const checked = new Map();
+  if (pending === undefined) return checked;
+  if (!pending || typeof pending !== "object" || Array.isArray(pending))
+    throw Error();
+  for (const [id, game] of games) {
+    if (game.result !== null || !game.start || reviewTime(game.start) > built) continue;
+    const archive = labels.get(id) ?? archiveLabel(d.notebookChecks, id, game, weeks, built);
+    if (!["Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded"].includes(archive))
+      continue;
+    if (!Object.hasOwn(pending, id) || !forecastLabels.has(pending[id])) throw Error();
+    checked.set(id, pending[id]);
+  }
+  if (!checked.size || checked.size !== Object.keys(pending).length) throw Error();
+  return checked;
+}
+
 // Use the build clock throughout. Only the separate reminders follow the
 // device clock, which cannot change a game's verification or overdue status.
 function recentResultGroups(index, built) {
@@ -3500,16 +3566,7 @@ function recentResultGroups(index, built) {
   const gaps = new Map(d.audit.gaps.map((row) => [row.id, row]));
   const groups = new Map();
   const counts = { verified: 0, unverified: 0, overdue: 0, early: 0 };
-  const pending = d.audit.pendingForecasts;
-  const forecastLabels = new Set([
-    "Earlier live match", "Same-minute live match", "Latest live matchup differs",
-    "Invalid freeze time", "Missing freeze", "Freeze at or after kickoff", "Flagged freeze",
-    "No eligible live entry", "Live teams or kickoff differ",
-    "First matching live entry after freeze", "Invalid probability",
-  ]);
-  let checked = 0;
-  if (pending !== undefined && (!pending || typeof pending !== "object" || Array.isArray(pending)))
-    throw Error();
+  const pending = checkedPendingForecasts(index, labels, built);
   for (const [id, game] of games) {
     const { start, week, result, overdue } = game;
     if (!start) continue;
@@ -3538,13 +3595,7 @@ function recentResultGroups(index, built) {
       const needed = gapEvidence(gap ?? { final: false, archive });
       evidence = ` · ${evidenceLabels[needed]}<br>Archive · ${esc(archive)}`;
       if (gap?.final) evidence += `<br>${esc(gapFollowUp(gap))}`;
-      if (pending && result === null && [
-        "Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded",
-      ].includes(archive)) {
-        if (!Object.hasOwn(pending, id) || !forecastLabels.has(pending[id])) throw Error();
-        checked++;
-        evidence += `<br>Ungraded forecast · ${esc(pending[id])}`;
-      }
+      if (pending.has(id)) evidence += `<br>Ungraded forecast · ${esc(pending.get(id))}`;
       const label = gap ? "Review result gap" : "Find score check";
       action = ` <button type="button" id="recent-event-${esc(id)}" data-recent-event="${esc(id)}" data-recent-target="${gap ? "gap" : "check"}"
         aria-controls="${gap ? "resultGaps" : "earlyScoreChecks scoreChecks"}" aria-label="${label} for event ${esc(id)}">${label}</button>`;
@@ -3552,7 +3603,6 @@ function recentResultGroups(index, built) {
     group.entries.push(`<li><strong>${schedulePair(game.away, game.home)}</strong>
       · Event ${esc(id)}<br>${status}${evidence}${action}</li>`);
   }
-  if (pending && (!checked || checked !== Object.keys(pending).length)) throw Error();
   const ordered = [...groups.values()].sort((a, b) => a.at - b.at || a.week - b.week);
   return { ordered, counts };
 }
@@ -4167,6 +4217,7 @@ function resultSummary(a) {
     <p>Archive status checks the weekly matchup independently. A recorded score can still disagree with the weekly file.</p>
     ${a.gaps.some(archiveWeekLabel) ? "<p>No entry means the event ID was absent across all supplied archive files. Week file status refers to the same numbered week in this review. A reconstructed week file contains only reconstructed entries. Uncertain means the schedules could not be aligned reliably. File availability alone cannot verify a result.</p>" : ""}
     ${d.forward ? '<div id="gapFrozenControls"></div>' : ""}
+    ${a.overdue && a.pendingForecasts ? '<div id="gapForecastControls"></div>' : ""}
     ${gapEvidenceFilter(a.gaps)}
     ${weeklyAdditionFilter(a)}
     ${gapTimingFilter(a)}
@@ -7250,6 +7301,7 @@ document.addEventListener("change", (e) => {
       "gapArchive",
       "gapTiming",
       "gapAdded",
+      "gapForecast",
       "gapEvidence",
       "gapAge",
       "gapFrozen",

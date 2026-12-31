@@ -1420,16 +1420,21 @@ assert.equal(JSON.stringify(data),before);
         self.assertEqual(self.run_eval()["n"], 1)
         self.assertIsNone(self.archive["123"].pending_forecast)
 
-    def test_pending_forecast_window_includes_kickoff_but_not_a_full_day(self):
+    def test_pending_forecast_survives_a_full_day_without_grading(self):
         event = dict(self.outcome["123"], score=None)
         tick = timedelta(microseconds=1)
         for league, gid in (("cfb", "123"), ("nfl", FIRST_ID)):
             self.outcome = {gid: event}
-            for age in (-tick, timedelta(), timedelta(days=1) - tick, timedelta(days=1)):
+            for age in (-tick, timedelta(), timedelta(days=1) - tick, timedelta(days=1), timedelta(days=30)):
                 self.now = event["time"] + age
-                self.run_eval((None, None), league=league)
-                expected = "Earlier live match" if timedelta() <= age < timedelta(days=1) else None
+                report = self.run_eval((None, None), league=league)
+                expected = "Earlier live match" if age >= timedelta() else None
                 self.assertEqual(self.archive[gid].pending_forecast, expected)
+                self.assertFalse(report["n"] or report["nPoint"] or self.verified)
+            with patch.dict(self.game, frozen_at=None):
+                self.run_eval(league=league)
+                self.assertEqual(self.archive[gid].pending_forecast, "Missing freeze")
+                self.assertIsNone(self.archive[gid].confirmed)
 
     def test_probability_freeze_timing_uses_verified_kickoff_and_preserves_scores(self):
         reference = self.run_eval()["evaluations"]

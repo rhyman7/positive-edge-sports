@@ -1087,8 +1087,10 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                     raise SourceFormatError(f"{league.upper()} archive {issue}")
             event = events.get(event_id)
             if archive is not None:
+                # A missing weekly final stays ungraded even after the
+                # kickoff leaves the recent-results panel.
                 if (event and event["score"] is None and event["time"] is not None
-                        and now - timedelta(days=1) < event["time"] <= now
+                        and event["time"] <= now
                         and not archive_match_issue(entry, event["time"], event["codes"])):
                     exclusion, _, timing = _forecast_evidence(g, event, bad, native, pending=True)
                     label = exclusion[1] if exclusion else _LIVE_MATCH[timing[1]]
