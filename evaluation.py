@@ -248,26 +248,55 @@ def _archive_clock_issue(game, entry, committed):
 class ArchiveCheckpoint:
     """Resolve identity across the earlier revision without retaining scores."""
 
-    def __init__(self, league, season, committed):
+    def __init__(self, league, season, committed, *, flagged_rows=None):
         self.league = league
         self.season = season
         self.committed = committed
         self.keys = set()
         self.issues = {}
+        self.flagged_rows = flagged_rows or {}
+        self._duplicates = set()
+        self._matches = []
 
     def observe(self, gid, event_id, game, entry):
         if gid in self.keys:
             raise SourceFormatError("Duplicate archive game ID")
         self.keys.add(gid)
         # Even a reconstructed copy makes the event ID ambiguous across weeks.
+        if event_id in self.issues:
+            self._duplicates.add(event_id)
         if entry is None or event_id in self.issues:
             self.issues[event_id] = None
         else:
             self.issues[event_id] = _archive_clock_issue(game, entry, self.committed)
 
+    def observe_freeze(self, gid, event_id, entry, frozen):
+        # A later archive file may still invalidate this event's identity.
+        if frozen <= self.committed and frozen in self.flagged_rows:
+            key = (gid, entry.kickoff, entry.away, entry.home)
+            self._matches.append((event_id, frozen, key in self.flagged_rows[frozen]))
+
+    def exclusion_summary(self):
+        """Summarize only earlier evidence after resolving duplicates across weeks."""
+        live = {minute for minute, rows in self.flagged_rows.items() if rows}
+        freezes = Counter()
+        exact = 0
+        for event, minute, matched in self._matches:
+            if event not in self._duplicates:
+                freezes[minute] += 1
+                exact += matched
+        through = sum(minute <= self.committed for minute in self.flagged_rows)
+        return dict(
+            through=through, later=len(self.flagged_rows) - through,
+            liveMinutes=len(live), liveRows=sum(rows.total() for rows in self.flagged_rows.values()),
+            freezeMinutes=len(freezes), freezeRecords=freezes.total(),
+            sharedMinutes=len(live.intersection(freezes)), sameMatchup=exact,
+            ambiguousRecords=len(self._matches) - freezes.total(),
+        )
+
     def unchanged(self, raw, current_time=None):
         _, forecasts, origins = _archive_records(raw, self.league, self.season, checkpoint=self,
-                                                  compare=current_time is not None)
+                                                  compare=current_time is not None or bool(self.flagged_rows))
         if current_time is not None:
             return _kickoff_coverage(origins, origins, forecasts, forecasts, self.committed, current_time)
 
@@ -319,6 +348,8 @@ def _archive_records(raw, league, season, *, checkpoint=None, compare=True):
         except SourceFormatError:
             continue
         if frozen < entry.kickoff:
+            if checkpoint is not None:
+                checkpoint.observe_freeze(gid, event_id, entry, frozen)
             # Compare exact recorded decimals before conversion for scoring.
             forecasts[gid] = _ArchiveRecord(identity, (win["raw"], win["adj"], win["market"]), frozen)
     return scores, forecasts, origins

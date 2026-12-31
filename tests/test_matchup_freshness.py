@@ -475,6 +475,17 @@ assert.match(html,/Through previous commit.*2.*Later.*1.*Matching live minutes.*
 assert.match(html,/grade/i);
 assert.doesNotMatch(html,/private|hidden/);
 assert.doesNotMatch(exclusionPanel({...row,through:"<bad>"}),/<bad>/);
+assert.doesNotMatch(html,/previous archive/i);
+const enriched={...row,freezeMinutes:2,freezeRecords:3,sharedMinutes:1,sameMatchup:2,ambiguousRecords:2};
+const panel=exclusionPanel(enriched);
+assert.match(panel,/Matching freeze minutes in previous archive.*2.*Original forecast records.*3/s);
+assert.match(panel,/Minutes in both.*1.*Ambiguous.*2/s);
+assert.match(panel,/Same matchup at the freeze minute.*2/s);
+assert.match(panel,/ordered teams/);
+assert.doesNotMatch(exclusionPanel({...enriched,sameMatchup:3}),/Original forecast records/);
+assert.doesNotMatch(panel,/private|hidden/);
+assert.doesNotMatch(exclusionPanel({...enriched,freezeRecords:"<bad>"}),/<bad>|Original forecast records/);
+assert.doesNotMatch(exclusionPanel({...enriched,sharedMinutes:0}),/Original forecast records/);
 """)
 
     def test_archive_origin_changes_render_counts_only_and_distinguish_matchups(self):

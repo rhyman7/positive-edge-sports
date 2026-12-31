@@ -1576,3 +1576,7 @@ Run `PYTHONPATH=tests python -m unittest test_evaluation test_coverage test_refr
 ## Repository updates with older football files · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness -k schedule_commit -k overdue_snapshot -k shared_refresh -k football_collection -k refresh_by_file -k refresh_files_follow -k score_arrivals_reconcile`. Check both leagues and the board separately. Verify whole-second Git clocks against fractional file times and exact refresh thresholds. Exercise older reviews, future or invalid clocks, rolling daily windows, hidden games, simultaneous score checks and the combined overdue and evidence filters. Confirm that added revision metadata leaves score alerts and evaluation unchanged.
+
+## New exclusions against earlier archive freezes · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k new_exclusions -k previous_archive_clock -k since_board`. Cover both leagues, shared minutes, exact matchups, reversed sides, changed board keys, fractional kickoff differences, reconstructed duplicates across weeks and games without finals. Check deleted, modified and unchanged prior files and ignore newly added records. Confirm older summaries remain readable, contradictory counts fail validation, and no individual timestamps, IDs or forecast values appear in the exclusion summary. Check that grades and gap totals stay unchanged.

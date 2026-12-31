@@ -2752,13 +2752,29 @@ def archive_revision_lines(audit):
     """Allow only file weeks and validated counts into the review."""
     if "newExclusions" in audit:
         flags = audit["newExclusions"]
-        check(isinstance(flags, dict) and set(flags) == {"through", "later", "liveMinutes", "liveRows"})
+        base = {"through", "later", "liveMinutes", "liveRows"}
+        archive = {"freezeMinutes", "freezeRecords", "sharedMinutes", "sameMatchup", "ambiguousRecords"}
+        check(isinstance(flags, dict) and set(flags) in (base, base | archive))
         check(all(type(n) is int and n >= 0 for n in flags.values()))
         check(flags["through"] + flags["later"] > 0)
         check(flags["liveMinutes"] <= min(flags["through"], flags["liveRows"]))
         check(bool(flags["liveMinutes"]) == bool(flags["liveRows"]))
+        if "freezeMinutes" in flags:
+            frozen, live, shared = flags["freezeMinutes"], flags["liveMinutes"], flags["sharedMinutes"]
+            check(frozen <= flags["freezeRecords"] and bool(frozen) == bool(flags["freezeRecords"]))
+            check(shared <= min(frozen, live) and frozen + live - shared <= flags["through"])
+            # Every minute unique to one source consumes at least one unmatched record.
+            exact = flags["sameMatchup"]
+            check(not exact or shared)
+            check(exact <= min(flags["freezeRecords"] - frozen, flags["liveRows"] - live) + shared)
+            check(not flags["ambiguousRecords"] or flags["through"])
         yield (f'  New forecast exclusions | through previous commit {flags["through"]}, later {flags["later"]} | '
                f'previous live log {flags["liveMinutes"]} matching minutes, {flags["liveRows"]} rows')
+        if "freezeMinutes" in flags:
+            minutes = "minute" if shared == 1 else "minutes"
+            yield (f'    New exclusions | previous archive {frozen} matching minutes, '
+                   f'{flags["freezeRecords"]} records | {shared} {minutes} in both sources | '
+                   f'same matchup {exact} | {flags["ambiguousRecords"]} ambiguous records counted separately')
     origins = audit.get("archiveOriginChanges", [])
     check(isinstance(origins, list))
     seen = set()

@@ -1421,3 +1421,7 @@ A late score can delay discovery of a missing freeze or a change in the recorded
 ## Separate repository updates from file freshness · December 30, 2026
 
 A schedule revision may update another week, and the two football boards can update independently in the same revision. Preserve the schedule commit time for each league alongside the board commit time. When a commit reaches a required timestamp but its file predates it, show both times in the daily plan or overdue review. Continue using file generation times for freshness and the existing score evidence for verification. Git timestamps have whole-second precision, so a file generated within the same second is possible. Keep the full file precision for comparisons with kickoff and check times.
+
+## Compare new exclusions with the previous archive · December 30, 2026
+
+A flagged minute can contain multiple games, and a freeze can rely on a live row from an earlier minute. Report the overlap in minutes separately from exact matchup counts. Use only the prior revision for both sources. Resolve repeated event IDs after reading changed, deleted and unchanged earlier weeks. Count ambiguous original records separately, including when a reconstructed duplicate caused the ambiguity. Keep identifiers and individual timestamps in memory and export only aggregate counts. Leave forecast selection, score verification, exclusions and the original prospective cohort unchanged.

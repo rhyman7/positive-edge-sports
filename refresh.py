@@ -121,7 +121,12 @@ def _log_history(stream, cutoff, *, committed, flagged_rows=None):
         if row["at"] > cutoff:
             continue
         if flagged_rows and row["source"] == "live" and row["at"] in flagged_rows:
-            flagged_rows[row["at"]] += 1
+            # A malformed kickoff can count as a live row but cannot match a freeze.
+            try:
+                start = utc(row["kickoff"])
+            except SourceFormatError:
+                start = None
+            flagged_rows[row["at"]][game, start, row["away"], row["home"]] += 1
         history[game][tuple(sorted(row.items()))] += 1
     return history
 
@@ -264,23 +269,19 @@ def check_previous_board(cache, board, previous, current, *, current_time):
         # reconstructed rows cannot establish exposure in the earlier review.
         flagged_rows = defaultdict(dict)
         for league, minute in added:
-            flagged_rows[league][minute] = 0
+            flagged_rows[league][minute] = Counter()
         moved = check_original_logs(cache, board, current_time=current_time, revision=previous,
                                     cutoff=cutoff, flagged_rows=flagged_rows)
     except SourceFormatError as exc:
         raise SourceFormatError(f"Cannot verify previous board. {exc}") from None
     print(f"Forecast history checked through {cutoff.isoformat()} | previous board {previous} | "
           f"CFB week-only ID changes {moved}", flush=True)
-    changes = {}
-    for league, minutes in flagged_rows.items():
-        through = sum(minute <= cutoff for minute in minutes)
-        changes[league] = dict(through=through, later=len(minutes) - through,
-                               liveMinutes=sum(n > 0 for n in minutes.values()), liveRows=sum(minutes.values()))
-    return cutoff, changes
+    # Keep match keys in memory only until the archive comparison.
+    return cutoff, flagged_rows
 
 
 def changed_archive_weeks(cache, board, previous, current, previous_time, current_time=None, *,
-                          archive_additions=None):
+                          archive_additions=None, flagged_rows=None):
     """Read earlier blobs only for changed, approved football archive paths."""
     diff = git(cache, "diff-tree", "-r", "--no-commit-id", "--no-renames", "--name-status",
                "-z", previous, current, "--", "docs/archive", "docs/cfb/archive")
@@ -289,7 +290,11 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
         raise SourceFormatError("Invalid archive comparison")
     changes = {name: {"nfl": [], "cfb": []} for name in ARCHIVE_COMPARISONS}
     pattern = PATTERNS["fb-value-board"].replace("SEASON", str(CUTOFF.year))
-    checkpoints = {league: ArchiveCheckpoint(league, CUTOFF.year, previous_time) for league in BOARD_PATHS}
+    checkpoints = {
+        league: ArchiveCheckpoint(league, CUTOFF.year, previous_time,
+                                  flagged_rows=(flagged_rows or {}).get(league))
+        for league in BOARD_PATHS
+    }
     changed = set()
     candidates = {league: {} for league in BOARD_PATHS}
     for status, name in zip(fields[::2], fields[1::2]):
@@ -334,6 +339,8 @@ def changed_archive_weeks(cache, board, previous, current, previous_time, curren
                 week = int(file.stem[-2:])
                 raise SourceFormatError(f"Cannot compare {league.upper()} archive week {week}") from None
         checkpoint.verify()
+        if checkpoint.flagged_rows:
+            changes.setdefault("newExclusions", {})[league] = checkpoint.exclusion_summary()
         if unchanged_weeks and current_time is not None and previous_time < current_time:
             changes.setdefault("sameArchiveFiles", {})[league] = dict(
                 previous=previous_time.isoformat(), weeks=unchanged_weeks,
@@ -467,18 +474,17 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
                 if renumbered:
                     print(f"CFB forecast history | week-only ID changes {renumbered}", flush=True)
                 if since_board is not None:
-                    previous_time, flags = check_previous_board(
+                    previous_time, flagged_rows = check_previous_board(
                         cache, tmp / repo, since_board, sha, current_time=current_time
                     )
-                    if flags:
-                        refs["newExclusions"] = flags
             elif since_board is not None:
                 raise SourceFormatError("Unsupported previous board season")
             snapshots = {"forward": REVISION}
             if since_board is not None and since_board != sha:
                 snapshots["previous-board"] = since_board
                 refs.update(changed_archive_weeks(cache, tmp / repo, since_board, sha, previous_time,
-                                                  current_time, archive_additions=archive_additions))
+                                                  current_time, archive_additions=archive_additions,
+                                                  flagged_rows=flagged_rows))
             for folder, ref in snapshots.items():
                 target = tmp / folder
                 target.mkdir()

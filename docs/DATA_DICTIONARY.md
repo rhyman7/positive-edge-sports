@@ -936,6 +936,10 @@ For each weekly file requiring a refresh in the next 24 hours, count timed listi
 
 With a previous board, `audit.newExclusions` appears only for a league with newly flagged UTC minutes. `through` counts distinct additions at or before the previous commit and `later` counts the rest. `liveMinutes` counts additions matching at least one live row in the previous league log. `liveRows` counts all such rows, including multiple games at one minute. Backfills and rows appended since that commit do not contribute. No event keys, flag reasons or individual times enter this summary.
 
+Newer comparisons add five aggregate counts. `freezeMinutes` counts distinct newly flagged minutes with complete original pregame probability records in the earlier archive. `freezeRecords` counts those records with unique event IDs across all earlier files, including games without scores. `ambiguousRecords` counts otherwise matching records separately if their event ID repeats, even on a reconstructed row.
+
+`sharedMinutes` is the intersection of live and unique freeze minutes. `sameMatchup` counts unique freeze records with at least one earlier live row at that minute matching the archive game ID, ordered team codes and exact kickoff. The row and freeze can both appear in one minute without describing the same event. These counts never change the number of newly flagged minutes.
+
 ## Score reminders for archive additions
 
 In private reviews, `audit.archiveWaiting` maps the weekly event ID to the archive file week for a newly added original score with a matching kickoff and ordered teams but no weekly final. Membership requires kickoff strictly before build time and the six-hour threshold strictly after it. An unresolved game at the threshold belongs to `archiveArrivalGaps`. The schedule week comes from the weekly listing. The coverage log groups counts by check time and both weeks without exposing IDs or scores.

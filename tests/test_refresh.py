@@ -1,5 +1,6 @@
 """Offline refresh failure cases. No provider files or network access."""
 
+from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from datetime import datetime, timedelta
@@ -785,6 +786,8 @@ class PrivateOutput(unittest.TestCase):
                     return (slates or {}).get((label, name), slate(minute))
                 if ref == since:
                     return header + prior_flags if name == path else {**logs, **(prior_logs or {})}[name]
+                if ref == revision and name in latest and "/archive/" in name:
+                    return latest[name]
                 if name in logs:
                     self.assertIn(ref, (revision, forward.REVISION))
                     return (latest if ref == revision else originals)[name]
@@ -932,15 +935,89 @@ class PrivateOutput(unittest.TestCase):
             LOG_PATHS["cfb"]: LOG_HEADER + ENTRY + at.replace(b"live", b"backfill"),
         }
         current = {path: raw + at.replace(b"15:07", b"15:08") for path, raw in previous.items()}
+        # Unchanged earlier files need no additional Git reads. The freeze
+        # matches the backfill-only minute in the CFB log, not a live row.
+        for prefix, code in (("docs", "A"), ("docs/cfb", "X")):
+            key = f"2026_09_{code}_B"
+            game = dict(id=key, game_id="72", away=code, home="B", backfilled=False,
+                        kickoff="2026-12-14T00:00Z", frozen_at="2026-12-13 15:07 UTC",
+                        win=dict(raw=0.5, adj=0.5, market=0.5))
+            current[prefix + "/archive/2026_w09.json"] = json.dumps(
+                dict(season=2026, games={key: game})).encode()
         with redirect_stdout(StringIO()) as log:
             refs = self.run_with_exclusions(retained, flags, since="b"*40, prior_flags=retained,
                                             prior_logs=previous, after=current)
         self.assertEqual(refs["newExclusions"], {
-            "nfl": dict(through=1, later=0, liveMinutes=1, liveRows=2),
-            "cfb": dict(through=2, later=1, liveMinutes=1, liveRows=1),
+            "nfl": dict(through=1, later=0, liveMinutes=1, liveRows=2, freezeMinutes=1,
+                        freezeRecords=1, sharedMinutes=1, sameMatchup=1, ambiguousRecords=0),
+            "cfb": dict(through=2, later=1, liveMinutes=1, liveRows=1, freezeMinutes=1,
+                        freezeRecords=1, sharedMinutes=0, sameMatchup=0, ambiguousRecords=0),
         })
         self.assertNotIn("private", str(refs) + log.getvalue())
         self.assertNotIn("2026_09", str(refs) + log.getvalue())
+
+    def test_new_exclusions_use_previous_freezes_and_resolve_all_weeks_first(self):
+        folder = self.folder / "docs/cfb/archive"
+        folder.mkdir(parents=True)
+        previous = refresh.utc("2026-12-13T15:07:16Z")
+        first = previous.replace(second=0)
+        earlier = first - timedelta(minutes=2)
+        later = first + timedelta(minutes=1)
+        kickoff = refresh.utc("2026-12-14T00:00Z")
+        live = Counter({
+            ("2026_01_A_B", kickoff - timedelta(microseconds=1), "A", "B"): 1,
+            ("2026_01_C_B", kickoff, "B", "C"): 1,
+            ("2026_01_D_B", kickoff, "D", "B"): 1,
+            ("2026_02_A_B", kickoff, "A", "B"): 1,
+        })
+        flags = {"cfb": {first: live, earlier: Counter(), later: Counter()}}
+
+
+        def game(letter, event, **changes):
+            row = dict(id=f"2026_01_{letter}_B", game_id=event, away=letter, home="B", backfilled=False,
+                       kickoff="2026-12-14T00:00Z", frozen_at="2026-12-13 15:07",
+                       win=dict(raw=0.4, adj=0.5, market=0.6))
+            return dict(row, **changes)
+
+        def raw(*games):
+            return json.dumps(dict(season=2026, games={row["id"]: row for row in games})).encode()
+
+        diff = (b"M\0docs/cfb/archive/2026_w01.json\0D\0docs/cfb/archive/2026_w02.json\0"
+                b"A\0docs/cfb/archive/2026_w03.json\0")
+        old = raw(game("A", 1), game("C", 2), game("D", 3), game("E", 4, backfilled=True),
+                  game("F", 5, frozen_at="private"), game("G", 6, win={}),
+                  game("H", 7, kickoff="2026-12-13T15:07Z"), game("J", 8, away="TBD"),
+                  game("K", 9, frozen_at="2026-12-13 15:06"))
+        deleted = raw(game("L", 10, id="2026_02_L_B", frozen_at="2026-12-13 15:05 UTC"))
+        (folder / "2026_w01.json").write_bytes(raw(game("A", 1, frozen_at="2026-12-13 15:08")))
+        (folder / "2026_w03.json").write_bytes(raw(game("M", 11, id="2026_03_M_B")))
+        # An unchanged reconstructed duplicate invalidates the earlier event.
+        (folder / "2026_w04.json").write_bytes(raw(game("N", "3", id="2026_04_N_B", backfilled=True)))
+        with patch("refresh.git", side_effect=[diff, old, deleted]) as git:
+            result = refresh.changed_archive_weeks(None, self.folder, "b"*40, "a"*40,
+                                                   previous, later, flagged_rows=flags)
+        self.assertEqual(git.call_count, 3)
+        self.assertEqual(result["newExclusions"], {"cfb": dict(
+            through=2, later=1, liveMinutes=1, liveRows=4, freezeMinutes=2,
+            freezeRecords=3, sharedMinutes=1, sameMatchup=0, ambiguousRecords=1)})
+        self.assertNotRegex(str(result), r"private|2026_01_|15:05|0\.4")
+        self.assertNotIn("15:07", str(result["newExclusions"]))
+
+    def test_new_exclusions_validate_freeze_counts_before_display(self):
+        valid = dict(through=3, later=1, liveMinutes=2, liveRows=4,
+                     freezeMinutes=2, freezeRecords=3, sharedMinutes=1, sameMatchup=2, ambiguousRecords=2)
+        lines = list(season.archive_revision_lines(dict(newExclusions=valid)))
+        self.assertIn("previous archive 2 matching minutes, 3 records", str(lines))
+        self.assertIn("1 minute in both sources", str(lines))
+        self.assertIn("same matchup 2", str(lines))
+        self.assertIn("2 ambiguous records", str(lines))
+        for bad in (dict(valid, freezeMinutes=4), dict(valid, freezeRecords=1),
+                    dict(valid, freezeMinutes=0), dict(valid, sharedMinutes=3),
+                    dict(valid, sharedMinutes=0), dict(valid, sameMatchup=3), dict(valid, ambiguousRecords=True),
+                    dict(valid, ambiguousRecords=-1), dict(valid, private=1),
+                    {k:v for k,v in valid.items() if k != "sharedMinutes"}):
+            with self.subTest(row=bad), self.assertRaises(ValueError):
+                list(season.archive_revision_lines(dict(newExclusions=bad)))
 
     def test_since_board_new_exclusions_do_not_change_grades_or_other_league(self):
         write, now = self.verified_nfl_fixture()
@@ -955,6 +1032,13 @@ class PrivateOutput(unittest.TestCase):
         self.assertIn("  New forecast exclusions | through previous commit 1, later 2 | "
                       "previous live log 0 matching minutes, 0 rows", season.coverage_lines("nfl", review, now))
         self.assertEqual(review["audit"].pop("newExclusions"), row)
+        self.assertEqual(review, baseline)
+        enriched = dict(row, freezeMinutes=1, freezeRecords=2, ambiguousRecords=1, sharedMinutes=0, sameMatchup=0)
+        write("revisions.json", dict(newExclusions=dict(nfl=enriched)))
+        review = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(season.current_football_gaps(review, now), {"new forecast exclusion minutes": 3})
+        self.assertIn("0 minutes in both sources", str(season.coverage_lines("nfl", review, now)))
+        self.assertEqual(review["audit"].pop("newExclusions"), enriched)
         self.assertEqual(review, baseline)
         for invalid in [None, {}, dict.fromkeys(row, 0), dict(row, private=1), dict(row, through=True),
                         dict(row, later=-1), dict(row, liveMinutes=2, liveRows=2),

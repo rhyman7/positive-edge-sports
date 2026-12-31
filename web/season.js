@@ -3723,8 +3723,26 @@ function archiveArrivalTable(rows) {
     <p>${linked ? "Choose Review to see only the affected games across schedule weeks." : "For overdue matches, check <strong>Weekly final needed</strong> in result gaps."} Verify missing listings, team order, kickoff and duplicate IDs before using a score. A verified score alone does not qualify a forecast for grading.</p>`;
 }
 
+function exclusionFreezes(flags) {
+  const { through, liveMinutes, liveRows, freezeMinutes, freezeRecords, sharedMinutes, sameMatchup, ambiguousRecords } = flags;
+  const counts = [through, liveMinutes, liveRows, freezeMinutes, freezeRecords, sharedMinutes, sameMatchup, ambiguousRecords];
+  if (!counts.every(n => Number.isSafeInteger(n) && n >= 0) ||
+      liveMinutes > liveRows || Boolean(liveMinutes) !== Boolean(liveRows) ||
+      freezeMinutes > freezeRecords || Boolean(freezeMinutes) !== Boolean(freezeRecords) ||
+      (sameMatchup && !sharedMinutes) ||
+      sameMatchup > Math.min(freezeRecords - freezeMinutes, liveRows - liveMinutes) + sharedMinutes ||
+      sharedMinutes > Math.min(liveMinutes, freezeMinutes) ||
+      liveMinutes + freezeMinutes - sharedMinutes > through || (ambiguousRecords && !through)) return "";
+  return `<dt>Matching freeze minutes in previous archive</dt><dd>${freezeMinutes}</dd>
+      <dt>Original forecast records at those minutes</dt><dd>${freezeRecords}</dd>
+      <dt>Minutes in both the log and archive</dt><dd>${sharedMinutes}</dd>
+      <dt>Same matchup at the freeze minute</dt><dd>${sameMatchup}</dd>
+      <dt>Ambiguous records counted separately</dt><dd>${ambiguousRecords}</dd>`;
+}
+
 function exclusionPanel(flags) {
   if (!flags) return "";
+  const freezes = exclusionFreezes(flags);
   return `<details open><summary>New forecast exclusions since the previous board</summary>
     <p class="warning">This league has newly flagged UTC minutes. Check the earlier live log and archive freezes before comparing grades.</p>
     <dl>
@@ -3732,7 +3750,9 @@ function exclusionPanel(flags) {
       <dt>Later minutes</dt><dd>${esc(flags.later)}</dd>
       <dt>Matching live minutes in previous log</dt><dd>${esc(flags.liveMinutes)}</dd>
       <dt>Live rows at those minutes</dt><dd>${esc(flags.liveRows)}</dd>
+      ${freezes}
     </dl>
+    ${freezes ? `<p>Archive counts cover complete original pregame forecasts with unique event IDs, including games awaiting scores. Same matchup requires a live row with the same board ID, kickoff and ordered teams at the freeze minute.</p>` : ""}
     <p>One minute can cover several games. A match alone cannot establish that a row was eligible or that a grade changed. Reconstructed rows are excluded from these counts.</p></details>`;
 }
 
