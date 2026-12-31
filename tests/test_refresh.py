@@ -2331,6 +2331,30 @@ class PrivateOutput(unittest.TestCase):
         write("fb-value-board/docs/archive/2026_w01.json", week)
         return write, now
 
+    def test_pending_forecast_disappears_on_weekly_confirmation(self):
+        write, now = self.verified_nfl_fixture()
+        path = "nfl/data/weeks/1.json"
+        file = "fb-value-board/docs/archive/2026_w01.json"
+        week = json.loads((self.folder / path).read_bytes())
+        archive = json.loads((self.folder / file).read_bytes())
+        gid = "2026_01_A_B"
+        kickoff = "2026-12-12T18:00Z"
+        archive["games"][gid]["kickoff"] = kickoff
+        write(file, archive)
+        game = week["schedule"]["games"][0]
+        game.update(awayScore=None, homeScore=None, start=kickoff)
+        write(path, week)
+        review = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(review["audit"]["pendingForecasts"], {gid: "Missing freeze"})
+        self.assertEqual(review["audit"]["verified"], 0)
+        self.assertIn("Ungraded forecast checks · Missing freeze 1", str(season.coverage_lines("nfl", review, now)))
+        game.update(awayScore=14, homeScore=21)
+        write(path, week)
+        complete = season.integrate(self.folder, "nfl", now)
+        self.assertNotIn("pendingForecasts", complete["audit"])
+        self.assertEqual(complete["audit"]["verified"], 1)
+        self.assertEqual(complete["evaluation"]["probabilityExclusions"], {"Missing freeze": 1})
+
     def test_overdue_snapshot_identical_archive_across_check(self):
         write, now = self.verified_nfl_fixture()
         path = "nfl/data/weeks/1.json"

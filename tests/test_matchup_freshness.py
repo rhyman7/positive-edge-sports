@@ -1,10 +1,12 @@
 """Exercise the private page's schedule clock with synthetic football cards."""
 
+import json
 import shutil
 import subprocess
 import unittest
 
 from build import season_page
+from evaluation import PENDING_FORECAST_LABELS
 
 
 @unittest.skipUnless(shutil.which("node"), "Node.js unavailable")
@@ -2981,7 +2983,8 @@ assert.equal(recentResults(),"");
 """)
 
     def test_recent_results_group_by_week_and_instant_without_grading(self):
-        self.run_script(r"""
+        labels = json.dumps(sorted(PENDING_FORECAST_LABELS))
+        self.run_script("const pendingLabels = " + labels + ";" + r"""
 {
 league = "cfb";
 data.built = "2026-10-31T12:00:00.000001+00:00";
@@ -3020,6 +3023,24 @@ for(const [id,week,away,home,time,result] of rows) {
 }
 const before = JSON.stringify(d);
 const html = recentResults();
+d.audit.pendingForecasts={"11":"Earlier live match","2":"Flagged freeze","5":"No eligible live entry","9":"Missing freeze"};
+const checked=recentResults();
+assert.match(checked,/Event 11.*?Ungraded forecast · Earlier live match/s);
+assert.match(checked,/Event 2.*?Ungraded forecast · Flagged freeze/s);
+assert.equal((checked.match(/Ungraded forecast ·/g)||[]).length,4);
+assert.match(checked,/publication/);
+const valid = d.audit.pendingForecasts;
+for (const label of pendingLabels) {
+  d.audit.pendingForecasts = {...valid, "11":label};
+  assert.ok(recentResults().includes("Ungraded forecast · " + label));
+}
+for (const invalid of [null, {}, {...valid, "11":"<img>"}, {...valid, "2":true},
+                       {...valid, "4":"Missing freeze"}, {...valid, "7":"Earlier live match"}]) {
+  d.audit.pendingForecasts = invalid;
+  assert.match(recentResults(), /Recent kickoff review unavailable/);
+  assert.doesNotMatch(recentResults(), /<img>|Ungraded forecast ·/);
+}
+delete d.audit.pendingForecasts;
 assert.match(html,/Weekly kickoffs in past 24h · 7 starts/);
 assert.equal((html.match(/data-recent-event=/g)||[]).length,5);
 assert.match(html,/data-recent-event="4" data-recent-target="gap"/);

@@ -793,6 +793,27 @@ class RefreshCoverage(unittest.TestCase):
 
 
 class RecentResults(unittest.TestCase):
+    def test_pending_forecast_reconciles_only_exact_unscored_recent_games(self):
+        rows = {"private": event(-6), "second": event(-6), "other": event(-6),
+                "early": event(-1), "future": event(1), "old": event(-24), "final": event(-6, [14, 21])}
+        for row in rows.values():
+            row["week"] = 1
+        data = score_evidence(rows, {"private": "No score", "second": "Score recorded",
+                                     "other": "Reconstructed archive", "early": "No score"})
+        baseline = recent_result_lines(data, NOW)
+        labels = {"private": "Earlier live match", "second": "Earlier live match", "early": "Flagged freeze"}
+        data["audit"]["pendingForecasts"] = labels
+        lines = recent_result_lines(data, NOW)
+        self.assertEqual(lines[0], baseline[0])
+        self.assertIn("Ungraded forecast checks · Earlier live match 2", lines[1])
+        self.assertIn("Ungraded forecast checks · Flagged freeze 1", lines[2])
+        self.assertNotIn("private", str(lines))
+        for invalid in (None, {}, dict(labels, private="secret"), dict(labels, early=True),
+                        *(dict(labels, **{key: "Missing freeze"}) for key in ("future", "old", "other", "final"))):
+            data["audit"]["pendingForecasts"] = invalid
+            with self.assertRaises(ValueError):
+                recent_result_lines(data, NOW)
+
     def test_recent_groups_separate_weeks_and_keep_exact_instants(self):
         tick = timedelta(microseconds=1)
         rows = {

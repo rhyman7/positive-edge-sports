@@ -1413,3 +1413,7 @@ A file covering several kickoffs has to arrive before the first and remain withi
 ## Separate board commit timing from score file changes · December 30, 2026
 
 A new board commit can reuse an older archive file while the weekly schedule still predates kickoff. Compare the commit and weekly timestamps independently against each overdue game’s six-hour check. Use the existing Git comparison to identify identical files without another source read. Omit the file comparison for ambiguous, reconstructed or mismatched records and uncertain file numbering. Preserve all result alerts and require the existing independent score checks for grading.
+
+## Check forecast timing while a weekly result is pending · December 30, 2026
+
+A late score can delay discovery of a missing freeze or a change in the recorded matchup. For recent starts, use the same probability record checks before and after score agreement. Keep only a diagnostic label while waiting. Preserve a matching earlier entry even if the latest entry by the freeze describes another schedule. A match says nothing about when the forecast became public. Only the existing verified result path can count a grade or a probability exclusion.

@@ -167,6 +167,7 @@ class ArchiveEntry:
     home: str | None = None
     # Only populated after agreement. Never retain an unverified archive score.
     confirmed: tuple[int, int] | None = field(default=None, repr=False)
+    pending_forecast: str | None = field(default=None, repr=False)
 
 
 def _archive_decimal(token):
@@ -897,6 +898,41 @@ def _check_probability_columns(win, selected):
     _require_probability(all(finite(value) for value in selected))
 
 
+_LIVE_MATCH = {
+    "earlier": "Earlier live match",
+    "sameMinute": "Same-minute live match",
+    "latestDiffers": "Latest live matchup differs",
+}
+PENDING_FORECAST_LABELS = frozenset({
+    *_LIVE_MATCH.values(), "Invalid freeze time", "Missing freeze", "Freeze at or after kickoff",
+    "Flagged freeze", "No eligible live entry", "Live teams or kickoff differ",
+    "First matching live entry after freeze", "Invalid probability",
+})
+
+
+def _forecast_evidence(game, event, bad, native, *, pending=False):
+    """Check the original probability record independently of any score."""
+    try:
+        frozen = stamp(game["frozen_at"]) if game.get("frozen_at") else None
+    except SourceFormatError:
+        if pending:
+            return ("Invalid freeze", "Invalid freeze time"), None, None
+        raise
+    ko, codes = event["time"], event["codes"]
+    entries = native.get(game["id"], ())
+    exclusion = probability_exclusion(frozen, ko, bad, entries, codes)
+    expected = _check_freeze(game, native, bad, exclusion)
+    if exclusion:
+        return exclusion, None, None
+    ps = _archive_probabilities(game.get("win"))
+    _check_probability_columns(game.get("win"), ps)
+    if ps is None:
+        return ("Invalid probability", "Invalid probability"), None, None
+    timing = _probability_timing(frozen, ko, entries, codes)
+    _require_probability(timing == expected)
+    return None, ps, timing
+
+
 def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
     *, archive_weeks=None, archive_commit=None,
@@ -1018,9 +1054,15 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 issue = _archive_clock_issue(g, entry, archive_commit)
                 if issue:
                     raise SourceFormatError(f"{league.upper()} archive {issue}")
-            if archive is not None:
-                archive[event_id] = entry
             event = events.get(event_id)
+            if archive is not None:
+                if (event and event["score"] is None and event["time"] is not None
+                        and now - timedelta(days=1) < event["time"] <= now
+                        and not archive_match_issue(entry, event["time"], event["codes"])):
+                    exclusion, _, timing = _forecast_evidence(g, event, bad, native, pending=True)
+                    label = exclusion[1] if exclusion else _LIVE_MATCH[timing[1]]
+                    entry = replace(entry, pending_forecast=label)
+                archive[event_id] = entry
             if not event or event["score"] is None:
                 checks[event_id] = "No verified final"
                 reasons["No verified final"] += 1
@@ -1088,23 +1130,12 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 reasons["Tie"] += 1
                 probability_exclusions["Tie"] += 1
                 continue
-            frozen = stamp(g["frozen_at"]) if g.get("frozen_at") else None
-            entries = native.get(gid, ())
-            exclusion = probability_exclusion(frozen, ko, bad, entries, event["codes"])
-            expected_timing = _check_freeze(g, native, bad, exclusion)
+            exclusion, ps, timing = _forecast_evidence(g, event, bad, native)
             if exclusion:
                 category, detail = exclusion
                 reasons[category] += 1
                 probability_exclusions[detail] += 1
                 continue
-            ps = _archive_probabilities(g.get("win"))
-            _check_probability_columns(g.get("win"), ps)
-            if ps is None:
-                reasons["Invalid probability"] += 1
-                probability_exclusions["Invalid probability"] += 1
-                continue
-            timing = _probability_timing(frozen, ko, entries, event["codes"])
-            _require_probability(timing == expected_timing)
             band, status = timing
             probability_timing.setdefault(band, Counter())[status] += 1
             probabilities.append((int(home > away), *ps))

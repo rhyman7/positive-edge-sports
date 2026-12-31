@@ -16,6 +16,7 @@ from evaluation import (
     FORECAST_EDIT_TIMING,
     FORECAST_MATCHUP_FIELDS,
     FREEZE_MOVES,
+    PENDING_FORECAST_LABELS,
     archive_status,
     evaluate,
     finite,
@@ -995,6 +996,10 @@ def integrate(base, league, now, *, archive_additions=None):
     audit["gaps"] = result_gaps(
         events, verified, checks, now, archive, pairs=pairs, archive_weeks=archive_weeks
     )
+    pending = {gid: entry.pending_forecast for gid, entry in archive.items()
+               if entry.pending_forecast is not None}
+    if pending:
+        audit["pendingForecasts"] = pending
     if audit["overdue"] and archive_commit is not None:
         audit["boardCommittedAt"] = archive_commit.isoformat()
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
@@ -1543,6 +1548,11 @@ def recent_board_lines(league, data, now):
 def recent_result_lines(data, now):
     """Group the reconciled weekly results by scheduled start, never by upload time."""
     groups = defaultdict(Counter)
+    diagnostics = defaultdict(Counter)
+    checked = set()
+    pending = data["audit"].get("pendingForecasts")
+    if "pendingForecasts" in data["audit"]:
+        check(isinstance(pending, dict) and pending)
     finals = {row["id"]: row for row in data["audit"]["gaps"] if row["final"]}
     cutoff = now - timedelta(days=1)
     for gid, week, away, home, kickoff, score in data["weeklyV1"]:
@@ -1554,6 +1564,13 @@ def recent_result_lines(data, now):
             note = data["notebookChecks"][gid]
             check(note["time"] == kickoff and note["overdue"] is (now - start >= SCORE_DELAY))
             check(note["archive"] in _UNVERIFIED_REASONS)
+            if pending is not None and note["archive"] in {
+                "Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded",
+            }:
+                label = pending.get(gid)
+                check(isinstance(label, str) and label in PENDING_FORECAST_LABELS and gid not in checked)
+                checked.add(gid)
+                diagnostics[start, week][label] += 1
             counts["weekly" if note["archive"] == "Score recorded" else "both"] += 1
         elif score == "unverified":
             gap = finals[gid]
@@ -1563,6 +1580,8 @@ def recent_result_lines(data, now):
             check(valid_weekly_pair(score))
             counts["verified"] += 1
 
+    if pending is not None:
+        check(checked == pending.keys())
     if not groups:
         return []
     totals = Counter()
@@ -1579,6 +1598,10 @@ def recent_result_lines(data, now):
             due = start + SCORE_DELAY
             label = "overdue since" if due <= now else "check"
             parts.append(f"{label} {due.isoformat()}")
+        if group := diagnostics.get((start, week)):
+            parts.append("Ungraded forecast checks · " + ", ".join(
+                f"{label} {count}" for label, count in sorted(group.items())
+            ))
         details.append("    " + " | ".join(parts))
 
     waiting = totals["weekly"] + totals["both"]

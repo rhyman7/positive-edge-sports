@@ -3429,6 +3429,16 @@ function recentResultGroups(index, built) {
   const gaps = new Map(d.audit.gaps.map((row) => [row.id, row]));
   const groups = new Map();
   const counts = { verified: 0, unverified: 0, overdue: 0, early: 0 };
+  const pending = d.audit.pendingForecasts;
+  const forecastLabels = new Set([
+    "Earlier live match", "Same-minute live match", "Latest live matchup differs",
+    "Invalid freeze time", "Missing freeze", "Freeze at or after kickoff", "Flagged freeze",
+    "No eligible live entry", "Live teams or kickoff differ",
+    "First matching live entry after freeze", "Invalid probability",
+  ]);
+  let checked = 0;
+  if (pending !== undefined && (!pending || typeof pending !== "object" || Array.isArray(pending)))
+    throw Error();
   for (const [id, game] of games) {
     const { start, week, result, overdue } = game;
     if (!start) continue;
@@ -3457,6 +3467,13 @@ function recentResultGroups(index, built) {
       const needed = gapEvidence(gap ?? { final: false, archive });
       evidence = ` · ${evidenceLabels[needed]}<br>Archive · ${esc(archive)}`;
       if (gap?.final) evidence += `<br>${esc(gapFollowUp(gap))}`;
+      if (pending && result === null && [
+        "Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded",
+      ].includes(archive)) {
+        if (!Object.hasOwn(pending, id) || !forecastLabels.has(pending[id])) throw Error();
+        checked++;
+        evidence += `<br>Ungraded forecast · ${esc(pending[id])}`;
+      }
       const label = gap ? "Review result gap" : "Find score check";
       action = ` <button type="button" id="recent-event-${esc(id)}" data-recent-event="${esc(id)}" data-recent-target="${gap ? "gap" : "check"}"
         aria-controls="${gap ? "resultGaps" : "earlyScoreChecks scoreChecks"}" aria-label="${label} for event ${esc(id)}">${label}</button>`;
@@ -3464,6 +3481,7 @@ function recentResultGroups(index, built) {
     group.entries.push(`<li><strong>${schedulePair(game.away, game.home)}</strong>
       · Event ${esc(id)}<br>${status}${evidence}${action}</li>`);
   }
+  if (pending && (!checked || checked !== Object.keys(pending).length)) throw Error();
   const ordered = [...groups.values()].sort((a, b) => a.at - b.at || a.week - b.week);
   return { ordered, counts };
 }
@@ -3495,6 +3513,9 @@ function recentResults() {
   return `<details id="recentResults"><summary>Weekly kickoffs in past 24h · ${total} ${total === 1 ? "start" : "starts"}</summary>
     <p><strong>${counts.verified} verified · ${counts.unverified} unverified final${counts.unverified === 1 ? "" : "s"} · ${counts.overdue} overdue · ${counts.early} in first six hours</strong></p>
     <p>Scheduled starts in the 24 hours ending at ${bookUTC(data.built)}. Open a kickoff to see each game’s status at build time. A six-hour check cannot establish that play ended. Verification and forecast grading are separate.</p>
+    ${d.audit.pendingForecasts ? `<p>Ungraded forecast checks compare original probability records with the live log.
+      A match means the same teams in order and the same kickoff at or before the freeze. The latest entry can differ even if an earlier one matched.
+      These checks cannot establish publication time or verify a result.</p>` : ""}
     ${ordered.map(recentKickoff).join("")}</details>`;
 }
 

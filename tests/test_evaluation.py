@@ -1385,6 +1385,52 @@ assert.equal(JSON.stringify(data),before);
             with self.assertRaisesRegex(SourceFormatError, "^Inconsistent probability report$"):
                 self.replay()
 
+    def test_pending_forecast_requires_matching_live_history_without_grading(self):
+        event = self.outcome["123"]
+        event["score"] = None
+        self.bad += "cfb,2026-11-12 17:54,flagged\n"
+        for change, rows, expected in [
+            ({}, [self.row], "Earlier live match"),
+            ({}, [dict(self.row, at="2026-11-12 17:55")], "Same-minute live match"),
+            ({}, [self.row, dict(self.row, at="2026-11-12 17:53", away="X")],
+             "Latest live matchup differs"),
+            ({}, [dict(self.row, source="backfill"), dict(self.row, at="2026-11-12 17:54")],
+             "No eligible live entry"),
+            ({}, [dict(self.row, game_id=SECOND_ID)], "No eligible live entry"),
+            ({}, [dict(self.row, home="X")], "Live teams or kickoff differ"),
+            ({}, [dict(self.row, at="2026-11-12 17:56")], "First matching live entry after freeze"),
+            (dict(frozen_at="2026-11-12 17:54"), [self.row], "Flagged freeze"),
+            (dict(frozen_at="2026-11-12 18:00"), [self.row], "Freeze at or after kickoff"),
+            (dict(frozen_at=None), [self.row], "Missing freeze"),
+            (dict(frozen_at="private"), [self.row], "Invalid freeze time"),
+            (dict(win=dict(self.game["win"], raw=True)), [self.row], "Invalid probability"),
+            (dict(away="X"), [self.row], None),
+            (dict(backfilled=True), [self.row], None),
+        ]:
+            with self.subTest(expected=expected, fields=list(change)), patch.dict(self.game, change):
+                self.rows = rows
+                report = self.run_eval()
+                self.assertEqual(self.archive["123"].pending_forecast, expected)
+                self.assertFalse(self.verified or report["n"] or report["nPoint"] or report["probabilityExclusions"])
+                self.assertIsNone(self.archive["123"].confirmed)
+        self.rows = [self.row]
+        self.run_eval(extra={SECOND_ID: dict(self.game, id=SECOND_ID)})
+        self.assertIsNone(self.archive["123"].pending_forecast)
+        event["score"] = [17, 21]
+        self.assertEqual(self.run_eval()["n"], 1)
+        self.assertIsNone(self.archive["123"].pending_forecast)
+
+    def test_pending_forecast_window_includes_kickoff_but_not_a_full_day(self):
+        event = dict(self.outcome["123"], score=None)
+        tick = timedelta(microseconds=1)
+        for league, gid in (("cfb", "123"), ("nfl", FIRST_ID)):
+            self.outcome = {gid: event}
+            for age in (-tick, timedelta(), timedelta(days=1) - tick, timedelta(days=1)):
+                self.now = event["time"] + age
+                self.run_eval((None, None), league=league)
+                expected = "Earlier live match" if timedelta() <= age < timedelta(days=1) else None
+                self.assertEqual(self.archive[gid].pending_forecast, expected)
+
     def test_probability_freeze_timing_uses_verified_kickoff_and_preserves_scores(self):
         reference = self.run_eval()["evaluations"]
         for minute, band in [

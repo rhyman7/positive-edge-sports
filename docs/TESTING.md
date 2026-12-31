@@ -1568,3 +1568,7 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k
 ## Overdue result timestamps · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness -k overdue_snapshot -k overdue_kickoff -k weekly_score_follow_up`. Cover all four timestamp combinations, equality, microsecond boundaries, legacy reviews and invalid clocks. Check identical and changed files, mismatched teams, reconstructed records, inconsistent links and unchanged alerts. Confirm the timing filter combines with evidence needed and stays fixed as the device clock advances. Exclude unverified finals and games still inside six hours.
+
+## Pending football forecasts · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_coverage test_refresh test_matchup_freshness -k pending_forecast -k recent_results -k probability_exclusion`. Check kickoff and the exclusive 24-hour boundary for both leagues, archive versus weekly keys, reconstructed and ambiguous records, excluded minutes, invalid probability fields and later schedule changes. Confirm the command line aggregates labels without event IDs and the page accepts every generated label, rejects mismatched evidence and supports older reviews. Supply the missing weekly final and check that the pending label clears while the existing exclusion still applies.

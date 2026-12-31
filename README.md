@@ -433,6 +433,8 @@ Open **Data health → Weekly results across the season** for the next score che
 
 For a quick check of recent games, expand **Weekly kickoffs in past 24h** in the same section. Open a kickoff to see the weekly update, event IDs and the evidence each game still needs. **Weekly final needed** means the archive has a score for that matchup. **Both sources needed** means the archive also lacks a usable score. An unverified weekly final remains separate from a missing score. The list stays fixed at build time. Older unresolved games remain in the season review.
 
+For a game still waiting on the weekly final, **Ungraded forecast** shows whether an original archive record has a matching live entry by its freeze time. Check **Latest live matchup differs** for a possible schedule change after an earlier match. An absent label can mean there is no unique matching original. These checks establish neither publication time nor a result. The command-line review groups the same checks by week and kickoff without listing game IDs.
+
 Choose **Review result gap** for a game that was overdue or had an unverified final at build time. The exact event search keeps filters that still show that game. For a game in its first six hours at build time, **Find score check** opens the early list or the reminder list according to the device clock. It clears that list’s filters and searches for the full event ID. Neither shortcut fetches a score.
 
 **Back to recent kickoff** reopens the original group and returns keyboard focus to the selected game. Keep the exact Event search to retain this option. If the last early check becomes due while you’re using that panel, focus returns to the linked game. Choose **Find score check** again to open its reminder.
