@@ -1000,7 +1000,12 @@ def integrate(base, league, now, *, archive_additions=None):
                if entry.pending_forecast is not None}
     if pending:
         audit["pendingForecasts"] = pending
-    if audit["overdue"] and archive_commit is not None:
+    if "scheduleCommittedAt" in refs:
+        clocks = refs["scheduleCommittedAt"]
+        check(isinstance(clocks, dict) and league in clocks)
+        audit["scheduleCommittedAt"] = utc(clocks[league]).isoformat()
+        _schedule_commit(audit, _coverage_weeks(audit), now)
+    if archive_commit is not None and (audit["overdue"] or "scheduleCommittedAt" in audit):
         audit["boardCommittedAt"] = archive_commit.isoformat()
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
     data = dict(
@@ -1097,6 +1102,19 @@ def _coverage_weeks(audit):
         check(type(week) is int and 0 <= week <= 99 and week not in weeks)
         weeks[week] = dict(row, updated=utc(row["updated"]))
     return weeks
+
+
+def _schedule_commit(audit, weeks, now):
+    """Validate the revision clock without substituting it for a file timestamp."""
+    if "scheduleCommittedAt" not in audit:
+        return None
+    committed = utc(audit["scheduleCommittedAt"])
+    check(committed <= now and committed.microsecond == 0)
+    times = [file["updated"] for file in weeks.values()]
+    times.extend(utc(t) for t in audit["inventory"].get("pendingUpdates", {}).values())
+    # Git stores whole seconds. Keep fractional file times for all deadlines.
+    check(all(t <= now and t.replace(microsecond=0) <= committed for t in times))
+    return committed
 
 
 def check_week_inventory(league, data, now):
@@ -1225,7 +1243,7 @@ def _weekly_follow_up(waiting, now, inventory):
     return lines
 
 
-def _overdue_snapshot_lines(waiting, committed):
+def _overdue_snapshot_lines(waiting, committed, schedule):
     """Compare snapshot times with each due time, independently of score availability."""
     labels = {
         (True, True): "both",
@@ -1235,6 +1253,7 @@ def _overdue_snapshot_lines(waiting, committed):
     }
     groups = defaultdict(Counter)
     latest = {}
+    behind = defaultdict(Counter)
     for start, week, updated, is_late, recorded in sorted(waiting):
         if not is_late:
             continue
@@ -1242,6 +1261,8 @@ def _overdue_snapshot_lines(waiting, committed):
         key = week, labels[updated >= due, committed >= due]
         groups[key]["weekly" if recorded else "both"] += 1
         latest[key] = due, updated
+        if schedule and updated < due <= schedule:
+            behind[week, updated]["weekly" if recorded else "both"] += 1
     if groups:
         yield f"  Overdue scores | board commit {committed.isoformat()} | archive files may be older"
     for (week, label), counts in groups.items():
@@ -1249,6 +1270,10 @@ def _overdue_snapshot_lines(waiting, committed):
         yield (f"    Overdue snapshot timing | Week {week} | at or past 6h · {label} | "
                f'need weekly only {counts["weekly"]}, both sources {counts["both"]} | '
                f"latest check {due.isoformat()} | weekly file {updated.isoformat()}")
+    for (week, updated), counts in behind.items():
+        yield (f"    Schedule commit reached 6h, weekly file did not | Week {week} | "
+               f'need weekly only {counts["weekly"]}, both sources {counts["both"]} | '
+               f"commit {schedule.isoformat()} | weekly file {updated.isoformat()}")
 
 
 def _same_score_file_lines(audit):
@@ -1336,7 +1361,7 @@ def result_coverage_lines(data, now):
     if "boardCommittedAt" in audit:
         committed = utc(audit["boardCommittedAt"])
         check(utc(data["generated"]) <= committed <= now)
-        lines.extend(_overdue_snapshot_lines(waiting, committed))
+        lines.extend(_overdue_snapshot_lines(waiting, committed, _schedule_commit(audit, inventory, now)))
     if "sameScoreFiles" in audit:
         check("boardCommittedAt" in audit)
         lines.extend(_same_score_file_lines(audit))
@@ -2082,22 +2107,26 @@ def _next_refresh_lines(matches, gaps, board, now, deadlines):
                    f"kickoff {upcoming.isoformat()} | {count} {noun} | {sources}")
 
 
-def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks):
+def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks, board_commit, schedule_commit):
     """One replacement per source can cover the next day's affected kickoffs."""
     end = now + timedelta(days=1)
     due = []
-    for (_, week), starts in deadlines.items():
+    for (limit, week), starts in deadlines.items():
         today = [start for start in starts if start <= end]
         if today:
             # Obtain the file before the first affected game. Its timestamp
             # must be recent enough for the last game, including tied starts.
             source = "Board" if week is None else f"Week {week}"
             due.append((min(today), -1 if week is None else week, source,
-                        len(today), max(today) - FILE_LIMIT))
-    for first, week, source, count, earliest in sorted(due):
+                        len(today), max(today) - FILE_LIMIT, limit - FILE_LIMIT))
+    for first, week, source, count, earliest, generated in sorted(due):
         noun = "start" if count == 1 else "starts"
         yield (f"  Refresh in next 24h | {source} | {count} {noun} | before {first.isoformat()} | "
                f"generated at or after {earliest.isoformat()}")
+        committed = board_commit if week == -1 else schedule_commit
+        if committed and generated < earliest <= committed:
+            yield (f"    Commit reached the schedule minimum, file did not | {source} | "
+                   f"commit {committed.isoformat()} | generated {generated.isoformat()}")
         # Keep the schedule minimum separate. A replacement meeting it
         # may still predate a missing final's six-hour check in the same file.
         if checks := overdue_checks.get(week):
@@ -2342,7 +2371,11 @@ def schedule_coverage_lines(league, data, now):
         noun = "start" if count == 1 else "starts"
         lines.append(f"  Schedule freshness | {source} | {timing} | {count} {noun} affected")
     lines.extend(_next_refresh_lines(matches, gaps, board, now, deadlines))
-    lines.extend(_refresh_file_lines(deadlines, now, overdue_checks, pending_checks))
+    board_commit = utc(audit["boardCommittedAt"]) if "boardCommittedAt" in audit else None
+    if board_commit is not None:
+        check(board <= board_commit <= now)
+    lines.extend(_refresh_file_lines(deadlines, now, overdue_checks, pending_checks,
+                                     board_commit, _schedule_commit(audit, inventory, now)))
     lines.extend(_later_refresh_lines(deadlines, now))
     lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))

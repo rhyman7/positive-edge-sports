@@ -1572,3 +1572,7 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup
 ## Pending football forecasts · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_evaluation test_coverage test_refresh test_matchup_freshness -k pending_forecast -k recent_results -k probability_exclusion`. Check kickoff and the exclusive 24-hour boundary for both leagues, archive versus weekly keys, reconstructed and ambiguous records, excluded minutes, invalid probability fields and later schedule changes. Confirm the command line aggregates labels without event IDs and the page accepts every generated label, rejects mismatched evidence and supports older reviews. Supply the missing weekly final and check that the pending label clears while the existing exclusion still applies.
+
+## Repository updates with older football files · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup_freshness -k schedule_commit -k overdue_snapshot -k shared_refresh -k football_collection -k refresh_by_file -k refresh_files_follow -k score_arrivals_reconcile`. Check both leagues and the board separately. Verify whole-second Git clocks against fractional file times and exact refresh thresholds. Exercise older reviews, future or invalid clocks, rolling daily windows, hidden games, simultaneous score checks and the combined overdue and evidence filters. Confirm that added revision metadata leaves score alerts and evaluation unchanged.

@@ -957,3 +957,9 @@ Optional `audit.sameScoreFiles` stores the earlier board commit time in `previou
 Optional private football `audit.pendingForecasts` maps weekly event IDs to fixed labels. When present, it covers exactly the starts from kickoff until 24 hours later that lack a weekly score and have a unique original archive match on ID, ordered resolved teams and kickoff. An archive score alone leaves the game pending. Look up the live log by the archive game ID, which can differ from the weekly ID.
 
 A label gives the first failed freeze, live log or probability check. Otherwise it describes the latest eligible live entry at or before the freeze as **Earlier live match**, **Same-minute live match** or **Latest live matchup differs**. The last case requires an earlier matching entry. No score, forecast value or publication timestamp is stored in this field.
+
+## Schedule revision time
+
+Private football collection stores `scheduleCommittedAt` by league in local revision metadata. Each league’s `audit.scheduleCommittedAt` contains only its own UTC commit time. Reviews with this metadata also retain `audit.boardCommittedAt` when available even without overdue scores. Older reviews can omit these fields.
+
+For each file in the daily refresh plan, compare generation time and the corresponding commit with the last affected kickoff minus 24 hours. For an overdue weekly score, use the scheduled kickoff plus six hours and the schedule commit. A warning requires generation strictly before the target and a recorded commit at or after it. These comparisons supply no score, grade or evidence of a file change.

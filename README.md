@@ -68,6 +68,8 @@ Look for **Next unmatched kickoff** in the coverage report. It groups games at t
 
 **Refresh in next 24h** lists each affected file once, in order of the first kickoff that needs it. Get the file before that start. Its generation time must be at least as recent as the timestamp shown to cover the last affected kickoff in the next 24 hours. If the file has only been updated enough for the first game, run the check again to see what still needs attention. The times are in UTC.
 
+If **Commit reached the schedule minimum, file did not** appears, the selected repository update is recent enough but still contains an older weekly file or league board. Check the generation timestamp before using a replacement. A change elsewhere in the repository cannot extend coverage.
+
 The scheduled starts table in **Data health** shows the same guidance under **Files to refresh in the next 24 hours**. The list advances with the device clock and includes games hidden by filters. A game needing both files counts under each. A newer file still needs to pass schedule and score checks.
 
 When a weekly file also has overdue scores, **Schedule and overdue checks** gives one generation time for both tasks. Use a file generated at or after that time and obtain it before the first affected kickoff. The combined target covers the last affected kickoff’s 24-hour freshness requirement and the latest six-hour score check already due at build time. Check each missing final against the archive even if the file meets the target.
@@ -482,6 +484,8 @@ To locate one game, paste its full **Event** label and ID into the result gap se
 For a **Revised matchup**, choose **Compare schedules** in the gap row. Check the original and weekly team order, exact UTC kickoffs and weekly update time. You can search by an original or replacement team code, “team order reversed” or “kickoff changed”. Close the comparison to return to the same row, filters and range. A result from the revised game cannot grade the original forecast.
 
 For overdue scores, open **Status and weekly file timing → At or past six hours** to see which timestamps reached each game’s six-hour check. **Board commit only** means the weekly file was generated too early for that check. **Weekly file only** means the board revision predates the check. Use **Evidence needed** to see which scores are missing. Expand **File** for exact UTC times. Coverage reports the same groups by schedule week under **Overdue snapshot timing**.
+
+Choose **Schedule commit reached six hours, weekly file did not** to isolate overdue starts where the selected schedule revision reached the check time but the week's file predates it. Open **File** to compare the schedule commit, weekly update and board commit. Combine this filter with **Evidence needed** to see whether the archive also lacks a matching score.
 
 With `--since-board`, choose **Unchanged archive file across six hours** for overdue games with an exact original record marked **No score** in a file identical at both commits. The earlier commit precedes the six-hour mark and the later one reaches or passes it. This comparison cannot establish what happened between commits. Check a newer archive and weekly file before grading.
 

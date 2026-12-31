@@ -2978,3 +2978,13 @@ At 8:01 p.m. Eastern, the seven-day board at `ad2bec658e` matched the checked we
 The build and 640 tests passed, including synthetic Python and Node checks for both window boundaries, changed schedules, flagged entries, malformed evidence and later score agreement. The Chromium launcher could not find its executable, so browser acceptance remains open.
 
 Next, recheck the overdue 11:30 a.m. start with each source update. The other six-hour checks fall at 9 p.m. and 1:30 a.m. Eastern. For December 31, the college board covers all four starts within 24 hours. Week 20 still needs a file generated at or after 7:30 p.m. December 30 and before noon December 31 to cover all four. The NFL board and Week 17 file each need an update from 8:15 p.m. December 30 until before the December 31 kickoff at 8:15 p.m. Eastern.
+
+## Identify recent commits that still contain older football files · December 30, 2026
+
+The private daily plan now flags board and weekly files generated before the required time even when the selected repository commit has reached it. The overdue review groups and filters games where the schedule commit reached six hours but the weekly file did not. Older reviews still work without these clocks. File ages, score agreement, forecast exclusions, adverse results and the original 67-game cohort remain unchanged.
+
+At 8:56 p.m. Eastern, board `33715ace95` matched all 16 upcoming NFL listings in Weeks 17–18 at `6fc9fc5cb5` and 11 college listings in Week 20 at `6f9793605f` over seven days by ID, kickoff and ordered teams. Both boards met the 24-hour requirement for December 31. The college schedule commit at 8:09 p.m. retained the identical Week 20 file from `43916c84c4`, generated at 9:49 a.m. It missed both the 5:30 p.m. score check and the 7:30 p.m. schedule minimum. A limited Week 20 replay still found no final in either source for the three December 30 starts. Compared with `ad2bec658e`, the archive comparison found 11 pregame freeze time changes and no score or probability changes.
+
+The build and 643 tests passed. Chromium browser acceptance remains open because the installed launcher lacks its executable. No current source files or private reviews were added to the repository.
+
+Next, recheck the overdue 11:30 a.m. game and the 3 p.m. and 7:30 p.m. starts as their checks arrive at 9 p.m. and 1:30 a.m. Eastern. A Week 20 file generated from 1:30 a.m. and obtained before noon December 31 could cover all three checks and all four upcoming college starts. Verify each result separately. The NFL Week 17 file still needs generation at or after 8:15 p.m. December 30 and before the December 31 kickoff at 8:15 p.m. Eastern.

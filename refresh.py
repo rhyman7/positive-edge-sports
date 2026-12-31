@@ -435,6 +435,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
             committed = _commit_time(cache, sha, repo.upper() + " schedule")
             folder = tmp / repo / "data"
             times = check_week_clocks(folder, repo.upper(), indexed, committed)
+            refs.setdefault("scheduleCommittedAt", {})[repo] = committed.isoformat()
             if repo in since_schedules:
                 candidates = {}
                 summary = compare_schedule(cache, folder, repo.upper(), since_schedules[repo],

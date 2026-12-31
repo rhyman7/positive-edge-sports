@@ -1417,3 +1417,7 @@ A new board commit can reuse an older archive file while the weekly schedule sti
 ## Check forecast timing while a weekly result is pending · December 30, 2026
 
 A late score can delay discovery of a missing freeze or a change in the recorded matchup. For recent starts, use the same probability record checks before and after score agreement. Keep only a diagnostic label while waiting. Preserve a matching earlier entry even if the latest entry by the freeze describes another schedule. A match says nothing about when the forecast became public. Only the existing verified result path can count a grade or a probability exclusion.
+
+## Separate repository updates from file freshness · December 30, 2026
+
+A schedule revision may update another week, and the two football boards can update independently in the same revision. Preserve the schedule commit time for each league alongside the board commit time. When a commit reaches a required timestamp but its file predates it, show both times in the daily plan or overdue review. Continue using file generation times for freshness and the existing score evidence for verification. Git timestamps have whole-second precision, so a file generated within the same second is possible. Keep the full file precision for comparisons with kickoff and check times.

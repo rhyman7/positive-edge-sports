@@ -439,6 +439,29 @@ class RefreshCoverage(unittest.TestCase):
             ])
         self.assertEqual(data, original)
 
+    def test_schedule_commit_does_not_refresh_weekly_or_board_files(self):
+        data = self.schedule_data()
+        audit = data["audit"]
+        def notices():
+            return [s for s in schedule_coverage_lines("nfl", data, NOW) if "Commit reached" in s]
+        self.assertEqual(notices(), [])
+        audit["scheduleCommittedAt"] = NOW.isoformat()
+        minimum = event(-17)["time"]
+        audit["boardCommittedAt"] = (minimum - timedelta(seconds=1)).isoformat()
+        self.assertEqual(len(notices()), 1)
+        self.assertIn("Week 1", notices()[0])
+        self.assertIn(event(-18)["time"].isoformat(), notices()[0])
+        audit["boardCommittedAt"] = minimum.isoformat()
+        self.assertEqual(len(notices()), 2)
+        self.assertIn("Board", notices()[0])
+        self.assertIn(event(-21)["time"].isoformat(), notices()[0])
+        data["generated"] = minimum.isoformat()
+        self.assertEqual(len(notices()), 1)
+        for invalid in ("private", event(1)["time"].isoformat(), event(-1)["time"].isoformat()):
+            audit["scheduleCommittedAt"] = invalid
+            with self.assertRaises(ValueError):
+                notices()
+
     def test_refresh_by_file_uses_first_affected_start_and_covers_the_last(self):
         data = self.schedule_data()
         data["audit"]["starts"].reverse()
@@ -993,6 +1016,25 @@ class ResultCoverage(unittest.TestCase):
                 gap["updated"] = evidence["updated"] = weeks[0]["updated"] = clock
             with self.subTest(change=change), self.assertRaises(ValueError):
                 result_coverage_lines(data, NOW)
+
+    def test_schedule_commit_counts_only_overdue_files_before_the_check(self):
+        tick = timedelta(microseconds=1)
+        old = NOW - timedelta(hours=4)
+        rows = {key: dict(event(-7), week=0, generated=old)
+                for key in ("both", "weekly", "later", "early")}
+        rows["later"]["time"] += tick
+        rows["early"]["time"] = NOW
+        rows["current"] = dict(event(-7), week=1, generated=event(-1)["time"])
+        data = score_evidence(rows, {"weekly": "Score recorded"})
+        data["generated"] = old.isoformat()
+        audit = data["audit"]
+        audit["boardCommittedAt"] = NOW.isoformat()
+        audit["scheduleCommittedAt"] = event(-1)["time"].isoformat()
+        lines = [s for s in result_coverage_lines(data, NOW) if "Schedule commit reached" in s]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Week 0", lines[0])
+        self.assertIn("need weekly only 1, both sources 1", lines[0])
+        self.assertIn(old.isoformat(), lines[0])
 
     def test_overdue_snapshot_timing_counts_only_missing_weekly_scores(self):
         tick = timedelta(microseconds=1)

@@ -1759,6 +1759,14 @@ function checksBeforeRefresh(checks, first, now) {
   return note;
 }
 
+// A repository can advance without regenerating the relevant file.
+function commitReached(clock, generated, target) {
+  const commit = preciseInstant(clock);
+  const built = preciseInstant(data.built);
+  if (commit && built && generated && target && generated < target && target <= commit && commit <= built)
+    return commit;
+}
+
 // The source filters and the replacement deadlines use exactly the same rows.
 function refreshFilePlan(starts, files, groups, now) {
   const due = [];
@@ -1772,16 +1780,23 @@ function refreshFilePlan(starts, files, groups, now) {
     groups[id] = selected;
     if (!selected.size) continue;
     const times = [...selected].map((i) => preciseInstant(starts[i].time)).sort();
-    due.push({ key, source, first: times[0], last: times.at(-1), count: selected.size });
+    // Every linked weekly start has the same indexed file timestamp.
+    const file = key === -1 ? d.generated : starts[indexes[0]].weeklyAt;
+    due.push({ key, source, first: times[0], last: times.at(-1), count: selected.size, file });
   }
   if (missing) return "Check weekly file assignments before refreshing.";
   return due
     .sort((a, b) => a.first.localeCompare(b.first) || a.key - b.key)
-    .map(({ key, source, first, last, count }) => {
+    .map(({ key, source, first, last, count, file }) => {
       const minimum = preciseInstant(last, -24);
+      const clock = key === -1 ? d.audit.boardCommittedAt : d.audit.scheduleCommittedAt;
+      const commit = commitReached(clock, preciseInstant(file), minimum);
+      const lag = commit
+        ? ` Repository updated at ${bookUTC(commit)}. The file generated at ${bookUTC(file)} still predates the schedule minimum.`
+        : "";
       const plan = `${source} · ${count} ${count === 1 ? "start" : "starts"} · Refresh before ${stamp(first)} (${bookUTC(first)}).`;
       const schedule = scheduleGroups.get(starts);
-      const reminders = checksBeforeRefresh(schedule?.checks?.get(key) || [], first, now);
+      const reminders = lag + checksBeforeRefresh(schedule?.checks?.get(key) || [], first, now);
       const shared = schedule?.shared?.get(key);
       if (!shared?.latestCheck) return `${plan} Use a file generated at or after ${bookUTC(minimum)}.${reminders}`;
       const target = shared.latestCheck > minimum ? shared.latestCheck : minimum;
@@ -2662,7 +2677,8 @@ function overdueSnapshot(row, audit = d.audit) {
   const file = audit.sameScoreFiles?.files?.[row.id];
   const unchanged = previous && previous < due && due <= board && row.archive === "No score" &&
     Number.isInteger(file) && file >= 0 && file <= 99;
-  return { key, due, board, previous, file, unchanged };
+  const schedule = commitReached(audit.scheduleCommittedAt, updated, due);
+  return { key, due, board, previous, file, unchanged, schedule };
 }
 
 function overdueSnapshotDetails(row) {
@@ -2676,6 +2692,7 @@ function overdueSnapshotDetails(row) {
     : "The archive file may predate this commit.";
   return `<p>Six-hour check<br>${bookUTC(timing.due)}</p>
     <p>Board commit<br>${bookUTC(timing.board)}</p>
+    ${timing.schedule ? `<p>Schedule commit · ${bookUTC(timing.schedule)}. The weekly file predates the six-hour check.</p>` : ""}
     <p>At or past six hours · ${overdueSnapshotLabels[timing.key]}. ${archive}${recheck}</p>`;
 }
 
@@ -2851,18 +2868,20 @@ function gapTimingFilter(a) {
   if (!a.overdue) return "";
   const counts = new Map();
   const snapshotCounts = new Map();
-  let unchanged = 0;
+  let unchanged = 0, behind = 0;
   for (const row of a.gaps) {
     const label = gapTiming(row);
     counts.set(label, (counts.get(label) || 0) + 1);
     const timing = overdueSnapshot(row, a);
     if (timing?.unchanged) unchanged++;
+    if (timing?.schedule) behind++;
     if (timing) snapshotCounts.set(timing.key, (snapshotCounts.get(timing.key) || 0) + 1);
   }
   const snapshots = Object.entries(overdueSnapshotLabels)
     .filter(([key]) => snapshotCounts.has(key))
     .map(([key, label]) => [key, `${label} (${snapshotCounts.get(key)})`]);
   const kickoffOptions = [];
+  if (behind) kickoffOptions.push(["sixSchedule", `Schedule commit reached six hours, weekly file did not (${behind})`]);
   if (unchanged) kickoffOptions.push(["sixUnchanged", `Unchanged archive file across six hours (${unchanged})`]);
   for (const [key, label] of [
     ["oldest", "Oldest overdue kickoff"],
@@ -3020,6 +3039,7 @@ function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
 function matchesGapTiming(row, timing, audit = d.audit) {
   if (!timing) return true;
   if (timing === "overdue") return !row.final;
+  if (timing === "sixSchedule") return !!overdueSnapshot(row, audit)?.schedule;
   if (timing === "sixUnchanged") return !!overdueSnapshot(row, audit)?.unchanged;
   if (Object.hasOwn(overdueSnapshotLabels, timing)) return overdueSnapshot(row, audit)?.key === timing;
   if (timing === "oldest")

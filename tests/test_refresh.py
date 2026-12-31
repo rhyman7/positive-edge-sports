@@ -1375,6 +1375,8 @@ class PrivateOutput(unittest.TestCase):
                 self.assertEqual(repos, ["nfl", "cfb", "fb-value-board"])
                 refs = json.loads((folder / "revisions.json").read_text())
                 self.assertEqual(refs.pop("boardCommittedAt"), forward.CUTOFF.isoformat())
+                self.assertEqual(refs.pop("scheduleCommittedAt"),
+                                 {league: forward.CUTOFF.isoformat() for league in ("nfl", "cfb")})
                 self.assertEqual(set(refs), set(repos))
                 self.assertEqual(check.call_count, int(not pinned))
                 for league in ("nfl", "cfb"):
@@ -2355,6 +2357,25 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(complete["audit"]["verified"], 1)
         self.assertEqual(complete["evaluation"]["probabilityExclusions"], {"Missing freeze": 1})
 
+    def test_schedule_commit_keeps_generation_time_and_leagues_separate(self):
+        write, now = self.verified_nfl_fixture()
+        baseline = season.integrate(self.folder, "nfl", now)
+        path = "nfl/data/weeks/1.json"
+        week = json.loads((self.folder / path).read_bytes())
+        week["generatedAt"] = "2026-12-12T19:00:00.999999Z"
+        write(path, week)
+        clocks = dict(cfb="2026-12-12T14:00Z", nfl="2026-12-12T14:00-05:00")
+        write("revisions.json", dict(scheduleCommittedAt=clocks, boardCommittedAt=now.isoformat()))
+        review = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(review["audit"]["scheduleCommittedAt"], "2026-12-12T19:00:00+00:00")
+        self.assertEqual(review["audit"]["boardCommittedAt"], now.isoformat())
+        self.assertIn("19:00:00.999999", review["audit"]["inventory"]["weeks"][0]["updated"])
+        self.assertEqual(review["evaluation"], baseline["evaluation"])
+        for invalid in ("private", "2026-12-12T18:59:59Z", (now + timedelta(seconds=1)).isoformat()):
+            write("revisions.json", dict(scheduleCommittedAt=dict(clocks, nfl=invalid)))
+            with self.assertRaises(ValueError):
+                season.integrate(self.folder, "nfl", now)
+
     def test_overdue_snapshot_identical_archive_across_check(self):
         write, now = self.verified_nfl_fixture()
         path = "nfl/data/weeks/1.json"
@@ -2506,6 +2527,7 @@ class PrivateOutput(unittest.TestCase):
             self.assertIn("Added weekly scores | current week 1", str(lines))
             self.assertNotRegex(str(lines), "Alpha|2026_01_A_B")
             self.assertEqual(review["audit"].pop("scheduleComparison"), comparison)
+            self.assertEqual(review["audit"].pop("scheduleCommittedAt"), now.isoformat())
             self.assertEqual(review, baseline)
 
         # The saved source metadata cannot supply verification or timing outcomes.
