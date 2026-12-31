@@ -3007,6 +3007,7 @@ function gapUpdate(updated, age) {
 
 function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
   const additions = archiveGapIndex();
+  const weekly = weeklyGapIndex();
   if (!rows.length) return "<p>No games match this filter.</p>";
   return table(
     [
@@ -3027,7 +3028,8 @@ function gapTable(rows, label, groups, fileAge = gapFileAgeAt(reviewClock())) {
         gapKeyWarning(r.missingKeySide) +
         gapMatchup(r.id, groups?.get(r.id)),
       stamp(r.time),
-      gapUpdate(r.updated, fileAge(r.updated)),
+      gapUpdate(r.updated, fileAge(r.updated)) +
+        (weekly?.has(r) ? "<br><small>Added weekly score · " + arrivalTimingLabels.get(weekly.get(r)) + "</small>" : ""),
       gapStatus(r),
       esc(r.reason),
       esc(r.archive) + archiveDetails(r) +
@@ -3121,7 +3123,7 @@ function renderGapPage(fileAge) {
 
 function showGaps(
   week = "",
-  { archive = "", keys = "", reason = "", evidence = "", timing = "" } = {},
+  { archive = "", keys = "", reason = "", evidence = "", timing = "", added = "" } = {},
 ) {
   $("resultGaps").open = true;
   $("gapWeek").value = week;
@@ -3131,6 +3133,7 @@ function showGaps(
   $("gapAge").value = "";
   $("gapTeam").value = "";
   if ($("gapTiming")) $("gapTiming").value = timing;
+  if ($("gapAdded")) $("gapAdded").value = added;
   if ($("gapKeys")) $("gapKeys").value = keys;
   if ($("gapFrozen")) $("gapFrozen").value = "";
   filterGaps({ resetRange: true });
@@ -3221,7 +3224,9 @@ function filterGaps({
       )
     : d.audit.gaps;
   const additions = archiveGapIndex();
+  const weekly = weeklyGapIndex();
   const filters = [
+    ["gapAdded", "Added weekly scores", (r, v) => weekly?.has(r) && (v === "added" || weekly.get(r) === v)],
     ["gapFrozen", "Frozen matchup", (r, v) => groups.get(r.id).group === v],
     ["gapTiming", "Status and weekly file timing", matchesGapTiming],
     ["gapEvidence", "Evidence needed", (r, v) => gapEvidence(r) === v],
@@ -3573,8 +3578,75 @@ function scoreRecheckTable(rows, gaps) {
     <p><strong>Review all</strong> shows every missing weekly score in that week with an update at least six hours after kickoff, including listings outside the comparison. Check the archive before treating an added score as verified.</p>`;
 }
 
+const arrivalTimingLabels = new Map([
+  ["before_kickoff", "Before kickoff"],
+  ["at_kickoff", "At kickoff"],
+  ["first_six_hours", "After kickoff, under 6 hours"],
+  ["six_hours_or_later", "6+ hours after kickoff"],
+  ["current_not_newer", "Current file time did not advance"],
+]);
+
+// A weekly addition is a subset of current gaps. Never infer it from file age
+// or a week total, and do not trust a partial set of links from another review.
+function weeklyGapIndex(audit = d.audit) {
+  const links = audit?.weeklyArrivalGaps;
+  const summary = audit?.scheduleComparison;
+  if (!links || typeof links !== "object" || Array.isArray(links) ||
+      !Array.isArray(audit.gaps) || !Array.isArray(summary?.scoreArrivals) ||
+      !Array.isArray(summary.scoreArrivalTiming)) return;
+  const expected = new Map();
+  const timed = new Map();
+  for (const row of [...summary.scoreArrivals, ...summary.scoreArrivalTiming]) {
+    if (!Number.isInteger(row?.week) || row.week < 0 || row.week > 99 ||
+        ![row.unconfirmed, row.conflict].every(n => Number.isSafeInteger(n) && n >= 0)) return;
+  }
+  for (const row of summary.scoreArrivals) {
+    if (expected.has(row.week)) return;
+    expected.set(row.week, { archive: row.unconfirmed, conflict: row.conflict });
+  }
+  for (const row of summary.scoreArrivalTiming) {
+    if (!arrivalTimingLabels.has(row.timing) || !expected.has(row.week)) return;
+    const key = row.week + "/" + row.timing;
+    if (timed.has(key)) return;
+    timed.set(key, { archive: row.unconfirmed, conflict: row.conflict });
+  }
+  const pending = new Map(Object.entries(links));
+  const index = new Map();
+  for (const row of audit.gaps) {
+    if (!Object.hasOwn(links, row.id)) continue;
+    const timing = pending.get(row.id);
+    if (!arrivalTimingLabels.has(timing) || typeof row.id !== "string" || !row.id.trim() ||
+        row.final !== true || !archiveLabels.has(row.archive) ||
+        (row.archive === "Score recorded") !== (row.reason === "Score conflict")) return;
+    const counts = expected.get(row.week);
+    const group = timed.get(row.week + "/" + timing);
+    const kind = gapEvidence(row);
+    if (!counts?.[kind] || !group?.[kind]) return;
+    counts[kind]--;
+    group[kind]--;
+    pending.delete(row.id);
+    index.set(row, timing);
+  }
+  if (!index.size || pending.size || [...expected.values(), ...timed.values()].some(r => r.archive || r.conflict)) return;
+  return index;
+}
+
+function weeklyAdditionFilter(audit) {
+  const index = weeklyGapIndex(audit);
+  if (!index) return "";
+  const counts = new Map();
+  for (const timing of index.values()) counts.set(timing, (counts.get(timing) || 0) + 1);
+  return `<label>Added weekly scores<select id="gapAdded" aria-describedby="gapAddedHelp">${options([
+    ["", "All result gaps"], ["added", "New weekly scores (" + index.size + ")"],
+    ...[...arrivalTimingLabels].filter(([key]) => counts.has(key))
+      .map(([key, label]) => [key, label + " (" + counts.get(key) + ")"]),
+  ])}</select></label>
+  <p id="gapAddedHelp">Only unverified additions appear here. Timing refers to the earlier weekly file unless the current file time did not advance.</p>`;
+}
+
 function scoreArrivalTable(rows, gaps) {
   if (!rows.length) return "";
+  const linked = rows === d.audit?.scheduleComparison?.scoreArrivals && gaps === d.audit.gaps && weeklyGapIndex();
   const counts = new Map();
   for (const gap of gaps) {
     if (!gap.final) continue;
@@ -3585,7 +3657,8 @@ function scoreArrivalTable(rows, gaps) {
     const key = week + "-" + kind;
     const n = counts.get(key);
     if (!count || !n) return esc(count);
-    return `${esc(count)} <button type="button" id="arrival-${esc(key)}" data-score-arrival="${esc(week)}" data-arrival-source="${kind}" aria-controls="resultGaps" aria-label="${evidenceLabels[kind]} · Review all ${n} in week ${esc(week)}">Review all ${n}</button>`;
+    const label = linked ? "Review added " + count : "Review all " + n;
+    return `${esc(count)} <button type="button" id="arrival-${esc(key)}" data-score-arrival="${esc(week)}" data-arrival-source="${kind}"${linked ? " data-added-only" : ""} aria-controls="resultGaps" aria-label="${evidenceLabels[kind]} · ${label} in week ${esc(week)}">${label}</button>`;
   };
   const cells = rows.map(({ week, verified, unconfirmed, conflict }) => [
     esc(week), esc(verified), review(week, "archive", unconfirmed), review(week, "conflict", conflict),
@@ -3593,21 +3666,16 @@ function scoreArrivalTable(rows, gaps) {
   return `<h4>Added weekly scores</h4>
     <p>These matchups had no weekly score in the earlier revision. Verification requires matching scores for the same game in the current weekly file and original archive. A verified score alone does not qualify a forecast for grading.</p>
     ${table(["Current week", "Verified", evidenceLabels.archive, evidenceLabels.conflict], cells, "Added weekly scores by current week")}
-    <p><strong>Review all</strong> opens every game in that week needing the selected evidence, including scores present before the comparison.</p>`;
+    ${linked
+      ? "<p><strong>Review added</strong> opens only new scores needing that evidence. Choose All result gaps under Added weekly scores to include earlier cases.</p>"
+      : "<p><strong>Review all</strong> opens every game in that week needing the selected evidence, including scores present before the comparison.</p>"}`;
 }
 
 function scoreArrivalTimingTable(rows) {
   if (!rows?.length) return "";
-  const labels = new Map([
-    ["before_kickoff", "Before kickoff"],
-    ["at_kickoff", "At kickoff"],
-    ["first_six_hours", "After kickoff, under 6 hours"],
-    ["six_hours_or_later", "6+ hours after kickoff"],
-    ["current_not_newer", "Current file time did not advance"],
-  ]);
   const cells = rows.map((row) => [
     esc(row.week),
-    labels.get(row.timing) || "Timing unavailable",
+    arrivalTimingLabels.get(row.timing) || "Timing unavailable",
     esc(row.verified),
     esc(row.unconfirmed),
     esc(row.conflict),
@@ -4034,6 +4102,7 @@ function resultSummary(a) {
     ${a.gaps.some(archiveWeekLabel) ? "<p>No entry means the event ID was absent across all supplied archive files. Week file status refers to the same numbered week in this review. A reconstructed week file contains only reconstructed entries. Uncertain means the schedules could not be aligned reliably. File availability alone cannot verify a result.</p>" : ""}
     ${d.forward ? '<div id="gapFrozenControls"></div>' : ""}
     ${gapEvidenceFilter(a.gaps)}
+    ${weeklyAdditionFilter(a)}
     ${gapTimingFilter(a)}
     <label>Result file age<select id="gapAge" aria-describedby="gapAgeHelp">${options(["", "recent", "old"].map((key) => [key, startAgeLabels[key]]))}</select></label>
     <p id="gapAgeHelp">Counts include all games in this list. Age tracks the weekly update against the device clock, starting at review time. A recent file can still predate kickoff. Results stay fixed until a new review.</p>
@@ -6782,8 +6851,14 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (x.scoreArrival !== undefined) {
-    showGaps(x.scoreArrival, { evidence: x.arrivalSource });
-    $("gapEvidence").focus();
+    const added = x.addedOnly !== undefined;
+    if (added) {
+      const links = weeklyGapIndex();
+      if (!$("gapAdded") || !links || ![...links.keys()].some(row =>
+        String(row.week) === x.scoreArrival && gapEvidence(row) === x.arrivalSource)) return;
+    }
+    showGaps(x.scoreArrival, { evidence: x.arrivalSource, added: added ? "added" : "" });
+    $(added ? "gapAdded" : "gapEvidence").focus();
     return;
   }
   if (b.id === "returnScoreArrival") {
@@ -7108,6 +7183,7 @@ document.addEventListener("change", (e) => {
       "gapReason",
       "gapArchive",
       "gapTiming",
+      "gapAdded",
       "gapEvidence",
       "gapAge",
       "gapFrozen",

@@ -1580,3 +1580,7 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_refresh test_matchup
 ## New exclusions against earlier archive freezes · December 30, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k new_exclusions -k previous_archive_clock -k since_board`. Cover both leagues, shared minutes, exact matchups, reversed sides, changed board keys, fractional kickoff differences, reconstructed duplicates across weeks and games without finals. Check deleted, modified and unchanged prior files and ignore newly added records. Confirm older summaries remain readable, contradictory counts fail validation, and no individual timestamps, IDs or forecast values appear in the exclusion summary. Check that grades and gap totals stay unchanged.
+
+## Review only newly reported weekly scores · December 30, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness test_coverage -k score_arrival -k weekly_addition -k archive_arrival -k scored_archive_mismatch`. Mix new scores and older gaps across pages in week zero. Check that the two evidence buttons open separate subsets, file timing narrows those subsets and the return button restores focus. Reveal an older event and keep its compatible filters. Check missing, duplicate, inconsistent and unknown links, including a moved game, and retain full-week navigation for older reviews. Verify the command summary contains no event IDs.

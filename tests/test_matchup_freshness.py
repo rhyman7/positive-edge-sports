@@ -357,6 +357,78 @@ for(const [kind,ids] of [["archive",["new","existing"]],["conflict",["disagree"]
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_weekly_additions_open_only_new_gaps_with_timing_and_return_focus(self):
+        self.run_script(r"""
+const counts = {week:0,verified:1,unconfirmed:2,conflict:1,additional:0};
+const info = {previous:"abcdef1234",added:0,newer:1,same:0,conflicts:[],scoreArrivals:[counts],
+  scoreArrivalTiming:[
+    {week:0,timing:"before_kickoff",verified:1,unconfirmed:1,conflict:0},
+    {week:0,timing:"six_hours_or_later",verified:0,unconfirmed:1,conflict:1},
+  ]};
+const base = {week:0,updated:"2026-10-31T11:00:00Z",time:"2026-10-30T06:00:00Z",
+  final:true,away:"A",home:"B",archive:"No score",reason:"Archive score missing"};
+const conflict = {...base,archive:"Score recorded",reason:"Score conflict"};
+const gaps = [...Array.from({length:55},(_,i)=>({...base,id:"old"+i})), {...conflict,id:"prior"},
+  {...base,id:"new"}, {...base,id:"second"}, {...conflict,id:"disagree"}];
+const links = {new:"before_kickoff",second:"six_hours_or_later",disagree:"six_hours_or_later"};
+d.audit = {gaps,overdue:0,scheduleComparison:info,weeklyArrivalGaps:links};
+const before = JSON.stringify(d);
+const html = weeklyRevisionPanel(info,gaps);
+assert.match(html,/data-arrival-source="archive".*Review added 2/);
+assert.match(html,/data-arrival-source="conflict".*Review added 1/);
+assert.doesNotMatch(html,/Review all 57|Review all 2/);
+assert.match(weeklyAdditionFilter(d.audit),/Added weekly scores.*3.*Before kickoff.*1.*6\+ hours.*2/s);
+const fields={gapRows:{querySelectorAll:()=>[]},resultGaps:{open:false},returnScoreArrival:{},weeklyRevision:{},
+  gapAge:{value:"old",options:[]},gapPage:{value:"50",selectedIndex:1,set innerHTML(html){this.value="";this.selectedIndex=0;}},gapPages:{},
+  gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{}};
+for(const id of ["gapEvidence","gapWeek","gapTeam","gapReason","gapArchive","gapKeys","gapAdded"])
+  fields[id]={value:"prior"};
+for(const field of Object.values(fields)) field.focus=()=>document.activeElement=field;
+document.getElementById=id=>fields[id];
+const click=b=>handlers.click({target:{closest:()=>b}});
+const shown=()=>displayedGaps.get(fields.gapRows).map(r=>r.id);
+for (const [kind,ids] of [["archive",["new","second"]],["conflict",["disagree"]]]) {
+  const button={dataset:{scoreArrival:"0",arrivalSource:kind,addedOnly:""},focus:()=>document.activeElement=button};
+  fields["arrival-0-"+kind]=button;
+  click(button);
+  assert.deepEqual(shown(),ids);
+  assert.equal(fields.gapAdded.value,"added");
+  assert.equal(document.activeElement,fields.gapAdded);
+  assert.match(fields.gapRows.innerHTML,/Added weekly score/);
+  fields.gapAdded.value="six_hours_or_later";
+  handlers.change({target:{id:"gapAdded"}});
+  assert.deepEqual(shown(),ids.slice(-1));
+  click({id:"returnScoreArrival",dataset:{}});
+  assert.equal(document.activeElement,button);
+  fields.gapAdded.value="";
+  filterGaps();
+  assert.equal(shown().length,kind==="archive"?57:2);
+}
+click(fields["arrival-0-archive"]);
+fields.gapTeam.value="Event old0";
+filterGaps();
+assert.deepEqual(shown(),[]);
+assert.equal(fields.revealGap.hidden,false);
+filterGaps({reveal:true});
+assert.deepEqual(shown(),["old0"]);
+assert.equal(fields.gapAdded.value,"");
+assert.equal(fields.gapWeek.value,"0");
+assert.equal(fields.gapEvidence.value,"archive");
+click(fields["arrival-0-conflict"]);
+showGaps();
+assert.equal(fields.gapAdded.value,"");
+assert.equal(shown().length,gaps.length);
+assert.equal(JSON.stringify(d),before);
+for (const bad of [null,{}, {...links,new:"<bad>"}, {...links,extra:"before_kickoff"},
+                   {...links,new:"six_hours_or_later",disagree:"before_kickoff"}]) {
+  d.audit.weeklyArrivalGaps=bad;
+  assert.equal(weeklyAdditionFilter(d.audit),"");
+  assert.doesNotMatch(weeklyRevisionPanel(info,gaps),/Review added|<bad>/);
+  click(fields["arrival-0-archive"]);
+  assert.equal(shown().length,gaps.length);
+}
+""")
+
     def test_week_move_warnings_open_the_comparison_without_score_details(self):
         self.run_script(r"""
 const info={previous:"abcdef1234",added:1,newer:1,same:0,conflicts:[]};

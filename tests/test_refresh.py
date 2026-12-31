@@ -2610,6 +2610,8 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(season.current_football_gaps(review, now), {alert: 1} if alert else {})
             self.assertIn("Added weekly scores | current week 1", str(lines))
             self.assertNotRegex(str(lines), "Alpha|2026_01_A_B")
+            links = review["audit"].pop("weeklyArrivalGaps", None)
+            self.assertEqual(links, None if key == "verified" else {game["id"]: "six_hours_or_later"})
             self.assertEqual(review["audit"].pop("scheduleComparison"), comparison)
             self.assertEqual(review["audit"].pop("scheduleCommittedAt"), now.isoformat())
             self.assertEqual(review, baseline)
@@ -2676,6 +2678,17 @@ class PrivateOutput(unittest.TestCase):
                 audit["gaps"].append(dict(id=gid, week=0, final=True, archive="Score recorded" if i == 4 else "No score",
                                           reason="Score conflict" if i == 4 else "Archive score missing"))
         season.reconcile_arrivals(data, arrivals, now)
+        links = audit["weeklyArrivalGaps"]
+        self.assertEqual(links, {"synthetic2": "at_kickoff", "synthetic4": "six_hours_or_later",
+                                 "synthetic6": "current_not_newer"})
+        for bad in (None, {}, dict(links, synthetic1="before_kickoff"), dict(links, synthetic6="private"),
+                    dict(links, synthetic2="six_hours_or_later", synthetic4="at_kickoff"),
+                    dict(links, synthetic4=True), dict(links, unknown="current_not_newer")):
+            with self.assertRaises(ValueError):
+                season.weekly_revision_lines(dict(audit, weeklyArrivalGaps=bad))
+        for invalid in (dict(final=False), dict(week=1), dict(id="synthetic4"), dict(reason="Score conflict")):
+            with patch.dict(audit["gaps"][0], invalid), self.assertRaises(ValueError):
+                season._check_weekly_arrival_gaps(audit)
         rows = summary["scoreArrivalTiming"]
         self.assertEqual(rows, [
             dict(week=0, timing=t, verified=v, unconfirmed=u, conflict=c)
@@ -2699,6 +2712,9 @@ class PrivateOutput(unittest.TestCase):
         with self.assertRaises(ValueError):
             season.weekly_revision_lines(audit)
         del summary["scoreArrivalTiming"]
+        with self.assertRaises(ValueError):
+            season.weekly_revision_lines(audit)
+        del audit["weeklyArrivalGaps"]
         self.assertNotIn("earlier file", str(season.weekly_revision_lines(audit)))
 
     def test_score_arrivals_week_moves_alert_boundaries_and_invalid_evidence(self):

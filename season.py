@@ -2437,9 +2437,10 @@ ARRIVAL_OUTCOMES = ("verified", "unconfirmed", "conflict")
 
 
 def reconcile_arrivals(data, arrivals, now):
-    """Join new weekly candidates to current verification without retaining the IDs."""
+    """Link only unverified additions to existing gaps in this private review."""
     audit = data["audit"]
     summary = audit["scheduleComparison"]
+    check("weeklyArrivalGaps" not in audit)
     expected = Counter({r["week"]: r["arrived"] for r in summary.get("events", [])})
     check(Counter(old for old, *_ in arrivals.values()) == expected)
     if not arrivals:
@@ -2449,6 +2450,7 @@ def reconcile_arrivals(data, arrivals, now):
     gaps = {row["id"]: row for row in audit["gaps"]}
     frozen = {row["id"] for row in (data["forward"] or {}).get("audit", [])
               if _frozen_result_due(row, now)}
+    links = {}
     counts = defaultdict(Counter)
     by_time = defaultdict(Counter)
     for gid, (_, week, codes, kickoff, updated, earlier) in arrivals.items():
@@ -2472,6 +2474,8 @@ def reconcile_arrivals(data, arrivals, now):
         # A moved game can land in an older file. Only an advancing
         # timestamp qualifies as a recheck, even after the six-hour mark.
         timing = score_file_timing(kickoff, earlier) if updated > earlier else "current_not_newer"
+        if outcome != "verified":
+            links[gid] = timing
         counts[week][outcome] += 1
         by_time[week, timing][outcome] += 1
     summary["scoreArrivals"] = [
@@ -2483,6 +2487,34 @@ def reconcile_arrivals(data, arrivals, now):
         dict(week=week, timing=timing, **{key: by_time[week, timing][key] for key in ARRIVAL_OUTCOMES})
         for week in sorted(counts) for timing in ARRIVAL_TIMING if (week, timing) in by_time
     ]
+    if links:
+        audit["weeklyArrivalGaps"] = links
+
+
+def _check_weekly_arrival_gaps(audit):
+    """Recount private links against each current week, file timing and outcome."""
+    links = audit["weeklyArrivalGaps"]
+    check(isinstance(links, dict) and links)
+    timing_rows = audit.get("scheduleComparison", {}).get("scoreArrivalTiming")
+    check(isinstance(timing_rows, list) and timing_rows)
+    expected = Counter()
+    for row in timing_rows:
+        for kind in ("conflict", "unconfirmed"):
+            expected[row["week"], row["timing"], kind] = row[kind]
+    seen = set()
+    for gap in audit["gaps"]:
+        gid = gap["id"]
+        if gid not in links:
+            continue
+        timing = links[gid]
+        check(isinstance(gid, str) and gid.strip() and gid not in seen)
+        check(isinstance(timing, str) and timing in ARRIVAL_TIMING)
+        check(gap["final"] is True and type(gap["week"]) is int)
+        check((gap["archive"] == "Score recorded") == (gap.get("reason") == "Score conflict"))
+        seen.add(gid)
+        kind = "conflict" if _final_gap_label(gap) == "Score conflict" else "unconfirmed"
+        expected[gap["week"], timing, kind] -= 1
+    check(seen == links.keys() and not any(expected.values()))
 
 
 def _arrival_timing_lines(summary):
@@ -2575,6 +2607,7 @@ def _move_warning_lines(inventory, summary):
 
 def weekly_revision_lines(audit):
     if "scheduleComparison" not in audit:
+        check("weeklyArrivalGaps" not in audit)
         return []
     summary = audit["scheduleComparison"]
     optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming", "moveWarnings"}
@@ -2613,6 +2646,8 @@ def weekly_revision_lines(audit):
         lines.extend(_arrival_lines(audit, summary))
     if "scoreArrivalTiming" in summary:
         lines.extend(_arrival_timing_lines(summary))
+    if "weeklyArrivalGaps" in audit:
+        _check_weekly_arrival_gaps(audit)
     return lines
 
 

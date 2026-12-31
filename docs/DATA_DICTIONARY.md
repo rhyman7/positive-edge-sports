@@ -878,6 +878,8 @@ The first three counts sum across weeks to the number of weekly additions. Withi
 
 Optional private `audit.scheduleComparison.scoreArrivalTiming` splits the same `verified`, `unconfirmed` and `conflict` counts by current `week` and `timing`. For a newer weekly file, use the earlier listing’s file generation time relative to scheduled kickoff. Categories are `before_kickoff`, `at_kickoff`, `first_six_hours` (strictly between kickoff and six hours) and `six_hours_or_later`. The last category must total exactly `scoreRechecks.arrived` for that week. An unchanged or older timestamp takes precedence as `current_not_newer`, including across week moves. The comparison stores no prior timestamps or event IDs in these rows.
 
+Optional private `audit.weeklyArrivalGaps` maps each newly scored, unresolved event ID already in `audit.gaps` to one of the five timing labels above. The gap supplies the current week and evidence type. Each link must match one weekly final, and the linked totals must reproduce the unconfirmed and conflicting counts for each week and timing. Verified games have no links. Omit the map when no additions need review. Command output retains only aggregate counts.
+
 ## Added archive scores and weekly evidence
 
 With a previous board, optional `audit.archiveArrivals` partitions the `added` count of each affected `archiveScoreChanges` file week. The comparison counts records, including separate keys for a duplicate ID. The reference time is the build time.

@@ -1425,3 +1425,7 @@ A schedule revision may update another week, and the two football boards can upd
 ## Compare new exclusions with the previous archive · December 30, 2026
 
 A flagged minute can contain multiple games, and a freeze can rely on a live row from an earlier minute. Report the overlap in minutes separately from exact matchup counts. Use only the prior revision for both sources. Resolve repeated event IDs after reading changed, deleted and unchanged earlier weeks. Count ambiguous original records separately, including when a reconstructed duplicate caused the ambiguity. Keep identifiers and individual timestamps in memory and export only aggregate counts. Leave forecast selection, score verification, exclusions and the original prospective cohort unchanged.
+
+## Keep new weekly scores separate from older gaps · December 30, 2026
+
+A week can contain many unresolved scores before a new one arrives. Derive the links while comparing exact matchups and file times. A week total or a recent file cannot identify which games gained scores. Keep links inside the private review and validate them against both weekly and timing counts. If the page lacks consistent links, label the broader shortcut **Review all**. The comparison changes navigation only. Verification and forecast eligibility still require their existing evidence.
