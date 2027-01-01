@@ -388,6 +388,8 @@ Compare the board and weekly update times separately. Each age at kickoff assume
 
 **Open matchup** takes you to the exact card, including weekly-only cards within seven days and matching board cards beyond seven days. Withheld games show the reason. **No upcoming entry** means the board has no future timed entry with that ID. **Review result evidence** opens weekly and archive checks for an unresolved game. Press Escape to return to the schedule, then Escape again to return to the same ranking and search.
 
+After scheduled kickoff, look for **Six-hour check** in the team's schedule. For a weekly game still in its first six hours at build time, the **Weekly evidence** dialog shows the same deadline. Compare the Eastern and UTC times and check whether the weekly file would be over 24 hours old then. **Score check due** means the device clock reached the deadline. Open a newer review to check for a changed kickoff or a confirmed result. The open review keeps its original status and grades.
+
 ## Check the games around a football matchup
 
 Open **Nearby weekly starts** in Matchups or inside a later game's **Compare histories** dialog. Each team has its own earlier and later listings with opponent, Eastern kickoff, event ID and weekly update time. The interval shows elapsed hours and whole minutes from the selected kickoff, including across daylight saving changes. A missing listing does not establish a bye or confirm time off.

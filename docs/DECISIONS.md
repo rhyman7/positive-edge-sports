@@ -1465,3 +1465,7 @@ Use the weekly index and its team mapping to group open games in Rankings. Requi
 ## Compare team schedules beyond seven days · December 31, 2026
 
 Reuse the full timed board and exclusion checks in Rankings. Match later weekly games by ID, ordered teams, kickoff and weekly update before linking to a card. Keep the seven-day totals unchanged. A college board card without a weekly listing belongs in its own group and carries no weekly age or result link. Warn about different IDs at the same kickoff. Each source ages independently, so a fresh board cannot clear a stale weekly warning. Preserve weekly rows when the board comparison fails.
+
+## Keep the six-hour deadline separate from a result · December 31, 2026
+
+A team schedule can stay open through kickoff and the next score check. Show a reminder for a timed weekly game from kickoff until the reader refreshes, including in a first-six-hours evidence dialog. Use six elapsed hours from the weekly kickoff across time changes. Keep the original status visible when the device clock passes the deadline. Only a fresh build can establish an overdue result or verify a final. A board-only game has no weekly score deadline in this view.

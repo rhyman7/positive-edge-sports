@@ -1624,3 +1624,9 @@ Run `python tests/context_browser.py` with Chromium. In Rankings, narrow a team 
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k ranking_schedule`. Check both directions of the source age difference at 24 hours and one microsecond over. Verify the seven-day cutoff, board-only college cards on both sides, overlapping IDs, reordered teams, withheld starts, absent entries and invalid evidence at click time. The weekly rows should survive missing board comparisons.
 
 In `python tests/context_browser.py`, check that the extra college card opens separately from weekly games and carries no weekly update. Verify the later withheld and missing entry labels and test focus return at each viewport.
+
+## Open football schedules and weekly evidence · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k ranking_schedule -k nearby`. Check kickoff, six hours and the weekly file age at the deadline, including a one-microsecond difference and the Eastern fall clock change. Moving the clock back should clear the prompt without changing evidence, notes or grades. Exclude board-only games, unverified finals, conflicting gaps and games already overdue at build.
+
+Run `python tests/context_browser.py` with Chromium. Open Schedule from Rankings, then the early result's evidence. Check that both show the due reminder alongside the original status and Escape returns focus without horizontal overflow.

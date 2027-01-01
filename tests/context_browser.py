@@ -237,6 +237,7 @@ def locate_board_event(browser, url, width):
     assert page.evaluate("priorBoard===JSON.stringify([d,notes,localStorage])")
     # Include a board-only card outside the initial seven-day window.
     page.evaluate("""() => {
+      d.notebookChecks["4"].reason="Post-kickoff file missing score";
       d.games.push({...d.games[0],id:"009",time:"2026-10-09T12:00:00+00:00",
         matched:false,weeklyAt:null});
       for (const gap of d.audit.gaps) {
@@ -260,6 +261,16 @@ def locate_board_event(browser, url, width):
     assert panel.locator("[data-team-match]").count() == 3
     assert not panel.locator('[data-team-match="009"]').locator("xpath=ancestor::li").locator("[data-file-age]").count()
     assert panel.evaluate("el=>el.scrollWidth<=el.clientWidth")
+    # The device is 1 ms past build, just beyond the early game's six-hour mark.
+    early = panel.locator('[data-team-result="4"]')
+    assert "Score check due" in early.locator("xpath=ancestor::li").inner_text()
+    early.press("Enter")
+    evidence = page.get_by_role("dialog", name="Weekly evidence")
+    assert "At build · First six hours" in evidence.inner_text()
+    assert "Score check due" in evidence.inner_text()
+    assert evidence.evaluate("el=>el.scrollWidth<=el.clientWidth")
+    page.keyboard.press("Escape")
+    expect(early).to_be_focused()
     result = panel.locator('[data-team-result="3"]')
     result.press("Enter")
     assert "Overdue score" in page.get_by_role("dialog", name="Weekly evidence").inner_text()

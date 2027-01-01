@@ -624,6 +624,27 @@ function scoreCheckTime(start, result, built) {
   return check && check > built ? check : null;
 }
 
+// A device clock can request a new snapshot, never establish a missing
+// result. Keep the evidence and the build-time status intact in open dialogs.
+function weeklyCheckNotice(start, updated) {
+  const due = scoreCheckTime(start, null, preciseInstant(data.built));
+  if (!due) return "";
+  const age = stale(updated, 24, due) ? "over 24 hours old" : "within 24 hours";
+  return `<span data-weekly-check="${due}" hidden><br>Six-hour check · ${bookUTC(due)} (${stamp(due)})
+    <br>Weekly file ${age} at check if unchanged<span class="warning" role="status"></span></span>`;
+}
+
+function updateWeeklyChecks(now) {
+  for (const label of document.querySelectorAll("[data-weekly-check]")) {
+    const due = label.dataset.weeklyCheck;
+    const hidden = now < preciseInstant(due, -6);
+    if (label.hidden !== hidden) label.hidden = hidden;
+    setTiming(label.querySelector(".warning"), now >= due
+      ? " · Score check due. Check a newer review for a final or a changed kickoff."
+      : "");
+  }
+}
+
 function reminderId(button) {
   return button?.dataset.scoreEvent ?? button?.dataset.scoreRevision;
 }
@@ -1424,6 +1445,7 @@ function updateTimes() {
   if ($("bookRefresh")) updateBookRefresh(now);
   if ($("pendingRecheck") || $("auditScoreChecks")) updateAuditChecks(now);
   if (!d.audit) return;
+  updateWeeklyChecks(now);
   if ($("excludedTiming")) filterExcluded(now);
   if ($("resultGaps")?.open) {
     filterGaps({ clockTick: true, now });
@@ -2738,10 +2760,6 @@ function showGapReview(button, { gap: g, index, early }, source = "frozen") {
     : early
       ? "At build · First six hours · No score"
       : "Overdue score";
-  const next = early
-    ? "Check for a weekly final in a newer review. Six-hour check · " +
-      bookUTC(preciseInstant(g.time, 6))
-    : gapFollowUp(g);
   const dialog = document.createElement("dialog");
   dialog.id = "weeklyGap";
   dialog.setAttribute("aria-labelledby", "gapTitle");
@@ -2757,7 +2775,7 @@ function showGapReview(button, { gap: g, index, early }, source = "frozen") {
     ${precise ? `<p>Review built · ${bookUTC(data.built)}</p>` : ""}
     <p><strong>Archive</strong> · ${esc(g.archive)}</p>${archiveDetails(g)}
     <p class="warning">${esc(g.reason)}</p>
-    <p>${esc(next)}</p>
+    <p>${esc(gapFollowUp(g))}${early ? weeklyCheckNotice(g.time, g.updated) : ""}</p>
     <p>${note}</p>`;
   document.body.append(dialog);
   showReview(dialog, button);
@@ -5464,7 +5482,10 @@ function teamScheduleRows(team) {
     if (kind === "results" && time < built && archiveLabels.has(check.archive) &&
         (result === "unverified" || check.reason === bookMissingReason(check.updated, preciseInstant(start))))
       link = weeklyResultEvidence(id, { away, home, start }, check);
-    rows.push({ id, game, file, kind, time, away, home, link });
+    const reminder = link?.early || (time !== null && time >= built && result === null &&
+      check.reason === "Awaiting kickoff" && Array.isArray(d.audit.gaps) &&
+      !d.audit.gaps.some(gap => gap.id === id));
+    rows.push({ id, game, file, kind, time, away, home, link, reminder });
   }
   let coverage, timed, later;
   try {
@@ -5520,13 +5541,11 @@ function teamScheduleContent(team) {
       ? '<span class="warning">Over 24 hours at kickoff</span>'
       : "Within 24 hours at kickoff";
   }
-  function status({ id, game, time, file, kind, link, entry, card, later }) {
+  function status({ id, game, time, file, kind, link, entry, card, later, reminder }) {
     if (kind === "pending") return "Kickoff unknown";
     if (kind === "results") {
-      const label = game.result === "unverified" ? "Unverified final" : game.missingWindow;
-      if (!link) return time === built
-        ? label + " · Check from " + bookUTC(preciseInstant(game.start, 6))
-        : label + " · Check evidence in Data health";
+      const label = game.result === "unverified" ? "Unverified final" : game.missingWindow + " at build";
+      if (!link) return time === built && reminder ? label : label + " · Check evidence in Data health";
       return `${label} · ${evidenceLabels[gapEvidence(link.gap)]}<br>
         <button type="button" data-team-result="${esc(id)}" data-schedule-team="${name(team)}"
           aria-haspopup="dialog" aria-label="Review result evidence for event ${esc(id)}">Review result evidence</button>`;
@@ -5550,7 +5569,9 @@ function teamScheduleContent(team) {
       <li><strong>${schedulePair(row.away, row.home)}</strong><br>
       ${row.game ? "Week " + row.game.week + " · " : ""}Event ${esc(row.id)}<br>
       ${row.time === null ? "" : exactKickoff(row.game?.start ?? row.card.time) + "<br>"}
-      ${status(row)}${row.file ? `<br>Weekly update · ${stamp(row.file.updatedText)} · <span data-file-age="${row.file.index}"></span>` : ""}</li>`).join("")}</ul></section>`;
+      ${status(row)}
+      ${row.reminder ? weeklyCheckNotice(row.game.start, row.file.updatedText) : ""}
+      ${row.file ? `<br>Weekly update · ${stamp(row.file.updatedText)} · <span data-file-age="${row.file.index}"></span>` : ""}</li>`).join("")}</ul></section>`;
   }
   const { gaps, unlisted } = d.audit.inventory;
   const ids = new Set(rows.map(row => row.id));

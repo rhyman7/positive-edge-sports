@@ -3096,3 +3096,13 @@ At 8:53 p.m. Eastern, the pinned board `6dda027791` matched all 15 NFL and seven
 The evaluator confirmed all three December 30 college scores against unique original archive entries across 16 available weeks. Week 20 had 32 confirmed results and one earlier kickoff or identity conflict still excluded. These counts describe score agreement only. Neither source reported scores for the four December 31 college games or the NFL game. Two college results were over six hours past kickoff.
 
 Next, check for newer original archives and weekly files. The remaining six-hour checks fall at 9:45 p.m. Eastern tonight, 1:30 a.m. January 1 for college and 2:15 a.m. for the NFL. Look for a Week 20 update generated at or after 1:30 a.m. and obtained before noon Eastern to cover all three January 1 starts within 24 hours. The evening game also needs a newer board. Keep missing and conflicting results out of grading.
+
+## Six-hour score reminders in open team schedules · December 31, 2026
+
+At kickoff, a timed weekly game in Rankings now shows its six-hour score check in Eastern time and UTC with the projected weekly file age. When the device clock reaches the check, the team schedule and open early evidence dialog prompt a refresh while retaining the original result status. No model, grade, cohort, exclusion or adverse evidence changed.
+
+The standalone build and 673 automated tests passed, including eight focused schedule and nearby game checks. The browser fixture's schedule and evidence markup and clock transition passed in Node. Both browser suites stopped before launch because Chromium was missing. Layout and keyboard checks remain open.
+
+At 9:47 p.m. Eastern, board `95d346963b` matched all 15 NFL and seven college starts in the next seven days by event ID, ordered teams and kickoff in NFL Weeks 17–18 (`b73cc2b52a`) and college Week 20 (`7bf3769b60`). The checked weekly files and corresponding Week 17 and Week 20 archives still lacked all five December 31 scores. Three college games had reached six hours. This was a targeted file check, not a season evaluation.
+
+Next, check newer weekly and original archive files. The final December 31 college and NFL games reach six hours at 1:30 and 2:15 a.m. Eastern on January 1, respectively. A college Week 20 file generated at or after 1:30 a.m. and obtained before noon could cover all three January 1 starts within 24 hours. The 8 p.m. game also needs a newer board. Verify unique original archive matches across weeks before accepting results.

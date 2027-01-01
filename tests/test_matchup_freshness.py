@@ -81,7 +81,9 @@ assert.match(html,/Beyond seven days/);
 assert.match(html,/&lt;Other&gt;/);
 assert.doesNotMatch(html,/<Other>|<Revised>|Event [89]</);
 assert.match(html,/Overdue/);
-assert.match(html,/First six hours/);
+assert.match(html,/First six hours at build/);
+assert.match(html,/Event 5<.*Six-hour check · 2026-10-24 12:00:00.000001 UTC/s);
+assert.equal((html.split("Unresolved results · 3")[1].match(/data-weekly-check=/g)||[]).length,1);
 assert.match(html,/Unverified final/);
 assert.match(html,/Scores disagree/);
 assert.equal((html.match(/data-team-result=/g)||[]).length,3);
@@ -158,7 +160,7 @@ assert.match(html,/No upcoming entry/);
 assert.doesNotMatch(html,/<Revised>|data-team-match="[34]"/);
 for(const id of ["1","2","01","02"]) assert.ok(html.includes('data-team-match="'+id+'"'));
 const only=html.split("Board only · 2")[1];
-assert.doesNotMatch(only,/data-file-age|data-team-result|Weekly update/);
+assert.doesNotMatch(only,/data-file-age|data-team-result|Weekly update|data-weekly-check/);
 assert.equal((html.match(/data-file-age/g)||[]).length,4);
 assert.equal(JSON.stringify(d),original);
 let opened;
@@ -239,7 +241,8 @@ Object.assign(d,{teams:{Alpha:[],Beta:[],Other:[]},weeklyV1:[[id,0,"A","B",updat
     archive:"No score",reason:"Awaiting kickoff"}},evaluation:{finals:0},
   audit:{weeklyCount:1,verified:0,gaps:[],inventory:{gaps:[1],unlisted:[],
     weeks:[{week:0,games:1,missing:1,verified:0,unverified:0,updated}]}}});
-assert.match(teamScheduleContent("Beta"),/First six hours/);
+assert.match(teamScheduleContent("Beta"),/First six hours at build/);
+assert.match(teamScheduleContent("Beta"),/Six-hour check · 2026-10-31 18:00:00 UTC/);
 assert.match(teamScheduleContent("Beta"),/Week 0/);
 assert.match(teamScheduleContent("Other"),/No matching weekly listings/);
 assert.match(teamScheduleContent("Other"),/weekly file gaps/i);
@@ -333,6 +336,9 @@ check.overdue=false;
 assert.match(view(),/First six hours/);
 click();
 assert.match(dialog.innerHTML,/Six-hour check/);
+assert.match(dialog.innerHTML,/archive alone cannot verify/);
+assert.match(dialog.innerHTML,/data-weekly-check="2026-10-31T12:00:00.000000000Z"/);
+assert.match(dialog.innerHTML,/Weekly file within 24 hours at check/);
 d.audit.gaps=[gap];
 d.weeklyV1[0][5]="unverified";
 gap.final=true;
@@ -2912,6 +2918,43 @@ Object.assign(d, {games:[card], outcomes:{}, evaluation:{finals:0},
 selected = card.id;
 const due = preciseInstant(start, 6);
 """ + checks)
+
+    def test_ranking_schedule_score_clock_crosses_kickoff_and_six_hours_without_regrading(self):
+        self.run_card_score_script(r"""
+d.teams = {Alpha:[],Beta:[],Gamma:[],Delta:[]};
+const view = () => teamScheduleContent("Alpha");
+const original = JSON.stringify([d,notes]);
+assert.match(weeklyCheckNotice(start,preciseInstant(due,-24)),/within 24 hours at check/);
+assert.match(weeklyCheckNotice(start,"2026-10-31T11:30:00Z"),/over 24 hours old at check/);
+const html = view();
+assert.equal((html.match(/data-weekly-check=/g)||[]).length,1);
+assert.ok(html.includes('data-weekly-check="'+due+'"'));
+assert.match(html,/Six-hour check · 2026-11-01 11:30:00.000001 UTC .*6:30.*ET/);
+assert.match(html,/Weekly file over 24 hours old at check/);
+const message={textContent:""};
+const label={dataset:{weeklyCheck:due},querySelector:()=>message};
+document.querySelectorAll=q=>q==="[data-weekly-check]"?[label]:[];
+const checkClock=time=>updateWeeklyChecks(preciseInstant(time));
+checkClock("2026-11-01T05:30:00Z");
+assert.equal(label.hidden,true);
+checkClock(start);
+assert.equal(label.hidden,false);
+assert.equal(message.textContent,"");
+checkClock("2026-11-01T11:30:00Z");
+assert.equal(message.textContent,"");
+checkClock(due);
+assert.match(message.textContent,/Score check due.*newer review/);
+assert.equal(JSON.stringify([d,notes]),original);
+assert.doesNotMatch(view(),/data-team-result|Overdue|Unverified final/);
+checkClock(updated);
+assert.equal(label.hidden,true);
+assert.equal(message.textContent,"");
+check.reason="Score conflict";
+assert.doesNotMatch(view(),/data-weekly-check/);
+check.reason="Awaiting kickoff";
+d.audit.gaps.push({id:"10"});
+assert.doesNotMatch(view(),/data-weekly-check/);
+""")
 
     def test_ranking_schedule_returns_focus_without_resetting_team_filters(self):
         self.run_card_score_script(r"""
