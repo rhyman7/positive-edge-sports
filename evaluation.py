@@ -990,6 +990,13 @@ def _forecast_evidence(game, event, bad, native, *, pending=False):
     return None, ps, timing
 
 
+def _pending_forecast(entry, game, event, bad, native):
+    """Retain only the pregame check until the two scores agree."""
+    exclusion, _, timing = _forecast_evidence(game, event, bad, native, pending=True)
+    label = exclusion[1] if exclusion else _LIVE_MATCH[timing[1]]
+    return replace(entry, pending_forecast=label)
+
+
 def _log_stream(path, file_hashes):
     if file_hashes is None:
         return path.open(encoding="utf-8", newline="")
@@ -1132,9 +1139,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
                 if (event and event["score"] is None and event["time"] is not None
                         and event["time"] <= now
                         and not archive_match_issue(entry, event["time"], event["codes"])):
-                    exclusion, _, timing = _forecast_evidence(g, event, bad, native, pending=True)
-                    label = exclusion[1] if exclusion else _LIVE_MATCH[timing[1]]
-                    entry = replace(entry, pending_forecast=label)
+                    entry = _pending_forecast(entry, g, event, bad, native)
                 archive[event_id] = entry
             if not event or event["score"] is None:
                 checks[event_id] = "No verified final"
@@ -1157,6 +1162,8 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
             else:
                 recorded = None
             if recorded != [away, home]:
+                if archive is not None:
+                    archive[event_id] = _pending_forecast(entry, g, event, bad, native)
                 checks[event_id] = (
                     "Archive score missing"
                     if entry.label in ("Results unavailable", "No score", "Incomplete score")

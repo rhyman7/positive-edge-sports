@@ -3236,9 +3236,11 @@ function gapForecasts(panel) {
     const labels = gapLabels(d, index.games, index.weeks, built);
     const checked = checkedPendingForecasts(index, labels, built);
     const counts = new Map();
+    let finals = 0;
     for (const row of d.audit.gaps) {
       if (!labels.has(row.id)) throw Error();
-      if (row.final || !checked.has(row.id)) continue;
+      if (!checked.has(row.id)) continue;
+      if (row.final) finals++;
       const label = checked.get(row.id);
       rows.set(row, label);
       counts.set(label, (counts.get(label) || 0) + 1);
@@ -3246,10 +3248,12 @@ function gapForecasts(panel) {
     if (rows.size) {
       const choices = [...counts].sort(([a], [b]) => a.localeCompare(b));
       controls.innerHTML = `<label>Ungraded forecast<select id="gapForecast" aria-describedby="gapForecastHelp">${options([
-        ["", "All result gaps"], ["checked", "All overdue forecast checks (" + rows.size + ")"],
+        ["", "All result gaps"],
+        ...(rows.size > finals ? [["checked", "All overdue forecast checks (" + (rows.size - finals) + ")"]] : []),
+        ...(finals ? [["unverified", "Unverified final forecast checks (" + finals + ")"]] : []),
         ...choices.map(([label, n]) => [label, label + " (" + n + ")"]),
       ])}</select></label>
-      <p id="gapForecastHelp">This filter covers overdue games with a matching original archive entry. The label describes the pregame record and live log. It cannot confirm a result or establish publication time.</p>`;
+      <p id="gapForecastHelp">This filter covers overdue games and unverified finals with a matching original archive entry. The label describes the pregame record and live log. It cannot confirm a result or establish publication time.</p>`;
     }
   } catch {
     rows.clear();
@@ -3430,7 +3434,8 @@ function filterGaps({
   const pending = changedArchiveIndex();
   const weekly = weeklyGapIndex();
   const filters = [
-    ["gapForecast", "Ungraded forecast", (r, v) => forecasts?.has(r) && (v === "checked" || forecasts.get(r) === v)],
+    ["gapForecast", "Ungraded forecast", (r, v) => forecasts?.has(r) &&
+      (v === "checked" ? !r.final : v === "unverified" ? r.final : forecasts.get(r) === v)],
     ["gapAdded", "Added weekly scores", (r, v) => weekly?.has(r) && (v === "added" || weekly.get(r) === v)],
     ["gapFrozen", "Frozen matchup", (r, v) => groups.get(r.id).group === v],
     ["gapTiming", "Status and weekly file timing", matchesGapTiming],
@@ -3665,10 +3670,9 @@ function updateRecentReturn(prefix, exactId) {
   }
 }
 
-// A pending forecast belongs to an exact, elapsed, unscored listing.
-// Old kickoffs leave the daily panel but remain in the overdue list.
+// Older reviews may lack either set. Validate each recorded set against
+// its own weekly status before combining the checks for display.
 function checkedPendingForecasts({ games, weeks }, labels, built, snapshot = d) {
-  const pending = snapshot.audit.pendingForecasts;
   const forecastLabels = new Set([
     "Earlier live match", "Same-minute live match", "Latest live matchup differs",
     "Invalid freeze time", "Missing freeze", "Freeze at or after kickoff", "Flagged freeze",
@@ -3676,19 +3680,25 @@ function checkedPendingForecasts({ games, weeks }, labels, built, snapshot = d) 
     "First matching live entry after freeze", "Invalid probability",
   ]);
   const checked = new Map();
-  if (pending === undefined) return checked;
-  if (!pending || typeof pending !== "object" || Array.isArray(pending))
-    throw Error();
-  for (const [id, game] of games) {
-    if (game.result !== null || !game.start || reviewTime(game.start) > built) continue;
-    const archive = labels.get(id) ?? archiveLabel(snapshot.notebookChecks, id, game, weeks, built);
-    if (!["Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded"].includes(archive))
-      continue;
-    if (unresolvedTeams(game.away, game.home) || !Object.hasOwn(pending, id) || !forecastLabels.has(pending[id]))
-      throw Error();
-    checked.set(id, pending[id]);
+  for (const [status, records] of [
+    [null, snapshot.audit.pendingForecasts],
+    ["unverified", snapshot.audit.unverifiedForecasts],
+  ]) {
+    if (records === undefined) continue;
+    if (!records || typeof records !== "object" || Array.isArray(records)) throw Error();
+    let count = 0;
+    for (const [id, game] of games) {
+      if (game.result !== status || !game.start || reviewTime(game.start) > built) continue;
+      const archive = labels.get(id) ?? archiveLabel(snapshot.notebookChecks, id, game, weeks, built);
+      if (!["Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded"].includes(archive))
+        continue;
+      if (unresolvedTeams(game.away, game.home) || !Object.hasOwn(records, id) || !forecastLabels.has(records[id]))
+        throw Error();
+      checked.set(id, records[id]);
+      count++;
+    }
+    if (!count || count !== Object.keys(records).length) throw Error();
   }
-  if (!checked.size || checked.size !== Object.keys(pending).length) throw Error();
   return checked;
 }
 
@@ -3767,7 +3777,7 @@ function recentResults() {
   return `<details id="recentResults"><summary>Weekly kickoffs in past 24h · ${total} ${total === 1 ? "start" : "starts"}</summary>
     <p><strong>${counts.verified} verified · ${counts.unverified} unverified final${counts.unverified === 1 ? "" : "s"} · ${counts.overdue} overdue · ${counts.early} in first six hours</strong></p>
     <p>Scheduled starts in the 24 hours ending at ${bookUTC(data.built)}. Open a kickoff to see each game’s status at build time. A six-hour check cannot establish that play ended. Verification and forecast grading are separate.</p>
-    ${d.audit.pendingForecasts ? `<p>Ungraded forecast checks compare original probability records with the live log.
+    ${d.audit.pendingForecasts || d.audit.unverifiedForecasts ? `<p>Ungraded forecast checks compare original probability records with the live log.
       A match means the same teams in order and the same kickoff at or before the freeze. The latest entry can differ even if an earlier one matched.
       These checks cannot establish publication time or verify a result.</p>` : ""}
     ${ordered.map(recentKickoff).join("")}</details>`;
@@ -4539,7 +4549,7 @@ function resultSummary(a) {
     <p>Archive status checks the weekly matchup independently. A recorded score can still disagree with the weekly file.</p>
     ${a.gaps.some(archiveWeekLabel) ? "<p>No entry means the event ID was absent across all supplied archive files. Week file status refers to the same numbered week in this review. A reconstructed week file contains only reconstructed entries. Uncertain means the schedules could not be aligned reliably. File availability alone cannot verify a result.</p>" : ""}
     ${d.forward ? '<div id="gapFrozenControls"></div>' : ""}
-    ${a.overdue && a.pendingForecasts ? '<div id="gapForecastControls"></div>' : ""}
+    ${(a.overdue && a.pendingForecasts) || a.unverifiedForecasts ? '<div id="gapForecastControls"></div>' : ""}
     ${gapEvidenceFilter(a.gaps)}
     ${weeklyAdditionFilter(a)}
     ${gapTimingFilter(a)}

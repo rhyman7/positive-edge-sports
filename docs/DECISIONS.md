@@ -1531,3 +1531,9 @@ Reject verification metadata supplied in the input revision file. Withhold the d
 Compare complete weekly indexes before identifying a disappearance. A retained ID that moves between weeks stays in the move count. For missing IDs, retain only the prior schedule keys, week and whether a score was present. Check current board membership separately from other weekly IDs with the same ordered codes and kickoff. A change of ID can coincide with a different event or an unresolved mapping. Never use these comparisons to assign results, start score reminders or alter forecast eligibility.
 
 The weekly change alert already counts weeks with missing IDs. Keep that alert and add aggregate detail without another alert for the same loss. Reviews collected without earlier listing details retain the original counts.
+
+## Preserve forecast evidence while a weekly final awaits confirmation · January 1, 2027
+
+A weekly final ends the wait for a weekly score. It can still disagree with the original archive. Keep the pregame check visible for a unique original entry with matching event ID, ordered teams and kickoff. Record only a fixed diagnostic label. A verified score ends the diagnostic and leaves the existing grading and exclusion rules in control.
+
+Keep separate optional fields for missing scores and unverified finals so older reviews retain their original meaning. Validate each supplied set against its weekly status. Compare checks across a score arrival or withdrawal only for the same elapsed listing. A change in score status alone cannot establish a change in the pregame record.

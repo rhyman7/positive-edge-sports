@@ -1050,10 +1050,10 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
     audit["gaps"] = result_gaps(
         events, verified, checks, now, archive, pairs=pairs, archive_weeks=archive_weeks
     )
-    pending = {gid: entry.pending_forecast for gid, entry in archive.items()
-               if entry.pending_forecast is not None}
-    if pending:
-        audit["pendingForecasts"] = pending
+    for gid, entry in archive.items():
+        if entry.pending_forecast is not None:
+            field = "pendingForecasts" if events[gid]["score"] is None else "unverifiedForecasts"
+            audit.setdefault(field, {})[gid] = entry.pending_forecast
     rated_at = utc(epa["generatedAt"])
     if "scheduleCommittedAt" in refs:
         clocks = refs["scheduleCommittedAt"]
@@ -1716,6 +1716,40 @@ def recent_board_lines(league, data, now):
     return lines
 
 
+_MATCHED_ARCHIVE = {"Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded"}
+
+
+def _unverified_forecast_lines(data, now):
+    """Group ungraded finals separately from missing scores, regardless of age."""
+    audit = data["audit"]
+    if "unverifiedForecasts" not in audit:
+        return []
+    labels = audit["unverifiedForecasts"]
+    check(isinstance(labels, dict) and labels)
+    finals = {row["id"]: row for row in audit["gaps"] if row["final"]}
+    groups = defaultdict(Counter)
+    checked = set()
+    for gid, week, away, home, kickoff, score in data["weeklyV1"]:
+        if score != "unverified":
+            continue
+        gap = finals.get(gid)
+        check(gap and (gap["week"], gap["away"], gap["home"], gap["time"]) == (week, away, home, kickoff))
+        if gap["archive"] not in _MATCHED_ARCHIVE:
+            continue
+        check(type(week) is int and 0 <= week <= 99 and kickoff and utc(kickoff) <= now)
+        check(resolved_codes(away, home) and gap["reason"] == _UNVERIFIED_REASONS[gap["archive"]])
+        label = labels.get(gid)
+        check(isinstance(label, str) and label in PENDING_FORECAST_LABELS and gid not in checked)
+        checked.add(gid)
+        groups[week, _final_gap_label(gap)][label] += 1
+    check(checked == labels.keys())
+    lines = []
+    for (week, reason), counts in sorted(groups.items()):
+        detail = ", ".join(f"{label} {n}" for label, n in sorted(counts.items()))
+        lines.append(f"  Unverified final forecasts | Week {week} | {reason} | {detail}")
+    return lines
+
+
 def recent_result_lines(data, now):
     """Keep older pending diagnostics separate from the rolling kickoff counts."""
     groups = defaultdict(Counter)
@@ -1738,9 +1772,7 @@ def recent_result_lines(data, now):
             note = data["notebookChecks"][gid]
             check(note["time"] == kickoff and note["overdue"] is (now - start >= SCORE_DELAY))
             check(note["archive"] in _UNVERIFIED_REASONS)
-            if pending is not None and note["archive"] in {
-                "Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded",
-            }:
+            if pending is not None and note["archive"] in _MATCHED_ARCHIVE:
                 label = pending.get(gid)
                 check(isinstance(label, str) and label in PENDING_FORECAST_LABELS and gid not in checked)
                 checked.add(gid)
@@ -3368,6 +3400,7 @@ def coverage_lines(league, data, now):
     lines.extend(result_coverage_lines(data, now))
     lines.extend(weekly_score_plan_lines(data, now))
     lines.extend(recent_result_lines(data, now))
+    lines.extend(_unverified_forecast_lines(data, now))
     lines.extend(archive_revision_lines(data["audit"]))
     if "archiveWaiting" in data["audit"]:
         lines.extend(_archive_waiting_lines(data, now))

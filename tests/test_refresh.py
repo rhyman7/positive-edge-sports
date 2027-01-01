@@ -2716,6 +2716,33 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(complete["audit"]["verified"], 1)
             self.assertEqual(complete["evaluation"]["probabilityExclusions"], {"Missing freeze": 1})
 
+    def test_unverified_forecast_keeps_score_checks_separate_and_private(self):
+        write, now = self.verified_nfl_fixture()
+        path = "fb-value-board/docs/archive/2026_w01.json"
+        archive = json.loads((self.folder / path).read_bytes())
+        gid = "2026_01_A_B"
+        for score, expected in [(None, "Missing or incomplete archive score"), (0, "Score conflict"),
+                                (-1, "Invalid score")]:
+            archive["results"][gid]["away_score"] = score
+            write(path, archive)
+            for clock in (now, now + timedelta(days=1)):
+                review = season.integrate(self.folder, "nfl", clock)
+                audit = review["audit"]
+                self.assertEqual(audit["unverifiedForecasts"], {gid: "Missing freeze"})
+                self.assertNotIn("pendingForecasts", audit)
+                self.assertFalse(audit["verified"] or audit["overdue"] or review["outcomes"])
+                lines = str(season.coverage_lines("nfl", review, clock))
+                self.assertIn(f"Unverified final forecasts | Week 1 | {expected} | Missing freeze 1", lines)
+                self.assertNotIn(gid, lines)
+                for bad in ({}, {gid: "private"}, {"other": "Missing freeze"}, None):
+                    with patch.dict(audit, unverifiedForecasts=bad), self.assertRaises(ValueError):
+                        season.coverage_lines("nfl", review, clock)
+        archive["results"][gid]["away_score"] = 14
+        write(path, archive)
+        confirmed = season.integrate(self.folder, "nfl", now)
+        self.assertNotIn("unverifiedForecasts", confirmed["audit"])
+        self.assertEqual(confirmed["audit"]["verified"], 1)
+
     def test_replay_files_reject_same_clock_edits_and_missing_evidence(self):
         write, now = self.verified_nfl_fixture()
         write("fb-value-board/data/forecast_log/known_bad.csv",

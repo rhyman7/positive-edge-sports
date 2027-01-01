@@ -1593,8 +1593,8 @@ function ungradedForecastDiff(earlier, current) {
     if (
       !a ||
       !sameListing(a, b) ||
-      a.result !== null ||
-      b.result !== null ||
+      Array.isArray(a.result) ||
+      Array.isArray(b.result) ||
       a.missingWindow === "Before kickoff" ||
       b.missingWindow === "Before kickoff"
     )
@@ -1612,7 +1612,8 @@ function ungradedForecastDiff(earlier, current) {
     if (right) latest.set(id, right);
     rows.push([
       id, kind, esc(left || "Not recorded"), esc(right || "Not recorded"),
-      weeklyCell(b, true),
+      weeklyCell(b, true) + (a.result === b.result ? "" :
+        a.result === null ? "<br>Earlier · No weekly score" : "<br>Earlier · Unverified final"),
     ]);
   }
   const single = rows.length - changed - unchanged;
@@ -2870,7 +2871,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
       lookup,
       "ungraded",
       forecasts.summary.trim(),
-      "Both reviews list the same event ID, week, teams in order and kickoff. Both were built at or after kickoff without a weekly final. Compare the live log and freeze checks. Older reviews may omit checks. A check recorded on only one side does not establish a change. These checks cannot prove publication or change a grade.",
+      "Both reviews list the same event ID, week, teams in order and kickoff. Both were built at or after kickoff. Each game still needs a weekly score or archive confirmation in both reviews. Compare the live log and freeze checks. Older reviews may omit checks. A check recorded on only one side does not establish a change. These checks cannot prove publication or change a grade.",
       "Filter by change or current forecast check",
       "Check comparison",
       forecasts.rows,

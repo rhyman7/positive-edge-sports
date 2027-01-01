@@ -1484,6 +1484,28 @@ assert.equal(JSON.stringify(data),before);
         self.assertEqual(self.run_eval()["n"], 1)
         self.assertIsNone(self.archive["123"].pending_forecast)
 
+    def test_unverified_forecast_survives_a_final_without_archive_agreement(self):
+        self.bad += "cfb,2026-11-12 17:55,flagged\n"
+        for scores in ((None, None), (None, 17), (21, -1), (21, 18)):
+            with self.subTest(scores=scores):
+                report = self.run_eval(scores)
+                self.assertEqual(self.archive["123"].pending_forecast, "Flagged freeze")
+                self.assertIsNone(self.archive["123"].confirmed)
+                self.assertFalse(self.verified or report["n"] or report["nPoint"] or report["probabilityExclusions"])
+        for change, expected in [
+            (dict(frozen_at="bad"), "Invalid freeze time"), (dict(away="X"), None),
+            (dict(backfilled=True), None), (dict(kickoff="2026-11-12T18:00:00.000001Z"), None),
+        ]:
+            with patch.dict(self.game, change):
+                self.run_eval((21, 18))
+                self.assertEqual(self.archive["123"].pending_forecast, expected)
+        self.run_eval((21, 18), extra={SECOND_ID: dict(self.game, id=SECOND_ID)})
+        self.assertIsNone(self.archive["123"].pending_forecast)
+        report = self.run_eval()
+        self.assertEqual(self.verified, {"123"})
+        self.assertIsNone(self.archive["123"].pending_forecast)
+        self.assertEqual(report["probabilityExclusions"], {"Flagged freeze": 1})
+
     def test_pending_forecast_survives_a_full_day_without_grading(self):
         event = dict(self.outcome["123"], score=None)
         tick = timedelta(microseconds=1)

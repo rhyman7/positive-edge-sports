@@ -1595,7 +1595,7 @@ Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k
 
 ## Ungraded forecasts after the first day · December 31, 2026
 
-Run `PYTHONPATH=tests python -m unittest test_evaluation test_coverage test_refresh test_matchup_freshness -k pending_forecast -k recent_results -k probability_exclusion -k gap_filter -k weekly_additions`. Check both leagues immediately before kickoff, at kickoff, on either side of the recent cutoff and after 30 days. Confirm the older counts exclude reconstructed records and separate missing weekly scores from cases missing both sources. Test exact ID reveal, combined age and forecast filters, clearing filters, invalid labels and mismatched IDs. Supply a weekly score and check that the pending label clears while exclusions still apply.
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_coverage test_refresh test_matchup_freshness -k pending_forecast -k recent_results -k probability_exclusion -k gap_filter -k weekly_additions`. Check both leagues immediately before kickoff, at kickoff, on either side of the recent cutoff and after 30 days. Confirm the older counts exclude reconstructed records and separate missing weekly scores from cases missing both sources. Test exact ID reveal, combined age and forecast filters, clearing filters, invalid labels and mismatched IDs. Supply matching weekly and archive scores and check that the pending label clears while exclusions still apply.
 
 ## Withdrawn weekly scores · December 31, 2026
 
@@ -1694,3 +1694,9 @@ In a private comparison, open Data health → Weekly schedule since revision →
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k missing_listings -k schedule_checkpoint -k lost_kickoff -k shifted`. Test an equal number of additions and removals, Week 0, leading zeroes, reversed teams, unknown times, a one-microsecond difference and a previously scored game. Reject repeated IDs, IDs still in another week, incorrect weekly totals and injected evidence. Check that grades, result gaps and command privacy remain unchanged.
 
 In Data health → Weekly schedule since revision, inspect Missing weekly IDs with keyboard navigation at 360 px. Confirm that the earlier file shows score presence only and each coincident ID stays in its own week. Compare the board status with elapsed, untimed and upcoming copies of the same ID.
+
+## Forecast checks for unverified finals · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_refresh test_coverage test_matchup_freshness -k unverified_forecast -k pending_forecast -k ungraded_forecast -k recent_result`. Use synthetic weekly finals with absent, incomplete, invalid and conflicting archive scores. Check that the warning remains visible past 24 hours and that no outcome, grade or probability exclusion is counted before agreement. After agreement, verify the result and retain any applicable forecast exclusion.
+
+Compare two private reviews through a weekly score arrival and withdrawal. Verify that the overdue and unverified filters remain separate and that older reviews missing the new field show only the recorded side. Reject extra IDs, unknown labels, partial sets and checks assigned to the wrong score status. Check that command output contains only aggregate counts.

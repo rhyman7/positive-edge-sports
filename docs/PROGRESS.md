@@ -3212,3 +3212,13 @@ At 10:58 a.m. Eastern a private 74-file replay used NFL `f18cc12781`, college `a
 All 22 weekly starts in the next seven days matched the board, with both files within 24 hours at review time. Only the three January 1 college starts meet that limit at kickoff without updates. The standalone build, 707 automated tests and 25 focused checks passed. The release and weekly browser suites could not launch because Chromium was unavailable.
 
 Next, check January 1 college results against the original archive as weekly finals arrive. For the four January 2 college starts, check both sources generated at or after 7:30 p.m. Eastern January 1 and obtained before noon January 2. Recheck the NFL board and Week 17 before the first January 2 NFL start at 4:30 p.m. Eastern.
+
+## Keep forecast checks visible until score verification · January 1, 2027
+
+The private review now retains the live log or freeze check when the weekly file has a final but the matching original archive score is missing, incomplete, invalid or different. Reviewers can filter these games separately from overdue scores and compare checks across weekly score arrivals and withdrawals. The command groups them by week and archive issue without event IDs. Synthetic fixtures exercised the new cases.
+
+At 12:53 p.m. Eastern, a private 74-file replay used NFL `19237266a7`, college `47a63a4353` and board `f3700c6bb8`. Before and after this change, both leagues had identical weekly records, outcomes, forecast history, evaluations and prospective panels. The original 30 NFL and 37 college games, exclusions and adverse results are intact. No models changed.
+
+All 15 NFL and six college starts in the next seven days matched the board. Both sources were within 24 hours for each at review time. Only the two remaining January 1 starts meet that limit at kickoff without updates. No weekly scores were overdue. The standalone build and all 710 automated tests passed, including 16 focused checks. The release and weekly browser suites could not launch because Chromium was unavailable.
+
+Next, check the January 1 noon college start at 6 p.m. Eastern and reconcile any weekly finals with the original archive. For January 2, recheck both college sources generated at or after 7:30 p.m. Eastern January 1 before the first noon start. Refresh the NFL board and Week 17 before the first 4:30 p.m. Eastern start.

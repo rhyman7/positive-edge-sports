@@ -127,24 +127,52 @@ const oldTime="2026-10-31T11:00:00.000001+00:00";
 data.built="2026-10-31T12:00:00.000001+00:00";
 const updated="2026-10-31T10:00:00+00:00";
 function review(at,rows){
-  const gaps=[], notebookChecks={}, pendingForecasts={};
+  const gaps=[], notebookChecks={}, pendingForecasts={}, unverifiedForecasts={};
   const weeklyV1=rows.map(([id,label,time=oldTime,archive="No score",away="A",home="B",score=null])=>{
     const overdue=score===null && reviewTime(at)-reviewTime(time)>=21600000000;
-    if(overdue) gaps.push({id,time,archive,away,home,updated,week:0,final:false,reason:"Missing score"});
+    const final=score==="unverified";
+    if(overdue||final) gaps.push({id,time,archive,away,home,updated,week:0,final,
+      reason:final?"Archive score missing":"Missing score"});
     notebookChecks[id]={time,updated,archive,overdue};
-    if(label) pendingForecasts[id]=label;
+    if(label) (final?unverifiedForecasts:pendingForecasts)[id]=label;
     return [id,0,away,home,time,score];
   });
   const games=rows.length, verified=weeklyV1.filter(r=>Array.isArray(r[5])).length;
-  const audit={weeklyCount:games,verified,overdue:gaps.length,gaps,inventory:{weeks:[
-    {week:0,games,verified,unverified:0,missing:games-verified,overdue:gaps.length,updated}]}};
+  const unverified=gaps.filter(g=>g.final).length, overdue=gaps.length-unverified;
+  const audit={weeklyCount:games,verified,overdue,gaps,inventory:{weeks:[
+    {week:0,games,verified,unverified,missing:games-verified-unverified,overdue,updated}]}};
   if(Object.keys(pendingForecasts).length) audit.pendingForecasts=pendingForecasts;
-  return {season:2026,weeklyV1,audit,notebookChecks,evaluation:{finals:verified}};
+  if(Object.keys(unverifiedForecasts).length) audit.unverifiedForecasts=unverifiedForecasts;
+  return {season:2026,weeklyV1,audit,notebookChecks,evaluation:{finals:verified+unverified}};
 }
 const live="Earlier live match", flag="Flagged freeze", differs="Latest live matchup differs";
 const diff=(before,after)=>ungradedForecastDiff(
   scheduleSnapshot(before,reviewTime(oldTime)),scheduleSnapshot(after,reviewTime(data.built)));
 """ + checks)
+
+    def test_unverified_forecast_comparison_tracks_arrival_and_withdrawal(self):
+        self.run_ungraded_forecasts(r"""
+const early="2026-10-31T06:00:00.000001+00:00";
+const missing=[["1",live,early]], final=[["1",flag,early,"No score","A","B","unverified"]];
+const verified=[["1",null,early,"Score recorded","A","B",[0,7]]];
+const prior=review(oldTime,missing);
+d=review(data.built,final);
+const row=diff(prior,d).rows[0];
+assert.deepEqual(row.slice(0,4),["1","Changed check",live,flag]);
+assert.match(row[4],/Unverified/);
+assert.match(recentResults(),/Ungraded forecast · Flagged freeze/);
+assert.match(resultSummary(d.audit),/id="gapForecastControls"/);
+assert.equal(diff(review(oldTime,final),d).rows[0][1],"Unchanged check");
+assert.equal(diff(review(oldTime,final),review(data.built,missing)).rows[0][3],live);
+assert.deepEqual(diff(review(oldTime,verified),d).rows,[]);
+assert.deepEqual(diff(review(oldTime,final),review(data.built,verified)).rows,[]);
+delete d.audit.unverifiedForecasts;
+assert.equal(diff(prior,d).rows[0][1],"Earlier check only");
+for(const bad of [null,{},{"1":"<bad>"},{"1":flag,"2":flag}]){
+  d.audit.unverifiedForecasts=bad;
+  assert.match(diff(prior,d).summary,/unavailable/);
+}
+""")
 
     def test_ungraded_forecast_changes_without_weekly_changes(self):
         self.run_ungraded_forecasts(r"""
@@ -4072,6 +4100,16 @@ showGaps();
 assert.equal(fields.gapForecast.value,"");
 assert.deepEqual(shown(),["1","2","3","4"]);
 assert.equal(JSON.stringify(d),original);
+d.audit.unverifiedForecasts={"4":"Latest live matchup differs"};
+fields.gapRows={querySelectorAll:()=>[]};
+showGaps();
+assert.match(fields.gapForecastControls.innerHTML,/Unverified final forecast checks .1/);
+select("unverified");
+assert.deepEqual(shown(),["4"]);
+assert.match(fields.gapRows.innerHTML,/Ungraded forecast · Latest live matchup differs/);
+select("checked");
+assert.deepEqual(shown(),["1","2"]);
+delete d.audit.unverifiedForecasts;
 for(const bad of [{"2":pending["2"],"5":pending["5"]},{...pending,"1":"<bad>"},
                   {...pending,"3":"Flagged freeze"},{...pending,"4":"Missing freeze"}]){
   d.audit.pendingForecasts=bad;
