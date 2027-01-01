@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from datetime import timedelta, timezone
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -331,6 +332,27 @@ class Archive(unittest.TestCase):
             "cfb", self.root, self.docs, 2026, self.outcome, self.now,
             self.verified, self.checks, self.archive, archive_weeks=self.weeks,
         )
+
+    def test_replay_files_keep_college_exclusions_and_prior_evidence(self):
+        self.bad += "cfb,2026-11-12 17:55,synthetic\n"
+        baseline = self.run_eval()
+        self.assertEqual(baseline["probabilityExclusions"], {"Flagged freeze": 1})
+        files = {p: sha256(p.read_bytes()).hexdigest() for p in self.root.rglob("*") if p.is_file()}
+
+        def replay():
+            return evaluate("cfb", self.root, self.docs, 2026, self.outcome, self.now,
+                            self.verified, self.checks, self.archive, archive_weeks=self.weeks,
+                            file_hashes=files)
+
+        self.assertEqual(replay(), baseline)
+        before = (self.verified.copy(), self.checks.copy(), self.archive.copy(), self.weeks.files.copy())
+        flags = self.log / "known_bad.csv"
+        flags.write_text("league,at,reason\n")
+        with self.assertRaisesRegex(SourceFormatError, "^Football inputs changed after collection$"):
+            replay()
+        self.assertEqual((self.verified, self.checks, self.archive, self.weeks.files), before)
+        flags.write_text(self.bad)
+        self.assertEqual(replay(), baseline)
 
     def test_shared_check_and_archive_destination_is_rejected(self):
         self.run_eval()

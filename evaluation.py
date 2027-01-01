@@ -8,11 +8,13 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
+from io import StringIO
 from statistics import mean
 from sys import float_info
 
 from preflight import (
-    SourceFormatError, resolved_codes, source_json, utc, valid_college_id, validate_weekly_final,
+    CHANGED_INPUT, SourceFormatError, resolved_codes, source_bytes, source_json, utc, valid_college_id,
+    validate_weekly_final,
 )
 
 
@@ -180,12 +182,14 @@ def _archive_decimal(token):
         return math.nan
 
 
-def _archive_week(file, digests):
+def _archive_week(file, digests, file_hashes=None):
     """Replay only the bytes used to establish archive identity and counts."""
-    raw = file.read_bytes()
-    digest = sha256(raw).digest()
-    if digests.setdefault(file, digest) != digest:
-        raise SourceFormatError("Archive changed during evaluation")
+    raw = source_bytes(file, file_hashes)
+    if file_hashes is None:
+        # Older folders can only compare the two reads with each other.
+        digest = sha256(raw).digest()
+        if digests.setdefault(file, digest) != digest:
+            raise SourceFormatError("Archive changed during evaluation")
     return source_json(raw, parse_float=_archive_decimal)
 
 
@@ -986,9 +990,15 @@ def _forecast_evidence(game, event, bad, native, *, pending=False):
     return None, ps, timing
 
 
+def _log_stream(path, file_hashes):
+    if file_hashes is None:
+        return path.open(encoding="utf-8", newline="")
+    return StringIO(source_bytes(path, file_hashes).decode("utf-8"), newline="")
+
+
 def evaluate(
     league, root, docs, season, events, now, verified=None, checks=None, archive=None,
-    *, archive_weeks=None, archive_commit=None,
+    *, archive_weeks=None, archive_commit=None, file_hashes=None,
 ):
     """Replace optional evidence outputs only after the whole review succeeds."""
     if checks is not None and checks is archive:
@@ -1003,7 +1013,7 @@ def evaluate(
     current_weeks = ArchiveWeeks() if archive_weeks is not None else None
     report, used = _evaluate(
         league, root, docs, season, events, now, current_checks, current_archive, current_weeks,
-        archive_commit,
+        archive_commit, file_hashes,
     )
     # A corrected or withdrawn score must lose its earlier verification.
     for target, current in ((verified, used), (checks, current_checks), (archive, current_archive)):
@@ -1015,7 +1025,7 @@ def evaluate(
     return report
 
 
-def _evaluate(league, root, docs, season, events, now, checks, archive, archive_weeks, archive_commit):
+def _evaluate(league, root, docs, season, events, now, checks, archive, archive_weeks, archive_commit, file_hashes):
     # Direct replays can use an earlier clock than the schedule adapter.
     # Check every candidate, including those absent from the archive.
     finals = 0
@@ -1025,7 +1035,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
             finals += 1
 
     log = root / "data/forecast_log"
-    with (log / "known_bad.csv").open(encoding="utf-8", newline="") as f:
+    with _log_stream(log / "known_bad.csv", file_hashes) as f:
         bad = flagged_minutes(f, league)
     samples = set()
     early = {}
@@ -1036,7 +1046,7 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
     by_id = {}
     native = {}
     excluded = Counter()
-    with (log / f"{league}_{season}.csv").open(newline="") as f:
+    with _log_stream(log / f"{league}_{season}.csv", file_hashes) as f:
         required = {"season", "source", "at", "kickoff", "game_id", "away", "home", *POINT_FIELDS}
         for r in forecast_rows(f, required):
             if r["source"] == "backfill":
@@ -1074,6 +1084,10 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
     probability_exclusions = Counter()
     probability_timing = {}
     files = sorted((docs / "archive").glob(f"{season}_w*.json"))
+    if file_hashes is not None:
+        expected = {path for path in file_hashes if path.parent == docs / "archive"}
+        if set(files) != expected:
+            raise SourceFormatError(CHANGED_INPUT)
     if not files:
         raise ValueError("Missing weekly archives")
     # Reject duplicate board keys before writing any verification evidence.
@@ -1081,13 +1095,13 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
     counts = Counter()
     digests = {}
     for file in files:
-        for gid, event_id, _ in archive_games(_archive_week(file, digests), league, season):
+        for gid, event_id, _ in archive_games(_archive_week(file, digests, file_hashes), league, season):
             if gid in seen:
                 raise SourceFormatError("Duplicate archive game ID")
             seen.add(gid)
             counts[event_id] += 1
     for file in files:
-        w = _archive_week(file, digests)
+        w = _archive_week(file, digests, file_hashes)
         if archive_weeks is not None:
             archive_weeks.register(file, season, w.get("week"))
         for gid, event_id, g in archive_games(w, league, season):

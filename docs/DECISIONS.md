@@ -1473,3 +1473,7 @@ A team schedule can stay open through kickoff and the next score check. Show a r
 ## Check the board clock before replaying football forecasts · December 31, 2026
 
 A local folder can change after collection. When the selected board commit time is available, reject a board generation minute or forecast log minute later than that commit. Apply the log check before filtering rows or choosing a forecast. Dropping a later row could silently substitute an earlier forecast. Keep the previous verification evidence on failure. A future scheduled kickoff remains valid. Older folders without the commit clock retain their existing checks.
+
+## Compare football inputs with the bytes collected from Git · December 31, 2026
+
+A weekly final or a forecast exclusion can change without a new timestamp. Record SHA-256 checksums from the Git reads in the private revisions file. Check the bytes passed to each parser and compare the archive file list before counting duplicate IDs. Refuse the whole review on a mismatch so a removed exclusion or duplicate cannot restore a grade. Keep the independent frozen roster checks. The checksums detect accidental changes while the original revisions file is intact. They cannot authenticate a replacement folder. Older folders without this metadata retain their existing validation.

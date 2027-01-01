@@ -24,10 +24,10 @@ from evaluation import (
     stamp,
 )
 from preflight import (
-    FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCHEDULE_WINDOW, SCORE_DELAY, SourceFormatError,
+    CHANGED_INPUT, FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCHEDULE_WINDOW, SCORE_DELAY, SourceFormatError,
     WEEK_CHANGE_FIELDS, WEEK_REVIEW_FIELDS, checked_weeks, in_window, overdue, pending_nfl_round,
-    resolved_codes, score_file_timing, source_json, utc, valid_college_id, valid_weekly_pair, validate_weekly_final, week_files,
-    week_file_coverage, window_entry_24h,
+    resolved_codes, score_file_timing, source_bytes, source_json, utc, valid_college_id, valid_weekly_pair,
+    validate_weekly_final, week_files, week_file_coverage, window_entry_24h,
 )
 
 SIDES = ("away", "home")
@@ -39,8 +39,8 @@ def check(condition):
         raise ValueError("Inconsistent input. No snapshot produced.")
 
 
-def read(path):
-    return source_json(path.read_bytes())
+def read(path, file_hashes=None):
+    return source_json(source_bytes(path, file_hashes))
 
 
 def ratings(data, season, now):
@@ -61,10 +61,11 @@ def ratings(data, season, now):
     return out
 
 
-def schedules(folder, league, manifest, now, *, pending_updates=None):
+def schedules(folder, league, manifest, now, *, pending_updates=None, file_hashes=None):
     events, names = {}, defaultdict(set)
     unresolved = 0
-    for week, report, validated in checked_weeks(league.upper(), manifest, folder, now):
+    weeks = checked_weeks(league.upper(), manifest, folder, now, file_hashes=file_hashes)
+    for week, report, validated in weeks:
         if pending_updates is not None and report.get("pending_playoff_rounds"):
             pending_updates[week["week"]] = utc(week["generatedAt"]).isoformat()
         unresolved += report["unresolved_pairings"]
@@ -935,38 +936,63 @@ def _changed_archive_gaps(audit, archive_weeks, pending):
         audit["changedArchiveGaps"] = dict(previous=previous.isoformat(), files=files)
 
 
+def _football_files(base, league, refs):
+    """Older local reviews predate file checks. Never open a path supplied by metadata."""
+    if "footballFiles" not in refs:
+        return None
+    files = refs["footballFiles"]
+    if not isinstance(files, dict) or not files:
+        raise SourceFormatError(CHANGED_INPUT)
+    hashes = {}
+    for name, digest in files.items():
+        path = Path(name)
+        if (path.anchor or ".." in path.parts or path.as_posix() != name
+                or not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest)):
+            raise SourceFormatError(CHANGED_INPUT)
+        hashes[base / path] = digest
+    # Removing optional files must not silently remove evidence. Forward
+    # snapshots also have their own independent, fixed cohort digests.
+    optional = [base / folder / (league + ".json") for folder in ("previous-board", "forward")]
+    if league == "nfl":
+        optional.append(base / league / "data/injuries.json")
+    for path in optional:
+        if path.is_file() != (path in hashes):
+            raise SourceFormatError(CHANGED_INPUT)
+    return hashes
+
+
 def integrate(base, league, now, *, archive_additions=None, score_revisions=None, archive_pending=None):
     folder = base / league / "data"
     root = base / "fb-value-board"
     docs = root / "docs"
     if league == "cfb":
         docs = docs / "cfb"
-    manifest = read(folder / "season.json")
+    revisions = base / "revisions.json"
+    refs = read(revisions) if revisions.exists() else {}
+    file_hashes = _football_files(base, league, refs)
+    manifest = read(folder / "season.json", file_hashes)
     season = manifest["season"]
     check(type(season) is int)
     pending_updates = {}
     events, names, unresolved = schedules(
-        folder, league, manifest, now, pending_updates=pending_updates
+        folder, league, manifest, now, pending_updates=pending_updates, file_hashes=file_hashes
     )
-    epa = read(folder / "epa.json")
+    epa = read(folder / "epa.json", file_hashes)
     teams = ratings(epa, season, now)
-    board = read(docs / "data.json")
+    board = read(docs / "data.json", file_hashes)
     generated = stamp(board["meta"]["generated"])
     check(board["meta"]["season"] == season and generated <= now)
     verified = set()
     checks = {}
     archive = {}
     archive_weeks = ArchiveWeeks()
-    # Older local input folders can have revision IDs without a Git clock.
-    revisions = base / "revisions.json"
-    refs = read(revisions) if revisions.exists() else {}
     archive_commit = utc(refs["boardCommittedAt"]) if "boardCommittedAt" in refs else None
     # A replay may have no result gaps and never render board timing details.
     if archive_commit is not None and generated > archive_commit:
         raise SourceFormatError(f"{league.upper()} current board generated after commit")
     evaluation = evaluate(
         league, root, docs, season, events, now, verified, checks, archive,
-        archive_weeks=archive_weeks, archive_commit=archive_commit,
+        archive_weeks=archive_weeks, archive_commit=archive_commit, file_hashes=file_hashes,
     )
     history, pairs = football_history(events, names, teams, verified)
     outcomes = notebook_outcomes(events, names, teams, verified)
@@ -974,7 +1000,7 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
     report_time = None
     injury_file = folder / "injuries.json"
     if league == "nfl" and injury_file.exists():
-        injuries = read(injury_file)
+        injuries = read(injury_file, file_hashes)
         report_time = utc(injuries["generatedAt"])
         check(report_time <= now)
         for t in injuries["injuries"]:
@@ -1005,7 +1031,7 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
             changes_by_week = refs.get(name, {}).get(league, [])
             if changes_by_week:
                 audit[name] = changes_by_week
-        previous = read(earlier / (league + ".json"))
+        previous = read(earlier / (league + ".json"), file_hashes)
         audit.update(previous_start_gaps(league, previous, board, events, now, season))
         changes = same_minute_changes(league, previous, board)
         if changes:

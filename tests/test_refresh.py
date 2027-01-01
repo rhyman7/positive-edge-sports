@@ -1492,6 +1492,12 @@ class PrivateOutput(unittest.TestCase):
                 self.assertEqual(refs.pop("boardCommittedAt"), forward.CUTOFF.isoformat())
                 self.assertEqual(refs.pop("scheduleCommittedAt"),
                                  {league: forward.CUTOFF.isoformat() for league in ("nfl", "cfb")})
+                files = refs.pop("footballFiles")
+                for name in ["nfl/data/season.json", "cfb/data/weeks/1.json",
+                             "fb-value-board/data/forecast_log/known_bad.csv",
+                             "fb-value-board/data/forecast_log/cfb_2026.csv",
+                             "fb-value-board/docs/data.json", "fb-value-board/docs/cfb/data.json"]:
+                    self.assertEqual(files[name], sha256((folder / name).read_bytes()).hexdigest())
                 self.assertEqual(set(refs), set(repos))
                 self.assertEqual(check.call_count, int(not pinned))
                 for league in ("nfl", "cfb"):
@@ -2479,6 +2485,71 @@ class PrivateOutput(unittest.TestCase):
             self.assertNotIn("pendingForecasts", complete["audit"])
             self.assertEqual(complete["audit"]["verified"], 1)
             self.assertEqual(complete["evaluation"]["probabilityExclusions"], {"Missing freeze": 1})
+
+    def test_replay_files_reject_same_clock_edits_and_missing_evidence(self):
+        write, now = self.verified_nfl_fixture()
+        write("fb-value-board/data/forecast_log/known_bad.csv",
+              b"league,at,reason\nnfl,2026-12-12 10:00,synthetic\n")
+        write("fb-value-board/data/forecast_log/nfl_2026.csv", LOG_HEADER + ENTRY)
+        write("nfl/data/injuries.json", dict(injuries=[], generatedAt=now.isoformat()))
+        archive = "fb-value-board/docs/archive/2026_w01.json"
+        extra = "fb-value-board/docs/archive/2026_w02.json"
+        empty = dict(season=2026, week=2, games={}, results={})
+        write(extra, empty)
+        baseline = season.integrate(self.folder, "nfl", now)
+        files = {p.relative_to(self.folder).as_posix(): sha256(p.read_bytes()).hexdigest()
+                 for p in self.folder.rglob("*") if p.is_file()}
+        write("revisions.json", dict(footballFiles=files))
+        self.assertEqual(season.integrate(self.folder, "nfl", now), baseline)
+        for name, before, after in [
+            ("nfl/data/weeks/1.json", b'"awayScore": 14', b'"awayScore": 15'),
+            (archive, b'"away_score": 14', b'"away_score": 15'),
+            ("fb-value-board/data/forecast_log/known_bad.csv", b"nfl,", b"cfb,"),
+            ("fb-value-board/data/forecast_log/nfl_2026.csv", b",1,2,3,", b",1,7,3,"),
+            ("fb-value-board/docs/data.json", b"13:00", b"12:59"),
+            ("previous-board/nfl.json", b"12:00", b"11:59"),
+            ("nfl/data/season.json", b"{", b"{ "),
+            ("nfl/data/epa.json", b"{", b"{ "),
+            ("nfl/data/injuries.json", b"{", b"{ "),
+            ("nfl/data/injuries.json", None, None),
+            (extra, None, None),
+        ]:
+            with self.subTest(name=name, removed=before is None):
+                path = self.folder / name
+                original = path.read_bytes()
+                if before is None:
+                    path.unlink()
+                else:
+                    self.assertIn(before, original)
+                    path.write_bytes(original.replace(before, after))
+                try:
+                    with self.assertRaisesRegex(refresh.SourceFormatError, "^Football inputs changed after collection$"):
+                        season.integrate(self.folder, "nfl", now)
+                finally:
+                    path.write_bytes(original)
+        self.assertEqual(season.integrate(self.folder, "nfl", now), baseline)
+        write("fb-value-board/docs/archive/2026_w03.json", dict(empty, week=3))
+        with self.assertRaisesRegex(refresh.SourceFormatError, "^Football inputs changed after collection$"):
+            season.integrate(self.folder, "nfl", now)
+
+    def test_replay_files_stop_before_rendering_partial_coverage(self):
+        write, now = self.verified_nfl_fixture()
+        files = {p.relative_to(self.folder).as_posix(): sha256(p.read_bytes()).hexdigest()
+                 for p in self.folder.rglob("*") if p.is_file()}
+        for invalid in (None, {}, dict(files, **{"../private": "a" * 64}),
+                        dict(files, **{"nfl/data/season.json": "invalid"})):
+            write("revisions.json", dict(footballFiles=invalid))
+            with self.assertRaisesRegex(refresh.SourceFormatError, "^Football inputs changed after collection$"):
+                season.integrate(self.folder, "nfl", now)
+        write("revisions.json", dict(footballFiles=files))
+        (self.folder / "previous-board/nfl.json").unlink()
+        coverage = []
+        with patch("season.season_page") as page, self.assertRaisesRegex(
+            refresh.SourceFormatError, "^Football inputs changed after collection$"
+        ):
+            season.render_review(self.folder, coverage=coverage)
+        page.assert_not_called()
+        self.assertEqual(coverage, [])
 
     def test_replay_commit_bounds_board_generation_even_without_gaps(self):
         write, now = self.verified_nfl_fixture()

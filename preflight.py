@@ -4,12 +4,31 @@ import json
 import re
 import sys
 from datetime import date, datetime, timezone, timedelta
+from hashlib import sha256
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 class SourceFormatError(ValueError):
     """A fixed diagnostic safe to display without any source names or values."""
+
+
+CHANGED_INPUT = "Football inputs changed after collection"
+
+
+def source_bytes(path, file_hashes=None):
+    """Check the exact bytes passed to a parser, including on repeat reads."""
+    if file_hashes is None:
+        return path.read_bytes()
+    if path not in file_hashes:
+        raise SourceFormatError(CHANGED_INPUT)
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        raise SourceFormatError(CHANGED_INPUT) from None
+    if file_hashes[path] != sha256(raw).hexdigest():
+        raise SourceFormatError(CHANGED_INPUT)
+    return raw
 
 
 def _unique_object(pairs):
@@ -393,10 +412,10 @@ def _assignments(league):
     return _NFLAssignments() if league == "NFL" else _CollegeAssignments()
 
 
-def checked_weeks(league, manifest, folder, now):
+def checked_weeks(league, manifest, folder, now, *, file_hashes=None):
     assignments = _assignments(league)
     for number, entry in manifest_weeks(league, manifest).items():
-        week = source_json((folder / "weeks" / f"{number}.json").read_bytes())
+        week = source_json(source_bytes(folder / "weeks" / f"{number}.json", file_hashes))
         report, events = _inspect_entry(
             league, manifest["season"], entry, week, now, assignments=assignments
         )

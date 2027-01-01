@@ -1634,3 +1634,9 @@ Run `python tests/context_browser.py` with Chromium. Open Schedule from Rankings
 ## Board and forecast times on local replay · December 31, 2026
 
 Run `PYTHONPATH=tests python -m unittest test_evaluation test_refresh -k replay_commit -k current_checkpoint -k board_clocks -k archive_commit`. Exercise both leagues at the commit minute, with an equivalent UTC offset and after the cutoff. Include flagged, reconstructed and post-kickoff rows. Confirm failure leaves earlier verification evidence intact and reveals no row contents. Rebuild a complete schedule with a newer board generation minute and no result gaps. It must fail even without a coverage report. Restore the original files and compare the replay with the original review.
+
+## Football input files on replay · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_evaluation -k replay_files -k football_collection -k archive_replay -k replay_commit`. Check pinned and current collections. Edit a weekly final, archive score or log entry without advancing the clock. Remove a college exclusion, change an optional file or add an empty archive week. Each replay must stop before replacing earlier evidence or rendering a partial report. Restore the bytes and compare with a legacy replay at the same build time.
+
+On private inputs, check the collected file checksums independently. Compare both normalized snapshots and the coverage lines at one instant with and without the new mapping. Keep the mapping out of HTML and logs. The existing frozen snapshot digests remain part of the cohort checks.

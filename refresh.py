@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from datetime import datetime, timezone
+from hashlib import sha256
 from io import StringIO
 from pathlib import Path
 import re
@@ -404,6 +405,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
     if pinned and (since_board is not None or since_schedules):
         raise SourceFormatError("Cannot compare a pinned review")
     refs = {}
+    football_files = {}
     week_names = {}
     for repo, revision in SOURCES.items():
         if football_only and repo not in ("nfl", "cfb", "fb-value-board"):
@@ -437,14 +439,17 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
         def materialize(path):
             target = tmp / repo / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(git(cache, "show", sha + ":" + path))
+            raw = git(cache, "show", sha + ":" + path)
+            target.write_bytes(raw)
+            return target.relative_to(tmp).as_posix(), sha256(raw).hexdigest()
 
         if repo in ("nfl", "cfb"):
             # Keep unlisted names for coverage, but never request their blobs.
             index = "data/season.json"
             if index not in selected:
                 raise SourceFormatError("Missing football season index")
-            materialize(index)
+            name, digest = materialize(index)
+            football_files[name] = digest
             schedule = source_json((tmp / repo / index).read_bytes())
             indexed = manifest_weeks(repo.upper(), schedule)
             files = {Path(p).stem for p in selected if p.startswith("data/weeks/")}
@@ -456,7 +461,9 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
         else:
             remaining = selected
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(materialize, remaining))
+            saved = dict(pool.map(materialize, remaining))
+            if repo in ("nfl", "cfb", "fb-value-board"):
+                football_files.update(saved)
         if repo in ("nfl", "cfb"):
             committed = _commit_time(cache, sha, repo.upper() + " schedule")
             folder = tmp / repo / "data"
@@ -510,11 +517,16 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
                 target = tmp / folder
                 target.mkdir()
                 for league, path in BOARD_PATHS.items():
-                    (target / (league + ".json")).write_bytes(git(cache, "show", ref + ":" + path))
+                    raw = git(cache, "show", ref + ":" + path)
+                    file = target / (league + ".json")
+                    file.write_bytes(raw)
+                    football_files[file.relative_to(tmp).as_posix()] = sha256(raw).hexdigest()
             if current_time is not None:
                 check_board_clocks(tmp, current_time, previous_time if "previous-board" in snapshots else None)
         displayed = sha if repo in ("nfl", "cfb", "fb-value-board") and not pinned else sha[:10]
         print(repo, len(selected), "input files", displayed, flush=True)
+    if "fb-value-board" in refs:
+        refs["footballFiles"] = football_files
     (tmp / "revisions.json").write_text(json.dumps(refs))
     return week_names
 

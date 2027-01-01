@@ -3116,3 +3116,13 @@ The standalone build and 677 automated tests passed, including 21 focused timest
 At 10:52 p.m. Eastern, NFL `8c8d86e2eb` still had the identical Week 17 file as `b73cc2b52a`. NFL Weeks 17–18 and college Week 20 (`7bf3769b60`) matched all 15 NFL and seven college board starts in the next seven days by ID, team order and kickoff. The checked weekly files and corresponding archives still lacked five December 31 results. Three college games had reached six hours.
 
 Next, check newer weekly and archive files at the January 1 six-hour marks of 1:30 a.m. Eastern for college and 2:15 a.m. for the NFL. Verify scores against unique originals across weeks. For the three January 1 college starts, look for Week 20 generated at or after 1:30 a.m. and obtained before noon. The 8 p.m. game also needs a newer board.
+
+## Detect changed football files before replay · December 31, 2026
+
+New football collections record checksums in private revision metadata. The review checks weekly files, board data, forecasts, exclusions, ratings, NFL injury reports and the archive inventory. A mismatch stops the review even if file timestamps agree. Older folders without this mapping retain their earlier checks. No model, cohort, exclusion, adverse evidence or grading rule changed.
+
+The standalone build and 680 automated tests passed, including nine focused checks. Chromium was missing, so the browser suite could not launch. At 11:52 p.m. Eastern, a private replay of 74 GitHub files produced identical snapshots and coverage at the same instant with and without the new checks. An offline collection using locally staged GitHub bytes passed the original log history and exclusion checks, reproduced all 74 checksums and rendered without exposing the new mapping.
+
+NFL `75fb529ef1`, college `7bf3769b60` and board `95d346963b` retained the 30 NFL and 37 college cohort entries. All 15 NFL and seven college weekly starts in the next seven days matched the board. Five December 31 games still lacked both scores, with three college checks overdue.
+
+Next, check for updated files at the remaining January 1 six-hour marks of 1:30 a.m. Eastern for college and 2:15 a.m. for the NFL. Reconcile new scores with unique original archive entries across weeks. College Week 20 needs an update before noon and the 8 p.m. start also needs a newer board.
