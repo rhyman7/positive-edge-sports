@@ -813,6 +813,14 @@ def forecast_rows(stream, required):
         raise SourceFormatError("Invalid forecast CSV syntax") from None
 
 
+def forecast_entry_time(value, committed):
+    """Bound the recorded minute by its own board revision, independent of kickoff."""
+    at = stamp(value)
+    if committed is not None and at > committed:
+        raise SourceFormatError("Forecast entry after board commit")
+    return at
+
+
 def flagged_builds(stream):
     """Validate the shared file and retain each distinct league and UTC minute."""
     bad = set()
@@ -1032,11 +1040,15 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
         required = {"season", "source", "at", "kickoff", "game_id", "away", "home", *POINT_FIELDS}
         for r in forecast_rows(f, required):
             if r["source"] == "backfill":
+                # Excluded rows still belong to the selected revision. Legacy
+                # replays without a commit time need no reconstructed clock.
+                if archive_commit is not None:
+                    forecast_entry_time(r["at"], archive_commit)
                 excluded["Reconstructed log rows"] += 1
                 continue
             if r["source"] != "live":
                 raise SourceFormatError("Invalid forecast source")
-            at = stamp(r["at"])
+            at = forecast_entry_time(r["at"], archive_commit)
             kickoff = utc(r["kickoff"])
             if at in bad or at >= min(now, kickoff):
                 excluded["Invalid or flagged log rows"] += 1

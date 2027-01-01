@@ -1630,3 +1630,7 @@ In `python tests/context_browser.py`, check that the extra college card opens se
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k ranking_schedule -k nearby`. Check kickoff, six hours and the weekly file age at the deadline, including a one-microsecond difference and the Eastern fall clock change. Moving the clock back should clear the prompt without changing evidence, notes or grades. Exclude board-only games, unverified finals, conflicting gaps and games already overdue at build.
 
 Run `python tests/context_browser.py` with Chromium. Open Schedule from Rankings, then the early result's evidence. Check that both show the due reminder alongside the original status and Escape returns focus without horizontal overflow.
+
+## Board and forecast times on local replay · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_evaluation test_refresh -k replay_commit -k current_checkpoint -k board_clocks -k archive_commit`. Exercise both leagues at the commit minute, with an equivalent UTC offset and after the cutoff. Include flagged, reconstructed and post-kickoff rows. Confirm failure leaves earlier verification evidence intact and reveals no row contents. Rebuild a complete schedule with a newer board generation minute and no result gaps. It must fail even without a coverage report. Restore the original files and compare the replay with the original review.

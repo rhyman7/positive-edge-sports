@@ -961,6 +961,9 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
     revisions = base / "revisions.json"
     refs = read(revisions) if revisions.exists() else {}
     archive_commit = utc(refs["boardCommittedAt"]) if "boardCommittedAt" in refs else None
+    # A replay may have no result gaps and never render board timing details.
+    if archive_commit is not None and generated > archive_commit:
+        raise SourceFormatError(f"{league.upper()} current board generated after commit")
     evaluation = evaluate(
         league, root, docs, season, events, now, verified, checks, archive,
         archive_weeks=archive_weeks, archive_commit=archive_commit,

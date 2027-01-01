@@ -496,6 +496,48 @@ class Archive(unittest.TestCase):
         with self.assertRaises(SourceFormatError):
             frozen()
 
+    def test_replay_commit_bounds_all_log_rows_before_selection(self):
+        # A later review clock cannot authorize the next minute in this revision.
+        minute = utc("2026-11-12T17:00Z")
+        event = dict(self.outcome["123"], score=None)
+        self.game["frozen_at"] = "2026-11-12 17:00"
+        for league, key in (("nfl", FIRST_ID), ("cfb", "123")):
+            self.outcome = {key: event}
+            self.bad = "league,at,reason\n" + league + ",2026-11-12 17:02,private\n"
+            self.rows = [self.row]
+            baseline = self.run_eval((None, None), league=league)
+            for clock in (minute, minute.astimezone(timezone(timedelta(hours=-5))),
+                          minute + timedelta(seconds=59)):
+                self.assertEqual(self.run_eval((None, None), league=league, archive_commit=clock), baseline)
+                self.assertEqual(self.archive[key].pending_forecast, "Same-minute live match")
+            for extra in (
+                dict(self.row, at="2026-11-12 17:01 UTC"),
+                dict(self.row, at="2026-11-12 17:02"),
+                dict(self.row, at="2026-11-12 17:03", source="backfill"),
+                dict(self.row, at="2026-11-12 18:00"),
+                dict(self.row, at="2026-11-13 00:00", game_id=SECOND_ID),
+            ):
+                self.rows = [self.row, extra]
+                with self.subTest(league=league, source=extra["source"], minute=extra["at"]):
+                    with self.assertRaisesRegex(SourceFormatError, "^Forecast entry after board commit$"):
+                        self.run_eval((None, None), league=league, archive_commit=minute + timedelta(seconds=59))
+                    self.assertFalse(self.verified or self.checks or self.archive or self.weeks.files)
+
+    def test_replay_commit_failure_preserves_previous_verified_evidence(self):
+        self.run_eval(archive_commit=self.now)
+        before = (self.verified.copy(), self.checks.copy(), self.archive.copy(), self.weeks.files.copy())
+        self.assertEqual(self.verified, {"123"})
+        # Even a row that cannot be scored must belong to the selected revision.
+        with (self.log / "cfb_2026.csv").open("a", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=self.row)
+            writer.writerow(dict(self.row, at="2026-11-12 23:00", source="backfill"))
+        self.outcome["123"]["score"] = None
+        with self.assertRaisesRegex(SourceFormatError, "^Forecast entry after board commit$"):
+            evaluate("cfb", self.root, self.docs, 2026, self.outcome, self.now,
+                     self.verified, self.checks, self.archive, archive_weeks=self.weeks,
+                     archive_commit=utc("2026-11-12T22:59:59.999999Z"))
+        self.assertEqual((self.verified, self.checks, self.archive, self.weeks.files), before)
+
     def test_archive_commit_must_follow_kickoff_for_either_league(self):
         start = utc(self.ko)
         event = self.outcome["123"]

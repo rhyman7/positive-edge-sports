@@ -1469,3 +1469,7 @@ Reuse the full timed board and exclusion checks in Rankings. Match later weekly 
 ## Keep the six-hour deadline separate from a result · December 31, 2026
 
 A team schedule can stay open through kickoff and the next score check. Show a reminder for a timed weekly game from kickoff until the reader refreshes, including in a first-six-hours evidence dialog. Use six elapsed hours from the weekly kickoff across time changes. Keep the original status visible when the device clock passes the deadline. Only a fresh build can establish an overdue result or verify a final. A board-only game has no weekly score deadline in this view.
+
+## Check the board clock before replaying football forecasts · December 31, 2026
+
+A local folder can change after collection. When the selected board commit time is available, reject a board generation minute or forecast log minute later than that commit. Apply the log check before filtering rows or choosing a forecast. Dropping a later row could silently substitute an earlier forecast. Keep the previous verification evidence on failure. A future scheduled kickoff remains valid. Older folders without the commit clock retain their existing checks.

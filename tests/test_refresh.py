@@ -2480,6 +2480,34 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(complete["audit"]["verified"], 1)
             self.assertEqual(complete["evaluation"]["probabilityExclusions"], {"Missing freeze": 1})
 
+    def test_replay_commit_bounds_board_generation_even_without_gaps(self):
+        write, now = self.verified_nfl_fixture()
+        baseline = season.integrate(self.folder, "nfl", now)
+        self.assertEqual(baseline["audit"]["verified"], 1)
+        self.assertFalse(baseline["audit"]["gaps"])
+        for committed in ("2026-12-13T08:00:00-05:00", "2026-12-13T13:00:59Z"):
+            write("revisions.json", dict(boardCommittedAt=committed))
+            self.assertEqual(season.integrate(self.folder, "nfl", now), baseline)
+        write("revisions.json", dict(boardCommittedAt="2026-12-13T12:59:59Z"))
+        with self.assertRaisesRegex(refresh.SourceFormatError, "^NFL current board generated after commit$"):
+            season.integrate(self.folder, "nfl", now)
+
+    def test_replay_commit_rechecks_log_on_each_local_build(self):
+        write, now = self.verified_nfl_fixture()
+        path = "fb-value-board/data/forecast_log/nfl_2026.csv"
+        write(path, LOG_HEADER + ENTRY)
+        legacy = season.integrate(self.folder, "nfl", now)
+        write("revisions.json", dict(boardCommittedAt="2026-12-13T14:07:00Z"))
+        self.assertEqual(season.integrate(self.folder, "nfl", now), legacy)
+        for minute in (b"14:08", b"private"):
+            row = ENTRY.replace(b"14:07", minute).replace(b"live", b"backfill")
+            write(path, LOG_HEADER + ENTRY + row)
+            with self.subTest(minute=minute), self.assertRaises(refresh.SourceFormatError) as error:
+                season.integrate(self.folder, "nfl", now)
+            self.assertNotRegex(str(error.exception), "private|14:08|2026_09")
+        write(path, LOG_HEADER + ENTRY)
+        self.assertEqual(season.integrate(self.folder, "nfl", now), legacy)
+
     def test_schedule_commit_keeps_generation_time_and_leagues_separate(self):
         write, now = self.verified_nfl_fixture()
         baseline = season.integrate(self.folder, "nfl", now)

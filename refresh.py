@@ -14,7 +14,9 @@ import sys
 import tempfile
 import time
 
-from evaluation import ArchiveCheckpoint, POINT_FIELDS, archive_changes, flagged_builds, forecast_rows, stamp
+from evaluation import (
+    ArchiveCheckpoint, POINT_FIELDS, archive_changes, flagged_builds, forecast_entry_time, forecast_rows, stamp,
+)
 from forward import CUTOFF, REVISION
 from preflight import (
     SCORE_DELAY, SourceFormatError, WeeklyEvidence, manifest_weeks, source_json, utc, week_file_coverage,
@@ -103,9 +105,7 @@ def _log_history(stream, cutoff, *, committed, flagged_rows=None):
     required = {"season", "week", "game_id", "away", "home", "at", "kickoff", "source", *POINT_FIELDS}
     history = defaultdict(Counter)
     for row in forecast_rows(stream, required):
-        row["at"] = stamp(row["at"])
-        if row["at"] > committed:
-            raise SourceFormatError("Forecast entry after board commit")
+        row["at"] = forecast_entry_time(row["at"], committed)
         week = row.pop("week")
         game = row.pop("game_id")
         if (
