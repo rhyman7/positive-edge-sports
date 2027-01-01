@@ -1202,16 +1202,17 @@ def check_week_inventory(league, data, now):
     counts = defaultdict(Counter)
     starts = defaultdict(list)
     pending = []
-    untimed = {}
+    listings = {}
     for gid, week, _, _, kickoff, score in data["weeklyV1"]:
+        check(gid not in listings)
+        listings[gid] = (week, kickoff)
         check(type(week) is int and week in weeks)
         updated = weeks[week]["updated"]
         row = counts[week]
         row["games"] += 1
         start = utc(kickoff) if kickoff is not None else None
         if start is None:
-            check(score is None and gid not in untimed)
-            untimed[gid] = week
+            check(score is None)
             row["undated"] += 1
         else:
             starts[week].append(start)
@@ -1233,9 +1234,11 @@ def check_week_inventory(league, data, now):
     def check_count(record, key, expected):
         check(type(record[key]) is int and record[key] == expected)
 
-    for loss in audit.get("scheduleComparison", {}).get("lostKickoffs", []):
-        check(isinstance(loss, dict) and isinstance(loss.get("id"), str))
-        check(loss["id"] in untimed and untimed.pop(loss["id"]) == loss.get("week"))
+    comparison = audit.get("scheduleComparison", {})
+    for key in ("lostKickoffs", "shiftedKickoffs"):
+        for change in comparison.get(key, []):
+            check(isinstance(change, dict) and isinstance(change.get("id"), str))
+            check(listings.get(change["id"]) == (change.get("week"), change.get("current_start")))
 
     check(counts.keys() == weeks.keys())
     totals = Counter()
@@ -2913,28 +2916,50 @@ def _move_warning_lines(inventory, summary):
     return lines
 
 
-def _lost_kickoff_lines(inventory, summary):
-    losses = summary["lostKickoffs"]
-    check(isinstance(losses, list) and losses)
+def _kickoff_revision_lines(inventory, summary):
+    """A single ID can lose its time or change it, never both."""
     events = {row["week"]: row for row in summary["events"]}
-    remaining = {row["week"]: row["undated"] for row in inventory["weeks"]}
-    affected, moved, groups = Counter(), Counter(), Counter()
+    weeks = {row["week"]: row for row in inventory["weeks"]}
+    affected, moved, destinations = Counter(), Counter(), Counter()
+    groups = Counter()
     seen = set()
-    for loss in losses:
-        check(isinstance(loss, dict) and set(loss) == {"id", "previous_week", "week", "previous_start"})
-        gid, origin, week = loss["id"], loss["previous_week"], loss["week"]
-        check(isinstance(gid, str) and gid and gid not in seen)
-        seen.add(gid)
-        check(type(origin) is int and origin in events and type(week) is int and week in remaining)
-        check(utc(loss["previous_start"]).isoformat() == loss["previous_start"])
-        remaining[week] -= 1
-        affected[origin] += 1
-        moved[origin] += origin != week
-        check(remaining[week] >= 0 and moved[origin] <= events[origin]["moved"])
-        check(affected[origin] <= events[origin]["schedule"] + events[origin]["different"])
-        groups[origin, week] += 1
-    return [f"  Weekly kickoff removed | week {a} to {b} | {count} affected"
-            for (a, b), count in sorted(groups.items())]
+    for key in ("lostKickoffs", "shiftedKickoffs"):
+        if key not in summary:
+            continue
+        changes = summary[key]
+        check(isinstance(changes, list) and changes)
+        fields = {"id", "previous_week", "week", "previous_start"}
+        shifted = key == "shiftedKickoffs"
+        if shifted:
+            fields.add("current_start")
+        for row in changes:
+            check(isinstance(row, dict) and set(row) == fields)
+            gid, origin, week = row["id"], row["previous_week"], row["week"]
+            check(isinstance(gid, str) and gid and gid not in seen)
+            seen.add(gid)
+            check(type(origin) is int and origin in events and type(week) is int and week in weeks)
+            previous = utc(row["previous_start"])
+            check(previous.isoformat() == row["previous_start"])
+            affected[origin] += 1
+            moved[origin] += origin != week
+            check(moved[origin] <= events[origin]["moved"])
+            check(affected[origin] <= events[origin]["schedule"] + events[origin]["different"])
+            file = weeks[week]
+            capacity = file["games"] - file["undated"] if shifted else file["undated"]
+            destinations[week, key] += 1
+            check(destinations[week, key] <= capacity)
+            if not shifted:
+                groups["removed", origin, week, ""] += 1
+                continue
+            current = utc(row["current_start"])
+            check(current.isoformat() == row["current_start"] and previous != current)
+            direction = "earlier" if current < previous else "later"
+            updated = utc(file["updated"])
+            reached = int(updated >= previous) + int(updated >= current)
+            timing = ("before both", "first kickoff reached", "both kickoffs reached")[reached]
+            groups["shifted", origin, week, f"{direction} | {timing} | "] += 1
+    return [f"  Weekly kickoff {kind} | week {a} to {b} | {detail}{count} affected"
+            for (kind, a, b, detail), count in sorted(groups.items())]
 
 
 def weekly_revision_lines(audit):
@@ -2943,7 +2968,7 @@ def weekly_revision_lines(audit):
         return []
     summary = audit["scheduleComparison"]
     optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming",
-                "moveWarnings", "scoreRevisions", "identicalFiles", "lostKickoffs"}
+                "moveWarnings", "scoreRevisions", "identicalFiles", "lostKickoffs", "shiftedKickoffs"}
     check(isinstance(summary, dict) and set(summary) - optional ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
@@ -2972,9 +2997,9 @@ def weekly_revision_lines(audit):
         lines.append(f'  Weekly changes | week {last} | new IDs {row["listed"]}, missing {row["missing"]}, '
                      f'moved {row["moved"]} | matchup checks unscored {row["schedule"]}, with score {row["different"]} '
                      f'| scores added {row["arrived"]}, withdrawn {row["withdrawn"]}, revised {row["revised"]}')
-    if "lostKickoffs" in summary:
+    if "lostKickoffs" in summary or "shiftedKickoffs" in summary:
         check(rows)
-        lines.extend(_lost_kickoff_lines(inventory, summary))
+        lines.extend(_kickoff_revision_lines(inventory, summary))
     if "moveWarnings" in summary:
         check(rows)
         lines.extend(_move_warning_lines(inventory, summary))
@@ -3272,6 +3297,8 @@ def current_football_gaps(data, now):
     if audit.get("sameMinuteChanges"):
         counts["board timestamp conflicts"] = 1
     comparison = audit.get("scheduleComparison", {})
+    if comparison.get("shiftedKickoffs"):
+        counts["weekly IDs with changed kickoff times"] = len(comparison["shiftedKickoffs"])
     if comparison.get("lostKickoffs"):
         counts["weekly IDs losing kickoff times"] = len(comparison["lostKickoffs"])
     moved = sum(row["games"] for row in comparison.get("moveWarnings", []))

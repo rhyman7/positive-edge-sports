@@ -259,6 +259,12 @@ class PrivateOutput(unittest.TestCase):
                     refs = json.loads((folder / "revisions.json").read_text())
                     result = refs["scheduleComparisons"][repo]
                     rows = result.pop("events", [])
+                    shifted = result.pop("shiftedKickoffs", [])
+                    self.assertEqual(shifted, [dict(
+                        id=game["id"], previous_week=1, week=1,
+                        previous_start="2026-12-10T13:00:00+00:00",
+                        current_start="2026-12-10T13:00:00.000001+00:00",
+                    )] if "start" in edit else [])
                     self.assertEqual(result, dict(previous=old[:10], same=1, newer=0, added=0,
                                                   conflicts=[1] if edit else []))
                     kind = "different"
@@ -404,6 +410,13 @@ class PrivateOutput(unittest.TestCase):
         result = compare(dict(second, week=1))
         self.assertNotIn("moveWarnings", result)
         self.assertNotIn("lostKickoffs", result)
+        equivalent = compare(dict(second, week=1, start="2026-12-20T19:00:00-05:00"))
+        self.assertNotIn("shiftedKickoffs", equivalent)
+        shifted = compare(dict(second, week=1, start="2026-12-20T23:59:59.999999Z"))
+        self.assertEqual(shifted["shiftedKickoffs"], [
+            dict(id="2", previous_week=0, week=1, previous_start="2026-12-21T00:00:00+00:00",
+                 current_start="2026-12-20T23:59:59.999999+00:00")
+        ])
         untimed = compare(dict(second, week=1, timeTbd=True))
         self.assertEqual(untimed["lostKickoffs"], [
             dict(id="2", previous_week=0, week=1, previous_start="2026-12-21T00:00:00+00:00")
@@ -551,6 +564,67 @@ class PrivateOutput(unittest.TestCase):
         self.assertIn("Check week move | week 0 to 1 | older file time | 1 affected", log.getvalue())
         self.assertEqual(log.getvalue().splitlines()[-1], "CFB attention | week moves needing timestamp review 1")
         self.assertNotIn("synthetic", log.getvalue())
+
+    def test_shifted_kickoffs_use_current_week_clock_and_alert_without_score_changes(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        tick = timedelta(microseconds=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        audit = cfb["audit"]
+        inventory = audit["inventory"]
+        start = now + timedelta(days=8)
+        cfb["weeklyV1"].append(["12345", 0, "C", "D", start.isoformat(), None])
+        audit["weeklyCount"] += 1
+        inventory.update(lastStart=start.isoformat(), nextStart=start.isoformat())
+        inventory["weeks"].append(dict(week=0, updated=now.isoformat(), games=1, verified=0,
+                                       missing=1, unverified=0, overdue=0, undated=0, lastStart=start.isoformat()))
+        event = dict(week=1, listed=0, missing=0, moved=1, schedule=1, different=0,
+                     arrived=0, withdrawn=0, revised=0)
+        shift = dict(id="12345", previous_week=1, week=0, previous_start=now.isoformat(),
+                     current_start=start.isoformat())
+        report = dict(previous="b"*10, same=0, newer=2, added=0, conflicts=[],
+                      events=[event], shiftedKickoffs=[shift])
+        audit["scheduleComparison"] = report
+        initial = deepcopy(cfb)
+        with patch("refresh.collect", return_value=None), patch("season.integrate", side_effect=[nfl, cfb]), patch(
+            "season.datetime"
+        ) as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as stop:
+                refresh.main(["--check-football", "--fail-on-gaps", "--since-cfb", "b" * 40])
+        self.assertEqual(stop.exception.code, 3)
+        self.assertIn("Weekly kickoff shifted | week 1 to 0 | later | first kickoff reached | 1 affected", log.getvalue())
+        self.assertEqual(log.getvalue().splitlines()[-1], "CFB attention | weekly IDs with changed kickoff times 1")
+        self.assertNotIn("12345", log.getvalue())
+        self.assertEqual(cfb, initial)
+        shift["previous_start"] = (now + tick).isoformat()
+        self.assertIn("later | before both", season.weekly_revision_lines(audit)[-1])
+        shift["previous_start"] = (start + tick).isoformat()
+        self.assertIn("earlier | before both", season.weekly_revision_lines(audit)[-1])
+        shift["previous_start"] = now.isoformat()
+        for bad in ([], [shift, shift], [dict(shift, extra=1)], [dict(shift, id="synthetic")],
+                    [dict(shift, current_start=now.isoformat())], [dict(shift, current_start=None)],
+                    [dict(shift, previous_start=start.isoformat())], [dict(shift, previous_week=0)],
+                    [dict(shift, week=False)], [dict(shift, current_start=(start+tick).isoformat())]):
+            report["shiftedKickoffs"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                season.check_week_inventory("cfb", cfb, now)
+                season.weekly_revision_lines(audit)
+
+    def test_shifted_and_removed_kickoffs_share_week_change_limits(self):
+        now = forward.CUTOFF
+        audit = self.football_snapshot(now, frozen=False)["audit"]
+        audit["inventory"]["weeks"][0].update(games=2, undated=1)
+        event = dict(week=1, listed=0, missing=0, moved=0, schedule=1, different=1,
+                     arrived=0, withdrawn=0, revised=0)
+        lost = dict(id="1", previous_week=1, week=1, previous_start=now.isoformat())
+        shift = dict(lost, id="2", current_start=(now - timedelta(hours=1)).isoformat())
+        audit["scheduleComparison"] = dict(previous="b"*10, same=0, newer=1, added=0, conflicts=[],
+                                           events=[event], shiftedKickoffs=[shift], lostKickoffs=[lost])
+        lines = season.weekly_revision_lines(audit)
+        self.assertIn("earlier | both kickoffs reached", lines[-1])
+        event["different"] = 0
+        with self.assertRaises(ValueError):
+            season.weekly_revision_lines(audit)
 
     def test_lost_kickoff_alert_survives_newer_file_without_counting_overdue(self):
         now = forward.CUTOFF - timedelta(days=1)

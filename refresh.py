@@ -255,14 +255,17 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
         summary["events"] = changes
     # A timed game can disappear from the upcoming window without losing its ID.
     # Keep the earlier time for inspection only, never as a fallback kickoff.
-    lost = []
     for gid, new in sorted(after_season.events.items()):
         old = before_season.events.get(gid)
-        if old and old["time"] is not None and new["time"] is None:
-            lost.append(dict(id=gid, previous_week=old["week"], week=new["week"],
-                             previous_start=old["time"].isoformat()))
-    if lost:
-        summary["lostKickoffs"] = lost
+        if not old or old["time"] is None or old["time"] == new["time"]:
+            continue
+        change = dict(id=gid, previous_week=old["week"], week=new["week"],
+                      previous_start=old["time"].isoformat())
+        if new["time"] is None:
+            summary.setdefault("lostKickoffs", []).append(change)
+        else:
+            change["current_start"] = new["time"].isoformat()
+            summary.setdefault("shiftedKickoffs", []).append(change)
     warnings = weekly_move_warnings(before_season.events, after_season.events)
     if warnings:
         summary["moveWarnings"] = warnings

@@ -3182,3 +3182,13 @@ The standalone build, 698 automated tests and 18 focused checks passed. The rele
 At 7:51 a.m. Eastern, a private 74-file replay using NFL `9e78cd1683`, college `81971faf3c` and board `2b3dae5bd0` passed original history and exclusion checks. It retained the 30 NFL and 37 college cohort entries. All 15 NFL and seven college weekly starts in the next seven days matched the board. The December 31 NFL archive now has a score but the weekly file still lacks one. Four college games still lack both scores. None of those five results was verified.
 
 Next, check for the NFL weekly final and compare it with the unique original archive entry across weeks. Check college Week 20 before noon Eastern. The weekly file would be over 24 hours old at all three January 1 college kickoffs, and the evening start also needs a fresher board.
+
+## Flag changed weekly kickoff times · January 1, 2027
+
+Schedule comparisons now flag retained IDs that shift earlier or later, including moves across weeks and outside the upcoming window. Data health shows both starts and the current file time. The command reports counts by week pair, direction and file timing, and `--fail-on-gaps` returns 3. Current listings still govern result checks. Models, exclusions, adverse results and the original cohort are unchanged.
+
+The standalone build, 701 automated tests and 20 focused checks passed. The release and weekly browser suites could not launch because Chromium was missing.
+
+At 8:56 a.m. Eastern, a private 74-file replay using NFL `9e78cd1683`, college `81971faf3c` and board `ca7c4340a1` passed original history and exclusion checks. All 30 NFL and 37 college cohort entries remained intact. All 22 weekly starts in the next seven days matched the board. All five overdue December 31 games now have matching archive score records. Each still needs a weekly final and remains unverified.
+
+Next, check for newer weekly files and reconcile the five scores against unique original archive entries across weeks. The updated college board is within 24 hours of all three January 1 starts. Week 20 still needs a fresher file before noon Eastern.

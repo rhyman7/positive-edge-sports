@@ -4009,11 +4009,37 @@ function lostKickoffTable(rows) {
     ${table(["Event ID", "Earlier week", "Earlier kickoff", "Current listing"], cells, "Removed weekly kickoff times")}`;
 }
 
+function shiftedKickoffTable(rows) {
+  if (!rows.length) return "";
+  const files = new Map(d.audit.inventory.weeks.map((file) => [file.week, file.updated]));
+  const cells = rows.map((row) => {
+    const previous = reviewTime(row.previous_start);
+    const current = reviewTime(row.current_start);
+    const updated = files.get(row.week);
+    const clock = reviewTime(updated);
+    const timing = clock < Math.min(previous, current)
+      ? "Before both"
+      : clock < Math.max(previous, current) ? "First kickoff reached" : "Both kickoffs reached";
+    return [
+      esc(row.id),
+      current < previous ? "Earlier" : "Later",
+      "Week " + esc(row.previous_week) + "<br>" + exactKickoff(row.previous_start),
+      "Week " + esc(row.week) + "<br>" + exactKickoff(row.current_start),
+      timing + "<br>" + exactKickoff(updated),
+    ];
+  });
+  return `<h4>Changed weekly kickoff times · ${rows.length}</h4>
+    <p class="warning">Check the teams and forecast timing for each ID. The last column shows how many scheduled times had arrived when the current weekly file was generated. Only the current kickoff sets the weekly score deadline.</p>
+    ${table(["Event ID", "Shift", "Previous kickoff", "Current kickoff", "Current file time"], cells, "Changed weekly kickoff times")}`;
+}
+
 function weeklyRevisionPanel(summary, gaps = []) {
   if (!summary) return "";
   const { previous, added, newer, same, conflicts, events = [], scoreRechecks = [] } = summary;
   const { scoreArrivals = [], moveWarnings = [], lostKickoffs = [] } = summary;
-  const pending = lostKickoffs.length || moveWarnings.length || scoreRechecks.some((r) => r.crossed || r.repeated)
+  const shifted = shiftedKickoffTable(summary.shiftedKickoffs || []);
+  const pending = shifted || lostKickoffs.length || moveWarnings.length
+    || scoreRechecks.some((r) => r.crossed || r.repeated)
     || scoreArrivals.some((r) => r.unconfirmed || r.conflict);
   const review = events.filter((r) => r.missing || r.different || r.withdrawn || r.revised);
   const warning = conflicts.length
@@ -4027,6 +4053,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${scoreRevisionTable(summary.scoreRevisions)}
     ${withdrawalTable(summary)}
     ${lostKickoffTable(lostKickoffs)}
+    ${shifted}
     ${weekMoveWarnings(moveWarnings)}
     ${scoreRecheckTable(scoreRechecks, gaps)}
     ${scoreArrivalTable(scoreArrivals, gaps)}

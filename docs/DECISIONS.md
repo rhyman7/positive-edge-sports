@@ -1513,3 +1513,9 @@ A restored key alone cannot identify a school change. Keep raw key edits visible
 An unscored listing with a removed time can leave the seven-day schedule without losing its event ID. Alert across the full season when the earlier weekly record has a kickoff and the current one has none. Keep week moves, missing IDs, previous board warnings and result checks separate. These counts can overlap.
 
 Use the ID to find the current listing even if teams changed. Show the earlier time only for comparison in the private review. Never copy it to the current schedule or use it to set a score deadline. Keep command output limited to week pairs and counts.
+
+## Compare both kickoff times for a retained weekly ID · January 1, 2027
+
+A kickoff change can move a listing out of the next seven days or move a score check into the future. Keep the warning even if both sources now agree and the weekly file advanced. Count the ID once for this warning even if the week or teams also changed. Use the current week’s file generation time to distinguish changes observed before either time, from the earlier time until the later one, and at or after both. That clock cannot establish the first publication time of an edit.
+
+Require the current week and kickoff to match the weekly index. Check changed and removed times together against the original week’s listing and move totals. Only the current schedule sets deadlines. Earlier evidence cannot supply a result, match a forecast to a different game or revise the frozen cohort.

@@ -1676,3 +1676,9 @@ For a private replay, compare the preflight summary, weekly listings, team mappi
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k lost_kickoff -k schedule_checkpoint_move -k unknown_kickoffs`. Check the newer-file alert, a move from Week 0, duplicate or inconsistent metadata, precision of earlier starts and continued exclusion from overdue totals. Confirm exit 3 and no IDs in command output.
 
 In Data health, check that **Weekly schedule since revision** opens on a removed time. Use **Review week** with a conflicting team search and file age filter. Confirm that only the current ID appears, the age filter resets and focus moves to the week selector. The ordinary week link should clear the ID search.
+
+## Changed weekly kickoff times · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k shifted -k lost_kickoff -k schedule_checkpoint`. Verify that equivalent offsets cause no warning and a one-microsecond change does. Include moves to Week 0, an updated listing beyond the seven-day window, scored records, duplicate IDs, mismatched current times and combined totals with removed kickoffs. Check exit 3 and aggregate-only output.
+
+In the private weekly revision panel, compare both UTC times and the destination file timestamp. Check equality at each kickoff in both shift directions. Confirm that the warning opens automatically and that a prior review without the new rows still renders.

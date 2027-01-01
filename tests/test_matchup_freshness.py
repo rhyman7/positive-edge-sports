@@ -1038,6 +1038,25 @@ for (const bad of [null,{}, {...links,new:"<bad>"}, {...links,extra:"before_kick
 }
 """)
 
+    def test_shifted_kickoffs_highlight_current_file_position_without_grading(self):
+        self.run_script(r"""
+const a="2026-10-31T10:00:00.000001+00:00", b="2026-10-31T10:00:00.000002+00:00";
+const info={previous:"abcdef1234",added:0,newer:2,same:0,conflicts:[]};
+const shift={id:"01",previous_week:1,week:0,previous_start:b,current_start:a};
+const file={week:0,updated:a};
+d.audit={inventory:{weeks:[{week:1,updated:b},file]}};
+const html=()=>weeklyRevisionPanel({...info,shiftedKickoffs:[shift]});
+assert.match(html(),/details open.*class="warning".*aria-label="Changed weekly kickoff times"/s);
+assert.match(html(),/Earlier.*Week 1.*10:00:00.000002 UTC.*Week 0.*10:00:00.000001 UTC.*First kickoff reached/s);
+file.updated=b;
+assert.match(html(),/Both kickoffs reached/);
+file.updated="2026-10-31T10:00:00\u002b00:00";
+Object.assign(shift,{previous_start:a,current_start:b,id:"<bad>"});
+assert.match(html(),/Later.*Before both/s);
+assert.doesNotMatch(html(),/<bad>|Verified final|Overdue/);
+assert.doesNotMatch(weeklyRevisionPanel(info),/Changed weekly kickoff times/);
+""")
+
     def test_lost_kickoffs_open_weekly_review_and_identify_the_previous_time(self):
         self.run_script(r"""
 const info={previous:"abcdef1234",added:0,newer:2,same:0,conflicts:[]};
