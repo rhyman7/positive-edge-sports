@@ -1052,11 +1052,16 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
                if entry.pending_forecast is not None}
     if pending:
         audit["pendingForecasts"] = pending
+    rated_at = utc(epa["generatedAt"])
     if "scheduleCommittedAt" in refs:
         clocks = refs["scheduleCommittedAt"]
         check(isinstance(clocks, dict) and league in clocks)
         audit["scheduleCommittedAt"] = utc(clocks[league]).isoformat()
-        _schedule_commit(audit, _coverage_weeks(audit), now)
+        committed = _schedule_commit(audit, _coverage_weeks(audit), now)
+        if rated_at.replace(microsecond=0) > committed:
+            raise SourceFormatError(f"{league.upper()} ratings generated after commit")
+        if report_time and report_time.replace(microsecond=0) > committed:
+            raise SourceFormatError("NFL injury report generated after commit")
     if archive_commit is not None and (audit["overdue"] or "scheduleCommittedAt" in audit or archive_pending):
         audit["boardCommittedAt"] = archive_commit.isoformat()
     check(len(audit["gaps"]) + len(verified) == evaluation["finals"] + audit["overdue"])
@@ -1070,7 +1075,7 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
         generated=generated.isoformat(),
         week=int(epa["throughWeek"]),
         plays=int(epa["playsUsed"]),
-        ratedAt=utc(epa["generatedAt"]).isoformat(),
+        ratedAt=rated_at.isoformat(),
         conflicts=conflicts,
         unresolved=unresolved,
         undatedBoard=undated,
@@ -3346,6 +3351,23 @@ def current_football_gaps(data, now):
     return counts
 
 
+def _review_week_names(folder, supplied):
+    """Recover excluded filenames without fetching or opening unindexed weeks."""
+    path = folder / "revisions.json"
+    refs = read(path) if path.exists() else {}
+    if "weekFiles" not in refs:
+        return supplied
+    saved = refs["weekFiles"]
+    check(isinstance(saved, dict) and saved.keys() == {"nfl", "cfb"})
+    names = {}
+    for league, stems in saved.items():
+        check(isinstance(stems, list) and all(isinstance(s, str) for s in stems))
+        names[league] = set(stems)
+        check(len(names[league]) == len(stems))
+    check(supplied is None or supplied == names)
+    return names
+
+
 def football_review(folder, *, require_forward=False, week_names=None, arrivals=None,
                     archive_additions=None, score_revisions=None, archive_pending=None):
     """Validate both football leagues together at one instant."""
@@ -3372,6 +3394,7 @@ def football_review(folder, *, require_forward=False, week_names=None, arrivals=
     # checks is optional. Do not expose a partial summary if a later step fails.
     lines = []
     try:
+        week_names = _review_week_names(folder, week_names)
         for league, data in snapshot.items():
             indexed = check_week_inventory(league, data, now)
             if week_names is not None:

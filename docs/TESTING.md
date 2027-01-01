@@ -1640,3 +1640,9 @@ Run `PYTHONPATH=tests python -m unittest test_evaluation test_refresh -k replay_
 Run `PYTHONPATH=tests python -m unittest test_refresh test_evaluation -k replay_files -k football_collection -k archive_replay -k replay_commit`. Check pinned and current collections. Edit a weekly final, archive score or log entry without advancing the clock. Remove a college exclusion, change an optional file or add an empty archive week. Each replay must stop before replacing earlier evidence or rendering a partial report. Restore the bytes and compare with a legacy replay at the same build time.
 
 On private inputs, check the collected file checksums independently. Compare both normalized snapshots and the coverage lines at one instant with and without the new mapping. Keep the mapping out of HTML and logs. The existing frozen snapshot digests remain part of the cohort checks.
+
+## Replay schedule coverage and source times · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_refresh -k replay_week_files -k remote_week_gaps -k collection_reads_only -k football_collection -k schedule_commit -k identical_weekly_file -k score_arrivals_reconcile`. Compare coverage from a refresh, a legacy folder with supplied names and a replay with only the recorded names. Include zero-padded aliases, an excluded file inside the index range and a genuine gap. Confirm that no excluded content is fetched. Check missing leagues, duplicates, invalid names, extra local weeks and conflicting lists. A failure must leave prior coverage intact.
+
+Use equivalent UTC offsets for the ratings and NFL report clocks. Keep fractions in the commit second and reject a timestamp one second later, even when the other league has a later commit. Compare grades and score arrival counts with the baseline.

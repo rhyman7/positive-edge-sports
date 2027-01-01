@@ -3126,3 +3126,13 @@ The standalone build and 680 automated tests passed, including nine focused chec
 NFL `75fb529ef1`, college `7bf3769b60` and board `95d346963b` retained the 30 NFL and 37 college cohort entries. All 15 NFL and seven college weekly starts in the next seven days matched the board. Five December 31 games still lacked both scores, with three college checks overdue.
 
 Next, check for updated files at the remaining January 1 six-hour marks of 1:30 a.m. Eastern for college and 2:15 a.m. for the NFL. Reconcile new scores with unique original archive entries across weeks. College Week 20 needs an update before noon and the 8 p.m. start also needs a newer board.
+
+## Reproduce schedule coverage on offline review · January 1, 2027
+
+Offline football reviews now preserve warnings about weekly files outside the season index. The private collection records numeric filenames only for excluded files. Reviews reject conflicting inventories and ratings or NFL injury reports generated after the league commit. Models, grading, exclusions and the original cohort are unchanged.
+
+The standalone build, 683 automated tests and ten focused checks passed. The Chromium launcher could not find its executable. A private collection using 74 GitHub files produced identical snapshots and coverage with saved names, supplied names and the legacy format at the same instant. The original forecast history and exclusion checks passed. The page omitted the private file mappings.
+
+At 2:53 a.m. Eastern, NFL `9e78cd1683`, college `7bf3769b60` and board `81b68ad944` retained 30 NFL and 37 college cohort entries. All 15 NFL and seven college starts in the next seven days matched the board. Four college games and one NFL game from December 31 still lacked both scores after six hours.
+
+Next, check newer weekly and archive files for those five games and reconcile against unique original entries across weeks. For the January 1 college schedule, look for Week 20 generated at or after 1:30 a.m. Eastern and collected before noon. The 8 p.m. start still needs a board generated at or after 8 p.m. Eastern on December 31.

@@ -455,6 +455,7 @@ def collect(tmp, pinned, *, football_only=False, since_board=None, since_schedul
             files = {Path(p).stem for p in selected if p.startswith("data/weeks/")}
             week_file_coverage(indexed, files)
             week_names[repo] = files
+            refs.setdefault("weekFiles", {})[repo] = sorted(files)
             allowed = {f"data/weeks/{n}.json" for n in indexed}
             selected = [p for p in selected if not p.startswith("data/weeks/") or p in allowed]
             remaining = [p for p in selected if p != index]

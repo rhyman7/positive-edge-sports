@@ -723,6 +723,8 @@ class PrivateOutput(unittest.TestCase):
         ), redirect_stdout(StringIO()):
             names = refresh.collect(self.folder, True)
             self.assertEqual(names["nfl"], {"1", "01", "2", "4"})
+            refs = json.loads((self.folder / "revisions.json").read_bytes())
+            self.assertEqual(refs["weekFiles"], {"nfl": ["01", "1", "2", "4"]})
             self.assertEqual(reads[0], "data/season.json")
             self.assertCountEqual(reads[1:], ["data/weeks/1.json", "data/weeks/4.json"])
             self.assertFalse((self.folder / "nfl/data/weeks/2.json").exists())
@@ -1333,8 +1335,10 @@ class PrivateOutput(unittest.TestCase):
         cfb["weeklyV1"].append(["second", 4, *cfb["weeklyV1"][0][2:]])
         names = {"cfb": {"1", "01", "02", "4", "9"}, "nfl": {"1"}}
         lines = []
+        refs = {"nfl": "a"*40, "cfb": "b"*40, "fb-value-board": "c"*40,
+                "weekFiles": {k: sorted(v) for k, v in names.items()}}
         with patch("season.datetime") as clock, patch(
-            "season.integrate", side_effect=[deepcopy(nfl), deepcopy(cfb), nfl, cfb]
+            "season.integrate", side_effect=lambda _, league, now: deepcopy({"nfl": nfl, "cfb": cfb}[league])
         ), patch("season.season_page", return_value=self.html) as page:
             clock.now.return_value = now
             with patch("refresh.collect", return_value=names), redirect_stdout(StringIO()) as log:
@@ -1342,11 +1346,44 @@ class PrivateOutput(unittest.TestCase):
             page.assert_not_called()
             season.render_review(self.folder, coverage=lines, week_names=names)
             self.assertEqual(log.getvalue().splitlines()[1:], lines)
+            (self.folder / "revisions.json").write_text(json.dumps(refs))
+            replay = []
+            season.render_review(self.folder, coverage=replay)
+            self.assertEqual(replay, lines)
         rendered = page.call_args.args[0]["cfb"]["audit"]["inventory"]
         self.assertEqual(rendered["unlisted"], ["01", "02", "9"])
         self.assertEqual(rendered["gaps"], [3])
         self.assertIn("  Outside season index | 01.json, 02.json, 9.json | excluded", lines)
         self.assertEqual(lines.count("  No index entry or file | week 3 | games unknown"), 1)
+
+    def test_replay_week_files_reject_incomplete_or_conflicting_lists_before_render(self):
+        now = forward.CUTOFF
+        names = {"nfl": {"1"}, "cfb": {"1", "02"}}
+        cases = [(None, None), ({"nfl": ["1"]}, None), ({"nfl": ["1"], "cfb": ["1", "03"]}, names)]
+        for value in ([], ["02"], ["1", "1"], ["1", "private"], [1], "1"):
+            cases.append(({"nfl": ["1"], "cfb": value}, None))
+        for saved, supplied in cases:
+            with self.subTest(saved=saved), patch("season.datetime") as clock, patch(
+                "season.integrate", side_effect=lambda *_: self.football_snapshot(now, frozen=False)
+            ), patch("season.season_page") as page:
+                clock.now.return_value = now
+                (self.folder / "revisions.json").write_text(json.dumps(dict(weekFiles=saved)))
+                coverage = ["prior"]
+                with self.assertRaisesRegex(refresh.SourceFormatError, "^Inconsistent football review$"):
+                    season.render_review(self.folder, coverage=coverage, week_names=supplied)
+                self.assertEqual(coverage, ["prior"])
+                page.assert_not_called()
+
+    def test_replay_week_files_reject_extra_local_week_even_if_git_excluded_it(self):
+        now = forward.CUTOFF
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        nfl["audit"]["inventory"]["unlisted"] = ["02"]
+        saved = {"nfl": ["1", "02"], "cfb": ["1"]}
+        (self.folder / "revisions.json").write_text(json.dumps(dict(weekFiles=saved)))
+        with patch("season.datetime") as clock, patch("season.integrate", side_effect=[nfl, cfb]):
+            clock.now.return_value = now
+            with self.assertRaisesRegex(refresh.SourceFormatError, "^Inconsistent football review$"):
+                season.football_review(self.folder)
 
     def test_swapped_week_totals_stop_both_refresh_modes_before_render(self):
         now = forward.CUTOFF + timedelta(days=1)
@@ -1492,6 +1529,7 @@ class PrivateOutput(unittest.TestCase):
                 self.assertEqual(refs.pop("boardCommittedAt"), forward.CUTOFF.isoformat())
                 self.assertEqual(refs.pop("scheduleCommittedAt"),
                                  {league: forward.CUTOFF.isoformat() for league in ("nfl", "cfb")})
+                self.assertEqual(refs.pop("weekFiles"), {"nfl": ["1"], "cfb": ["1"]})
                 files = refs.pop("footballFiles")
                 for name in ["nfl/data/season.json", "cfb/data/weeks/1.json",
                              "fb-value-board/data/forecast_log/known_bad.csv",
@@ -2598,6 +2636,27 @@ class PrivateOutput(unittest.TestCase):
             with self.assertRaises(ValueError):
                 season.integrate(self.folder, "nfl", now)
 
+    def test_replay_schedule_commit_bounds_ratings_and_injury_report(self):
+        write, now = self.verified_nfl_fixture()
+        clocks = dict(nfl="2026-12-12T19:00Z", cfb=now.isoformat())
+        ratings = "nfl/data/epa.json"
+        report = "nfl/data/injuries.json"
+        inputs = {ratings: json.loads((self.folder / ratings).read_bytes()), report: dict(injuries=[])}
+        for path, data in inputs.items():
+            write(path, dict(data, generatedAt="2026-12-12T14:00:00.999999-05:00"))
+        baseline = season.integrate(self.folder, "nfl", now)
+        write("revisions.json", dict(scheduleCommittedAt=clocks))
+        review = season.integrate(self.folder, "nfl", now)
+        for key in ("reportTime", "ratedAt"):
+            self.assertEqual(review[key], "2026-12-12T19:00:00.999999+00:00")
+        self.assertEqual(review["evaluation"], baseline["evaluation"])
+        for path, label in ((ratings, "ratings"), (report, "injury report")):
+            with self.subTest(path=path):
+                write(path, dict(inputs[path], generatedAt="2026-12-12T14:00:01-05:00"))
+                with self.assertRaisesRegex(refresh.SourceFormatError, f"^NFL {label} generated after commit$"):
+                    season.integrate(self.folder, "nfl", now)
+                write(path, dict(inputs[path], generatedAt="2026-12-12T19:00Z"))
+
     def test_changed_archive_gaps_retain_exact_unscored_games_only(self):
         write, now = self.verified_nfl_fixture()
         path = "nfl/data/weeks/1.json"
@@ -2840,6 +2899,8 @@ class PrivateOutput(unittest.TestCase):
         week["schedule"]["games"][0].update(awayScore=None, homeScore=None)
         week["generatedAt"] = "2026-12-12T17:59:59.999999Z"
         write(path, week)
+        ratings = "nfl/data/epa.json"
+        write(ratings, dict(json.loads((self.folder / ratings).read_bytes()), generatedAt=week["generatedAt"]))
         baseline = season.integrate(self.folder, "nfl", now)
         due = refresh.utc("2026-12-12T18:00Z")
         refs, arrivals, edits = self.collect_weekly_changes(
@@ -3023,6 +3084,9 @@ class PrivateOutput(unittest.TestCase):
         self.assertEqual(edits, {"nfl": {}})
         self.assertNotIn(game["id"].encode(), refs)
         self.assertEqual(list(arrivals["nfl"]), [game["id"]])
+        # The second league below uses a synthetic one-week snapshot.
+        refs = json.loads(refs)
+        refs["weekFiles"]["cfb"] = ["1"]
         for result, key, alert in [
             (dict(away_score=14, home_score=21), "verified", None),
             (dict(away_score=14, home_score=22), "conflict", "conflicting scores"),
@@ -3055,7 +3119,7 @@ class PrivateOutput(unittest.TestCase):
 
         # The saved source metadata cannot supply verification or timing outcomes.
         for key in ("scoreArrivals", "scoreArrivalTiming", "scoreRevisions"):
-            forged = json.loads(refs)
+            forged = deepcopy(refs)
             forged["scheduleComparisons"]["nfl"][key] = []
             write("revisions.json", forged)
             with self.assertRaises(ValueError):

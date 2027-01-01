@@ -1477,3 +1477,9 @@ A local folder can change after collection. When the selected board commit time 
 ## Compare football inputs with the bytes collected from Git · December 31, 2026
 
 A weekly final or a forecast exclusion can change without a new timestamp. Record SHA-256 checksums from the Git reads in the private revisions file. Check the bytes passed to each parser and compare the archive file list before counting duplicate IDs. Refuse the whole review on a mismatch so a removed exclusion or duplicate cannot restore a grade. Keep the independent frozen roster checks. The checksums detect accidental changes while the original revisions file is intact. They cannot authenticate a replacement folder. Older folders without this metadata retain their existing validation.
+
+## Preserve weekly coverage evidence on replay · January 1, 2027
+
+A folder containing only indexed files cannot distinguish an excluded file from a missing week. Store both leagues’ numeric filenames in private revision metadata. Keep leading zeros and recompute gaps from the original index and filenames. Do not fetch excluded contents. Reject conflicting lists so a replay cannot silently replace the recorded warnings.
+
+Apply the weekly file clock rule to ratings and the NFL injury report from the same commit. Compare UTC seconds because Git records whole seconds. Retain full precision for the displayed source times. Older folders can only use the evidence they contain.
