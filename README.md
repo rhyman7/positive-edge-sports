@@ -507,6 +507,8 @@ For a specific week, expand **Data health → Weekly schedule files**. In the Re
 
 To find college games with incomplete team identifiers, open **Data health → Weekly results across the season** and expand the result gaps. Choose **Any missing key** under **Weekly team keys**. The matchup shows which side lacks an identifier. If several patterns occur, you can filter by away, home or both. Combine this with Week or Archive status to investigate a specific file. **No missing key flagged** does not guarantee a unique team match or a verified result.
 
+Preflight counts a named college team with a placeholder key such as `TBA` as missing its identifier. The game stays in weekly coverage. Check the affected side in **Weekly team keys**. The placeholder cannot create a second school for the same abbreviation or block other games that have valid keys.
+
 A pending opponent does not count as a missing key. A named team without a weekly identifier stays out of team history and personal grading, even if the same abbreviation appears in another week. Check a newer weekly file for both identifiers.
 
 In **Data health → Weekly results across the season**, open the result gaps and select **Result file age**. Combine **Within 24 hours** with **Before kickoff** under **Status and weekly file timing** to find overdue games whose recent file could not yet report a final. Check a newer weekly file and the matching archive before treating a score as verified. The age labels also appear in team result gaps.

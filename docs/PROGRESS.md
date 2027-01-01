@@ -3164,3 +3164,11 @@ Data health now shows changes to live log and freeze checks even when weekly lis
 The standalone build and 692 automated tests passed, including three new synthetic tests. Both the release and weekly browser suites stopped before running because the Chromium executable was missing. The NFL, college and board revisions still match the 4:59 a.m. Eastern replay. No new scores were verified.
 
 Next, reconcile the five outstanding December 31 results when the weekly files and unique original archive entries across weeks are available. Check college Week 20 for a January 1 update generated at or after 1:30 a.m. Eastern and collected before noon. The 8 p.m. college kickoff also needs a newer board.
+
+## Isolate college placeholder keys · January 1, 2027
+
+College preflight and season review now count placeholder team identifiers as missing. They cannot make a valid abbreviation ambiguous in another game. Affected starts remain in the weekly totals, and missing keys cannot assign a verified score to a team or notebook entry. Raw edits still trigger revision checks. The models, exclusions, adverse results and original 67-game cohort are unchanged.
+
+The standalone build and 696 automated tests passed, including four new synthetic tests. The release and weekly browser checks could not launch because Chromium was missing. At 6:54 a.m. Eastern, a private replay of the college index and all 16 weekly files at `81971faf3c` matched the parent commit on the preflight report, team mappings, key availability and all 949 weekly listings. Four college scores remained overdue. No new results were verified.
+
+Next, check for a fresher Week 20 file before the first January 1 kickoff at noon Eastern. The current file exceeds the 24-hour limit at all three January 1 college starts. The evening game also needs a newer board. Reconcile the four college and one NFL December 31 games against unique original archive entries across weeks when the sources update.

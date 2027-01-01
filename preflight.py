@@ -101,6 +101,16 @@ def resolved_codes(away, home):
     return a != b and not {"", "TBD", "TBA"}.intersection((a, b))
 
 
+def college_team_key(team):
+    """Treat placeholder keys as missing. Preserve real identifiers exactly."""
+    key = team["key"]
+    if key is None or key == "":
+        return None
+    if not isinstance(key, str) or not key.strip():
+        raise ValueError("Invalid college keys")
+    return None if key.strip().upper() in {"TBD", "TBA"} else key
+
+
 def pending_opponents(game):
     """Accept only explicit, unscored college opponent placeholders."""
     teams = [game["away"], game["home"]]
@@ -400,8 +410,8 @@ class _CollegeAssignments:
             for side in ("away", "home"):
                 # A missing key leaves the other side independently checkable.
                 # School abbreviations and display names can be shared.
-                key = game[side]["key"]
-                if not key or key.strip().upper() in {"TBD", "TBA"}:
+                key = college_team_key(game[side])
+                if key is None:
                     continue
                 if (kickoff, key) in self.kickoffs:
                     raise SourceFormatError("Overlapping college kickoffs")
@@ -508,13 +518,19 @@ def _week_recheck(week, report, events, now):
     return (not immediate, delay, number), row
 
 
-def _comparison_events(league, week, events):
+def _comparison_events(league, week, events, *, raw_keys=False):
     """Keep source mappings local to the two-snapshot check."""
     college = league == "CFB"
     games = week["weekGames"] if college else week["schedule"]["games"]
     for game in games:
         gid = game["id"]
-        mapping = tuple(game[side]["key"] if college else game[side] for side in ("away", "home"))
+        if college:
+            mapping = tuple(
+                game[side]["key"] if raw_keys else college_team_key(game[side])
+                for side in ("away", "home")
+            )
+        else:
+            mapping = (game["away"], game["home"])
         row = dict(events[gid], week=week["week"], mapping=mapping)
         if not college:
             row["provider"] = _nfl_provider_event(game)
@@ -536,7 +552,8 @@ class WeeklyEvidence:
         _, events = _inspect_entry(
             self.league, self.season, self.indexed[number], week, self.clock, assignments=self.assignments
         )
-        rows = dict(_comparison_events(self.league, week, events))
+        # Preserve even placeholder spelling changes for same-clock conflicts.
+        rows = dict(_comparison_events(self.league, week, events, raw_keys=True))
         self.events.update(rows)
         return rows
 
@@ -1460,12 +1477,9 @@ def _inspect_entry(league, season, entry, week, now, *, assignments):
                 if code is not None and (not isinstance(code, str) or len(code) > 40):
                     raise SourceFormatError("Invalid college team code")
             placeholders = pending_opponents(game)
-            keys = [game[x]["key"] for x in ("away","home")]
-            sides = [game[x]["name"] for x in ("away","home")]
-            present = [k for k in keys if k is not None and k != ""]
-            if any(not isinstance(k, str) or not k.strip() for k in present):
-                raise ValueError("Invalid college keys")
-            if len(present) < 2:
+            keys = [college_team_key(game[x]) for x in ("away", "home")]
+            sides = [game[x]["name"] for x in ("away", "home")]
+            if None in keys:
                 unresolved += 1
             elif keys[0] == keys[1]:
                 raise ValueError("Invalid college keys")

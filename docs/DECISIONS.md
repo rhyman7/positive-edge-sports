@@ -1501,3 +1501,9 @@ Use one weekly event ID per row, even when both teams are selected. Keep simulta
 A live log or freeze warning can change independently of a weekly score. Compare the two saved checks only for identical event IDs, weeks, ordered team codes and exact kickoffs at or before both builds. Exclude games with a weekly final in either review, including a withdrawn final.
 
 Validate each review against its own archive evidence. A missing check in an older file cannot establish a change. If a supplied list is inconsistent, suppress the forecast comparison while retaining independently valid weekly evidence. Never use imported labels for grading, proof of publication or cohort selection.
+
+## Keep placeholder keys out of college team mappings · January 1, 2027
+
+Use the same missing-key rule for college kickoff checks, preflight counts, team lookup and local mapping comparisons. Recognize TBA and TBD variants regardless of case or surrounding whitespace. Preserve real key spelling exactly. Continue to reject inconsistent explicit TBD opponent records before processing keys.
+
+A restored key alone cannot identify a school change. Keep raw key edits visible in revision checks so an unchanged file timestamp cannot hide an edit. Count a game missing both keys once. Keep its weekly result evidence separate from team history and personal grading.

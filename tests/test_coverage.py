@@ -1478,7 +1478,7 @@ class PendingOpponents(unittest.TestCase):
     def test_result_gaps_identify_missing_keys_without_assigning_teams(self):
         for away, home, side in [
             (None, "Beta", "away"), ("Alpha", "", "home"), ("", None, "both"),
-            ("Alpha", "Beta", None),
+            ("Alpha", " TBA ", "home"), ("tbd", "TBA", "both"), ("Alpha", "Beta", None),
         ]:
             with self.subTest(side=side):
                 events, names, _ = self.load(
@@ -1535,6 +1535,47 @@ class PendingOpponents(unittest.TestCase):
         self.assertEqual(
             weekly_index(events, set()), [["101", 20, "TBD", "TBD", None, None]]
         )
+
+    def test_placeholder_keys_leave_other_games_with_the_same_codes_usable(self):
+        # A real key from a different game cannot fill the placeholder either.
+        beta = dict(name="Beta", abbr="B", key="Beta")
+        self.manifest["weeks"][0].update(games=2, ids=["101", "102"])
+        for key in ("TBA", " tBd ", "tba"):
+            with self.subTest(key=key), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                (folder / "weeks").mkdir()
+                games = [
+                    dict(self.game, away=dict(self.team, key=key), home=beta),
+                    dict(self.game, id="102", start=event(26)["time"].isoformat(),
+                         away=self.team, home=beta),
+                ]
+                week = dict(season=2026, week=20, generatedAt=NOW.isoformat(), weekGames=games)
+                (folder / "weeks/20.json").write_text(json.dumps(week))
+                events, names, count = schedules(folder, "cfb", self.manifest, NOW)
+                self.assertEqual(count, 1)
+                self.assertEqual(names, {"A": {"Alpha"}, "B": {"Beta"}})
+                self.assertEqual(weekly_key_index(events), [["101", "away"], ["102", "present"]])
+                listings, blocked = weekly_listings(events, set(), names, {"Alpha", "Beta"}, NOW)
+                self.assertEqual([row["id"] for row in listings], ["102"])
+                self.assertEqual(blocked, {"101": "Missing weekly team key"})
+
+    def test_placeholder_keys_cannot_assign_verified_scores_to_teams(self):
+        events, names, count = self.load(
+            start=event(-8)["time"].isoformat(), completed=True,
+            away=dict(self.team, key="TBA", score=7),
+            home=dict(name="Beta", abbr="B", key="TBA", score=10),
+        )
+        self.assertEqual(count, 1)
+        self.assertFalse(names)
+        self.assertEqual(weekly_key_index(events), [["101", "both"]])
+        verified = {"101"}
+        self.assertEqual(weekly_index(events, verified)[0][-1], [7, 10])
+        names = {"A": {"Alpha"}, "B": {"Beta"}}
+        teams = {"Alpha", "Beta"}
+        self.assertEqual(notebook_outcomes(events, names, teams, verified), {})
+        self.assertEqual(football_history(events, names, teams, verified), ({"Alpha": [], "Beta": []}, {}))
+        checks = notebook_checks(events, names, teams, {}, verified, {}, {}, NOW)
+        self.assertEqual(checks["101"]["reason"], "Missing weekly team key")
 
     def test_missing_key_does_not_hide_malformed_other_key(self):
         for bad in ("  ", 0, False, []):

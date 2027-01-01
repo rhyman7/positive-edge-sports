@@ -25,7 +25,7 @@ from evaluation import (
 )
 from preflight import (
     CHANGED_INPUT, FILE_LIMIT, NFL_PLAYOFF_WEEKS, SCHEDULE_WINDOW, SCORE_DELAY, SourceFormatError,
-    WEEK_CHANGE_FIELDS, WEEK_REVIEW_FIELDS, checked_weeks, in_window, overdue, pending_nfl_round,
+    WEEK_CHANGE_FIELDS, WEEK_REVIEW_FIELDS, checked_weeks, college_team_key, in_window, overdue, pending_nfl_round,
     resolved_codes, score_file_timing, source_bytes, source_json, utc, valid_college_id, valid_weekly_pair,
     validate_weekly_final, week_files, week_file_coverage, window_entry_24h,
 )
@@ -73,13 +73,14 @@ def schedules(folder, league, manifest, now, *, pending_updates=None, file_hashe
         for g in week["weekGames"] if college else week["schedule"]["games"]:
             check(g["id"] not in events)
             event = validated[g["id"]]
+            keys = {side: college_team_key(g[side]) if college else g[side] for side in SIDES}
             for code, side in zip(event["codes"], SIDES):
-                key = g[side]["key"] if college else g[side]
+                key = keys[side]
                 if code and key:
                     names[code].add(key)
             events[g["id"]] = dict(
                 **event,
-                resolved=not college or all(g[s]["key"] for s in SIDES),
+                resolved=all(keys.values()),
                 week=week["week"],
             )
             if college:
@@ -87,7 +88,7 @@ def schedules(folder, league, manifest, now, *, pending_updates=None, file_hashe
                 # missing key from the same abbreviation in another week.
                 missing = [
                     side for side in SIDES
-                    if g[side]["name"] != "TBD" and not g[side]["key"]
+                    if g[side]["name"] != "TBD" and not keys[side]
                 ]
                 if missing:
                     events[g["id"]]["missing_key_side"] = (

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from preflight import SourceFormatError, inspect, inspect_season, utc
+from preflight import SourceFormatError, WeeklyEvidence, inspect, inspect_season, utc, weekly_event_changes
 from season import schedules
 
 
@@ -795,6 +795,39 @@ class Rechecks(unittest.TestCase):
         self.assertEqual(replaced["current_only"], {"new_listing": 1})
         self.assertEqual(replaced["boundary_file_times"], {})
         self.assertEqual(replaced["older_file_weeks"], [])
+
+    def test_placeholder_edits_at_same_timestamp_still_change_refresh_evidence(self):
+        hour = timedelta(hours=1)
+        self.add(0, hour, [hour])
+        week = json.loads((self.folder / "weeks/0.json").read_text())
+        school = week["weekGames"][0]["away"]
+        school["key"] = None
+        before = WeeklyEvidence("CFB", self.manifest, self.now).add(0, week)
+        school["key"] = " TBA "
+        after = WeeklyEvidence("CFB", self.manifest, self.now).add(0, week)
+        self.assertNotEqual(before, after)
+        changes, = weekly_event_changes(before, after)
+        self.assertEqual(changes["schedule"], 1)
+
+    def test_placeholder_key_recovery_does_not_invent_a_team_change(self):
+        hour = timedelta(hours=1)
+        self.add(0, 2 * hour, [hour, 2 * hour, 3 * hour])
+        path = self.folder / "weeks/0.json"
+        week = json.loads(path.read_text())
+        restored, lost, changed = week["weekGames"]
+        restored["away"]["key"] = " TBA "
+        path.write_text(json.dumps(week))
+        previous = self.save_previous()
+        restored["away"]["key"] = "Alpha"
+        lost["home"]["key"] = "tBd"
+        changed["home"]["key"] = "Other school"
+        path.write_text(json.dumps(week))
+        report = inspect_season("CFB", self.manifest, self.folder, self.now, previous=previous)
+        self.assertEqual(report["upcoming_7d"], 3)
+        self.assertEqual(report["unresolved_pairings"], 1)
+        self.assertEqual(report["team_mapping_changes"], dict(
+            games=1, sides={"home": 1}, review_weeks=[0]))
+        self.assertEqual(report["schedule_7d"]["shared"], {"still_recent": 2})
 
     def test_changed_college_keys_cannot_resolve_gaps_or_confirm_unchanged_finals(self):
         hour = timedelta(hours=1)
