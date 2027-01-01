@@ -3136,3 +3136,13 @@ The standalone build, 683 automated tests and ten focused checks passed. The Chr
 At 2:53 a.m. Eastern, NFL `9e78cd1683`, college `7bf3769b60` and board `81b68ad944` retained 30 NFL and 37 college cohort entries. All 15 NFL and seven college starts in the next seven days matched the board. Four college games and one NFL game from December 31 still lacked both scores after six hours.
 
 Next, check newer weekly and archive files for those five games and reconcile against unique original entries across weeks. For the January 1 college schedule, look for Week 20 generated at or after 1:30 a.m. Eastern and collected before noon. The 8 p.m. start still needs a board generated at or after 8 p.m. Eastern on December 31.
+
+## Compare weekly gaps and excluded files · January 1, 2027
+
+Data health now compares weekly file warnings in two private reviews, including when no events changed. The table groups filenames by week and distinguishes missing files inside the indexed range, excluded aliases, indexed weeks and pending NFL rounds. Older reviews without either list retain the event comparison. No change to models, grading, exclusions or adverse evidence.
+
+The standalone build and 686 automated tests passed, including three new checks using synthetic reviews. Both browser suites stopped at launch because the Chromium executable was missing. A private Node check on the rendered page confirmed four unchanged college index gaps in Weeks 16–19. These gaps do not establish missing games.
+
+At 3:52 a.m. Eastern, college `81971faf3c` had the same index and all 16 weekly files were byte-identical to `7bf3769b60`. The 74-file review with NFL `9e78cd1683` and board `81b68ad944` passed original forecast history and exclusion checks, retained all 30 NFL and 37 college cohort entries and matched all 22 weekly starts in the next seven days. Four December 31 college games and one NFL game still lacked both scores.
+
+Next, check for a Week 20 update generated at or after 1:30 a.m. Eastern and obtained before noon on January 1. The 8 p.m. start still needs a newer board. Reconcile incoming scores against unique original archive entries across weeks.

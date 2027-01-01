@@ -1646,3 +1646,9 @@ On private inputs, check the collected file checksums independently. Compare bot
 Run `PYTHONPATH=tests python -m unittest test_refresh -k replay_week_files -k remote_week_gaps -k collection_reads_only -k football_collection -k schedule_commit -k identical_weekly_file -k score_arrivals_reconcile`. Compare coverage from a refresh, a legacy folder with supplied names and a replay with only the recorded names. Include zero-padded aliases, an excluded file inside the index range and a genuine gap. Confirm that no excluded content is fetched. Check missing leagues, duplicates, invalid names, extra local weeks and conflicting lists. A failure must leave prior coverage intact.
 
 Use equivalent UTC offsets for the ratings and NFL report clocks. Keep fractions in the commit second and reject a timestamp one second later, even when the other league has a later commit. Compare grades and score arrival counts with the baseline.
+
+## Weekly file warnings in private comparisons · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k week_file_warnings`. Check two snapshots with identical events and changes to gaps, padded aliases and files outside the indexed range. Test Week 0, pending NFL rounds, duplicate filenames, an alias alongside its canonical file, missing legacy metadata and a malformed second upload after a valid comparison. Verify the original notebook and verified counts remain intact.
+
+In a browser, open Data health → Compare weekly schedules and results. Check that changed warnings expand automatically and that unchanged warnings can be opened with the keyboard. Verify each affected week has a row heading and that the table scrolls inside its labeled region on a narrow display.

@@ -1483,3 +1483,9 @@ A weekly final or a forecast exclusion can change without a new timestamp. Recor
 A folder containing only indexed files cannot distinguish an excluded file from a missing week. Store both leagues’ numeric filenames in private revision metadata. Keep leading zeros and recompute gaps from the original index and filenames. Do not fetch excluded contents. Reject conflicting lists so a replay cannot silently replace the recorded warnings.
 
 Apply the weekly file clock rule to ratings and the NFL injury report from the same commit. Compare UTC seconds because Git records whole seconds. Retain full precision for the displayed source times. Older folders can only use the evidence they contain.
+
+## Compare weekly file warnings independently of games · January 1, 2027
+
+A week can change from a gap to an excluded file without adding a single game. Compare the warnings recorded in each private review. Group numeric filenames by week while retaining leading zeros, count each week once and include empty NFL playoff rounds in the index range. Only call a week a gap between two indexed weeks.
+
+Recompute gaps before displaying imported evidence. Reject contradictory or malformed lists and clear the prior comparison on failure. If an older review lacks both lists, keep the event comparison available. No excluded file supplies teams, scores or forecast evidence.

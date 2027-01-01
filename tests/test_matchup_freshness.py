@@ -31,6 +31,100 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def test_week_file_warnings_survive_zero_event_changes(self):
+        self.run_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const updated="2026-10-29T12:00:00+00:00";
+const snapshot=(unlisted,gaps)=>({
+  weeklyV1:[["1",0,"A","B",null,null],["2",4,"C","D",null,null]],
+  audit:{weeklyCount:2,verified:0,inventory:{unlisted,gaps,weeks:[0,4].map(week=>
+    ({week,updated,games:1,missing:1,verified:0,unverified:0}))}},
+  evaluation:{finals:0}
+});
+const prior=snapshot(["00","02","9"],[1,3]);
+d=snapshot(["1","01","04"],[2,3]);
+const initial=JSON.stringify([prior,d,notes]);
+document.getElementById=()=>({addEventListener(){}});
+const status={}, output={insertAdjacentHTML(where,html){this.innerHTML+=html}};
+const compare=()=>compareSchedule(prior,updated,status,output);
+compare();
+assert.match(status.textContent,/0 changed events/);
+assert.match(status.textContent,/Weekly file warnings · 5 changed · 1 unchanged/);
+assert.match(output.innerHTML,/aria-label="Weekly file warnings"/);
+assert.match(output.innerHTML,/Indexed · 0.json<br>Excluded · 00.json/);
+assert.match(output.innerHTML,/Index gap<\/td><td>Excluded · 01.json, 1.json/);
+assert.match(output.innerHTML,/Excluded · 02.json<\/td><td>Index gap/);
+assert.match(output.innerHTML,/Index gap<\/td><td>Index gap/);
+assert.match(output.innerHTML,/Indexed · 4.json<br>Excluded · 04.json/);
+assert.match(output.innerHTML,/Excluded · 9.json<\/td><td>Outside indexed range/);
+assert.doesNotMatch(output.innerHTML,/id="weekChanges"|id="changeWeek"/);
+assert.equal(JSON.stringify([prior,d,notes]),initial);
+delete prior.audit.inventory.unlisted;
+delete prior.audit.inventory.gaps;
+compare();
+assert.match(status.textContent,/Weekly file warning comparison unavailable/);
+assert.doesNotMatch(output.innerHTML,/Excluded ·/);
+""")
+
+    def test_week_file_warnings_validate_aliases_ranges_and_pending_rounds(self):
+        self.run_script(r"""
+league="nfl";
+const inventory={pendingRounds:[19,21],gaps:[20],unlisted:["09","22"]};
+const files=coverageFiles({weeks:new Map([[18,{}]]),built:0},inventory);
+const warnings=index=>weeklyFileWarnings(files,index);
+const before=warnings(inventory);
+const after=weeklyFileWarnings(new Map([[18,{}],[20,{}],[22,{}]]),{gaps:[19,21],unlisted:[]});
+const diff=compareFileWarnings(before,after);
+assert.match(diff.html,/Awaiting playoff listings<\/td><td>Index gap/);
+assert.match(diff.html,/Index gap<\/td><td>Indexed · 20.json/);
+assert.match(diff.html,/Excluded · 22.json<\/td><td>Indexed · 22.json/);
+assert.equal(files.size,3);
+assert.equal(warnings({}),null);
+assert.equal(warnings(undefined),null);
+const clean=warnings({gaps:[20],unlisted:[]});
+assert.match(compareFileWarnings(clean,clean).summary,/0 changed · 1 unchanged/);
+const empty=weeklyFileWarnings(new Map([[18,{}]]),{gaps:[],unlisted:[]});
+assert.equal(compareFileWarnings(empty,empty).html,"");
+for(const unlisted of [["18"],["19"],["20"],["09","09"],["<img>"],["1.json"],["000"],[9],null,"2"])
+  assert.throws(()=>warnings({...inventory,unlisted}));
+for(const gaps of [[],[20,20],[19],[20,22],["20"],null])
+  assert.throws(()=>warnings({...inventory,gaps}));
+assert.throws(()=>warnings({unlisted:[]}));
+assert.throws(()=>warnings({gaps:[20]}));
+""")
+
+    def test_week_file_warnings_reject_invalid_import_and_clear_stale_comparison(self):
+        self.run_script(r"""
+data.built="2026-10-31T12:00:00.000001+00:00";
+const updated="2026-10-29T12:00:00+00:00";
+const file={week:1,updated,games:1,missing:0,verified:1,unverified:0};
+d={season:2026,weeklyV1:[["2026_01_A_B",1,"A","B","2026-10-28T12:00:00+00:00",[3,7]]],
+   evaluation:{finals:1},audit:{weeklyCount:1,verified:1,inventory:{weeks:[file],unlisted:[],gaps:[]}}};
+const status={}, output={insertAdjacentHTML(where,html){this.innerHTML+=html},
+  replaceChildren(){this.innerHTML=""}};
+document.getElementById=id=>id==="changeStatus"?status:id==="scheduleComparison"?output:{addEventListener(){}};
+const initial=JSON.stringify([d,notes]);
+async function upload(stem){
+  const old=JSON.parse(JSON.stringify(d));
+  old.audit.inventory.unlisted=[stem];
+  const json=JSON.stringify({built:updated,leagues:{nfl:old}});
+  const input={isConnected:true,files:[{size:json.length,text:async()=>"<script>const data="+json+";\n"}]};
+  await compareReview(input);
+  assert.equal(input.disabled,false);
+  assert.equal(input.value,"");
+  assert.equal(JSON.stringify([d,notes]),initial);
+}
+(async()=>{
+  await upload("01");
+  assert.match(status.textContent,/Verified weekly results · 1 earlier, 1 now/);
+  assert.match(output.innerHTML,/<details open><summary>Weekly file warnings · 1 changed/);
+  await upload("<img>");
+  assert.match(status.textContent,/Cannot compare/);
+  assert.equal(output.innerHTML,"");
+})().catch(err=>{console.error(err);process.exitCode=1});
+""")
+
     def test_ranking_schedule_checks_exact_teams_clocks_and_result_evidence(self):
         self.run_script(r"""
 league="cfb"; page="Teams";

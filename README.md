@@ -533,6 +533,8 @@ Select **Score on a different matchup** under **Archive status** to find dispute
 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.
 
+**Weekly file warnings** compares gaps and excluded filenames by week, even when no games changed. The section opens automatically for changes. Expand it to see warnings that persisted. An indexed `1.json` and an excluded `01.json` can appear together. A gap between indexed weeks says nothing about how many games were scheduled. Older reviews without filename evidence still support event comparisons.
+
 For college football, use **Filter by weekly team key change** when it appears. **Newly missing** and **Restored** show which side lost or regained an identifier on an otherwise unchanged listing. A switch from one side to the other appears in both filters and counts once overall. Check the weekly file timestamps before treating a difference as an update. Older reviews without key information still support schedule and score comparisons.
 
 Open **Team keys missing in both reviews** to follow up even when no events changed. Filter by the side missing a key in both files or choose **Newer weekly timestamp** to see gaps that survived a weekly update. Expand a row’s timestamp to compare the file times against kickoff. A missing away key that becomes a missing home key appears only under changes. If both keys were missing and one returned, the other still appears here.

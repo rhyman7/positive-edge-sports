@@ -1,7 +1,7 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. Compare weekly file ages for games inside both seven-day windows, even if board coverage stayed the same. Games entering the window appear separately. The comparison flags added or missing weeks and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
+    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. Compare weekly file ages for games inside both seven-day windows, even if board coverage stayed the same. Games entering the window appear separately. Compare gaps and excluded filenames even when no events changed. The comparison flags added or missing weeks and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
     <div id="scheduleComparison"></div></details>`;
@@ -438,6 +438,67 @@ function coverageFiles({ weeks, built }, inventory) {
     files.set(week, row);
   }
   return files;
+}
+
+// Validate filename evidence separately from listings. A padded alias can
+// coexist with an indexed file, but never supplies games or results.
+function weeklyFileWarnings(files, inventory) {
+  const { gaps, unlisted } = inventory || {};
+  if (gaps === undefined && unlisted === undefined) return null;
+  // Weeks 0–99 have at most 98 interior gaps and 10 extra padded names.
+  if (!Array.isArray(gaps) || gaps.length > 98 ||
+      !Array.isArray(unlisted) || unlisted.length > 110) throw Error();
+  const excluded = new Map();
+  for (const stem of unlisted) {
+    if (typeof stem !== "string" || !/^\d{1,2}$/.test(stem)) throw Error();
+    const week = Number(stem);
+    if (files.has(week) && stem === String(week)) throw Error();
+    if (!excluded.has(week)) excluded.set(week, new Set());
+    const names = excluded.get(week);
+    if (names.has(stem)) throw Error();
+    names.add(stem);
+  }
+  // Match preflight.week_file_coverage, including empty NFL playoff rounds.
+  const first = Math.min(...files.keys()), last = Math.max(...files.keys());
+  let index = 0;
+  for (let week = first + 1; week < last; week++) {
+    if (files.has(week) || excluded.has(week)) continue;
+    if (gaps[index] !== week) throw Error();
+    index++;
+  }
+  if (index !== gaps.length) throw Error();
+  const warnings = new Set([...gaps, ...excluded.keys()]);
+  function describe(week) {
+    const file = files.get(week);
+    const labels = [];
+    if (file)
+      labels.push(file.pending ? "Awaiting playoff listings" : "Indexed · " + week + ".json");
+    if (excluded.has(week))
+      labels.push("Excluded · " + [...excluded.get(week)].sort().map(s => esc(s) + ".json").join(", "));
+    if (labels.length) return labels.join("<br>");
+    return warnings.has(week) ? "Index gap" : "Outside indexed range";
+  }
+  return { warnings, describe };
+}
+
+function compareFileWarnings(before, after) {
+  if (!before || !after)
+    return { summary: " Weekly file warning comparison unavailable.", html: "" };
+  const weeks = new Set([...before.warnings, ...after.warnings]);
+  if (!weeks.size) return { summary: "", html: "" };
+  let changed = 0;
+  const rows = [...weeks].sort((a, b) => a - b).map(week => {
+    const a = before.describe(week), b = after.describe(week);
+    if (a !== b) changed++;
+    return [week, a, b, a === b ? "Unchanged" : "Changed"];
+  });
+  const title = `Weekly file warnings · ${changed} changed · ${rows.length - changed} unchanged`;
+  return {
+    summary: " " + title + ".",
+    html: `<details${changed ? " open" : ""}><summary>${title}</summary>
+      <p>Each week appears once if either review recorded a warning. An index gap means the review found neither an index entry nor a file for a week between two indexed weeks. Excluded files supply no games or scores. A gap alone cannot establish that games are missing.</p>
+      ${table(["Week", "Earlier", "Current", "Comparison"], rows, "Weekly file warnings")}</details>`,
+  };
 }
 
 function coverageDiff(earlier, current, changes, clocks, keyChanges) {
@@ -2681,9 +2742,15 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const cardSummary = upcoming.rows.length
     ? ` Upcoming board-only changes · ${upcoming.rows.length}. ${boardClock}.`
     : "";
+  const oldFiles = coverageFiles(prior, earlier.audit.inventory);
+  const newFiles = coverageFiles(current, d.audit.inventory);
+  const fileWarnings = compareFileWarnings(
+    weeklyFileWarnings(oldFiles, earlier.audit.inventory),
+    weeklyFileWarnings(newFiles, d.audit.inventory),
+  );
   const coverage = coverageDiff(
-    coverageFiles(prior, earlier.audit.inventory),
-    coverageFiles(current, d.audit.inventory),
+    oldFiles,
+    newFiles,
     changes,
     Boolean(earlier.audit.inventory && d.audit.inventory),
     keyChanges,
@@ -2694,8 +2761,8 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${keySummary}${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary} ${evidence.summary}${files.summary ? " " + files.summary : ""}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
-  output.innerHTML = sources.html;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${keySummary}${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary}${fileWarnings.summary} ${evidence.summary}${files.summary ? " " + files.summary : ""}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  output.innerHTML = sources.html + fileWarnings.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
       "beforeend",
