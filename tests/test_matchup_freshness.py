@@ -123,6 +123,112 @@ d.weeklyV1.push(d.weeklyV1[0]);
 assert.match(view(),/Weekly schedule unavailable/);
 """)
 
+    def test_ranking_schedule_board_only_and_later_cards_keep_separate_clocks(self):
+        self.run_script(r"""
+league="cfb"; page="Teams";
+const updated=data.built="2026-10-24T12:00:00+00:00";
+const first="2026-10-25T12:00:00+00:00";
+const end="2026-10-31T12:00:00+00:00";
+const later="2026-10-31T12:00:00.000001+00:00";
+const pair=["Alpha","Beta"];
+const card=(id,time,matched)=>({id,time,away:"Alpha",home:"Beta",codes:["A","B"],
+  matched,weeklyAt:matched?updated:null});
+const rows=[["1",first],["2",later],["3",later],["4",later]];
+const games=[card("1",first,true),card("2",later,true),card("01",first,false),card("02",later,false)];
+const starts=games.filter(g=>g.time===first).map(g=>({id:g.id,time:first,hidden:false,weeklyAt:g.weeklyAt,
+  ...(g.matched?{status:"Shown",away:"A",home:"B",reason:"Teams and kickoff agree"}:
+    {status:"Board only",away:g.away,home:g.home,codes:g.codes,reason:"No weekly listing"})}));
+Object.assign(d,{generated:"2026-10-24T11:59:59.999999+00:00",games,weeklyListings:[],conflicts:1,
+  teams:{Alpha:[],Beta:[],Other:[]},evaluation:{finals:0},weeklyV1:rows.map(([k,t])=>[k,0,"A","B",t,null]),
+  notebookChecks:Object.fromEntries(rows.map(([id,time])=>[id,{time,updated,pair,overdue:false,reason:"Awaiting kickoff"}])),
+  audit:{starts,end,expected:1,matched:1,hidden:0,absent:0,withheld:0,onlyBoard:1,weeklyCount:4,verified:0,
+    inventory:{weeks:[{week:0,updated,games:4,missing:4,verified:0,unverified:0}]},
+    excludedBoard:[{id:"3",away:"A",home:"B",time:first,reason:"<Revised>"}],
+    idOverlaps:[{weekly:["1"],board:["01"]}]}});
+const original=JSON.stringify(d);
+const view=()=>teamScheduleContent("Alpha");
+const html=view();
+assert.match(html,/Scheduled · 4/);
+assert.match(html,/Board only · 2/);
+assert.match(html,/Same team codes and kickoff under different event IDs/);
+assert.match(html,/Event 1<.*Weekly file · Within 24 hours at kickoff.*Board · .*Over 24 hours at kickoff/s);
+assert.match(html,/Beyond seven days · Matched/);
+assert.match(html,/Withheld · &lt;Revised&gt;/);
+assert.match(html,/No upcoming entry/);
+assert.doesNotMatch(html,/<Revised>|data-team-match="[34]"/);
+for(const id of ["1","2","01","02"]) assert.ok(html.includes('data-team-match="'+id+'"'));
+const only=html.split("Board only · 2")[1];
+assert.doesNotMatch(only,/data-file-age|data-team-result|Weekly update/);
+assert.equal((html.match(/data-file-age/g)||[]).length,4);
+assert.equal(JSON.stringify(d),original);
+let opened;
+document.getElementById=()=>({close(){}});
+openMatchupCard=g=>{opened=g};
+const click=teamMatch=>handlers.click({target:{closest:()=>({dataset:{teamMatch,scheduleTeam:"Alpha"}})}});
+click("02");
+assert.equal(opened,games[3]);
+opened=null;
+games[3].weeklyAt=updated;
+click("02");
+assert.equal(opened,null);
+games[3].weeklyAt=null;
+games[1].home="Other";
+click("2");
+assert.equal(opened,null);
+assert.doesNotMatch(view(),/data-team-match="2"/);
+games[1].home="Beta";
+games[1].time=end;
+assert.doesNotMatch(view(),/data-team-match="2"/);
+games[1].time=later;
+d.audit.excludedBoard.push({...d.audit.excludedBoard[0]});
+assert.match(view(),/Beyond seven days · Board comparison unavailable/);
+assert.match(view(),/data-team-match="1"/);
+assert.doesNotMatch(view(),/data-team-match="2"/);
+""")
+
+    def test_ranking_schedule_nfl_later_board_match_and_independent_ages(self):
+        self.run_script(r"""
+league="nfl";
+const updated=data.built="2026-10-24T12:00:00+00:00";
+const first="2026-10-25T12:00:00+00:00";
+const end="2026-10-31T12:00:00+00:00";
+const later="2026-10-31T12:00:00.000001+00:00";
+const older="2026-10-24T11:59:59.999999+00:00";
+const games=[first,later].map((time,i)=>({time,id:"2026_0"+i+"_A_B",
+  away:"Alpha",home:"Beta",codes:["A","B"],weeklyAt:older,matched:true}));
+Object.assign(d,{generated:updated,games,weeklyListings:[],conflicts:0,teams:{Alpha:[],Beta:[]},
+  evaluation:{finals:0},weeklyV1:games.map((g,i)=>[g.id,i,"A","B",g.time,null]),
+  notebookChecks:Object.fromEntries(games.map(g=>[g.id,{time:g.time,updated:older,
+    pair:["Alpha","Beta"],reason:"Awaiting kickoff",overdue:false}])),
+  audit:{excludedBoard:[],end,expected:1,matched:1,absent:0,hidden:0,withheld:0,onlyBoard:0,
+    starts:[{id:games[0].id,time:first,away:"A",home:"B",weeklyAt:older,
+      hidden:false,status:"Shown",reason:"Teams and kickoff agree"}],
+    weeklyCount:2,verified:0,inventory:{weeks:[0,1].map(week=>({week,updated:older,
+      games:1,missing:1,verified:0,unverified:0}))}}});
+const view=()=>teamScheduleContent("Beta");
+Date.now=()=>Date.parse(first);
+assert.match(view(),/Weekly file · .*Over 24 hours at kickoff.*Board · Within 24 hours at kickoff/s);
+assert.match(view(),/data-team-match="2026_01_A_B"/);
+const label={dataset:{gapAge:updated},classList:{toggle(_,old){label.old=old}}};
+const tick=now=>updateGapLabels({querySelectorAll:()=>[label]},gapFileAgeAt(preciseInstant(now)));
+tick(first);
+assert.equal(label.old,false);
+tick("2026-10-25T12:00:00.000001+00:00");
+assert.equal(label.old,true);
+tick(updated);
+assert.equal(label.old,false);
+d.generated=later;
+assert.match(view(),/Board age unavailable/);
+assert.doesNotMatch(view(),/Board · Within/);
+d.generated=updated;
+games[1].codes.reverse();
+assert.doesNotMatch(view(),/data-team-match="2026_01_A_B"/);
+assert.match(view(),/data-team-match="2026_00_A_B"/);
+games[1].matched=false;
+games[1].weeklyAt=null;
+assert.doesNotMatch(view(),/Board only · 1|data-team-match=/);
+""")
+
     def test_ranking_schedule_nfl_week_zero_and_incomplete_coverage(self):
         self.run_script(r"""
 league="nfl"; page="Teams";

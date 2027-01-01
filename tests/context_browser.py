@@ -235,8 +235,10 @@ def locate_board_event(browser, url, width):
     search.fill("Event <img src=x>")
     assert not page.locator("img").count()
     assert page.evaluate("priorBoard===JSON.stringify([d,notes,localStorage])")
-    # Join the identified gap to the same mapped teams as the ranking.
+    # Include a board-only card outside the initial seven-day window.
     page.evaluate("""() => {
+      d.games.push({...d.games[0],id:"009",time:"2026-10-09T12:00:00+00:00",
+        matched:false,weeklyAt:null});
       for (const gap of d.audit.gaps) {
         const check=d.notebookChecks[gap.id];
         check.reason=gap.reason;
@@ -252,7 +254,11 @@ def locate_board_event(browser, url, width):
     assert "Scheduled · 5" in panel.inner_text()
     assert "Kickoff pending · 2" in panel.inner_text()
     assert "Unresolved results · 3" in panel.inner_text()
-    assert panel.locator("[data-team-match]").count() == 2
+    assert "Board only · 1" in panel.inner_text()
+    assert "Beyond seven days · Withheld" in panel.inner_text()
+    assert "Beyond seven days · No upcoming entry" in panel.inner_text()
+    assert panel.locator("[data-team-match]").count() == 3
+    assert not panel.locator('[data-team-match="009"]').locator("xpath=ancestor::li").locator("[data-file-age]").count()
     assert panel.evaluate("el=>el.scrollWidth<=el.clientWidth")
     result = panel.locator('[data-team-result="3"]')
     result.press("Enter")

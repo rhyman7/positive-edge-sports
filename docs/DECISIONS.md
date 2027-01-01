@@ -1461,3 +1461,7 @@ Show elapsed time between scheduled starts. Local calendar days can conceal a cl
 ## Keep a team's weekly games visible outside Matchups · December 31, 2026
 
 Use the weekly index and its team mapping to group open games in Rankings. Require both names and keep verified results in team history. The seven-day comparison can fail independently of the weekly file. Show the available schedule when that happens and withhold card links. Recheck each destination when the reader selects it. Keep results tied to the build clock even as weekly files age and scheduled starts pass.
+
+## Compare team schedules beyond seven days · December 31, 2026
+
+Reuse the full timed board and exclusion checks in Rankings. Match later weekly games by ID, ordered teams, kickoff and weekly update before linking to a card. Keep the seven-day totals unchanged. A college board card without a weekly listing belongs in its own group and carries no weekly age or result link. Warn about different IDs at the same kickoff. Each source ages independently, so a fresh board cannot clear a stale weekly warning. Preserve weekly rows when the board comparison fails.

@@ -1618,3 +1618,9 @@ Run `PYTHONPATH=tests python -m unittest test_coverage.AdjacentStarts test_match
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k ranking_schedule`. Check overlapping team names, week zero, simultaneous games, the 24-hour freshness and seven-day coverage limits, hidden games, pending times and the six-hour result boundary. Try duplicate IDs, mismatched clocks and stale card or evidence links. Verify that basketball rankings stay unchanged.
 
 Run `python tests/context_browser.py` with Chromium. In Rankings, narrow a team search, change the sort, open Schedule and inspect an overdue result. Press Escape twice and check both focus returns and unchanged controls. Open the schedule again and launch a different matchup. Check the selected ID and keyboard focus at each width.
+
+## Full board coverage from Rankings · December 31, 2026
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k ranking_schedule`. Check both directions of the source age difference at 24 hours and one microsecond over. Verify the seven-day cutoff, board-only college cards on both sides, overlapping IDs, reordered teams, withheld starts, absent entries and invalid evidence at click time. The weekly rows should survive missing board comparisons.
+
+In `python tests/context_browser.py`, check that the extra college card opens separately from weekly games and carries no weekly update. Verify the later withheld and missing entry labels and test focus return at each viewport.

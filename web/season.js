@@ -5466,10 +5466,11 @@ function teamScheduleRows(team) {
       link = weeklyResultEvidence(id, { away, home, start }, check);
     rows.push({ id, game, file, kind, time, away, home, link });
   }
-  rows.sort((a, b) => a.time - b.time || a.game.week - b.game.week || a.id.localeCompare(b.id));
-  let coverage;
+  let coverage, timed, later;
   try {
     coverage = boardWindow(d, games, weeks, built);
+    timed = timedBoardIndex(d, games, built, coverage);
+    later = laterBoardIndex(timed, games, weeks, coverage);
   } catch {
     // The weekly schedule is independently usable when board checks fail.
   }
@@ -5478,17 +5479,48 @@ function teamScheduleRows(team) {
     if (entry) {
       row.card = startCard(entry);
       if (entry.hidden || row.card) row.entry = entry;
+    } else if (later?.has(row.id)) {
+      const evidence = later.get(row.id);
+      if (evidence.status === "Matched") {
+        const card = timed.cards.get(row.id);
+        if (!sameBookTeams(card, [row.away, row.home])) continue;
+        row.card = card;
+      }
+      row.later = evidence;
     }
   }
-  return { rows, built };
+
+  // Board-only college cards have no weekly file or score evidence. Keep
+  // distinct IDs even when the same teams appear at an identical kickoff.
+  if (timed) {
+    for (const [id, card] of coverage.boardOnly) {
+      const { away, home, codes } = card;
+      if (away !== team && home !== team) continue;
+      if (typeof away !== "string" || typeof home !== "string" ||
+          !Object.hasOwn(d.teams, away) || !Object.hasOwn(d.teams, home) ||
+          unresolvedTeams(away, home) || unresolvedTeams(...codes)) continue;
+      rows.push({ id, away, home, kind: "board", time: reviewTime(card.time), card });
+    }
+  }
+  rows.sort((a, b) => a.time - b.time || (a.game?.week ?? 0) - (b.game?.week ?? 0) ||
+    a.id.localeCompare(b.id));
+  return { rows, built, boardAvailable: !!timed };
 }
 
 function teamScheduleContent(team) {
   const schedule = teamScheduleRows(team);
   if (!schedule)
     return '<p class="warning">Weekly schedule unavailable. Check the weekly files and team mappings in Data health.</p>';
-  const { rows, built } = schedule;
-  function status({ id, game, time, file, kind, link, entry, card }) {
+  const { rows, built, boardAvailable } = schedule;
+  const comparisonUnavailable = "Board comparison unavailable";
+  const generated = preciseInstant(d.generated);
+  const boardClock = generated && generated <= preciseInstant(data.built);
+  function ageAtKickoff(updated, start) {
+    return stale(updated, 24, preciseInstant(start))
+      ? '<span class="warning">Over 24 hours at kickoff</span>'
+      : "Within 24 hours at kickoff";
+  }
+  function status({ id, game, time, file, kind, link, entry, card, later }) {
     if (kind === "pending") return "Kickoff unknown";
     if (kind === "results") {
       const label = game.result === "unverified" ? "Unverified final" : game.missingWindow;
@@ -5501,29 +5533,36 @@ function teamScheduleContent(team) {
     }
     const open = card ? `<br><button type="button" data-team-match="${esc(id)}"
       data-schedule-team="${name(team)}" aria-label="Open matchup for event ${esc(id)}">Open matchup</button>` : "";
-    const source = time > built + weeklyWindow ? "Beyond seven days"
-      : !entry ? "Board comparison unavailable"
+    const source = kind === "board" ? "No weekly listing · Verify kickoff"
+      : time > built + weeklyWindow ? "Beyond seven days · " + (later ? laterBoardCell(later) : comparisonUnavailable)
+      : !entry ? comparisonUnavailable
       : entry.hidden ? esc(entry.status) + " · " + esc(entry.reason)
       : entry.status === "Shown" ? "Board and weekly" : "Schedule only";
-    const age = stale(file.updatedText, 24, preciseInstant(game.start))
-      ? '<span class="warning">Over 24 hours at kickoff</span>'
-      : "Within 24 hours at kickoff";
-    return `${source}<span class="warning" data-later-start="${time}"></span><br>Weekly file · ${age}${open}`;
+    const weeklyAge = file ? "<br>Weekly file · " + ageAtKickoff(file.updatedText, game.start) : "";
+    const boardAge = !card || card.scheduleOnly ? ""
+      : "<br>Board · " + (boardClock ? ageAtKickoff(d.generated, card.time) : "Age unavailable");
+    return `${source}<span class="warning" data-later-start="${time}"></span>${weeklyAge}${boardAge}${open}`;
   }
   function group(kind, title) {
     const items = rows.filter(row => row.kind === kind);
     if (!items.length) return "";
     return `<section><h3>${title} · ${items.length}</h3><ul>${items.map(row => `
       <li><strong>${schedulePair(row.away, row.home)}</strong><br>
-      Week ${row.game.week} · Event ${esc(row.id)}<br>
-      ${row.time === null ? "" : exactKickoff(row.game.start) + "<br>"}
-      ${status(row)}<br>Weekly update · ${stamp(row.file.updatedText)} · <span data-file-age="${row.file.index}"></span></li>`).join("")}</ul></section>`;
+      ${row.game ? "Week " + row.game.week + " · " : ""}Event ${esc(row.id)}<br>
+      ${row.time === null ? "" : exactKickoff(row.game?.start ?? row.card.time) + "<br>"}
+      ${status(row)}${row.file ? `<br>Weekly update · ${stamp(row.file.updatedText)} · <span data-file-age="${row.file.index}"></span>` : ""}</li>`).join("")}</ul></section>`;
   }
   const { gaps, unlisted } = d.audit.inventory;
-  return `<p>Weekly listings at ${bookUTC(data.built)} with both teams identified. Verified finals and board-only games are excluded. Ages at kickoff assume no file updates.</p>
+  const ids = new Set(rows.map(row => row.id));
+  const overlaps = (d.audit.idOverlaps || []).filter(group =>
+    [...group.board, ...group.weekly].some(id => ids.has(id)));
+  return `<p>Listings at ${bookUTC(data.built)} with both teams identified. Verified finals are excluded. Ages at kickoff assume no file updates.</p>
+    ${boardClock ? `<p>Board update · ${gapUpdate(d.generated, stale(d.generated) ? "old" : "recent")}</p>` : '<p class="warning">Board age unavailable</p>'}
+    ${!boardAvailable ? '<p class="warning">Full board comparison unavailable. Check Data health for additional games.</p>' : ""}
+    ${overlaps.map(idOverlapWarning).join("")}
     ${gaps?.length || unlisted?.length ? '<p class="warning">Check weekly file gaps in Data health.</p>' : ""}
     ${rows.length ? "" : "<p>No matching weekly listings. Coverage can be incomplete.</p>"}
-    ${group("scheduled", "Scheduled")}${group("pending", "Kickoff pending")}${group("results", "Unresolved results")}`;
+    ${group("scheduled", "Scheduled")}${group("board", "Board only")}${group("pending", "Kickoff pending")}${group("results", "Unresolved results")}`;
 }
 
 function openTeamSchedule(button) {

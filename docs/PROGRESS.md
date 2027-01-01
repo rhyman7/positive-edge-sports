@@ -3084,3 +3084,15 @@ The standalone build and 670 automated tests passed, including three focused sch
 At 7:57 a.m. Eastern, board `b6663355c7` matched all 16 NFL and 11 college starts in the next seven days against NFL Weeks 17–18 and college Week 20 by ID, kickoff and team order. The four college games and one NFL game today still need newer weekly files to stay within 24 hours at kickoff. Three December 30 archive scores still lacked weekly confirmation. This check did not verify a new result or establish archive uniqueness across weeks.
 
 Next, look for a Week 20 file generated at or after 1:30 a.m. Eastern and obtained before noon. Check weekly finals against unique original archive entries across weeks and preserve the earlier kickoff exclusion. Week 17 needs an NFL file generated at or after 8:15 p.m. Eastern December 30 and obtained before the December 31 kickoff at 8:15 p.m.
+
+## Full football board comparison in team schedules · December 31, 2026
+
+Rankings now separates board-only college cards, flags overlapping event IDs and compares later weekly starts with matching, withheld or missing board entries. Each source shows its own age now and at kickoff. Weekly listings remain available when the board comparison fails. No changes to models, the original 67-game cohort, exclusions, adverse evidence or grading.
+
+The standalone build and 672 automated tests passed, including five focused schedule tests. The synthetic browser fixture produced the expected schedule markup in Node. Both browser suites stopped before launch because the Chromium executable was missing. Browser layout and keyboard checks remain open.
+
+At 8:53 p.m. Eastern, the pinned board `6dda027791` matched all 15 NFL and seven college starts in the next seven days by event ID, ordered teams and kickoff against NFL `b73cc2b52a` and college `7bf3769b60`. Source clock checks passed. The private snapshot review retained 30 NFL and 37 college cohort entries. Team schedules rendered in Node for 32 NFL and 138 college teams. This snapshot check did not replay repository history.
+
+The evaluator confirmed all three December 30 college scores against unique original archive entries across 16 available weeks. Week 20 had 32 confirmed results and one earlier kickoff or identity conflict still excluded. These counts describe score agreement only. Neither source reported scores for the four December 31 college games or the NFL game. Two college results were over six hours past kickoff.
+
+Next, check for newer original archives and weekly files. The remaining six-hour checks fall at 9:45 p.m. Eastern tonight, 1:30 a.m. January 1 for college and 2:15 a.m. for the NFL. Look for a Week 20 update generated at or after 1:30 a.m. and obtained before noon Eastern to cover all three January 1 starts within 24 hours. The evening game also needs a newer board. Keep missing and conflicting results out of grading.

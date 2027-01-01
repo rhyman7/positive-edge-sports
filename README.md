@@ -382,9 +382,11 @@ A college game can have a scheduled start before either opponent is known. Look 
 
 ## Check one football team's weekly schedule
 
-In **Rankings**, choose **Schedule** beside an NFL or college team. Scheduled games appear first, then games awaiting kickoff times and unresolved results. Only weekly listings with both teams identified appear here. A missing game does not establish a bye. Check **Data health** for file gaps, unmapped opponents and board-only listings.
+In **Rankings**, choose **Schedule** beside an NFL or college team. The schedule groups games with known opponents by scheduled starts, college games found only on the board, pending kickoff times and unresolved results. Check **Data health** for gaps and unmapped opponents. A missing listing does not establish a bye.
 
-Compare the current weekly file age with its age at kickoff if unchanged. **Open matchup** goes to the exact card in the seven-day window, including schedule-only cards. Withheld starts show the reason. **Review result evidence** opens the weekly and archive checks for an unresolved game. Press Escape to return to the schedule, then Escape again to return to the same ranking and search.
+Compare the board and weekly update times separately. Each age at kickoff assumes that file stays unchanged. **Board only** means the weekly file cannot confirm the game. Check the event IDs before using two listings with the same teams and kickoff.
+
+**Open matchup** takes you to the exact card, including weekly-only cards within seven days and matching board cards beyond seven days. Withheld games show the reason. **No upcoming entry** means the board has no future timed entry with that ID. **Review result evidence** opens weekly and archive checks for an unresolved game. Press Escape to return to the schedule, then Escape again to return to the same ranking and search.
 
 ## Check the games around a football matchup
 
