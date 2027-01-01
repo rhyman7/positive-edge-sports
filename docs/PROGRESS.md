@@ -3172,3 +3172,13 @@ College preflight and season review now count placeholder team identifiers as mi
 The standalone build and 696 automated tests passed, including four new synthetic tests. The release and weekly browser checks could not launch because Chromium was missing. At 6:54 a.m. Eastern, a private replay of the college index and all 16 weekly files at `81971faf3c` matched the parent commit on the preflight report, team mappings, key availability and all 949 weekly listings. Four college scores remained overdue. No new results were verified.
 
 Next, check for a fresher Week 20 file before the first January 1 kickoff at noon Eastern. The current file exceeds the 24-hour limit at all three January 1 college starts. The evening game also needs a newer board. Reconcile the four college and one NFL December 31 games against unique original archive entries across weeks when the sources update.
+
+## Flag weekly listings that lose kickoff times · January 1, 2027
+
+Weekly revision checks now warn when an ID stays listed without its earlier kickoff, including after a newer file or a move between weeks. The private review links directly to the current untimed listing. The command reports counts by week pair and `--fail-on-gaps` returns 3. The old kickoff never starts a result deadline. No model, grading, exclusion or cohort changes.
+
+The standalone build, 698 automated tests and 18 focused checks passed. The release and weekly browser suites stopped at launch because the Chromium executable was missing. Synthetic tests covered the warning, exact lookup and filter reset.
+
+At 7:51 a.m. Eastern, a private 74-file replay using NFL `9e78cd1683`, college `81971faf3c` and board `2b3dae5bd0` passed original history and exclusion checks. It retained the 30 NFL and 37 college cohort entries. All 15 NFL and seven college weekly starts in the next seven days matched the board. The December 31 NFL archive now has a score but the weekly file still lacks one. Four college games still lack both scores. None of those five results was verified.
+
+Next, check for the NFL weekly final and compare it with the unique original archive entry across weeks. Check college Week 20 before noon Eastern. The weekly file would be over 24 hours old at all three January 1 college kickoffs, and the evening start also needs a fresher board.

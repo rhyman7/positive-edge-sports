@@ -1670,3 +1670,9 @@ In Data health, compare two saved football reviews with the same elapsed, unscor
 Run `PYTHONPATH=tests python -m unittest test_coverage.PendingOpponents test_rechecks.Rechecks -k placeholder -k missing_key`. Verify that a school with a placeholder key cannot disrupt a valid listing sharing its abbreviation. Check both missing sides on a verified score, a pending opponent, a malformed key, a restored key beside a genuine team change, and a placeholder edit without a newer file timestamp.
 
 For a private replay, compare the preflight summary, weekly listings, team mappings and key availability index at the same clock and source revision. Keep source files and mappings outside the repository.
+
+## Removed weekly kickoff times · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k lost_kickoff -k schedule_checkpoint_move -k unknown_kickoffs`. Check the newer-file alert, a move from Week 0, duplicate or inconsistent metadata, precision of earlier starts and continued exclusion from overdue totals. Confirm exit 3 and no IDs in command output.
+
+In Data health, check that **Weekly schedule since revision** opens on a removed time. Use **Review week** with a conflicting team search and file age filter. Confirm that only the current ID appears, the age filter resets and focus moves to the week selector. The ordinary week link should clear the ID search.

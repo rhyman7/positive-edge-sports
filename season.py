@@ -1202,14 +1202,16 @@ def check_week_inventory(league, data, now):
     counts = defaultdict(Counter)
     starts = defaultdict(list)
     pending = []
-    for _, week, _, _, kickoff, score in data["weeklyV1"]:
+    untimed = {}
+    for gid, week, _, _, kickoff, score in data["weeklyV1"]:
         check(type(week) is int and week in weeks)
         updated = weeks[week]["updated"]
         row = counts[week]
         row["games"] += 1
         start = utc(kickoff) if kickoff is not None else None
         if start is None:
-            check(score is None)
+            check(score is None and gid not in untimed)
+            untimed[gid] = week
             row["undated"] += 1
         else:
             starts[week].append(start)
@@ -1230,6 +1232,10 @@ def check_week_inventory(league, data, now):
 
     def check_count(record, key, expected):
         check(type(record[key]) is int and record[key] == expected)
+
+    for loss in audit.get("scheduleComparison", {}).get("lostKickoffs", []):
+        check(isinstance(loss, dict) and isinstance(loss.get("id"), str))
+        check(loss["id"] in untimed and untimed.pop(loss["id"]) == loss.get("week"))
 
     check(counts.keys() == weeks.keys())
     totals = Counter()
@@ -2907,13 +2913,37 @@ def _move_warning_lines(inventory, summary):
     return lines
 
 
+def _lost_kickoff_lines(inventory, summary):
+    losses = summary["lostKickoffs"]
+    check(isinstance(losses, list) and losses)
+    events = {row["week"]: row for row in summary["events"]}
+    remaining = {row["week"]: row["undated"] for row in inventory["weeks"]}
+    affected, moved, groups = Counter(), Counter(), Counter()
+    seen = set()
+    for loss in losses:
+        check(isinstance(loss, dict) and set(loss) == {"id", "previous_week", "week", "previous_start"})
+        gid, origin, week = loss["id"], loss["previous_week"], loss["week"]
+        check(isinstance(gid, str) and gid and gid not in seen)
+        seen.add(gid)
+        check(type(origin) is int and origin in events and type(week) is int and week in remaining)
+        check(utc(loss["previous_start"]).isoformat() == loss["previous_start"])
+        remaining[week] -= 1
+        affected[origin] += 1
+        moved[origin] += origin != week
+        check(remaining[week] >= 0 and moved[origin] <= events[origin]["moved"])
+        check(affected[origin] <= events[origin]["schedule"] + events[origin]["different"])
+        groups[origin, week] += 1
+    return [f"  Weekly kickoff removed | week {a} to {b} | {count} affected"
+            for (a, b), count in sorted(groups.items())]
+
+
 def weekly_revision_lines(audit):
     if "scheduleComparison" not in audit:
         check("weeklyArrivalGaps" not in audit)
         return []
     summary = audit["scheduleComparison"]
     optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming",
-                "moveWarnings", "scoreRevisions", "identicalFiles"}
+                "moveWarnings", "scoreRevisions", "identicalFiles", "lostKickoffs"}
     check(isinstance(summary, dict) and set(summary) - optional ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
@@ -2942,6 +2972,9 @@ def weekly_revision_lines(audit):
         lines.append(f'  Weekly changes | week {last} | new IDs {row["listed"]}, missing {row["missing"]}, '
                      f'moved {row["moved"]} | matchup checks unscored {row["schedule"]}, with score {row["different"]} '
                      f'| scores added {row["arrived"]}, withdrawn {row["withdrawn"]}, revised {row["revised"]}')
+    if "lostKickoffs" in summary:
+        check(rows)
+        lines.extend(_lost_kickoff_lines(inventory, summary))
     if "moveWarnings" in summary:
         check(rows)
         lines.extend(_move_warning_lines(inventory, summary))
@@ -3239,6 +3272,8 @@ def current_football_gaps(data, now):
     if audit.get("sameMinuteChanges"):
         counts["board timestamp conflicts"] = 1
     comparison = audit.get("scheduleComparison", {})
+    if comparison.get("lostKickoffs"):
+        counts["weekly IDs losing kickoff times"] = len(comparison["lostKickoffs"])
     moved = sum(row["games"] for row in comparison.get("moveWarnings", []))
     if moved:
         counts["week moves needing timestamp review"] = moved

@@ -1038,6 +1038,17 @@ for (const bad of [null,{}, {...links,new:"<bad>"}, {...links,extra:"before_kick
 }
 """)
 
+    def test_lost_kickoffs_open_weekly_review_and_identify_the_previous_time(self):
+        self.run_script(r"""
+const info={previous:"abcdef1234",added:0,newer:2,same:0,conflicts:[]};
+const loss={id:"01",previous_week:0,week:2,previous_start:"2026-10-31T10:00:00.000001+00:00"};
+const html=weeklyRevisionPanel({...info,lostKickoffs:[loss]});
+assert.match(html,/details open.*class="warning".*aria-label="Removed weekly kickoff times"/s);
+assert.match(html,/Week 0.*10:00:00.000001 UTC.*data-pending-week="2" data-pending-event="01"/s);
+assert.doesNotMatch(weeklyRevisionPanel(info),/Removed weekly kickoff times/);
+assert.doesNotMatch(weeklyRevisionPanel({...info,lostKickoffs:[{...loss,id:"<bad>"}]}),/<bad>/);
+""")
+
     def test_week_move_warnings_open_the_comparison_without_score_details(self):
         self.run_script(r"""
 const info={previous:"abcdef1234",added:1,newer:1,same:0,conflicts:[]};
@@ -1712,7 +1723,13 @@ assert.equal(rows[0].hidden,false);
 assert.equal(scroll.hidden,false);
 assert.equal(fields.pendingEmpty.hidden,true);
 assert.equal(fields.pendingQuery.value,"alpha");
+handlers.click({target:{closest:()=>({dataset:{pendingWeek:"0",pendingEvent:"B"}})}});
+assert.equal(fields.pendingQuery.value,"Event B");
+assert.equal(fields.pendingCount.textContent,"1 of 3 games");
+assert.equal(age.value,"");
+assert.equal(document.activeElement,fields.pendingWeek);
 openListings("pending","4");
+assert.equal(fields.pendingQuery.value,"");
 assert.equal(age.value,"");
 assert.equal(document.activeElement,fields.pendingWeek);
 age.value = "old";

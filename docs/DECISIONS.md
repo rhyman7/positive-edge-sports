@@ -1507,3 +1507,9 @@ Validate each review against its own archive evidence. A missing check in an old
 Use the same missing-key rule for college kickoff checks, preflight counts, team lookup and local mapping comparisons. Recognize TBA and TBD variants regardless of case or surrounding whitespace. Preserve real key spelling exactly. Continue to reject inconsistent explicit TBD opponent records before processing keys.
 
 A restored key alone cannot identify a school change. Keep raw key edits visible in revision checks so an unchanged file timestamp cannot hide an edit. Count a game missing both keys once. Keep its weekly result evidence separate from team history and personal grading.
+
+## Follow a weekly ID when its kickoff disappears · January 1, 2027
+
+An unscored listing with a removed time can leave the seven-day schedule without losing its event ID. Alert across the full season when the earlier weekly record has a kickoff and the current one has none. Keep week moves, missing IDs, previous board warnings and result checks separate. These counts can overlap.
+
+Use the ID to find the current listing even if teams changed. Show the earlier time only for comparison in the private review. Never copy it to the current schedule or use it to set a score deadline. Keep command output limited to week pairs and counts.

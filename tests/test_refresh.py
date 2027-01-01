@@ -403,6 +403,11 @@ class PrivateOutput(unittest.TestCase):
 
         result = compare(dict(second, week=1))
         self.assertNotIn("moveWarnings", result)
+        self.assertNotIn("lostKickoffs", result)
+        untimed = compare(dict(second, week=1, timeTbd=True))
+        self.assertEqual(untimed["lostKickoffs"], [
+            dict(id="2", previous_week=0, week=1, previous_start="2026-12-21T00:00:00+00:00")
+        ])
         older = compare(dict(second, week=1), clock - timedelta(microseconds=1))
         self.assertEqual(older["moveWarnings"], [
             dict(previous_week=0, week=1, file_time="older", games=1, matchup=0, scores=0)
@@ -546,6 +551,37 @@ class PrivateOutput(unittest.TestCase):
         self.assertIn("Check week move | week 0 to 1 | older file time | 1 affected", log.getvalue())
         self.assertEqual(log.getvalue().splitlines()[-1], "CFB attention | week moves needing timestamp review 1")
         self.assertNotIn("synthetic", log.getvalue())
+
+    def test_lost_kickoff_alert_survives_newer_file_without_counting_overdue(self):
+        now = forward.CUTOFF - timedelta(days=1)
+        nfl, cfb = (self.football_snapshot(now, frozen=False) for _ in range(2))
+        audit = cfb["audit"]
+        cfb["weeklyV1"].append(["12345", 1, "C", "D", None, None])
+        audit.update(weeklyCount=2, undated=1)
+        audit["inventory"]["weeks"][0].update(games=2, missing=1, undated=1)
+        event = dict(week=1, listed=0, missing=0, moved=0, schedule=1, different=0,
+                     arrived=0, withdrawn=0, revised=0)
+        loss = dict(id="12345", previous_week=1, week=1, previous_start=(now-timedelta(days=1)).isoformat())
+        audit["scheduleComparison"] = dict(previous="b"*10, same=0, newer=1, added=0,
+                                           conflicts=[], events=[event], lostKickoffs=[loss])
+        with patch("refresh.collect", return_value=None), patch("season.integrate", side_effect=[nfl, cfb]), patch(
+            "season.datetime"
+        ) as clock, redirect_stdout(StringIO()) as log:
+            clock.now.return_value = now
+            with self.assertRaises(SystemExit) as stop:
+                refresh.main(["--check-football", "--fail-on-gaps", "--since-cfb", "b" * 40])
+        self.assertEqual(stop.exception.code, 3)
+        self.assertIn("Weekly kickoff removed | week 1 to 1 | 1 affected", log.getvalue())
+        self.assertEqual(log.getvalue().splitlines()[-1], "CFB attention | weekly IDs losing kickoff times 1")
+        self.assertNotIn("12345", log.getvalue())
+        self.assertEqual(audit["overdue"], 0)
+        for bad in ([], [loss, loss], [dict(loss, extra=1)], [dict(loss, id="synthetic")],
+                    [dict(loss, previous_start="invalid")], [dict(loss, week=True)],
+                    [dict(loss, previous_week=2)], [dict(loss, week=0)]):
+            audit["scheduleComparison"]["lostKickoffs"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                season.check_week_inventory("cfb", cfb, now)
+                season.weekly_revision_lines(audit)
 
     def test_move_warnings_check_week_totals_and_trigger_gap_alert(self):
         now = forward.CUTOFF

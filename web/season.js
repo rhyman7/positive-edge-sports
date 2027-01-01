@@ -3995,11 +3995,25 @@ function weekMoveWarnings(rows) {
     <p>File time follows the game ID across weeks. Matchup checks include changes to teams, source references or kickoff and score edits with unresolved teams. Score changes count only matching games. An older file can trigger a warning even if nothing else changed.</p>`;
 }
 
+function lostKickoffTable(rows) {
+  if (!rows.length) return "";
+  const cells = rows.map((row) => [
+    esc(row.id),
+    "Week " + esc(row.previous_week),
+    exactKickoff(row.previous_start),
+    `<button data-pending-week="${esc(row.week)}" data-pending-event="${esc(row.id)}"
+      aria-label="Review week ${esc(row.week)} for event ${esc(row.id)}">Review week ${esc(row.week)}</button>`,
+  ]);
+  return `<h4>Removed weekly kickoff times · ${rows.length}</h4>
+    <p class="warning">These IDs still appear in the weekly schedule without a confirmed time. Check the current teams and week. The earlier kickoff cannot establish a cancellation or start a score deadline.</p>
+    ${table(["Event ID", "Earlier week", "Earlier kickoff", "Current listing"], cells, "Removed weekly kickoff times")}`;
+}
+
 function weeklyRevisionPanel(summary, gaps = []) {
   if (!summary) return "";
   const { previous, added, newer, same, conflicts, events = [], scoreRechecks = [] } = summary;
-  const { scoreArrivals = [], moveWarnings = [] } = summary;
-  const pending = moveWarnings.length || scoreRechecks.some((r) => r.crossed || r.repeated)
+  const { scoreArrivals = [], moveWarnings = [], lostKickoffs = [] } = summary;
+  const pending = lostKickoffs.length || moveWarnings.length || scoreRechecks.some((r) => r.crossed || r.repeated)
     || scoreArrivals.some((r) => r.unconfirmed || r.conflict);
   const review = events.filter((r) => r.missing || r.different || r.withdrawn || r.revised);
   const warning = conflicts.length
@@ -4012,6 +4026,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${weeklyEventTable(events)}
     ${scoreRevisionTable(summary.scoreRevisions)}
     ${withdrawalTable(summary)}
+    ${lostKickoffTable(lostKickoffs)}
     ${weekMoveWarnings(moveWarnings)}
     ${scoreRecheckTable(scoreRechecks, gaps)}
     ${scoreArrivalTable(scoreArrivals, gaps)}
@@ -7355,7 +7370,9 @@ document.addEventListener("click", (e) => {
   if (x.historyEvent !== undefined || x.weeklyHistory !== undefined)
     return compareListing(b);
   if (x.pendingWeek !== undefined)
-    return openListings("pending", x.pendingWeek);
+    return openListings("pending", x.pendingWeek, {
+      query: x.pendingEvent ? "Event " + x.pendingEvent : "",
+    });
   if (x.olderWindow !== undefined)
     return showStarts("", "", { freshness: "old", upcoming: x.olderWindow });
   if (x.olderLater !== undefined)
