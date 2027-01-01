@@ -1549,3 +1549,9 @@ Keep these notes alongside the original deadlines. They add no alerts, change no
 Use the selected board commit, scheduled kickoff and weekly file update to triage existing result gaps. A board commit at kickoff cannot establish a score for that matchup. A commit after kickoff but earlier than the weekly update may omit later evidence. Even a newer commit can contain an older archive. Do not infer file edits, publication order or verification from these times.
 
 Keep disagreement counts limited to complete recorded scores on the same matchup. Leave reconstructed entries, ambiguous identities and other missing corroboration in the archive review group. Use the build clock throughout, omit the comparison without commit evidence and keep the six-hour reminders and alert counts independent.
+
+## Compare disputed kickoffs without grading · January 1, 2027
+
+A shared event ID and matching opponents can still refer to different starts. Compare the recorded freeze with both kickoffs only for a unique original archive entry with an elapsed start, a complete valid score and identical ordered team codes. Keep flagged minutes separate and treat unreadable times as unavailable. Count equality as late for that listing.
+
+Keep only the timing category in the private result gap. A freeze before both starts cannot establish publication, validate the prediction or resolve which schedule is correct. Require the existing exact agreement for grading.

@@ -3494,6 +3494,30 @@ class PrivateOutput(unittest.TestCase):
                 arrival = (1, 0, event["codes"], event["time"], event["generated"], before["generated"])
                 season.reconcile_arrivals(data, {"1": arrival}, now)
 
+    def test_scored_kickoff_conflict_summary_rejects_untrusted_timing(self):
+        write, _ = self.verified_nfl_fixture()
+        now = forward.CUTOFF - timedelta(minutes=1)
+        path = "fb-value-board/docs/archive/2026_w01.json"
+        archive = json.loads((self.folder / path).read_bytes())
+        record, = archive["games"].values()
+        record.update(kickoff="2026-12-12T11:55Z", frozen_at="2026-12-12 11:56 UTC")
+        write(path, archive)
+        review = season.integrate(self.folder, "nfl", now)
+        gap, = review["audit"]["gaps"]
+        label = "At or after archive kickoff only"
+        self.assertEqual(gap["archiveFreezeTiming"], label)
+        lines = season.coverage_lines("nfl", review, now)
+        self.assertIn("Archive freeze | " + label + " (1)", str(lines))
+        self.assertNotIn("11:56", str([gap, lines]))
+        for invalid in ("private", "At or after weekly kickoff only", True, None):
+            gap["archiveFreezeTiming"] = invalid
+            with self.assertRaises(ValueError):
+                season.coverage_lines("nfl", review, now)
+        gap["archiveFreezeTiming"] = label
+        gap["archiveMatchup"]["away"] = "X"
+        with self.assertRaises(ValueError):
+            season.coverage_lines("nfl", review, now)
+
     def test_scored_archive_mismatch_stays_actionable_without_an_earlier_board(self):
         write, _ = self.verified_nfl_fixture()
         # Exercise a full two-league check before the frozen cohort applies.

@@ -3240,3 +3240,13 @@ At 2:53 p.m. Eastern, the private 76-file replay used NFL `19237266a7`, college 
 Node confirmed the timing groups covered every unverified final in both leagues. Replaying the same files at the same instant reproduced both complete normalized snapshots from the previous code. Models, grading, the 30 NFL and 37 college cohort entries, exclusions and adverse evidence remain unchanged. The standalone build, 715 automated tests and 18 focused checks passed. Chromium was unavailable for the release and weekly browser suites.
 
 Next, recheck the January 1 noon college start at 6 p.m. Eastern and require exact archive agreement. All 21 upcoming weekly starts matched the board, but the January 2 noon college start still needs a newer weekly file. To cover all four January 2 college starts and the two later score checks, look for a board generated at or after 7:30 p.m. January 1 and a Week 20 file generated at or after 2 a.m. January 2, both obtained before noon Eastern.
+
+## Forecast timing across disputed kickoffs · January 1, 2027
+
+The private review now compares the archive freeze with both scheduled starts when a scored original archive and the weekly file agree on team order but disagree on kickoff. The Archive status filter, expanded matchup and weekly command counts distinguish early, late, flagged and unavailable freeze times.
+
+At 3:53 p.m. Eastern, a private 74-file replay used NFL `ee7e47ad83`, college `47a63a4353` and board `9bfb23a02c`. All 15 NFL and six college weekly starts in the seven-day window matched the board. One college start awaited a weekly final. No weekly scores were overdue. The recorded freezes preceded both starts for two older NFL and four older college conflicts. All six finals remain unverified pending exact schedule and score agreement.
+
+After removing the new timing labels, both normalized snapshots matched the previous code at the same instant, including the original 30 NFL and 37 college entries, exclusions and adverse results. Models and grading remain unchanged. The standalone build, 718 automated tests, 24 focused checks and Node checks on both private reviews passed. The release and weekly browser suites could not launch without Chromium.
+
+Next, recheck the noon college start at 6 p.m. Eastern January 1. For the four January 2 college starts and the two later January 1 games’ score checks, look for a board generated at or after 7:30 p.m. January 1 and a Week 20 file generated at or after 2 a.m. January 2. Obtain both before noon Eastern January 2 and verify results separately.

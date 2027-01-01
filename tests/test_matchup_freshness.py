@@ -1704,6 +1704,42 @@ assert.deepEqual(shown(),["02","2"]);
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_scored_kickoff_conflict_freeze_labels_require_matching_teams_and_direction(self):
+        self.run_script(r"""
+league="cfb";
+const row={id:"02",week:0,away:"A",home:"B",time:"2026-10-29T10:00:00+00:00",
+  updated:"2026-10-31T09:00:00+00:00",archive:"Different kickoff or teams",final:true,
+  reason:"Kickoff or identity conflict",archiveMatchupScored:true,
+  archiveMatchup:{time:"2026-10-29T10:00:00.000001+00:00",away:"A",home:"B"}};
+const earlier="At or after weekly kickoff only", later="At or after archive kickoff only";
+const timed={...row,archiveFreezeTiming:earlier};
+const overdue={...timed,id:"03",final:false,reason:"Post-kickoff file missing score",
+  archiveMatchup:{...row.archiveMatchup,time:"2026-10-29T09:55:00+00:00"},archiveFreezeTiming:later};
+d.audit={overdue:1,gaps:[timed,overdue,{...row,id:"04"}]};
+const before=JSON.stringify(d);
+for(const label of [earlier,"Before both kickoffs","At or after both kickoffs","Flagged freeze","Freeze time unavailable"]) {
+  const entry={...row,archiveFreezeTiming:label};
+  assert.ok(archiveDetails(entry).includes("Archive freeze · "+label));
+  assert.ok(archiveFilter("gapArchive",[entry]).includes(label+" (1)"));
+}
+for(const invalid of [row,{...timed,archiveFreezeTiming:later},{...timed,archiveFreezeTiming:"<private>"},
+  {...timed,archiveMatchupScored:1},{...timed,away:"B",home:"A"},{...timed,archiveMatchup:null},
+  {...timed,archiveMatchup:{...row.archiveMatchup,time:row.time}}])
+  assert.doesNotMatch(archiveFilter("gapArchive",[invalid]),/Archive freeze|private/);
+assert.doesNotMatch(archiveFilter("other",[timed]),/Archive freeze/);
+const fields={gapRows:{querySelectorAll:()=>[]},resultGaps:{open:false},gapAge:{value:"",options:[]},
+  gapPage:{value:"",selectedIndex:0},gapPages:{},gapLookup:{},gapActive:{},gapCount:{},gapRange:{},revealGap:{},
+  gapTeam:{value:""},gapWeek:{value:"0"},gapEvidence:{value:""},gapReason:{value:""},gapArchive:{value:earlier}};
+document.getElementById=id=>fields[id];
+const shown=()=>{filterGaps();return displayedGaps.get(fields.gapRows).map(r=>r.id);};
+assert.deepEqual(shown(),["02"]);
+fields.gapArchive.value=later;
+assert.deepEqual(shown(),["03"]);
+fields.gapArchive.value="Score on a different matchup";
+assert.deepEqual(shown(),["02","03","04"]);
+assert.equal(JSON.stringify(d),before);
+""")
+
     def test_archive_start_conflicts_link_only_exact_football_ids(self):
         self.run_script(r"""
 metrics = Array(12).fill("Metric");

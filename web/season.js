@@ -2501,6 +2501,21 @@ function scoredArchiveMismatch(row) {
   }
 }
 
+function archiveFreezeTiming(row) {
+  const label = row.archiveFreezeTiming;
+  if (!label || !scoredArchiveMismatch(row)) return "";
+  const other = row.archiveMatchup;
+  if (other.away !== row.away || other.home !== row.home) return "";
+  const earlier = reviewTime(other.time) < reviewTime(row.time) ? "archive" : "weekly";
+  return [
+    "Before both kickoffs",
+    "At or after both kickoffs",
+    `At or after ${earlier} kickoff only`,
+    "Flagged freeze",
+    "Freeze time unavailable",
+  ].includes(label) ? label : "";
+}
+
 function archiveWeekLabel(row) {
   if (row.archive !== "No entry") return "";
   switch (row.archiveWeek) {
@@ -2592,11 +2607,13 @@ function archiveDetails(row) {
   }
   const matchup = (game) =>
     schedulePair(game.away, game.home) + "<br>" + exactKickoff(game.time);
+  const freeze = archiveFreezeTiming(row);
   const warning = scoredArchiveMismatch(row) ? `<br><strong class="warning">${scoredMismatchLabel}</strong>` : "";
   return `${warning}<details class="archiveDifference"><summary>${difference}</summary>
     <p>${notes.join(" · ")}</p>
     <p>Weekly · ${matchup(row)}</p>
     <p>Archive · ${matchup(other)}</p>
+    ${freeze ? `<p>Archive freeze · ${esc(freeze)}. This check cannot establish when the forecast was published or qualify it for grading.</p>` : ""}
     <p>A shared ID cannot confirm this result. Check both schedules for a correction.</p></details>`;
 }
 
@@ -2667,6 +2684,7 @@ function changedArchiveNote(link) {
 function archiveFilter(id, rows) {
   const counts = new Map();
   const differences = new Map();
+  const freezes = new Map();
   const weeks = new Map();
   const additions = new Map();
   const linked = id === "gapArchive" ? archiveGapIndex() : null;
@@ -2682,6 +2700,8 @@ function archiveFilter(id, rows) {
     counts.set(row.archive, (counts.get(row.archive) || 0) + 1);
     const label = archiveDifference(row);
     if (label) differences.set(label, (differences.get(label) || 0) + 1);
+    const freeze = id === "gapArchive" && archiveFreezeTiming(row);
+    if (freeze) freezes.set(freeze, (freezes.get(freeze) || 0) + 1);
     if (id === "gapArchive" && scoredArchiveMismatch(row))
       differences.set(scoredMismatchLabel, (differences.get(scoredMismatchLabel) || 0) + 1);
   }
@@ -2691,7 +2711,7 @@ function archiveFilter(id, rows) {
     items.size
       ? `<optgroup label="${label}">${options(choices(items))}</optgroup>`
       : "";
-  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group("Scores added since the previous board", additions)}${group("Changed archive files", missing)}${group("Matchup differences", differences)}${group("No entry by archive week", weeks)}</select></label>`;
+  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group("Scores added since the previous board", additions)}${group("Changed archive files", missing)}${group("Matchup differences", differences)}${group("Archive freeze when kickoffs differ", freezes)}${group("No entry by archive week", weeks)}</select></label>`;
 }
 // Never infer a frozen match from team names, kickoff or an ID prefix.
 function linkedGap(id) {
@@ -3516,6 +3536,7 @@ function filterGaps({
         v === additions?.get(r) ||
         v === pending?.get(r)?.label ||
         (v === scoredMismatchLabel && scoredArchiveMismatch(r)) ||
+        v === archiveFreezeTiming(r) ||
         v === archiveDifference(r) ||
         v === archiveWeekLabel(r),
     ],

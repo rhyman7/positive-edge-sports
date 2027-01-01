@@ -1484,6 +1484,42 @@ assert.equal(JSON.stringify(data),before);
         self.assertEqual(self.run_eval()["n"], 1)
         self.assertIsNone(self.archive["123"].pending_forecast)
 
+    def test_scored_kickoff_conflict_checks_freeze_without_grading(self):
+        self.bad += "cfb,2026-11-12 17:54,flagged\n"
+        for kickoff, freeze, label in (
+            ("18:10", "17:55 UTC", "Before both kickoffs"),
+            ("18:10", "18:00", "At or after weekly kickoff only"),
+            ("18:00:00.000001", "18:00", "At or after weekly kickoff only"),
+            ("17:55", "17:55", "At or after archive kickoff only"),
+            ("17:55", "18:00", "At or after both kickoffs"),
+            ("18:10", "18:10", "At or after both kickoffs"),
+            ("18:10", "17:54", "Flagged freeze"),
+            ("18:10", "private", "Freeze time unavailable"),
+            ("18:10", None, "Freeze time unavailable"),
+        ):
+            self.game.update(kickoff="2026-11-12T" + kickoff + "Z",
+                             frozen_at=freeze and "2026-11-12 " + freeze)
+            with self.subTest(label=label):
+                report = self.run_eval()
+                entry = self.archive["123"]
+                self.assertEqual(entry.freeze_timing, label)
+                self.assertFalse(entry.pending_forecast or entry.confirmed or self.verified)
+                self.assertFalse(report["n"] or report["nPoint"] or report["probabilityExclusions"])
+                self.assertEqual(self.checks["123"], "Kickoff or identity conflict")
+
+        self.outcome["123"]["score"] = None
+        self.run_eval()
+        self.assertEqual(self.archive["123"].freeze_timing, "Freeze time unavailable")
+        for changes in (dict(away="H", home="V"), dict(backfilled=True),
+                        dict(kickoff=self.ko), dict(kickoff="2026-11-13T00:00Z")):
+            with patch.dict(self.game, changes):
+                self.run_eval()
+                self.assertIsNone(self.archive["123"].freeze_timing)
+        self.run_eval((17, None))
+        self.assertIsNone(self.archive["123"].freeze_timing)
+        self.run_eval(extra={SECOND_ID: dict(self.game, id=SECOND_ID)})
+        self.assertIsNone(self.archive["123"].freeze_timing)
+
     def test_unverified_forecast_survives_a_final_without_archive_agreement(self):
         self.bad += "cfb,2026-11-12 17:55,flagged\n"
         for scores in ((None, None), (None, 17), (21, -1), (21, 18)):

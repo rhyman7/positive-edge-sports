@@ -551,6 +551,8 @@ When **Archive status** includes **Different kickoff or teams**, select it to se
 
 Select **Score on a different matchup** under **Archive status** to find disputed listings where the archive already contains a complete score. Check both kickoffs and the order of the teams before comparing any scores. The filter includes overdue games and unverified weekly finals. A missing weekly final still needs both sources for the same matchup. Older reviews may lack this filter.
 
+When only kickoff differs, use **Archive freeze when kickoffs differ** in the same menu. Expand **Kickoff only** to compare the recorded freeze with both starts. A freeze exactly at kickoff counts as late for that listing. Flagged or unavailable times appear separately. Even a freeze before both starts cannot prove publication time, settle the kickoff or verify the score.
+
 ## Compare private football reviews
 
 Open the newer HTML file and choose NFL or CFB → Data health → Compare weekly schedules and results. Select an earlier review from the same season. Both files must include this feature. The browser reads the earlier file locally and discards the comparison when you leave the view. Keep both originals private.

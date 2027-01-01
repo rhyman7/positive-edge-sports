@@ -1877,7 +1877,7 @@ class TeamResults(unittest.TestCase):
         }
         archive = {
             "late": ArchiveEntry("Score recorded", start, "A", "B"),
-            "moved": ArchiveEntry("Score recorded", start, "A", "B"),
+            "moved": ArchiveEntry("Score recorded", start, "A", "B", freeze_timing="Before both kickoffs"),
             "early": ArchiveEntry("Reconstructed archive"),
         }
         checks = {"moved": "Kickoff or identity conflict", "late": "No verified final",
@@ -1906,6 +1906,7 @@ class TeamResults(unittest.TestCase):
             (gaps["moved"]["archiveMatchup"], "time", (start + tick).isoformat()),
             (gaps["moved"], "archiveMatchupScored", 1),
             (gaps["moved"], "archiveMatchupScored", False),
+            (gaps["moved"], "archiveFreezeTiming", "At or after both kickoffs"),
             (data["notebookChecks"]["early"], "archive", "Score recorded"),
             (data["notebookChecks"]["pending"], "reason", "Awaiting kickoff"),
         ):

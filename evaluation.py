@@ -170,6 +170,7 @@ class ArchiveEntry:
     # Only populated after agreement. Never retain an unverified archive score.
     confirmed: tuple[int, int] | None = field(default=None, repr=False)
     pending_forecast: str | None = field(default=None, repr=False)
+    freeze_timing: str | None = field(default=None, repr=False)
 
 
 def _archive_decimal(token):
@@ -990,6 +991,21 @@ def _forecast_evidence(game, event, bad, native, *, pending=False):
     return None, ps, timing
 
 
+def _conflict_freeze(game, weekly, archived, bad):
+    """Compare a recorded UTC minute only. Never select a forecast across kickoffs."""
+    try:
+        frozen = stamp(game.get("frozen_at"))
+    except SourceFormatError:
+        return "Freeze time unavailable"
+    if frozen in bad:
+        return "Flagged freeze"
+    if frozen < min(weekly, archived):
+        return "Before both kickoffs"
+    if frozen >= max(weekly, archived):
+        return "At or after both kickoffs"
+    return "At or after weekly kickoff only" if weekly < archived else "At or after archive kickoff only"
+
+
 def _pending_forecast(entry, game, event, bad, native):
     """Retain only the pregame check until the two scores agree."""
     exclusion, _, timing = _forecast_evidence(game, event, bad, native, pending=True)
@@ -1136,10 +1152,15 @@ def _evaluate(league, root, docs, season, events, now, checks, archive, archive_
             if archive is not None:
                 # A missing weekly final stays ungraded even after the
                 # kickoff leaves the recent-results panel.
-                if (event and event["score"] is None and event["time"] is not None
-                        and event["time"] <= now
-                        and not archive_match_issue(entry, event["time"], event["codes"])):
-                    entry = _pending_forecast(entry, g, event, bad, native)
+                if event and event["time"] is not None and event["time"] <= now:
+                    start, codes = event["time"], event["codes"]
+                    if event["score"] is None and not archive_match_issue(entry, start, codes):
+                        entry = _pending_forecast(entry, g, event, bad, native)
+                    elif (entry.label == "Score recorded" and entry.kickoff is not None
+                          and entry.kickoff < now and start != entry.kickoff
+                          and codes == [entry.away, entry.home] and resolved_codes(*codes)):
+                        timing = _conflict_freeze(g, start, entry.kickoff, bad)
+                        entry = replace(entry, freeze_timing=timing)
                 archive[event_id] = entry
             if not event or event["score"] is None:
                 checks[event_id] = "No verified final"

@@ -1712,3 +1712,9 @@ In Data health, open the later windows with a search that hides all games. Verif
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness test_refresh -k snapshot -k gap_filter -k overdue_kickoff -k changed_archive_gaps -k unverified_forecast -k score_shortcuts -k score_file`. Synthetic cases cover equality at kickoff and at the weekly update, microsecond differences, missing metadata, contradictory timestamps, invalid scores and recorded disagreements. Confirm the command contains aggregate counts only and the input review stays unchanged.
 
 In Data health, open a review with unverified finals and no overdue games. Combine the board commit timing filter with **Scores disagree**, expand the UTC evidence in Status and check that advancing the device clock leaves the same games selected. Check the weekly evidence dialog from Performance. Repeat with both overdue and unverified results and confirm the six-hour timing choices still apply only to overdue games.
+
+## Disputed kickoff freeze timing · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_evaluation test_refresh test_matchup_freshness -k archive_mismatch -k scored_kickoff -k forecast_survives -k freeze -k missing_score_source_links -k archive_conflict`.
+
+In a synthetic review with differing kickoffs and identical teams, filter **Archive status** by the freeze timing and expand **Kickoff only**. Check both kickoff orders, exact equality and a one-microsecond difference. Check that reversed teams, ambiguous IDs, reconstructed scores and old reviews without timing evidence never gain a timing label. Verify the weekly summaries omit raw freeze minutes and the games remain ungraded.

@@ -256,6 +256,8 @@ def result_gaps(
             row["archiveMatchup"] = schedule_keys(entry.kickoff, entry.away, entry.home)
             if _elapsed_archive_score(entry, now):
                 row["archiveMatchupScored"] = True
+                if entry.freeze_timing is not None:
+                    row["archiveFreezeTiming"] = entry.freeze_timing
         rows.append(row)
     return sorted(rows, key=lambda row: row["time"], reverse=True)
 
@@ -446,6 +448,9 @@ def _check_unverified_results(
             if _elapsed_archive_score(entry, now):
                 check(gap.get("archiveMatchupScored") is True)
                 expected["archiveMatchupScored"] = True
+                if entry.freeze_timing is not None:
+                    check(codes == [entry.away, entry.home] and start != entry.kickoff)
+                    expected["archiveFreezeTiming"] = entry.freeze_timing
         # Exact fields keep unconfirmed score values out of both views.
         check(gap == expected)
     check(not gaps)
@@ -1496,6 +1501,7 @@ def result_coverage_lines(data, now):
     check(verified == audit["verified"] and late == audit["overdue"])
     reasons = defaultdict(Counter)
     mismatches = defaultdict(Counter)
+    freezes = defaultdict(Counter)
     for row in audit["gaps"]:
         gid, week = row["id"], row["week"]
         check(type(week) is int and type(row["final"]) is bool)
@@ -1505,6 +1511,8 @@ def result_coverage_lines(data, now):
         evidence = data["notebookChecks"].get(gid)
         check(evidence is not None and evidence["overdue"] is (not row["final"]))
         check(all(row[key] == evidence[key] for key in ("time", "updated", "archive")))
+        if "archiveFreezeTiming" in row:
+            check(row.get("archiveMatchupScored") is True)
         if "archiveMatchupScored" in row:
             check(row["archiveMatchupScored"] is True and row["archive"] == "Different kickoff or teams")
             other = row["archiveMatchup"]
@@ -1512,6 +1520,14 @@ def result_coverage_lines(data, now):
             check(archived < now and resolved_codes(other["away"], other["home"]))
             check((archived, other["away"], other["home"]) != (utc(row["time"]), row["away"], row["home"]))
             mismatches[week]["final" if row["final"] else "overdue"] += 1
+            if "archiveFreezeTiming" in row:
+                check((row["away"], row["home"]) == (other["away"], other["home"]))
+                timing = row["archiveFreezeTiming"]
+                earlier = "archive" if archived < utc(row["time"]) else "weekly"
+                check(timing in ("Before both kickoffs", "At or after both kickoffs",
+                                 f"At or after {earlier} kickoff only", "Flagged freeze",
+                                 "Freeze time unavailable"))
+                freezes[week][timing] += 1
         if row["final"]:
             updated = utc(row["updated"])
             check(week in inventory and inventory[week]["updated"] == updated)
@@ -1551,6 +1567,10 @@ def result_coverage_lines(data, now):
     for week, counts in sorted(mismatches.items()):
         lines.append(f'  Archive scores on different matchups | Week {week} | '
                      f'unverified finals {counts["final"]}, overdue {counts["overdue"]}')
+        if week in freezes:
+            lines.append("    Archive freeze | " + ", ".join(
+                f"{label} ({n})" for label, n in sorted(freezes[week].items())
+            ))
     if verified:
         mapped = verified - unmapped.total()
         check(mapped == len(data["outcomes"]))
