@@ -3667,8 +3667,8 @@ function updateRecentReturn(prefix, exactId) {
 
 // A pending forecast belongs to an exact, elapsed, unscored listing.
 // Old kickoffs leave the daily panel but remain in the overdue list.
-function checkedPendingForecasts({ games, weeks }, labels, built) {
-  const pending = d.audit.pendingForecasts;
+function checkedPendingForecasts({ games, weeks }, labels, built, snapshot = d) {
+  const pending = snapshot.audit.pendingForecasts;
   const forecastLabels = new Set([
     "Earlier live match", "Same-minute live match", "Latest live matchup differs",
     "Invalid freeze time", "Missing freeze", "Freeze at or after kickoff", "Flagged freeze",
@@ -3681,10 +3681,11 @@ function checkedPendingForecasts({ games, weeks }, labels, built) {
     throw Error();
   for (const [id, game] of games) {
     if (game.result !== null || !game.start || reviewTime(game.start) > built) continue;
-    const archive = labels.get(id) ?? archiveLabel(d.notebookChecks, id, game, weeks, built);
+    const archive = labels.get(id) ?? archiveLabel(snapshot.notebookChecks, id, game, weeks, built);
     if (!["Results unavailable", "No score", "Incomplete score", "Invalid score", "Score recorded"].includes(archive))
       continue;
-    if (!Object.hasOwn(pending, id) || !forecastLabels.has(pending[id])) throw Error();
+    if (unresolvedTeams(game.away, game.home) || !Object.hasOwn(pending, id) || !forecastLabels.has(pending[id]))
+      throw Error();
     checked.set(id, pending[id]);
   }
   if (!checked.size || checked.size !== Object.keys(pending).length) throw Error();

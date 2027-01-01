@@ -1,7 +1,7 @@
 // Local comparison only. No imported content becomes a source for grading.
 function weeklyPanel() {
   return `<details id="weeklyChanges"><summary>Compare weekly schedules and results</summary>
-    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. Compare weekly file ages for games inside both seven-day windows, even if board coverage stayed the same. Games entering the window appear separately. Compare gaps and excluded filenames even when no events changed. The comparison flags added or missing weeks and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Archive status changes for unresolved games appear separately.</p>
+    <p>Select an earlier private review with this feature for the same season. Game changes cover ${league.toUpperCase()} weekly listings only. A college game gaining or losing a weekly listing counts once, even if it already appeared on the board. Compare weekly file ages for games inside both seven-day windows, even if board coverage stayed the same. Games entering the window appear separately. Compare gaps and excluded filenames even when no events changed. The comparison flags added or missing weeks and checks for older updates when both files contain weekly timestamps. Score changes are checked only when both files mark the result verified. Review archive changes and ungraded forecast checks separately for unresolved games.</p>
     <label>Earlier review (HTML)<input type="file" id="priorReview" accept=".html,text/html"></label>
     <p id="changeStatus" role="status">Files stay on this device. Changes are for review only and do not affect grades.</p>
     <div id="scheduleComparison"></div></details>`;
@@ -1342,6 +1342,13 @@ function scheduleSnapshot(snapshot, built) {
   const weeks = weekCounts(snapshot, games, built);
   const labels = gapLabels(snapshot, games, weeks, built);
   const board = boardWindow(snapshot, games, weeks, built);
+  let pending;
+  try {
+    pending = checkedPendingForecasts({ games, weeks }, labels, built, snapshot);
+  } catch {
+    // A contradictory forecast list invalidates only this optional comparison.
+    pending = null;
+  }
   // Optional historical evidence must never block weekly file comparisons.
   let later = null;
   try {
@@ -1356,6 +1363,7 @@ function scheduleSnapshot(snapshot, built) {
     games,
     weeks,
     labels,
+    pending,
     keys: weeklyKeys(snapshot, games),
     finals: finalReasons(games, labels, snapshot.audit.gaps),
     archiveFiles: archiveFileIndex(snapshot.audit.gaps, labels),
@@ -1568,6 +1576,52 @@ function archiveFileDiff(ids, prior, current) {
   return { rows, weeks, summary };
 }
 
+// Compare recorded checks, never infer a forecast from a missing result.
+// Older reviews may omit the checks altogether.
+function ungradedForecastDiff(earlier, current) {
+  const rows = [];
+  const latest = new Map();
+  if (!earlier.pending || !current.pending)
+    return { rows, summary: " Ungraded forecast comparison unavailable." };
+
+  let changed = 0, unchanged = 0;
+  for (const [id, b] of current.games) {
+    const left = earlier.pending.get(id);
+    const right = current.pending.get(id);
+    if (!left && !right) continue;
+    const a = earlier.games.get(id);
+    if (
+      !a ||
+      !sameListing(a, b) ||
+      a.result !== null ||
+      b.result !== null ||
+      a.missingWindow === "Before kickoff" ||
+      b.missingWindow === "Before kickoff"
+    )
+      continue;
+    let kind;
+    if (!left) kind = "Current check only";
+    else if (!right) kind = "Earlier check only";
+    else if (left === right) {
+      unchanged++;
+      kind = "Unchanged check";
+    } else {
+      changed++;
+      kind = "Changed check";
+    }
+    if (right) latest.set(id, right);
+    rows.push([
+      id, kind, esc(left || "Not recorded"), esc(right || "Not recorded"),
+      weeklyCell(b, true),
+    ]);
+  }
+  const single = rows.length - changed - unchanged;
+  const summary = rows.length
+    ? ` Ungraded forecast checks · ${changed} changed · ${unchanged} unchanged · ${single} recorded in one review.`
+    : "";
+  return { rows, latest, summary };
+}
+
 function archiveDiff(earlier, current) {
   const transitions = new Map();
   const coverage = new Map();
@@ -1684,6 +1738,7 @@ function scheduleLookup(output) {
     elapsed: "Earlier starts",
     card: "Earlier board-only starts",
     evidence: "Archive changes",
+    ungraded: "Ungraded forecasts",
     archiveFile: "Archive week coverage",
     archiveConflict: "Archive conflicts",
     delay: "Overdue games",
@@ -2732,6 +2787,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
     ? `Prior board-only games confirmed · ${kinds.get("Weekly confirmation") || 0}. `
     : "";
   const evidence = archiveDiff(prior, current);
+  const forecasts = ungradedForecastDiff(prior, current);
   const files = archiveFileDiff(evidence.missing, prior, current);
   const conflicts = persistentConflicts(evidence.persistent, prior, current);
   const board = boardDiff(prior, current, roster);
@@ -2761,7 +2817,7 @@ function compareSchedule(earlier, earlierTime, status, output) {
   const changeCount =
     changes.length +
     (changes.length === 1 ? " changed event" : " changed events");
-  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${keySummary}${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary}${fileWarnings.summary} ${evidence.summary}${files.summary ? " " + files.summary : ""}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
+  status.textContent = `Compared with ${stamp(earlierTime)} · Weekly listings · ${before.size} earlier, ${after.size} now. ${changeCount}. ${keySummary}${frozenSummary}${warningSummary}Verified weekly results · ${earlier.audit.verified} earlier, ${d.audit.verified} now. ${unverified}${confirmation}${sources.summary} ${board.summary}${cardSummary} ${coverage.summary}${fileWarnings.summary}${forecasts.summary} ${evidence.summary}${files.summary ? " " + files.summary : ""}${conflicts.summary ? " " + conflicts.summary : ""} Missing listings do not confirm cancellations. The earlier file is user supplied.`;
   output.innerHTML = sources.html + fileWarnings.html;
   if (coverage.rows.length)
     output.insertAdjacentHTML(
@@ -2809,6 +2865,17 @@ function compareSchedule(earlier, earlierTime, status, output) {
   comparisonGrades.set(output, grades);
   showElapsed(lookup, prior, current, reasons, roster, grades);
   showElapsedCards(lookup, prior, current, reasons, roster, grades);
+  if (forecasts.rows.length)
+    showReviewRows(
+      lookup,
+      "ungraded",
+      forecasts.summary.trim(),
+      "Both reviews list the same event ID, week, teams in order and kickoff. Both were built at or after kickoff without a weekly final. Compare the live log and freeze checks. Older reviews may omit checks. A check recorded on only one side does not establish a change. These checks cannot prove publication or change a grade.",
+      "Filter by change or current forecast check",
+      "Check comparison",
+      forecasts.rows,
+      { columns: ["Current weekly matchup"], subgroups: forecasts.latest },
+    );
   if (evidence.rows.length)
     showReviewRows(
       lookup,

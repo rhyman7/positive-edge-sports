@@ -120,6 +120,115 @@ gaps[0].time=when("06:00:00"); click(); assert.equal(opened,null);
 assert.doesNotMatch(view(),/data-rating-event="4"/);
 """)
 
+    def run_ungraded_forecasts(self, checks):
+        self.run_script(r"""
+league="cfb";
+const oldTime="2026-10-31T11:00:00.000001+00:00";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const updated="2026-10-31T10:00:00+00:00";
+function review(at,rows){
+  const gaps=[], notebookChecks={}, pendingForecasts={};
+  const weeklyV1=rows.map(([id,label,time=oldTime,archive="No score",away="A",home="B",score=null])=>{
+    const overdue=score===null && reviewTime(at)-reviewTime(time)>=21600000000;
+    if(overdue) gaps.push({id,time,archive,away,home,updated,week:0,final:false,reason:"Missing score"});
+    notebookChecks[id]={time,updated,archive,overdue};
+    if(label) pendingForecasts[id]=label;
+    return [id,0,away,home,time,score];
+  });
+  const games=rows.length, verified=weeklyV1.filter(r=>Array.isArray(r[5])).length;
+  const audit={weeklyCount:games,verified,overdue:gaps.length,gaps,inventory:{weeks:[
+    {week:0,games,verified,unverified:0,missing:games-verified,overdue:gaps.length,updated}]}};
+  if(Object.keys(pendingForecasts).length) audit.pendingForecasts=pendingForecasts;
+  return {season:2026,weeklyV1,audit,notebookChecks,evaluation:{finals:verified}};
+}
+const live="Earlier live match", flag="Flagged freeze", differs="Latest live matchup differs";
+const diff=(before,after)=>ungradedForecastDiff(
+  scheduleSnapshot(before,reviewTime(oldTime)),scheduleSnapshot(after,reviewTime(data.built)));
+""" + checks)
+
+    def test_ungraded_forecast_changes_without_weekly_changes(self):
+        self.run_ungraded_forecasts(r"""
+const prior=review(oldTime,[["1",live],["2",flag],["3",differs]]);
+d=review(data.built,[["1",flag],["2",flag],["3",live]]);
+const initial=JSON.stringify([prior,d,notes]);
+const fields={};
+const field=()=>({value:"",addEventListener(k,fn){this[k]=fn},childElementCount:0,
+  replaceChildren(){this.childElementCount=0},append(el){this.childElementCount++;this.last=el}});
+document.getElementById=id=>fields[id]??=field();
+document.createElement=field;
+const status={},output={insertAdjacentHTML(where,html){this.innerHTML+=html}};
+const compare=()=>compareSchedule(prior,oldTime,status,output);
+compare();
+assert.match(status.textContent,/0 changed events/);
+assert.match(status.textContent,/Ungraded forecast checks · 2 changed · 1 unchanged/);
+assert.match(output.innerHTML,/id="ungradedChanges"/);
+assert.match(fields.ungradedRows.innerHTML,/Earlier live match<\/td><td>Flagged freeze/);
+assert.match(fields.ungradedRows.innerHTML,/Latest live matchup differs<\/td><td>Earlier live match/);
+fields.ungradedFilter.value=flag;
+fields.ungradedFilter.change();
+assert.equal(fields.ungradedCount.textContent,"2 of 3 games");
+fields.eventLookup.value="Event 3";
+fields.eventLookup.input();
+assert.equal(fields.eventLinks.last.textContent,"Ungraded forecasts (filtered)");
+fields.ungradedFilter.value="Changed check";
+fields.ungradedFilter.change();
+assert.equal(fields.ungradedCount.textContent,"1 of 3 games");
+assert.equal(fields.eventLinks.last.textContent,"Ungraded forecasts");
+assert.equal(JSON.stringify([prior,d,notes]),initial);
+prior.audit.pendingForecasts["2"]="<img src=x>";
+compare();
+assert.match(status.textContent,/0 changed events/);
+assert.match(status.textContent,/Ungraded forecast comparison unavailable/);
+assert.doesNotMatch(output.innerHTML,/ungradedChanges|<img/);
+""")
+
+    def test_ungraded_forecast_requires_same_elapsed_unscored_matchup(self):
+        self.run_ungraded_forecasts(r"""
+const later="2026-10-31T11:00:00.000002+00:00", early="2026-10-31T06:00:00.000001+00:00";
+const older="2026-10-28T18:00:00+00:00";
+const prior=review(oldTime,[["1",live,early],["2",live],["3",live],["4",null,later],
+  ["5",live,early],["6",flag,older],["7",null,oldTime,"No entry"],["8",live],
+  ["9",null,early,"Score recorded","A","B",[0,7]]]);
+const current=review(data.built,[["1",differs,early],["2",flag,later],["3",flag,oldTime,"No score","B","A"],
+  ["4",live,later],["5",null,early,"Score recorded","A","B",[3,7]],["6",flag,older],
+  ["7",flag],["8",null,oldTime,"Reconstructed archive"],["9",live,early]]);
+const result=diff(prior,current);
+assert.deepEqual(result.rows.map(r=>r.slice(0,4)),[
+  ["1","Changed check",live,differs],["6","Unchanged check",flag,flag],
+  ["7","Current check only","Not recorded",flag],["8","Earlier check only",live,"Not recorded"]]);
+assert.match(result.rows[0][4],/Score overdue/);
+assert.match(result.summary,/1 changed · 1 unchanged · 2 recorded in one review/);
+const legacy=review(oldTime,[["1",null,early]]);
+assert.equal(diff(legacy,current).rows[0][1],"Current check only");
+assert.equal(diff(legacy,review(data.built,[["1",null,early]])).summary,"");
+""")
+
+    def test_ungraded_forecast_rejects_partial_or_contradictory_checks(self):
+        self.run_ungraded_forecasts(r"""
+const rows=[["1",live],["2",flag]];
+const current=review(data.built,rows);
+for(const mutate of [
+  r=>delete r.audit.pendingForecasts["2"],
+  r=>r.audit.pendingForecasts["3"]=live,
+  r=>r.audit.pendingForecasts["1"]="Unknown",
+  r=>r.audit.pendingForecasts=null,
+  r=>r.notebookChecks["1"].archive="Reconstructed archive",
+  r=>r.notebookChecks["1"].time=updated,
+  r=>r.weeklyV1[0][2]="TBD",
+  r=>r.weeklyV1[0][2]=" b ",
+  r=>r.weeklyV1[0][4]=data.built,
+]){
+  const prior=review(oldTime,rows);
+  mutate(prior);
+  const result=diff(prior,current);
+  assert.deepEqual(result.rows,[]);
+  assert.match(result.summary,/unavailable/);
+}
+const nfl=review(oldTime,[["2026_00_A_B",live]]);
+league="nfl";
+assert.equal(diff(nfl,review(data.built,[["2026_00_A_B",flag]])).rows[0][1],"Changed check");
+""")
+
     def test_week_file_warnings_survive_zero_event_changes(self):
         self.run_script(r"""
 league="cfb";

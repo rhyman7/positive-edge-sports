@@ -1658,3 +1658,9 @@ In a browser, open Data health → Compare weekly schedules and results. Check t
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k rating_starts`. Cover the microsecond before generation, the generation instant with an equivalent time offset, simultaneous starts, the six-hour reminder boundary, the build instant and missing kickoff times. Verify scores in away–home order, including a loss and a tie. Check that a changed score or mismatched gap prevents an unsupported result or link.
 
 In Rankings, narrow the team search and expand **Weekly starts since ratings update**. Verify that a shared game appears once. In a rated matchup with an unsaved draft, open **Review result evidence** with Enter. Escape should return to the trigger without changing the draft. Confirm that other teams’ games stay out of the matchup and that basketball is unaffected.
+
+## Ungraded forecast comparison · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k ungraded_forecast`. Synthetic reviews cover a changing warning with zero weekly changes, checks recorded on one side, exact kickoff and six-hour boundaries, reversed teams, score arrivals and withdrawals, unresolved codes and malformed checks.
+
+In Data health, compare two saved football reviews with the same elapsed, unscored game. Open **Ungraded forecast checks**, filter by the current warning and enter its event ID. Confirm the jump button identifies a hidden match when the filter excludes it. Clear the filter and confirm both checks and the current score status appear.

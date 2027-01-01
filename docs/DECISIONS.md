@@ -1495,3 +1495,9 @@ Recompute gaps before displaying imported evidence. Reject contradictory or malf
 A board refresh can leave the ratings unchanged. Show games scheduled at or after the rating timestamp and strictly before the build. This is a timing check. Neither source timestamps nor week numbers establish which plays contributed to a rating.
 
 Use one weekly event ID per row, even when both teams are selected. Keep simultaneous meetings separate and omit unresolved team mappings. Require agreement between the verified weekly score and the mapped outcome before showing points. Recheck the exact kickoff, teams and weekly evidence before opening a result dialog. Keep these checks separate from forecasts, ranking order and notebook grading.
+
+## Compare forecast checks while waiting for a weekly score · January 1, 2027
+
+A live log or freeze warning can change independently of a weekly score. Compare the two saved checks only for identical event IDs, weeks, ordered team codes and exact kickoffs at or before both builds. Exclude games with a weekly final in either review, including a withdrawn final.
+
+Validate each review against its own archive evidence. A missing check in an older file cannot establish a change. If a supplied list is inconsistent, suppress the forecast comparison while retaining independently valid weekly evidence. Never use imported labels for grading, proof of publication or cohort selection.

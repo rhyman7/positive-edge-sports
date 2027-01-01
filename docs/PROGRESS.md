@@ -3156,3 +3156,11 @@ The standalone build and 689 automated tests passed, including three new synthet
 At 4:59 a.m. Eastern, a 74-file replay using NFL `9e78cd1683`, college `81971faf3c` and board `a4e9c535af` passed the original forecast history and exclusion checks. It retained the 30 NFL and 37 college cohort entries. All 22 weekly starts in the next seven days matched the board. The new panel linked all five unresolved December 31 games. Both sources still lacked scores.
 
 Next, reconcile incoming weekly and archive results against unique original entries across weeks. Check for a January 1 college Week 20 file generated at or after 1:30 a.m. Eastern and collected before noon. The 8 p.m. start also needs a newer board.
+
+## Compare ungraded football checks across saved reviews · January 1, 2027
+
+Data health now shows changes to live log and freeze checks even when weekly listings and archive score labels stay fixed. The comparison covers identical elapsed matchups still awaiting a weekly final in both reviews. It separates one-sided records, supports exact event lookup and filters by current warning or change. Grading, models, exclusions, adverse results and the original 67-game cohort are unchanged.
+
+The standalone build and 692 automated tests passed, including three new synthetic tests. Both the release and weekly browser suites stopped before running because the Chromium executable was missing. The NFL, college and board revisions still match the 4:59 a.m. Eastern replay. No new scores were verified.
+
+Next, reconcile the five outstanding December 31 results when the weekly files and unique original archive entries across weeks are available. Check college Week 20 for a January 1 update generated at or after 1:30 a.m. Eastern and collected before noon. The 8 p.m. college kickoff also needs a newer board.
