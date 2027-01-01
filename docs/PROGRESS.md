@@ -3202,3 +3202,13 @@ At 9:53 a.m. Eastern a private 74-file replay used NFL `9e78cd1683`, college `6a
 The standalone build and 703 automated tests passed, including 12 focused checks. The release and weekly browser suites could not launch because Chromium was missing.
 
 Next, check the NFL weekly file for the outstanding final and reconcile it against the unique original archive entry across weeks. The current NFL weekly file reaches 24 hours at about 10:52 a.m. Eastern on January 1. Recheck both sources ahead of the January 2 starts.
+
+## Trace missing weekly IDs across all weeks · January 1, 2027
+
+Private weekly comparisons now show which earlier IDs disappeared, whether they had a weekly score and where the ID stands on the current board. The review flags other weekly IDs with the same ordered team codes and exact kickoff. The command reports counts by week. These checks cannot transfer a result, change a deadline or reinstate an exclusion. Models and grading remain unchanged.
+
+At 10:58 a.m. Eastern a private 74-file replay used NFL `f18cc12781`, college `a14b57d551` and board `21a887d6f6`. The first NFL revision checked had left Week 17 unchanged. The newer file added one December 31 final compared with `9e78cd1683`. That score agreed with the unique original archive entry across weeks. Node showed one verified addition. All five December 31 results were verified, with no overdue weekly scores. Original forecast history and exclusion checks passed. The 30 NFL and 37 college cohort entries and adverse evidence are intact.
+
+All 22 weekly starts in the next seven days matched the board, with both files within 24 hours at review time. Only the three January 1 college starts meet that limit at kickoff without updates. The standalone build, 707 automated tests and 25 focused checks passed. The release and weekly browser suites could not launch because Chromium was unavailable.
+
+Next, check January 1 college results against the original archive as weekly finals arrive. For the four January 2 college starts, check both sources generated at or after 7:30 p.m. Eastern January 1 and obtained before noon January 2. Recheck the NFL board and Week 17 before the first January 2 NFL start at 4:30 p.m. Eastern.

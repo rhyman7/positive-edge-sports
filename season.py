@@ -1105,6 +1105,8 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
         check_team_results(
             data, events, names, verified, checks, archive, now, archive_weeks=archive_weeks
         )
+        if "missingListings" in audit.get("scheduleComparison", {}):
+            _missing_listings(league, season, audit["scheduleComparison"], events, board, now)
         if score_revisions is not None:
             _reconcile_score_revisions(audit, score_revisions, events, verified)
         if earlier.exists():
@@ -1236,6 +1238,13 @@ def check_week_inventory(league, data, now):
         check(type(record[key]) is int and record[key] == expected)
 
     comparison = audit.get("scheduleComparison", {})
+    for row in comparison.get("missingListings", []):
+        check(row["id"] not in listings)
+        if row["hadScore"]:
+            week = row["week"]
+            updated = (weeks[week]["updated"] if week in weeks
+                       else utc(inventory["pendingUpdates"][week]))
+            check(utc(row["time"]) < updated)
     for key in ("lostKickoffs", "shiftedKickoffs"):
         for change in comparison.get(key, []):
             check(isinstance(change, dict) and isinstance(change.get("id"), str))
@@ -2924,6 +2933,68 @@ def _move_warning_lines(inventory, summary):
     return lines
 
 
+def _missing_listings(league, season, summary, events, board, now):
+    """Annotate an earlier ID only after checking its absence across the current season."""
+    rows = summary["missingListings"]
+    check(isinstance(rows, list) and rows)
+    remaining = Counter({row["week"]: row["missing"] for row in summary["events"]})
+    starts = defaultdict(list)
+    for gid, event in sorted(events.items()):
+        if event["time"] and resolved_codes(*event["codes"]):
+            starts[event["time"], *event["codes"]].append(dict(id=gid, week=event["week"]))
+
+    # Prefer a future copy to elapsed and untimed copies, just as matchups does.
+    board_status = {}
+    for game in board["slate"]["games"]:
+        gid = board_event_id(league, game)
+        if game.get("kickoff") is None:
+            board_status.setdefault(gid, "untimed")
+        elif utc(game["kickoff"]) > now:
+            board_status[gid] = "upcoming"
+        elif board_status.get(gid) != "upcoming":
+            board_status[gid] = "elapsed"
+
+    seen = set()
+    for row in rows:
+        check(isinstance(row, dict) and set(row) == {"id", "week", "time", "away", "home", "hadScore"})
+        gid, week = row["id"], row["week"]
+        check(type(week) is int and remaining[week] > 0)
+        remaining[week] -= 1
+        check(isinstance(gid, str) and gid not in seen and gid not in events and len(gid) <= 40)
+        seen.add(gid)
+        away, home = row["away"], row["home"]
+        check(all(code is None or (isinstance(code, str) and len(code) <= 40) for code in (away, home)))
+        if league == "cfb":
+            check(valid_college_id(gid))
+        else:
+            check(re.fullmatch(rf"{season}_{week:02d}_[A-Z]+_[A-Z]+", gid) and gid.split("_")[2:] == [away, home])
+        start = utc(row["time"]) if row["time"] is not None else None
+        check(start is None or start.isoformat() == row["time"])
+        check(type(row["hadScore"]) is bool and (not row["hadScore"] or (start and start < now)))
+        row["board"] = board_status.get(gid, "absent")
+        # Code and time coincidences are review hints only, never result joins.
+        comparable = start is not None and resolved_codes(away, home)
+        row["overlaps"] = starts.get((start, away, home), []) if comparable else None
+    check(not any(remaining.values()))
+    rows.sort(key=lambda row: (row["week"], row["time"] is None, row["time"], row["id"]))
+
+
+def _missing_listing_lines(rows):
+    weeks = defaultdict(Counter)
+    for row in rows:
+        group = weeks[row["week"]]
+        group["scored"] += row["hadScore"]
+        group["overlap"] += bool(row["overlaps"])
+        group["unknown"] += row["overlaps"] is None
+        group["upcoming"] += row["board"] == "upcoming"
+    return [
+        f'  Missing weekly IDs | week {week} | earlier score present {c["scored"]} | '
+        f'same teams and kickoff under another ID {c["overlap"]} | not comparable {c["unknown"]} | '
+        f'upcoming board ID {c["upcoming"]}'
+        for week, c in sorted(weeks.items())
+    ]
+
+
 def _kickoff_revision_lines(inventory, summary):
     """A single ID can lose its time or change it, never both."""
     events = {row["week"]: row for row in summary["events"]}
@@ -2977,7 +3048,7 @@ def weekly_revision_lines(audit):
     summary = audit["scheduleComparison"]
     optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming",
                 "moveWarnings", "scoreRevisions", "identicalFiles", "lostKickoffs", "shiftedKickoffs",
-                "verifiedArrivals"}
+                "verifiedArrivals", "missingListings"}
     check(isinstance(summary, dict) and set(summary) - optional ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
@@ -3006,6 +3077,8 @@ def weekly_revision_lines(audit):
         lines.append(f'  Weekly changes | week {last} | new IDs {row["listed"]}, missing {row["missing"]}, '
                      f'moved {row["moved"]} | matchup checks unscored {row["schedule"]}, with score {row["different"]} '
                      f'| scores added {row["arrived"]}, withdrawn {row["withdrawn"]}, revised {row["revised"]}')
+    if "missingListings" in summary:
+        lines.extend(_missing_listing_lines(summary["missingListings"]))
     if "lostKickoffs" in summary or "shiftedKickoffs" in summary:
         check(rows)
         lines.extend(_kickoff_revision_lines(inventory, summary))

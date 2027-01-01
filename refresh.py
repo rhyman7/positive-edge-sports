@@ -253,6 +253,14 @@ def compare_schedule(cache, folder, league, previous, current, committed, manife
                                    arrivals=arrivals, score_revisions=score_revisions)
     if changes:
         summary["events"] = changes
+    # Keep only the earlier listing and the presence of a score. Neither a
+    # provider reference nor the old result belongs in the current review.
+    for gid in sorted(before_season.events.keys() - after_season.events.keys()):
+        old = before_season.events[gid]
+        summary.setdefault("missingListings", []).append(dict(
+            id=gid, week=old["week"], away=old["codes"][0], home=old["codes"][1],
+            time=old["time"].isoformat() if old["time"] else None, hadScore=old["score"] is not None,
+        ))
     # A timed game can disappear from the upcoming window without losing its ID.
     # Keep the earlier time for inspection only, never as a fallback kickoff.
     for gid, new in sorted(after_season.events.items()):

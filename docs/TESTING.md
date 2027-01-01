@@ -1688,3 +1688,9 @@ In the private weekly revision panel, compare both UTC times and the destination
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k verified_arrivals -k score_arrival -k added_weekly -k score_revisions -k score_withdrawals`. Include ties, an away loss, a move from Week 0, file clocks one microsecond apart at six hours, a missing team mapping, duplicate IDs and a reversed score. Confirm the command omits IDs and the comparison cannot inject results through revision metadata.
 
 In a private comparison, open Data health → Weekly schedule since revision → Verified additions. Check keyboard access to the table and horizontal scrolling at 360 px. Compare the away and home scores with the current weekly results and both timestamps with the files. Confirm that conflicting scores remain under result gaps and that an older review without detail rows still shows totals.
+
+## Missing weekly IDs · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k missing_listings -k schedule_checkpoint -k lost_kickoff -k shifted`. Test an equal number of additions and removals, Week 0, leading zeroes, reversed teams, unknown times, a one-microsecond difference and a previously scored game. Reject repeated IDs, IDs still in another week, incorrect weekly totals and injected evidence. Check that grades, result gaps and command privacy remain unchanged.
+
+In Data health → Weekly schedule since revision, inspect Missing weekly IDs with keyboard navigation at 360 px. Confirm that the earlier file shows score presence only and each coincident ID stays in its own week. Compare the board status with elapsed, untimed and upcoming copies of the same ID.

@@ -1085,6 +1085,22 @@ for (const bad of [null,{}, {...links,new:"<bad>"}, {...links,extra:"before_kick
 }
 """)
 
+    def test_missing_listings_show_prior_score_presence_and_other_ids_without_grades(self):
+        self.run_script(r"""
+const first={id:"1",week:0,away:"<A>",home:"B",time:"2026-10-31T11:00:00.000001+00:00",
+  hadScore:true,board:"elapsed",overlaps:[{id:"01",week:2},{id:"123",week:3}]};
+const summary={previous:"abcdef1234",added:0,newer:1,same:0,conflicts:[],
+  events:[{week:0,listed:1,missing:3,moved:0,schedule:0,different:0,arrived:0,withdrawn:0,revised:0}]};
+assert.doesNotMatch(weeklyRevisionPanel(summary),/Missing weekly IDs/);
+summary.missingListings=[first,{...first,id:"2",time:null,board:"untimed",hadScore:false,overlaps:null},
+  {...first,id:"3",board:"absent",overlaps:[]}];
+const html=weeklyRevisionPanel(summary);
+assert.match(html,/details open.*Missing weekly IDs · 3.*aria-label="Missing weekly IDs"/s);
+assert.match(html,/scope="row">Week 0 · Event 1.*&lt;A&gt; vs B.*11:00:00.000001 UTC.*Score present.*Kickoff reached.*Week 2 · Event 01.*Week 3 · Event 123/s);
+assert.match(html,/Event 2.*Time pending.*No score.*Cannot compare.*Event 3.*ID absent.*None found/s);
+assert.doesNotMatch(html,/<A>|Verified final|Review result gap|data-recent-event/);
+""")
+
     def test_shifted_kickoffs_highlight_current_file_position_without_grading(self):
         self.run_script(r"""
 const a="2026-10-31T10:00:00.000001+00:00", b="2026-10-31T10:00:00.000002+00:00";

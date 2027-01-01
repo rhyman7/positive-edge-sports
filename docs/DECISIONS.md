@@ -1525,3 +1525,9 @@ Require the current week and kickoff to match the weekly index. Check changed an
 Keep the earlier week and file timestamp with each verified addition in the private comparison. Use the ID to read the score from the current verified weekly index. Do not carry forward a score or assume that notebook team mapping succeeded. File timing and agreement with the original archive answer separate questions. Neither establishes eligibility to grade a forecast.
 
 Reject verification metadata supplied in the input revision file. Withhold the detail table if its rows cannot account for the verified totals by current week and file timing. Keep the command output aggregate only.
+
+## Review disappeared weekly IDs without transferring scores · January 1, 2027
+
+Compare complete weekly indexes before identifying a disappearance. A retained ID that moves between weeks stays in the move count. For missing IDs, retain only the prior schedule keys, week and whether a score was present. Check current board membership separately from other weekly IDs with the same ordered codes and kickoff. A change of ID can coincide with a different event or an unresolved mapping. Never use these comparisons to assign results, start score reminders or alter forecast eligibility.
+
+The weekly change alert already counts weeks with missing IDs. Keep that alert and add aggregate detail without another alert for the same loss. Reviews collected without earlier listing details retain the original counts.

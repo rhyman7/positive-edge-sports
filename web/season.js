@@ -4062,6 +4062,35 @@ function weekMoveWarnings(rows) {
     <p>File time follows the game ID across weeks. Matchup checks include changes to teams, source references or kickoff and score edits with unresolved teams. Score changes count only matching games. An older file can trigger a warning even if nothing else changed.</p>`;
 }
 
+function missingListingTable(rows) {
+  if (!rows?.length) return "";
+  const board = new Map([
+    ["upcoming", "Upcoming kickoff"],
+    ["elapsed", "Kickoff reached"],
+    ["untimed", "Time pending"],
+    ["absent", "ID absent"],
+  ]);
+  const cells = rows.map(row => {
+    const candidates = row.overlaps === null ? "Cannot compare"
+      : row.overlaps.length ? row.overlaps.map(other =>
+          "Week " + esc(other.week) + " · Event " + esc(other.id)).join("<br>")
+      : "None found";
+    return [
+      "Week " + esc(row.week) + " · Event " + esc(row.id) + "<br>" + schedulePair(row.away, row.home),
+      exactKickoff(row.time),
+      row.hadScore ? "Score present" : "No score",
+      board.get(row.board) || "Unknown",
+      candidates,
+    ];
+  });
+  return `<h4>Missing weekly IDs · ${rows.length}</h4>
+    <p>These IDs disappeared from all indexed weeks. The board column checks only the earlier ID.
+    Other IDs share the same weekly team codes in away–home order and the exact kickoff.
+    A missing time or unresolved team code prevents comparison.</p>
+    ${table(["Earlier listing", "Earlier kickoff", "Earlier weekly score", "Current board", "Other weekly IDs"], cells, "Missing weekly IDs")}
+    <p class="warning">Check the source files before treating a game as canceled or relisted. Earlier scores and possible replacements cannot supply a result for a missing ID.</p>`;
+}
+
 function lostKickoffTable(rows) {
   if (!rows.length) return "";
   const cells = rows.map((row) => [
@@ -4117,6 +4146,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${warning}
     ${review.length ? `<p class="warning">Check missing listings or changed score evidence in these weeks · ${review.map((r) => esc(r.week)).join(", ")}.</p>` : ""}
     ${weeklyEventTable(events)}
+    ${missingListingTable(summary.missingListings)}
     ${scoreRevisionTable(summary.scoreRevisions)}
     ${withdrawalTable(summary)}
     ${lostKickoffTable(lostKickoffs)}

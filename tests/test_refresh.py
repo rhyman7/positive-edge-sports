@@ -433,6 +433,88 @@ class PrivateOutput(unittest.TestCase):
         with self.assertRaisesRegex(refresh.SourceFormatError, "Overlapping college kickoffs"):
             compare(dict(second, week=1, start=first["start"]))
 
+    def test_missing_listings_nfl_replay_preserves_current_evidence_and_aggregate_alert(self):
+        write, now = self.verified_nfl_fixture()
+        baseline = season.integrate(self.folder, "nfl", now)
+        row = dict(id="2026_01_C_D", week=1, away="C", home="D", time="2026-12-12T12:00:00+00:00",
+                   hadScore=True)
+        changes = dict(week=1, listed=1, missing=1, moved=0, schedule=0, different=0,
+                       arrived=0, withdrawn=0, revised=0)
+        summary = dict(previous="b"*10, added=0, newer=1, same=0, conflicts=[], events=[changes],
+                       missingListings=[row])
+        write("revisions.json", dict(scheduleComparisons=dict(nfl=summary)))
+        review = season.integrate(self.folder, "nfl", now)
+        season.check_week_inventory("nfl", review, now)
+        detail = review["audit"]["scheduleComparison"]["missingListings"][0]
+        with patch.dict(detail, time="2026-12-12T19:00:00+00:00"), self.assertRaises(ValueError):
+            season.check_week_inventory("nfl", review, now)
+        lines = season.coverage_lines("nfl", review, now)
+        self.assertIn("Missing weekly IDs | week 1 | earlier score present 1", str(lines))
+        self.assertNotIn(row["id"], str(lines))
+        self.assertEqual(season.current_football_gaps(review, now), {"weeks needing listing or score review": 1})
+        self.assertEqual(review["audit"].pop("scheduleComparison")["missingListings"],
+                         [dict(row, board="absent", overlaps=[])])
+        self.assertEqual(review, baseline)
+        for edit in (dict(id="2026_01_A_B"), dict(id="2026_02_C_D"), dict(home="C"), dict(board="upcoming")):
+            write("revisions.json", dict(scheduleComparisons=dict(nfl=dict(summary, missingListings=[dict(row, **edit)]))))
+            with self.assertRaises(ValueError):
+                season.integrate(self.folder, "nfl", now)
+
+    def test_missing_listings_preserve_week_and_score_presence_without_copying_a_result(self):
+        old, current = "a"*40, "b"*40
+        now = refresh.utc("2026-12-13T12:00Z")
+        manifest = dict(season=2026, weeks=[dict(week=0, games=1, ids=["01"])])
+        prior = dict(season=2026, weeks=[dict(week=0, games=1, ids=["1"])])
+        game = dict(id="1", week=0, completed=True, timeTbd=False, start="2026-12-12T15:00Z",
+                    away=dict(name="Alpha", key="alpha", abbr="A", score=3),
+                    home=dict(name="Beta", key="beta", abbr="B", score=7))
+        week = dict(season=2026, week=0, generatedAt=now.isoformat(), weekGames=[game])
+        folder = self.folder / "weeks"
+        folder.mkdir()
+        (folder / "0.json").write_text(json.dumps(dict(week, weekGames=[dict(game, id="01")])))
+        source = [b"", old.encode(), b"1797163200", json.dumps(prior).encode(), json.dumps(week).encode()]
+        with patch("refresh.git", side_effect=source):
+            summary = refresh.compare_schedule(None, self.folder, "CFB", old, current, now, manifest, {0: now})
+        self.assertEqual(summary["missingListings"], [
+            dict(id="1", week=0, away="A", home="B", time="2026-12-12T15:00:00+00:00", hadScore=True)
+        ])
+        self.assertEqual(summary["events"][0]["listed"], 1)
+        self.assertEqual(summary["events"][0]["missing"], 1)
+        self.assertEqual(summary["events"][0]["withdrawn"], 0)
+
+    def test_missing_listings_check_all_weeks_and_board_without_merging_ids(self):
+        now = forward.CUTOFF
+        start = now - timedelta(days=2)
+        event = dict(week=0, listed=0, missing=4, moved=0, schedule=0, different=0,
+                     arrived=0, withdrawn=0, revised=0)
+        first = dict(id="1", week=0, away="A", home="B", time=start.isoformat(), hadScore=True)
+        rows = [first, dict(first, id="2", time=None, hadScore=False),
+                dict(first, id="3", away="TBA"), dict(first, id="4", away="B", home="A")]
+        events = {"01": dict(time=start, codes=["A", "B"], week=2),
+                  "5": dict(time=start+timedelta(microseconds=1), codes=["A", "B"], week=3)}
+        board = dict(slate=dict(games=[dict(game_id=1, kickoff=None), dict(game_id=2, kickoff=None),
+                                      dict(game_id=1, kickoff=(now+timedelta(days=1)).isoformat()),
+                                      dict(game_id=3, kickoff=start.isoformat())]))
+        summary = dict(previous="a"*10, added=0, newer=1, same=0, conflicts=[], events=[event],
+                       missingListings=rows)
+        original = deepcopy(summary)
+        season._missing_listings("cfb", 2026, summary, events, board, now)
+        self.assertEqual([row["id"] for row in rows], ["1", "3", "4", "2"])
+        self.assertEqual([row["board"] for row in rows], ["upcoming", "elapsed", "absent", "untimed"])
+        self.assertEqual([row["overlaps"] for row in rows], [[dict(id="01", week=2)], None, [], None])
+        audit = dict(scheduleComparison=summary, inventory=dict(weeks=[dict(week=0)]))
+        lines = season.weekly_revision_lines(audit)
+        self.assertIn("Missing weekly IDs | week 0 | earlier score present 3 | same teams and kickoff under another ID 1", lines[-1])
+        self.assertIn("not comparable 2 | upcoming board ID 1", lines[-1])
+        self.assertNotIn("TBA", str(lines))
+        for bad in ([], [first], [*original["missingListings"], first],
+                    *([dict(original["missingListings"][0], **edit), *original["missingListings"][1:]]
+                      for edit in (dict(id="01"), dict(id="2"), dict(id="bad"), dict(hadScore=1),
+                                   dict(week=False), dict(time=None), dict(time=now.isoformat()),
+                                   dict(away=[]), dict(overlaps=[]), dict(score=[1, 2])))):
+            with self.assertRaises(ValueError):
+                season._missing_listings("cfb", 2026, dict(original, missingListings=deepcopy(bad)), events, board, now)
+
     def test_schedule_checkpoint_balanced_replacements_and_score_changes(self):
         start = refresh.utc("2026-12-12T00:00Z")
         game = dict(week=0, codes=["A", "B"], time=start, mapping=("alpha", "beta"), score=None)
