@@ -1174,6 +1174,45 @@ class ResultCoverage(unittest.TestCase):
         del summary["identicalFiles"]
         self.assertEqual(details(), [])
 
+    def test_unverified_snapshot_timing_keeps_exact_boundaries_and_disagreements(self):
+        tick = timedelta(microseconds=1)
+        board = event(-2)["time"]
+        rows = {
+            "private-at": dict(event(-2, [7, 14]), week=0),
+            "private-after": dict(event(-1, [7, 14]), week=0),
+            "private-before": dict(event(-2, [7, 14]), week=1, time=board-tick, generated=board+tick),
+            "private-tie": dict(event(-3, [7, 14]), week=2, generated=board),
+            "private-old": dict(event(-28, [7, 14]), week=3, generated=board-tick),
+            "private-wait": dict(event(-9), week=0),
+        }
+        data = score_evidence(rows, {"private-at": "No score", "private-tie": "Score recorded",
+                                     "private-old": "Invalid score"})
+        for gap in data["audit"]["gaps"]:
+            if gap["archive"] in ("Invalid score", "Score recorded"):
+                gap["reason"] = "Score conflict"
+        data["generated"] = event(-3)["time"].isoformat()
+        def summary():
+            return [s for s in result_coverage_lines(data, NOW) if "Unverified final timing" in s]
+        self.assertEqual(summary(), [])
+        data["audit"]["boardCommittedAt"] = board.isoformat()
+        original = deepcopy(data)
+        expected = [
+            f"    Unverified final timing | board commit {board.isoformat()} | {label} | "
+            f"need archive {n}, scores disagree {conflict}"
+            for label, n, conflict in [
+                ("at or before kickoff", 2, 0),
+                ("after kickoff, before weekly update", 1, 0),
+                ("at or after weekly update", 1, 1),
+            ]
+        ]
+        self.assertEqual(summary(), expected)
+        self.assertEqual(data, original)
+        data["audit"]["gaps"].reverse()
+        self.assertEqual(summary(), expected)
+        data["audit"]["boardCommittedAt"] = data["generated"]
+        with self.assertRaises(ValueError):
+            summary()
+
     def test_overdue_snapshot_timing_counts_only_missing_weekly_scores(self):
         tick = timedelta(microseconds=1)
         board = NOW - timedelta(hours=1)

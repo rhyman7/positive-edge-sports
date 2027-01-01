@@ -2780,7 +2780,8 @@ function showGapReview(button, { gap: g, index, early }, source = "frozen") {
     : source === "notebook"
       ? "This saved estimate remains ungraded and does not affect your Brier score."
       : "This game stays in the frozen sample without a grade. Refresh the review to check for new evidence.";
-  const formatTime = precise ? bookUTC : stamp;
+  const snapshot = finalSnapshot(g);
+  const formatTime = precise || snapshot ? bookUTC : stamp;
   const status = g.final
     ? "Unverified final"
     : early
@@ -2797,8 +2798,8 @@ function showGapReview(button, { gap: g, index, early }, source = "frozen") {
     <p>Scheduled kickoff · ${formatTime(g.time)}</p>
     <p><strong>Weekly report</strong> · ${status}<br>
     Updated ${formatTime(g.updated)} · <span data-file-age="${index}"></span></p>
-    ${early ? "" : overdueSnapshotDetails(g)}
-    ${precise ? `<p>Review built · ${bookUTC(data.built)}</p>` : ""}
+    ${early ? "" : snapshot ? finalSnapshotDetails(snapshot) : overdueSnapshotDetails(g)}
+    ${precise || snapshot ? `<p>Review built · ${bookUTC(data.built)}</p>` : ""}
     <p><strong>Archive</strong> · ${esc(g.archive)}</p>${archiveDetails(g)}
     <p class="warning">${esc(g.reason)}</p>
     <p>${esc(gapFollowUp(g))}${early ? weeklyCheckNotice(g.time, g.updated) : ""}</p>
@@ -2811,6 +2812,33 @@ function showGapReview(button, { gap: g, index, early }, source = "frozen") {
 function gapTiming(row) {
   if (row.final) return "Unverified final";
   return weeklyFileTiming(reviewTime(row.time), reviewTime(row.updated));
+}
+
+const finalSnapshotLabels = {
+  boardPregame: "At or before kickoff",
+  boardBehind: "After kickoff, before weekly update",
+  boardCaughtUp: "At or after weekly update",
+};
+
+function finalSnapshot(row, audit = d.audit) {
+  if (!row.final || !audit?.boardCommittedAt) return;
+  const board = preciseInstant(audit.boardCommittedAt);
+  const generated = preciseInstant(d.generated);
+  const kickoff = preciseInstant(row.time);
+  const updated = preciseInstant(row.updated);
+  const built = preciseInstant(data.built);
+  if (!board || !generated || !kickoff || !updated || !built ||
+      board < generated || board > built || updated <= kickoff || updated > built ||
+      (row.archive === "Score recorded" && board <= kickoff)) return;
+  const key = board <= kickoff ? "boardPregame" : board < updated ? "boardBehind" : "boardCaughtUp";
+  return { key, board };
+}
+
+function finalSnapshotDetails(timing) {
+  const note = timing.key === "boardCaughtUp"
+    ? "The archive file can still be older than this commit. Check the original entry."
+    : "Check a newer board revision for archive evidence.";
+  return `<p>Board commit · ${finalSnapshotLabels[timing.key]}<br>${bookUTC(timing.board)}</p><p>${note}</p>`;
 }
 
 const overdueSnapshotLabels = {
@@ -2877,7 +2905,14 @@ function overdueSnapshotDetails(row) {
 }
 
 function gapStatus(row) {
-  if (row.final) return "Unverified final";
+  if (row.final) {
+    const timing = finalSnapshot(row);
+    if (!timing) return "Unverified final";
+    return `Unverified final<details class="gapTiming"><summary>Board commit timing</summary>
+      <p>Scheduled kickoff<br>${bookUTC(row.time)}</p>
+      <p>Weekly file<br>${bookUTC(row.updated)}</p>
+      ${finalSnapshotDetails(timing)}</details>`;
+  }
   return `Overdue<details class="gapTiming"><summary>File · ${gapTiming(row)}</summary>
     <p>Scheduled kickoff<br>${reviewUTC(row.time)}</p>
     <p>Weekly file<br>${reviewUTC(row.updated)}</p>
@@ -3045,14 +3080,14 @@ function overdueWeeks(audit, now = reviewClock()) {
 }
 
 function gapTimingFilter(a) {
-  if (!a.overdue) return "";
+  if (!a.overdue && !a.boardCommittedAt) return "";
   const counts = new Map();
   const snapshotCounts = new Map();
   let unchanged = 0, behind = 0, already = 0, newly = 0;
   for (const row of a.gaps) {
     const label = gapTiming(row);
     counts.set(label, (counts.get(label) || 0) + 1);
-    const timing = overdueSnapshot(row, a);
+    const timing = row.final ? finalSnapshot(row, a) : overdueSnapshot(row, a);
     if (timing?.unchanged) unchanged++;
     const lag = weeklyLag(row, a);
     if (lag) behind++;
@@ -3060,9 +3095,12 @@ function gapTimingFilter(a) {
     if (lag?.phase === "weeklyNewlyDue") newly++;
     if (timing) snapshotCounts.set(timing.key, (snapshotCounts.get(timing.key) || 0) + 1);
   }
-  const snapshots = Object.entries(overdueSnapshotLabels)
+  const choices = (labels) => Object.entries(labels)
     .filter(([key]) => snapshotCounts.has(key))
     .map(([key, label]) => [key, `${label} (${snapshotCounts.get(key)})`]);
+  const snapshots = choices(overdueSnapshotLabels);
+  const finals = choices(finalSnapshotLabels);
+  if (!a.overdue && !finals.length) return "";
   const kickoffOptions = [];
   if (behind) kickoffOptions.push(["sixSchedule", `Schedule commit reached six hours, weekly file did not (${behind})`]);
   if (already) kickoffOptions.push(["weeklyAlreadyDue", `Same weekly file · already due (${already})`]);
@@ -3085,21 +3123,22 @@ function gapTimingFilter(a) {
   const before = counts.get("Before kickoff") || 0;
   const at = counts.get("At kickoff") || 0;
   const after = a.overdue - before - at;
-  return `<p><strong>Weekly files for overdue games</strong><br>
-    Before kickoff · ${before} · At kickoff · ${at} · After kickoff · ${after}</p>
+  return `${a.overdue ? `<p><strong>Weekly files for overdue games</strong><br>
+    Before kickoff · ${before} · At kickoff · ${at} · After kickoff · ${after}</p>` : ""}
+    ${finals.length ? "<p>For <strong>unverified finals</strong>, compare the board commit time with kickoff and the weekly file update. The commit can include an older archive and cannot establish when a score appeared.</p>" : ""}
     <p>Open the file timing in the Status column for exact times. A later update alone cannot confirm that play ended.</p>
     ${snapshots.length ? "<p><strong>At or past six hours</strong> compares the weekly file time and board commit with each overdue game’s check time. A commit can contain an older archive. Use Evidence needed to see which scores are missing.</p>" : ""}
     ${already || newly ? "<p><strong>Same weekly file</strong> means both schedule commits contain identical file bytes. Already due checks reached six hours by the earlier commit. Newly due checks reached six hours between commits.</p>" : ""}
-    <p id="gapTimingHelp">Kickoff filters use the review build time. The oldest group includes all overdue games tied for the earliest start across weeks. File age is separate.</p>
+    <p id="gapTimingHelp">Timing filters use the review build time. ${a.overdue ? "The oldest group includes all overdue games tied for the earliest start across weeks. " : ""}File age is separate.</p>
     <label>Status and weekly file timing<select id="gapTiming" aria-describedby="gapTimingHelp">${options([
       ["", "All result gaps"],
-      ["overdue", "All overdue (" + a.overdue + ")"],
+      ...(a.overdue ? [["overdue", "All overdue (" + a.overdue + ")"]] : []),
       ...kickoffOptions,
       ...(counts.has("First six hours") && counts.has(lateWeeklyUpdate)
         ? [["after", "All after kickoff (" + after + ")"]]
         : []),
       ...groups.map((label) => [label, label + " (" + counts.get(label) + ")"]),
-    ])}${snapshots.length ? `<optgroup label="At or past six hours">${options(snapshots)}</optgroup>` : ""}</select></label>`;
+    ])}${snapshots.length ? `<optgroup label="At or past six hours">${options(snapshots)}</optgroup>` : ""}${finals.length ? `<optgroup label="Unverified finals · Board commit">${options(finals)}</optgroup>` : ""}</select></label>`;
 }
 
 function gapMatchup(id, match) {
@@ -3232,6 +3271,7 @@ function matchesGapTiming(row, timing, audit = d.audit) {
   if (timing === "weeklyAlreadyDue" || timing === "weeklyNewlyDue")
     return weeklyLag(row, audit)?.phase === timing;
   if (timing === "sixUnchanged") return !!overdueSnapshot(row, audit)?.unchanged;
+  if (Object.hasOwn(finalSnapshotLabels, timing)) return finalSnapshot(row, audit)?.key === timing;
   if (Object.hasOwn(overdueSnapshotLabels, timing)) return overdueSnapshot(row, audit)?.key === timing;
   if (timing === "oldest")
     return !row.final && !!audit.oldestPending && row.time === audit.oldestPending;

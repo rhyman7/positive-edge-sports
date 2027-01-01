@@ -1543,3 +1543,9 @@ Keep separate optional fields for missing scores and unverified finals so older 
 For each later group of kickoffs, the schedule minimum is the last kickoff minus 24 elapsed hours. A same-week score reminder strictly after that minimum and before the first kickoff raises the generation time needed to cover both tasks. Show the first such reminder and the latest required time. A check exactly at the minimum is already covered by the timing rule. A check exactly at the first kickoff requires a separate review because the schedule file must arrive earlier.
 
 Keep these notes alongside the original deadlines. They add no alerts, change no scores and never extend a schedule deadline. Use the validated weekly reminders only. The board has no weekly score assignment.
+
+## Compare board and weekly timestamps for unverified finals · January 1, 2027
+
+Use the selected board commit, scheduled kickoff and weekly file update to triage existing result gaps. A board commit at kickoff cannot establish a score for that matchup. A commit after kickoff but earlier than the weekly update may omit later evidence. Even a newer commit can contain an older archive. Do not infer file edits, publication order or verification from these times.
+
+Keep disagreement counts limited to complete recorded scores on the same matchup. Leave reconstructed entries, ambiguous identities and other missing corroboration in the archive review group. Use the build clock throughout, omit the comparison without commit evidence and keep the six-hour reminders and alert counts independent.

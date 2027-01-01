@@ -1323,6 +1323,32 @@ def _weekly_follow_up(waiting, now, inventory):
     return lines
 
 
+def _unverified_snapshot_lines(gaps, committed):
+    """Compare snapshot clocks without inferring an archive edit or a final."""
+    groups = {
+        "at or before kickoff": Counter(),
+        "after kickoff, before weekly update": Counter(),
+        "at or after weekly update": Counter(),
+    }
+    for row in gaps:
+        if not row["final"]:
+            continue
+        conflict = row["archive"] == "Score recorded"
+        if committed <= utc(row["time"]):
+            # A matching recorded score requires a post-kickoff commit.
+            check(not conflict)
+            label = "at or before kickoff"
+        elif committed < utc(row["updated"]):
+            label = "after kickoff, before weekly update"
+        else:
+            label = "at or after weekly update"
+        groups[label]["conflict" if conflict else "archive"] += 1
+    for label, counts in groups.items():
+        if counts:
+            yield (f"    Unverified final timing | board commit {committed.isoformat()} | {label} | "
+                   f'need archive {counts["archive"]}, scores disagree {counts["conflict"]}')
+
+
 def _overdue_snapshot_lines(waiting, committed):
     """Compare snapshot times with each due time, independently of score availability."""
     labels = {
@@ -1497,6 +1523,7 @@ def result_coverage_lines(data, now):
         f'archive score only {archive_only}'
     ]
     lines.extend(_weekly_follow_up(waiting, now, inventory))
+    committed = None
     if "boardCommittedAt" in audit:
         committed = utc(audit["boardCommittedAt"])
         check(utc(data["generated"]) <= committed <= now)
@@ -1516,6 +1543,8 @@ def result_coverage_lines(data, now):
         lines.append(f'  Next six-hour check | {due.isoformat()} | {deadlines[due]} due')
     unverified = len(audit["gaps"]) - late
     lines.append(f'  Season weekly finals | {verified} verified, {unverified} unverified')
+    if unverified and committed is not None:
+        lines.extend(_unverified_snapshot_lines(audit["gaps"], committed))
     for reason, counts in sorted(reasons.items()):
         weeks = ", ".join(f"Week {w} ({n})" for w, n in sorted(counts.items()))
         lines.append(f"    {reason} | {counts.total()} total | {weeks}")

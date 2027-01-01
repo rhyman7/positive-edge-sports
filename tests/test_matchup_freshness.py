@@ -3767,6 +3767,60 @@ assert.equal(agePicker.value, "");
 assert.equal(JSON.stringify(d), before);
 """)
 
+    def test_unverified_snapshot_filter_without_overdue_games_and_exact_commit_times(self):
+        self.run_script(r"""
+data.built="2026-10-31T12:00:00+00:00";
+d.generated="2026-10-31T09:00:00+00:00";
+const at="2026-10-31T10:00:00+00:00", before="2026-10-31T09:59:59.999999+00:00";
+const base={week:0,away:"A",home:"B",time:at,updated:data.built,final:true,
+  reason:"Archive score missing",archive:"No score"};
+const gaps=[{...base,id:"1"},{...base,id:"2",time:before,week:1,updated:"2026-10-31T10:00:00.000001+00:00"},
+  {...base,id:"3",week:2,time:before,updated:at,archive:"Score recorded",reason:"Score conflict"},
+  {...base,id:"4",week:3,time:d.generated,updated:before,archive:"Invalid score",reason:"Score conflict"}];
+d.audit={gaps,overdue:0,boardCommittedAt:at};
+const original=JSON.stringify(d);
+const html=gapTimingFilter(d.audit);
+assert.match(html,/At or before kickoff .1./);
+assert.match(html,/After kickoff, before weekly update .1./);
+assert.match(html,/At or after weekly update .2./);
+assert.doesNotMatch(html,/All overdue|Oldest overdue kickoff|Weekly files for overdue games/);
+assert.match(gapStatus(gaps[0]),/Board commit.*At or before kickoff.*10:00:00 UTC/s);
+assert.match(gapStatus(gaps[1]),/09:59:59.999999 UTC.*10:00:00.000001 UTC/s);
+assert.doesNotMatch(gapStatus(gaps[2]),/Six-hour check/);
+const dialog={setAttribute(){}};
+document.createElement=()=>dialog;
+document.body={append(){}};
+showReview=()=>{};
+showGapReview({}, {gap:gaps[1],index:0});
+assert.match(dialog.innerHTML,/Board commit · After kickoff, before weekly update.*10:00:00 UTC/s);
+assert.match(dialog.innerHTML,/This game stays in the frozen sample without a grade/);
+const fields={gapRows:{querySelectorAll:()=>[]},gapAge:{value:"",options:[]},
+  gapPage:{value:"",selectedIndex:0},gapPages:{},gapLookup:{},gapActive:{},
+  gapCount:{},gapRange:{},revealGap:{}};
+for (const id of ["gapEvidence","gapWeek","gapTeam","gapReason","gapArchive","gapTiming","gapKeys"])
+  fields[id]={value:""};
+document.getElementById=id=>fields[id];
+const select=value=>{
+  fields.gapTiming.value=value;
+  filterGaps({now:preciseInstant("2026-11-02T13:00:00Z")});
+  return displayedGaps.get(fields.gapRows).map(r=>r.id);
+};
+assert.deepEqual(select("boardPregame"),["1"]);
+assert.deepEqual(select("boardBehind"),["2"]);
+assert.deepEqual(select("boardCaughtUp"),["3","4"]);
+fields.gapEvidence.value="conflict";
+assert.deepEqual(select("boardCaughtUp"),["3"]);
+assert.equal(JSON.stringify(d),original);
+for(const invalid of [undefined,"<bad>", "2026-10-31T12:00:00.000001Z","2026-10-31T08:59:59Z"]){
+  d.audit.boardCommittedAt=invalid;
+  assert.equal(gapTimingFilter(d.audit),"");
+  assert.equal(gapStatus(gaps[0]),"Unverified final");
+}
+d.audit.boardCommittedAt=at;
+assert.equal(gapStatus({...gaps[2],time:at,updated:data.built}),"Unverified final");
+assert.equal(gapStatus({...base,updated:at}),"Unverified final");
+""")
+
     def test_overdue_snapshot_filter_preserves_microseconds_and_evidence(self):
         self.run_script(r"""
 data.built="2026-10-31T12:00:00.000001+00:00";

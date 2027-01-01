@@ -1706,3 +1706,9 @@ Compare two private reviews through a weekly score arrival and withdrawal. Verif
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh -k weekly_score_plan`. Exercise Week 0, tied checks, an untimed game, a different week and both sources. Check reminders exactly at the schedule minimum and one microsecond before, at and after the first affected kickoff. The latest eligible check sets the combined minimum. Checks tied with the deadline require separate review.
 
 In Data health, open the later windows with a search that hides all games. Verify that the plan still covers the full schedule. Advance across a daylight saving change and the instant the last kickoff enters the rolling day. The daily plan should take over without losing the combined time. An inconsistent weekly inventory must suppress score advice.
+
+## Unverified final timing · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness test_refresh -k snapshot -k gap_filter -k overdue_kickoff -k changed_archive_gaps -k unverified_forecast -k score_shortcuts -k score_file`. Synthetic cases cover equality at kickoff and at the weekly update, microsecond differences, missing metadata, contradictory timestamps, invalid scores and recorded disagreements. Confirm the command contains aggregate counts only and the input review stays unchanged.
+
+In Data health, open a review with unverified finals and no overdue games. Combine the board commit timing filter with **Scores disagree**, expand the UTC evidence in Status and check that advancing the device clock leaves the same games selected. Check the weekly evidence dialog from Performance. Repeat with both overdue and unverified results and confirm the six-hour timing choices still apply only to overdue games.
