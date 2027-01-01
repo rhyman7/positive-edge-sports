@@ -1519,3 +1519,9 @@ Use the ID to find the current listing even if teams changed. Show the earlier t
 A kickoff change can move a listing out of the next seven days or move a score check into the future. Keep the warning even if both sources now agree and the weekly file advanced. Count the ID once for this warning even if the week or teams also changed. Use the current week’s file generation time to distinguish changes observed before either time, from the earlier time until the later one, and at or after both. That clock cannot establish the first publication time of an edit.
 
 Require the current week and kickoff to match the weekly index. Check changed and removed times together against the original week’s listing and move totals. Only the current schedule sets deadlines. Earlier evidence cannot supply a result, match a forecast to a different game or revise the frozen cohort.
+
+## Explain newly verified weekly scores · January 1, 2027
+
+Keep the earlier week and file timestamp with each verified addition in the private comparison. Use the ID to read the score from the current verified weekly index. Do not carry forward a score or assume that notebook team mapping succeeded. File timing and agreement with the original archive answer separate questions. Neither establishes eligibility to grade a forecast.
+
+Reject verification metadata supplied in the input revision file. Withhold the detail table if its rows cannot account for the verified totals by current week and file timing. Keep the command output aggregate only.

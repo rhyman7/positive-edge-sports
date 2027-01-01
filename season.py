@@ -1020,7 +1020,8 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
     comparisons = refs.get("scheduleComparisons", {})
     if league in comparisons:
         # Score outcomes must be derived from this review, never supplied.
-        check(not {"scoreArrivals", "scoreArrivalTiming", "scoreRevisions"}.intersection(comparisons[league]))
+        derived = {"scoreArrivals", "scoreArrivalTiming", "scoreRevisions", "verifiedArrivals"}
+        check(derived.isdisjoint(comparisons[league]))
         audit["scheduleComparison"] = comparisons[league]
     earlier = base / "previous-board"
     if earlier.exists():
@@ -2702,10 +2703,10 @@ def _withdrawal_lines(data, now):
 
 
 def reconcile_arrivals(data, arrivals, now):
-    """Link only unverified additions to existing gaps in this private review."""
+    """Identify new weekly scores only after verifying current results independently."""
     audit = data["audit"]
     summary = audit["scheduleComparison"]
-    check("weeklyArrivalGaps" not in audit)
+    check("weeklyArrivalGaps" not in audit and "verifiedArrivals" not in summary)
     expected = Counter({r["week"]: r["arrived"] for r in summary.get("events", [])})
     check(Counter(old for old, *_ in arrivals.values()) == expected)
     if not arrivals:
@@ -2718,12 +2719,17 @@ def reconcile_arrivals(data, arrivals, now):
     links = {}
     counts = defaultdict(Counter)
     by_time = defaultdict(Counter)
-    for gid, (_, week, codes, kickoff, updated, earlier) in arrivals.items():
+    verified = []
+    for gid, (origin, week, codes, kickoff, updated, earlier) in sorted(arrivals.items()):
+        check(type(origin) is int and type(week) is int)
         _, current, away, home, start, score = weekly[gid]
         check(week == current and codes == [away, home] and kickoff == utc(start))
         check(files[week]["updated"] == updated and kickoff < updated <= now and earlier <= now)
         if score != "unverified":
             check(valid_weekly_pair(score) and gid not in gaps)
+            # Keep only the join and the prior file clock. The current weekly
+            # index remains the sole source of the displayed score.
+            verified.append(dict(id=gid, previous_week=origin, previous_updated=earlier.isoformat()))
             outcome = "verified"
         else:
             gap = gaps[gid]
@@ -2752,6 +2758,8 @@ def reconcile_arrivals(data, arrivals, now):
         dict(week=week, timing=timing, **{key: by_time[week, timing][key] for key in WEEKLY_SCORE_OUTCOMES})
         for week in sorted(counts) for timing in ARRIVAL_TIMING if (week, timing) in by_time
     ]
+    if verified:
+        summary["verifiedArrivals"] = verified
     if links:
         audit["weeklyArrivalGaps"] = links
 
@@ -2968,7 +2976,8 @@ def weekly_revision_lines(audit):
         return []
     summary = audit["scheduleComparison"]
     optional = {"events", "scoreRechecks", "scoreArrivals", "scoreArrivalTiming",
-                "moveWarnings", "scoreRevisions", "identicalFiles", "lostKickoffs", "shiftedKickoffs"}
+                "moveWarnings", "scoreRevisions", "identicalFiles", "lostKickoffs", "shiftedKickoffs",
+                "verifiedArrivals"}
     check(isinstance(summary, dict) and set(summary) - optional ==
           {"previous", "added", "newer", "same", "conflicts"})
     check(re.fullmatch("[0-9a-f]{10}", summary["previous"]))
@@ -3009,6 +3018,20 @@ def weekly_revision_lines(audit):
         lines.extend(_arrival_lines(audit, summary))
     if "scoreArrivalTiming" in summary:
         lines.extend(_arrival_timing_lines(summary))
+    if "verifiedArrivals" in summary:
+        additions = summary["verifiedArrivals"]
+        check(isinstance(additions, list) and additions and "scoreArrivalTiming" in summary)
+        check(len(additions) == sum(row["verified"] for row in summary["scoreArrivals"]))
+        remaining = Counter({row["week"]: row["arrived"] for row in rows})
+        excluded = {gap["id"] for gap in audit["gaps"]}
+        for item in additions:
+            check(isinstance(item, dict) and set(item) == {"id", "previous_week", "previous_updated"})
+            gid, origin = item["id"], item["previous_week"]
+            check(isinstance(gid, str) and gid.strip() and gid not in excluded)
+            check(type(origin) is int and remaining[origin] > 0)
+            check(utc(item["previous_updated"]).isoformat() == item["previous_updated"])
+            remaining[origin] -= 1
+            excluded.add(gid)
     if "scoreRevisions" in summary:
         check(rows)
         lines.extend(_revision_lines(audit, summary))

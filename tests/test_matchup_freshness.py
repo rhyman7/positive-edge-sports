@@ -903,6 +903,53 @@ assert.equal(fields.returnScoreRecheck.hidden,true);
 assert.equal(JSON.stringify(d),before);
 """)
 
+    def test_verified_arrivals_match_exact_weekly_finals_and_file_clocks(self):
+        self.run_rating_starts(r"""
+const counts={week:7,verified:2,conflict:0,unconfirmed:0,additional:0};
+const info=d.audit.scheduleComparison={previous:"abcdef1234",added:0,newer:1,same:1,conflicts:[],
+  scoreArrivals:[counts],scoreArrivalTiming:[
+    {week:7,verified:1,timing:"six_hours_or_later"},{week:7,verified:1,timing:"current_not_newer"}]};
+const panel=()=>weeklyRevisionPanel(info,gaps);
+assert.doesNotMatch(panel(),/Verified additions/);
+const additions=info.verifiedArrivals=[
+  {id:"3",previous_week:7,previous_updated:updated},
+  {id:"2",previous_week:0,previous_updated:when("11:00:00.000001")}];
+const before=JSON.stringify([d,notes]);
+const html=panel();
+assert.match(html,/Verified additions · 2.*Event 2<.*0–7.*Week 0.*11:00:00.000001 UTC.*Week 7.*Event 3<.*7–7.*Current file time did not advance/s);
+assert.doesNotMatch(html,/Event 1<|<Beta>|unavailable/);
+assert.equal(JSON.stringify([d,notes]),before);
+for(const bad of [[],[additions[0]], [additions[0],additions[0]],
+  ...[{id:"6"},{id:"missing"},{previous_updated:when("11:00:00")},{previous_week:false},
+    {previous_updated:"invalid"},{previous_updated:when("12:00:00.000002")}].map(v=>[additions[0],{...additions[1],...v}])]){
+  info.verifiedArrivals=bad;
+  assert.match(panel(),/Verified additions unavailable/);
+  assert.doesNotMatch(panel(),/Event [23]</);
+}
+info.verifiedArrivals=additions;
+counts.verified=1;
+assert.match(panel(),/Verified additions unavailable/);
+counts.verified=2;
+d.weeklyV1[1][5]=[7,0];
+assert.match(panel(),/Verified additions unavailable/);
+""")
+
+    def test_verified_arrivals_without_notebook_mapping_stay_in_weekly_order(self):
+        self.run_rating_starts(r"""
+delete d.outcomes["2"];
+d.notebookChecks["2"]={pair:null,time:boundary,updated,archive:"Score recorded",overdue:false};
+d.weeklyV1[1][2]="<Away>";
+const info=d.audit.scheduleComparison={
+  scoreArrivals:[{week:7,verified:1}],
+  scoreArrivalTiming:[{week:7,verified:1,timing:"at_kickoff"}],
+  verifiedArrivals:[{id:"2",previous_week:7,previous_updated:boundary}]};
+const viewAdded=()=>verifiedArrivalTable(info);
+assert.match(viewAdded(),/scope="row">&lt;Away&gt; vs B.*Event 2<.*0–7.*At kickoff/s);
+assert.doesNotMatch(viewAdded(),/<Away>|Alpha|Beta/);
+d.notebookChecks["2"].archive="No score";
+assert.match(viewAdded(),/Verified additions unavailable/);
+""")
+
     def test_score_arrival_timing_explains_six_hour_subset_without_extra_grades(self):
         self.run_script(r"""
 const summary={previous:"abcd123456",added:0,newer:1,same:0,conflicts:[],

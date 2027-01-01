@@ -1682,3 +1682,9 @@ In Data health, check that **Weekly schedule since revision** opens on a removed
 Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k shifted -k lost_kickoff -k schedule_checkpoint`. Verify that equivalent offsets cause no warning and a one-microsecond change does. Include moves to Week 0, an updated listing beyond the seven-day window, scored records, duplicate IDs, mismatched current times and combined totals with removed kickoffs. Check exit 3 and aggregate-only output.
 
 In the private weekly revision panel, compare both UTC times and the destination file timestamp. Check equality at each kickoff in both shift directions. Confirm that the warning opens automatically and that a prior review without the new rows still renders.
+
+## Verified additions to weekly scores · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_refresh test_matchup_freshness -k verified_arrivals -k score_arrival -k added_weekly -k score_revisions -k score_withdrawals`. Include ties, an away loss, a move from Week 0, file clocks one microsecond apart at six hours, a missing team mapping, duplicate IDs and a reversed score. Confirm the command omits IDs and the comparison cannot inject results through revision metadata.
+
+In a private comparison, open Data health → Weekly schedule since revision → Verified additions. Check keyboard access to the table and horizontal scrolling at 360 px. Compare the away and home scores with the current weekly results and both timestamps with the files. Confirm that conflicting scores remain under result gaps and that an older review without detail rows still shows totals.

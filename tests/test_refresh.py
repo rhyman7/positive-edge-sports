@@ -3216,6 +3216,8 @@ class PrivateOutput(unittest.TestCase):
             counts[key] = 1
             comparison = review["audit"]["scheduleComparison"]
             self.assertEqual(comparison["scoreArrivals"], [counts])
+            expected = [dict(id=game["id"], previous_week=1, previous_updated="2026-12-12T18:00:00+00:00")]
+            self.assertEqual(comparison.get("verifiedArrivals"), expected if key == "verified" else None)
             counts.pop("additional")
             self.assertEqual(comparison["scoreArrivalTiming"], [dict(counts, timing="six_hours_or_later")])
             self.assertEqual(season.current_football_gaps(review, now), {alert: 1} if alert else {})
@@ -3228,7 +3230,7 @@ class PrivateOutput(unittest.TestCase):
             self.assertEqual(review, baseline)
 
         # The saved source metadata cannot supply verification or timing outcomes.
-        for key in ("scoreArrivals", "scoreArrivalTiming", "scoreRevisions"):
+        for key in ("scoreArrivals", "scoreArrivalTiming", "scoreRevisions", "verifiedArrivals"):
             forged = deepcopy(refs)
             forged["scheduleComparisons"]["nfl"][key] = []
             write("revisions.json", forged)
@@ -3289,6 +3291,19 @@ class PrivateOutput(unittest.TestCase):
                 audit["gaps"].append(dict(id=gid, week=0, final=True, archive="Score recorded" if i == 4 else "No score",
                                           reason="Score conflict" if i == 4 else "Archive score missing"))
         season.reconcile_arrivals(data, arrivals, now)
+        self.assertEqual(summary["verifiedArrivals"], [
+            dict(id=f"synthetic{i}", previous_week=i, previous_updated=prior[i-1].isoformat())
+            for i in (1, 3, 5)
+        ])
+        first, *others = summary["verifiedArrivals"]
+        for bad in ([], others, [others[0], *others], *(
+            [dict(first, **change), *others] for change in (
+                dict(id="synthetic2"), dict(previous_week=True), dict(previous_week=0),
+                dict(previous_updated="bad"), dict(score=[0, 0])
+            )
+        )):
+            with patch.dict(summary, verifiedArrivals=bad), self.assertRaises(ValueError):
+                season.weekly_revision_lines(audit)
         links = audit["weeklyArrivalGaps"]
         self.assertEqual(links, {"synthetic2": "at_kickoff", "synthetic4": "six_hours_or_later",
                                  "synthetic6": "current_not_newer"})
@@ -3326,6 +3341,7 @@ class PrivateOutput(unittest.TestCase):
         with self.assertRaises(ValueError):
             season.weekly_revision_lines(audit)
         del audit["weeklyArrivalGaps"]
+        del summary["verifiedArrivals"]
         self.assertNotIn("earlier file", str(season.weekly_revision_lines(audit)))
 
     def test_score_arrivals_week_moves_alert_boundaries_and_invalid_evidence(self):

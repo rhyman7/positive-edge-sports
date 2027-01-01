@@ -3192,3 +3192,13 @@ The standalone build, 701 automated tests and 20 focused checks passed. The rele
 At 8:56 a.m. Eastern, a private 74-file replay using NFL `9e78cd1683`, college `81971faf3c` and board `ca7c4340a1` passed original history and exclusion checks. All 30 NFL and 37 college cohort entries remained intact. All 22 weekly starts in the next seven days matched the board. All five overdue December 31 games now have matching archive score records. Each still needs a weekly final and remains unverified.
 
 Next, check for newer weekly files and reconcile the five scores against unique original archive entries across weeks. The updated college board is within 24 hours of all three January 1 starts. Week 20 still needs a fresher file before noon Eastern.
+
+## Inspect verified additions to weekly scores · January 1, 2027
+
+The private weekly comparison now lists each newly added score that agrees with the unique original archive entry. It shows the current final, kickoff, previous and current weeks and file times. It checks the rows against both sets of verified counts. The command still reports aggregates only. Models, grading rules, exclusions and adverse evidence are unchanged.
+
+At 9:53 a.m. Eastern a private 74-file replay used NFL `9e78cd1683`, college `6a49110156` and board `13254d729f`. The comparison with college `81971faf3c` verified all four December 31 college additions. The new table showed exactly four rows in Node. The December 31 NFL game still lacks a weekly final and remains unverified. History and exclusion checks passed and the original cohort retained 30 NFL and 37 college entries. All 22 weekly starts in the next seven days matched the board. Both sources are within 24 hours of all three January 1 college kickoffs.
+
+The standalone build and 703 automated tests passed, including 12 focused checks. The release and weekly browser suites could not launch because Chromium was missing.
+
+Next, check the NFL weekly file for the outstanding final and reconcile it against the unique original archive entry across weeks. The current NFL weekly file reaches 24 hours at about 10:52 a.m. Eastern on January 1. Recheck both sources ahead of the January 2 starts.

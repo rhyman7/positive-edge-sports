@@ -3967,6 +3967,73 @@ function scoreArrivalTable(rows, gaps) {
       : "<p><strong>Review all</strong> opens every game in that week needing the selected evidence, including scores present before the comparison.</p>"}`;
 }
 
+// The earlier file identifies an addition but can never supply a score.
+// Hide the whole list if it cannot explain both sets of verified totals.
+function verifiedArrivalTable(summary) {
+  if (!Object.hasOwn(summary, "verifiedArrivals")) return "";
+  const unavailable = '<p class="warning">Verified additions unavailable. Check the weekly comparison.</p>';
+  const rows = summary.verifiedArrivals;
+  const index = reminderIndex();
+  if (!index || !Array.isArray(rows) || !rows.length ||
+      !Array.isArray(summary.scoreArrivals) || !Array.isArray(summary.scoreArrivalTiming)) return unavailable;
+  const remaining = new Map();
+  for (const group of [summary.scoreArrivals, summary.scoreArrivalTiming]) {
+    for (const row of group) {
+      if (!index.weeks.has(row?.week) || !Number.isSafeInteger(row.verified) || row.verified < 0) return unavailable;
+      const timed = group === summary.scoreArrivalTiming;
+      if (timed && !arrivalTimingLabels.has(row.timing)) return unavailable;
+      const key = timed ? row.week + "/" + row.timing : row.week;
+      if (remaining.has(key)) return unavailable;
+      remaining.set(key, row.verified);
+    }
+  }
+  const seen = new Set();
+  const cells = [];
+  for (const row of rows) {
+    const game = index.games.get(row?.id);
+    if (!Array.isArray(game?.result) || seen.has(row.id) ||
+        !Number.isInteger(row.previous_week) || row.previous_week < 0 || row.previous_week > 99 ||
+        d.audit.gaps.some(gap => gap.id === row.id)) return unavailable;
+    seen.add(row.id);
+    const { week, start, away, home, result } = game;
+    const outcome = d.outcomes?.[row.id], note = d.notebookChecks?.[row.id];
+    // A verified final may have no team mapping. Keep the weekly codes in that case.
+    if (outcome) {
+      if (note || !Array.isArray(outcome) || outcome.length !== 5 || outcome[0] !== start ||
+          outcome[3] !== result[0] || outcome[4] !== result[1]) return unavailable;
+    } else if (note?.pair !== null || note.time !== start || note.archive !== "Score recorded" ||
+               note.updated !== index.weeks.get(week).updatedText) return unavailable;
+    let prior;
+    try {
+      prior = reviewTime(row.previous_updated);
+    } catch {
+      return unavailable;
+    }
+    if (prior > reviewTime(data.built)) return unavailable;
+    const file = index.weeks.get(week);
+    const kickoff = reviewTime(start);
+    const timing = prior >= file.updated ? "current_not_newer"
+      : prior < kickoff ? "before_kickoff" : prior === kickoff ? "at_kickoff"
+      : scoreWindow(kickoff, prior) === "Overdue" ? "six_hours_or_later" : "first_six_hours";
+    for (const key of [week, week + "/" + timing]) {
+      if (!remaining.get(key)) return unavailable;
+      remaining.set(key, remaining.get(key) - 1);
+    }
+    cells.push({ kickoff, id: row.id, values: [
+      schedulePair(away, home) + "<br>Event " + esc(row.id),
+      result.join("–"),
+      exactKickoff(start),
+      "Week " + row.previous_week + "<br>" + exactKickoff(row.previous_updated) + "<br>" + arrivalTimingLabels.get(timing),
+      "Week " + week + "<br>" + exactKickoff(file.updatedText),
+    ] });
+  }
+  if ([...remaining.values()].some(n => n !== 0)) return unavailable;
+  cells.sort((a, b) => a.kickoff - b.kickoff || a.id.localeCompare(b.id));
+  return `<details><summary>Verified additions · ${cells.length}</summary>
+    <p>These weekly scores agree with the original archive. Teams and scores are in away–home order. File times show when each weekly file was generated. They cannot establish when a game ended or whether a forecast qualified for grading.</p>
+    ${table(["Weekly matchup", "Final", "Kickoff", "Earlier file", "Current file"], cells.map(r => r.values), "Verified weekly additions")}</details>`;
+}
+
 function scoreArrivalTimingTable(rows) {
   if (!rows?.length) return "";
   const cells = rows.map((row) => [
@@ -4057,6 +4124,7 @@ function weeklyRevisionPanel(summary, gaps = []) {
     ${weekMoveWarnings(moveWarnings)}
     ${scoreRecheckTable(scoreRechecks, gaps)}
     ${scoreArrivalTable(scoreArrivals, gaps)}
+    ${verifiedArrivalTable(summary)}
     ${scoreArrivalTimingTable(summary.scoreArrivalTiming)}
     <p>Counts compare file update times across the same season. A newer commit alone cannot make a file fresh or confirm a result.</p></details>`;
 }
