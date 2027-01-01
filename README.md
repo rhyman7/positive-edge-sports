@@ -505,7 +505,11 @@ Use **Weekly file age in first six hours** to prioritize refreshes. Choose **Ove
 
 In either list, choose **Score recorded** under **Archive status** to find games that have an archive score and still need a matching weekly final. **No score** means the archive entry lacks a score. **Status unavailable** means the review could not establish the archive status. If the weekly inventory fails validation, both the archive and timing filters are hidden.
 
-Use **Search first six hours** to find an event by team code or ID. Combine it with the frozen matchup, weekly file timing and archive filters. Each list has its own selections. Counts in each menu cover its full list. If an exact ID leaves the first list while other games remain, the search tells you when to look in the reminders.
+Use **Ungraded forecast** in either list to see the checks available when the review was built. Choose **With a forecast check** or a specific finding such as **Flagged freeze**. A game that starts after the build needs a newer review for forecast evidence. The check moves with the game at six hours. Each menu counts its entire list, so a selected finding can fall to zero as games move.
+
+The status below the filters counts the visible games by the evidence they still needed at build time. **Weekly final needed** means the archive already had a matching score record. **Both sources needed** means no usable matching archive score was available. Unknown archive status appears separately. Only a new review with independent agreement can verify a result.
+
+Use **Search first six hours** to find an event by team code or ID. Combine it with the frozen matchup, weekly file timing and archive filters. Each list has its own selections. Counts in each menu cover its full list. If your exact search moves to reminders at six hours, choose **Show reminder for event** to open it. This shortcut needs a validated weekly listing and works even when the last game leaves the early list. It replaces the reminder search and clears its filters only when you use it.
 
 Choose **Weekly file timing for reminders** to see which files were updated before, at or after the listed kickoff. Compare the two UTC times and check whether the file is over 24 hours old. A post-kickoff file can still lack a final score. The menu counts all due reminders, including games outside the frozen sample. If the weekly inventory cannot be validated, the timing filter is unavailable and you can still search the reminders.
 

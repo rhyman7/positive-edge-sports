@@ -2890,6 +2890,10 @@ for (const prefix of ["score", "earlyScore"]) {
   const summary = {};
   fields[prefix+"Checks"] = {dataset:{}, contains:()=>false,
     querySelector:q=>q==="ol" ? list : summary, querySelectorAll:()=>list.rows};
+  const label = {};
+  fields[prefix+"Forecast"] = {id:prefix+"Forecast", value:"", options:[], closest:()=>label,
+    replaceChildren(...options) {this.options=options;this.value=options[0]?.value||"";}};
+  fields[prefix+"ForecastHelp"] = {};
   for (const suffix of ["Timing", "Archive", "TimeHelp", "TimeMissing", "Query", "CheckCount"])
     fields[prefix+suffix] = {value:"", options:[], closest:()=>({}), add() {}, replaceChildren() {}};
 }
@@ -3699,6 +3703,156 @@ for (const prefix of ["earlyScore","score"]) {
 assert.equal(JSON.stringify(d), before);
 """)
 
+    def test_reminder_forecast_follows_exact_weekly_id_across_six_hours(self):
+        self.run_score_script(r"""
+league="cfb";
+const utc=s=>"2026-10-31T"+s+"+00:00";
+data.built=utc("12:00:00.000001");
+const updated=utc("11:00:00");
+const times=["07:00:00.000001","07:00:00.000002","08:00:00","12:00:00.000002","06:00:00"];
+const ids=["02","2","3","4","5"];
+d.weeklyV1=times.map((t,i)=>[ids[i],0,"A","B",utc(t),null]);
+d.notebookChecks=Object.fromEntries(d.weeklyV1.map(([id,,,,time])=>
+  [id,{time,updated,overdue:id==="5",archive:id==="02"?"Score recorded":id==="3"?"Reconstructed archive":"No score"}]));
+d.audit={weeklyCount:5,verified:0,overdue:1,inventory:{weeks:[
+  {week:0,updated,games:5,missing:5,verified:0,unverified:0,overdue:1}]},
+  gaps:[{id:"5",time:utc(times[4]),away:"A",home:"B",week:0,updated,archive:"No score",final:false}],
+  pendingForecasts:{"02":"Flagged freeze","2":"Same-minute live match","5":"Missing freeze"}};
+d.evaluation={finals:0};
+const original=JSON.stringify(d);
+const early=fields.earlyScoreForecast, due=fields.scoreForecast;
+picker.value="";
+assert.match(scoreFilters("earlyScore"),/earlyScoreForecast.*aria-describedby="earlyScoreForecastHelp"/);
+assert.match(scoreFilters("score"),/scoreForecast.*aria-describedby="scoreForecastHelp"/);
+const choose=(control,value)=>{control.value=value;handlers.change({target:control});};
+const labels=control=>control.options.map(o=>o.textContent).join(" ");
+tick("12:00:00.000002");
+assert.deepEqual(visible(),ids.slice(0,4));
+assert.match(labels(early),/With a forecast check .2.*Flagged freeze .1.*Same-minute live match .1/);
+assert.doesNotMatch(labels(early),/Missing freeze/);
+assert.match(rows()[0].parts.join(""),/Ungraded forecast · Flagged freeze/);
+choose(early,"checked");
+assert.deepEqual(visible(),["02","2"]);
+assert.match(fields.earlyScoreCheckCount.textContent,/Weekly final needed .1.*Both sources needed .1/);
+fields.earlyScoreArchive.value="Score recorded";
+filterScoreChecks("earlyScore");
+assert.deepEqual(visible(),["02"]);
+assert.match(fields.earlyScoreCheckCount.textContent,/Weekly final needed .1.*Both sources needed .0/);
+fields.earlyScoreArchive.value="";
+choose(early,"Flagged freeze");
+tick("13:00:00.000001");
+assert.deepEqual(visible(),[]);
+assert.equal(early.value,"Flagged freeze");
+assert.match(labels(early),/Flagged freeze .0/);
+assert.match(labels(due),/Flagged freeze .1/);
+choose(due,"Flagged freeze");
+tick("13:00:00.000002");
+assert.deepEqual(shownDue(),["02"]);
+assert.match(fields.scoreCheckCount.textContent,/Weekly final needed .1.*Both sources needed .0/);
+assert.equal(dueRows()[0].dataset.forecast,"Flagged freeze");
+assert.equal(dueRows()[1].dataset.forecast,"Same-minute live match");
+tick("18:00:00.000002");
+choose(due,"checked");
+assert.deepEqual(shownDue(),["02","2"]);
+assert.doesNotMatch(dueRows().slice(2).map(r=>r.parts.join("")).join(""),/Ungraded forecast/);
+fields.scoreQuery.focus=()=>{};
+showScoreCheck("4");
+assert.equal(due.value,"");
+assert.deepEqual(shownDue(),["4"]);
+assert.match(fields.scoreCheckCount.textContent,/Weekly final needed .0.*Both sources needed .1/);
+tick("12:00:00.000001");
+assert.equal(JSON.stringify(d),original);
+""")
+
+    def test_reminder_shortcut_tracks_only_the_exact_early_search(self):
+        self.run_score_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const start="2026-10-31T07:00:00.000001+00:00", later="2026-10-31T07:30:00+00:00";
+const updated="2026-10-31T11:00:00+00:00";
+d.weeklyV1=[["12",0,"A","B",start,null],["1",0,"C","D",later,null]];
+d.evaluation={finals:0};
+d.audit={weeklyCount:2,verified:0,overdue:0,gaps:[],inventory:{weeks:[
+  {week:0,games:2,verified:0,missing:2,unverified:0,updated}]},
+  pendingForecasts:{"1":"Flagged freeze","12":"Earlier live match"}};
+d.notebookChecks=Object.fromEntries(d.weeklyV1.map(([id,,,,time])=>
+  [id,{time,updated,overdue:false,archive:"No score"}]));
+const before=JSON.stringify(d);
+const button=fields.movedReminder={id:"movedReminder",hidden:true,dataset:{}};
+fields.scoreQuery.focus=()=>document.activeElement=fields.scoreQuery;
+fields.nextScoreCheck.focus=()=>document.activeElement=fields.nextScoreCheck;
+const click=()=>handlers.click({target:{closest:()=>button}});
+const earlyQuery=fields.earlyScoreQuery;
+earlyQuery.value="Event 1";
+fields.scoreQuery.value="Event 12";
+tick("13:00:00.000001");
+assert.equal(button.hidden,true);
+earlyQuery.value="12";
+filterScoreChecks("earlyScore");
+assert.equal(button.hidden,true);
+earlyQuery.value=" Event  12 ";
+filterScoreChecks("earlyScore");
+assert.equal(button.hidden,false);
+assert.match(button.textContent,/event 12/);
+fields.scoreForecast.value="Earlier live match";
+earlyQuery.value="Event 1";
+filterScoreChecks("earlyScore");
+assert.equal(button.hidden,true);
+tick("13:30:00");
+assert.equal(fields.earlyScoreChecks.hidden,true);
+assert.equal(button.hidden,false);
+assert.match(button.textContent,/event 1$/);
+assert.equal(fields.scoreQuery.value,"Event 12");
+assert.equal(fields.scoreForecast.value,"Earlier live match");
+reviewClock=()=>preciseInstant(later,6);
+click();
+assert.equal(fields.scoreQuery.value,"Event 1");
+assert.equal(fields.scoreForecast.value,"");
+assert.deepEqual(shownDue(),["1"]);
+assert.equal(document.activeElement,fields.scoreQuery);
+document.activeElement=button;
+reviewClock=()=>preciseInstant(start,6);
+click();
+assert.equal(button.hidden,true);
+assert.equal(document.activeElement,fields.nextScoreCheck);
+assert.equal(JSON.stringify(d),before);
+""")
+
+    def test_reminder_forecast_fails_closed_without_losing_score_search(self):
+        self.run_score_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const start="2026-10-31T07:00:00+00:00";
+d.weeklyV1=[["1",0,"A","B",start,null]];
+d.evaluation={finals:0};
+d.audit={weeklyCount:1,verified:0,overdue:0,gaps:[],inventory:{weeks:[
+  {week:0,games:1,verified:0,missing:1,unverified:0,updated:data.built}]}};
+d.notebookChecks={"1":{time:start,updated:data.built,overdue:false,archive:"No score"}};
+const early=fields.earlyScoreForecast;
+for(const invalid of [undefined,{},null,{"1":"<private>"},{"1":"Flagged freeze","01":"Flagged freeze"}]){
+  if(invalid===undefined)delete d.audit.pendingForecasts;
+  else d.audit.pendingForecasts=invalid;
+  tick("13:00:00");
+  early.value="checked";
+  tick("12:00:00.000001");
+  assert.deepEqual(visible(),["1"]);
+  assert.equal(early.value,"");
+  assert.equal(early.closest("label").hidden,true);
+  assert.equal(fields.earlyScoreForecastHelp.hidden,invalid===undefined);
+  assert.doesNotMatch(rows()[0].parts.join(""),/Ungraded forecast|private/);
+}
+d.audit.pendingForecasts={"1":"Flagged freeze"};
+d.notebookChecks["1"].archive="Ambiguous event identity";
+tick("13:00:00");
+assert.deepEqual(shownDue(),["1"]);
+assert.equal(fields.scoreForecast.closest("label").hidden,true);
+assert.match(fields.scoreForecastHelp.textContent,/unavailable/);
+d.notebookChecks["1"].updated="2026-10-31T12:00:00+00:00";
+tick("12:00:00.000001");
+assert.match(fields.earlyScoreCheckCount.textContent,/Archive status unavailable .1/);
+assert.doesNotMatch(fields.earlyScoreCheckCount.textContent,/Both sources needed .1/);
+""")
+
     def test_reminder_file_age_at_check_and_after_check(self):
         self.run_score_script("""
 league = "cfb";
@@ -3711,6 +3865,8 @@ const kickoffAt = "2026-10-31T07:00:00.000001+00:00";
 d.weeklyV1 = weeks.map(({week})=>[String(week+1),week,"A","B",kickoffAt,null]);
 d.notebookChecks = Object.fromEntries(d.weeklyV1.map(([id,w])=>
   [id,{time:kickoffAt,updated:weeks[w].updated,overdue:false,archive:w===1?"Score recorded":"No score"}]));
+d.audit.gaps=[];
+d.audit.pendingForecasts={"1":"Earlier live match","2":"Flagged freeze","3":"Missing freeze"};
 const before = JSON.stringify(d);
 assert.match(scoreFilters("score"), /id="scoreAge"/);
 tick("13:00:00");
@@ -3739,6 +3895,7 @@ dueAge.value="since";
 handlers.change({target:dueAge});
 assert.deepEqual(shownDue(),["2","3"]);
 fields.scoreArchive.value="Score recorded";
+fields.scoreForecast.value="Flagged freeze";
 filterScoreChecks();
 assert.deepEqual(shownDue(),["2"]);
 assert.equal(dueAge.options[2].textContent,"Recent at check, over 24 hours now (2)");
@@ -3754,7 +3911,7 @@ fields.auditQuery={};
 fields.auditRows={after(){},querySelector(){return {focus(){}};}};
 let goBack, returned;
 document.createElement=()=>({addEventListener(type,fn){goBack=fn;}});
-configure=()=>{dueAge.value=fields.scoreArchive.value="";};
+configure=()=>{dueAge.value=fields.scoreArchive.value=fields.scoreForecast.value="";};
 auditFilter=()=>{};
 focusReminder=id=>{returned=id;};
 openScoreReview({...button,isConnected:true},reminder,original);
@@ -3763,6 +3920,7 @@ goBack();
 assert.equal(returned,"2");
 assert.equal(dueAge.value,"since");
 assert.equal(fields.scoreArchive.value,"Score recorded");
+assert.equal(fields.scoreForecast.value,"Flagged freeze");
 assert.deepEqual(shownDue(),["2"]);
 tick("13:00:00.000001");
 assert.deepEqual(shownDue(),[]);
@@ -3770,6 +3928,7 @@ assert.equal(dueAge.value,"since");
 fields.scoreQuery.focus=()=>{};
 showScoreCheck("1");
 assert.equal(dueAge.value,"");
+assert.equal(fields.scoreForecast.value,"");
 assert.deepEqual(shownDue(),["1"]);
 assert.equal(JSON.stringify(d),before);
 """)

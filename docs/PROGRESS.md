@@ -3262,3 +3262,13 @@ The first 13 affected NFL starts had a five-minute shared refresh window. Splitt
 The standalone build, 720 automated tests and 26 focused tests passed. Python and Node matched an independent calculation across 6,107 synthetic schedule and clock combinations. Node also checked the private replay. Chromium was unavailable for the release and weekly browser suites.
 
 Next, recheck the January 1 noon college start at 6 p.m. Eastern and require exact archive agreement. For January 2, obtain a college Week 20 file generated at or after 2 a.m. and a board generated at or after 7:30 p.m. January 1 before noon. For both Saturday NFL games, look for a board and Week 17 file generated at or after 8 p.m. January 1 and obtained before 4:30 p.m. January 2. All times are Eastern.
+
+## Follow an ungraded forecast into score reminders · January 1, 2027
+
+Data health now keeps validated forecast checks with games as they reach six hours in an open review. Both lists filter by forecast finding and count visible games by the evidence still needed at build time. An exact event search can follow a game into reminders without replacing the other search until the reader chooses the shortcut. Missing or inconsistent evidence leaves score search available.
+
+At 6 p.m. Eastern, a fresh 74-file replay found no source changes. The board still matched all 15 NFL and five college starts in the next seven days. The noon college start reached six hours without either score. The 4 p.m. start also lacked both scores. Six older kickoff conflicts remain unverified. Replays before and after the deadline each matched the prior code at the same instant, preserving the original 30 NFL and 37 college entries, exclusions, adverse results and grades.
+
+The standalone build and 723 automated tests passed. Node also checked clock changes on the private reviews. The release, context and weekly browser suites could not launch because Chromium was unavailable.
+
+Next, recheck the noon game against a newer Week 20 file and the original board archive. Require the same event, ordered teams, kickoff and final score before verification. Check the 4 p.m. start at 10 p.m. January 1 and the 8 p.m. start at 2 a.m. January 2. The January 2 schedule refresh windows above still apply. All times are Eastern.

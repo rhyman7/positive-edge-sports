@@ -1724,3 +1724,9 @@ In a synthetic review with differing kickoffs and identical teams, filter **Arch
 Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh -k later_score -k next_refresh_entry -k weekly_visibility_age`.
 
 Check both the command summary and the seven-day Data health plan. Include a tight group with several distinct starts, all-tied games, a tied best split, a one-microsecond change and a clock advance that changes the preferred split. Confirm that tied starts never separate. A weekly reminder at the first deadline counts toward the second update, one at the second deadline stays separate and another week’s reminders never enter the plan. Confirm no score reminders appear on board files.
+
+## Forecast checks in score reminders · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness test_coverage test_evaluation test_refresh -k reminder -k pending_forecast -k unverified_forecast -k score_link -k next_score -k early_file -k recent_result -k weekly_score_plan`.
+
+Check exact IDs with leading zeros, distinct checks a microsecond apart, archive and forecast filters together, missing or damaged evidence, direct event links and a round trip through Performance. Advance the device clock across six hours and then reverse it. Confirm the filter follows the saved labels, count changes reflect only the displayed evidence and the snapshot never changes. Test the last exact search moving to reminders with another search already active. Keyboard focus should reach the destination search on activation or return to the check heading when the shortcut expires.

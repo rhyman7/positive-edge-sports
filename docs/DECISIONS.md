@@ -1561,3 +1561,9 @@ Keep only the timing category in the private result gap. A freeze before both st
 The earlier fallback always separated the first kickoff. That leaves little time for the second update when the next game starts soon afterward. For each later refresh window, consider every split between distinct kickoff times in chronological order. A group needs a file generated no earlier than its last kickoff minus 24 elapsed hours and collected strictly before its first kickoff. Measure remaining time from the later of the generation minimum and the review clock. Maximize the smaller of the two durations and break ties in favor of the later second deadline.
 
 Apply this calculation independently to each file. Keep the single-update option and all score reminders. A weekly check at the first deadline can use the second update, while a check at the second deadline needs another review. Schedule windows describe timing only. File availability, score agreement and forecast eligibility require independent checks.
+
+## Retain forecast evidence across the six-hour reminder · January 1, 2027
+
+Use the weekly inventory, archive status and validated forecast labels from the same build. Limit this view to games already in their first six hours when the review was built. A device clock can move a listing between lists but cannot create a forecast check, record an overdue result, update an exclusion or change a grade. Withhold inconsistent labels without breaking the score search. Count unknown archive status separately from known missing scores.
+
+Keep independent filters for each list. Preserve selected labels with zero matches when games move. Offer an exact ID shortcut only for indexed listings and change the destination filters only on explicit navigation. Recheck the clock on activation so a clock correction cannot open a stale link.

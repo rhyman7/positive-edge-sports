@@ -517,6 +517,25 @@ function scoreFileAge(limit, now, check, early) {
   return check > limit ? "expiring" : "recent";
 }
 
+// Keep the destination search intact until the reader asks to follow the
+// event. Only an indexed weekly listing can offer an exact shortcut.
+function movedReminder(exactId) {
+  const button = $("movedReminder");
+  const item = exactId && [...$("scoreChecks").querySelectorAll("li")].find(row =>
+    String(reminderRows.get(row).reminder.id).toLowerCase() === exactId);
+  if (button) {
+    const record = reminderRows.get(item);
+    const id = record?.indexed && record.reminder.id;
+    if (!id && button === document.activeElement) $("nextScoreCheck").focus();
+    button.hidden = !id;
+    if (id) {
+      button.dataset.event = id;
+      setTiming(button, "Show reminder for event " + id);
+    } else delete button.dataset.event;
+  }
+  return Boolean(item);
+}
+
 function filterScoreChecks(prefix = "score") {
   const early = prefix === "earlyScore";
   const windowFilter = early && $("earlyScoreWindow");
@@ -525,6 +544,7 @@ function filterScoreChecks(prefix = "score") {
   const ages = { old: 0, expiring: 0, since: 0, recent: 0 };
   const timing = $(prefix + "Timing").value;
   const archive = $(prefix + "Archive").value;
+  const forecast = $(prefix + "Forecast")?.value;
   const filter = $(prefix + "Frozen");
   const invalid = filter?.closest("label").hidden;
   const group = !invalid && filter?.value;
@@ -533,6 +553,7 @@ function filterScoreChecks(prefix = "score") {
   const exactId = exactEventId(query);
   const panel = $(prefix + "Checks");
   const items = panel.querySelectorAll("li");
+  const evidence = { weekly: 0, both: 0, unknown: 0 };
   let soon = 0,
     next = 0;
   let nextLimit = "";
@@ -559,11 +580,19 @@ function filterScoreChecks(prefix = "score") {
         : Boolean(windowFilter?.value && windowFilter.value !== bucket)) ||
       Boolean(group && item.dataset.group !== group) ||
       Boolean(archive && item.dataset.archive !== archive) ||
+      (forecast === "checked"
+        ? !item.dataset.forecast
+        : Boolean(forecast && item.dataset.forecast !== forecast)) ||
       Boolean(timing && item.dataset.timingGroup !== timing);
     if (!early && hidden && !item.hidden && item.contains(document.activeElement))
       ageFilter.focus();
     item.hidden = hidden;
-    if (!hidden) shown++;
+    if (!hidden) {
+      shown++;
+      const label = item.dataset.archive;
+      if (archiveLabels.has(label)) evidence[gapEvidence({ final: false, archive: label })]++;
+      else evidence.unknown++;
+    }
   }
   if (!early) panel.dataset.nextLimit = nextLimit;
   const count = items.length;
@@ -579,24 +608,21 @@ function filterScoreChecks(prefix = "score") {
     );
   }
   let status = `${shown} of ${items.length} ${early ? "games" : "reminders"} shown`;
+  if (shown) {
+    status += " · At build";
+    if (evidence.weekly || evidence.both)
+      status += ` · ${evidenceLabels.weekly} (${evidence.weekly}) · ${evidenceLabels.both} (${evidence.both})`;
+    if (evidence.unknown)
+      status += ` · Archive status unavailable (${evidence.unknown})`;
+  }
+  const moved = early && movedReminder(matched ? null : exactId);
   if (query && !shown) {
     if (matched)
       status +=
         " · Matching " +
         (early ? "games" : "reminders") +
         " are hidden by the selected filters.";
-    else if (
-      early &&
-      exactId &&
-      [...$("scoreChecks").querySelectorAll("li")].some((item) =>
-        matchesWeeklyEvent(
-          reminderRows.get(item).reminder,
-          null,
-          query,
-          exactId,
-        ),
-      )
-    )
+    else if (moved)
       status += " · This event reached six hours. Check the score reminders.";
     else
       status += early
@@ -721,6 +747,7 @@ function openScoreReview(button, reminder, original) {
   const timing = $("scoreTiming").value;
   const age = $("scoreAge").value;
   const archive = $("scoreArchive").value;
+  const forecast = $("scoreForecast")?.value;
   page = "Performance";
   configure();
   $("forwardAudit").open = true;
@@ -746,6 +773,9 @@ function openScoreReview(button, reminder, original) {
         )
       )
         $("scoreArchive").value = archive;
+      const control = $("scoreForecast");
+      if (forecast && control && [...control.options].some(o => o.value === forecast))
+        control.value = forecast;
       filterScoreChecks();
     }
     focusReminder(reminder.id);
@@ -939,7 +969,9 @@ function updateScoreChecks(now) {
   setTiming(panel.querySelector("summary"), title);
   const filter = $("scoreFrozen");
   const roster = filter && currentFrozenRoster(reviewTime(data.built));
-  const files = reminderFiles();
+  const index = reminderIndex();
+  const files = index?.weeks;
+  const forecasts = reminderForecasts(index);
   const byCheck = (a, b) => a.check.localeCompare(b.check);
   if (!early.length && earlyPanel.contains(document.activeElement)) {
     // The last early check can move while the reviewer is using its controls.
@@ -959,19 +991,70 @@ function updateScoreChecks(now) {
   // Refresh reminders first so an exact early search can identify a game
   // that crossed six hours on this clock tick.
   if (dueChanged) {
-    renderScoreList("score", due.sort(byCheck), files, roster, validated);
+    renderScoreList("score", due.sort(byCheck), files, roster, validated, forecasts);
     if (focusedId) focusReminder(focusedId);
   }
-  renderScoreList("earlyScore", early.sort(byCheck), files, roster, validated);
+  renderScoreList("earlyScore", early.sort(byCheck), files, roster, validated, forecasts);
   updateWeeklyScorePlan(now);
 }
 
-function renderScoreList(prefix, rows, files, roster, validated) {
+// These labels describe the original weekly snapshot. Crossing kickoff on
+// the device cannot attach a forecast to a game that was upcoming at build.
+function reminderForecasts(index) {
+  if (d.audit.pendingForecasts === undefined) return;
+  try {
+    if (!index) throw Error();
+    const built = reviewTime(data.built);
+    const labels = gapLabels(d, index.games, index.weeks, built);
+    if (!labels || d.audit.gaps.some(row => !labels.has(row.id))) throw Error();
+    const checked = checkedPendingForecasts(index, labels, built);
+    return new Map([...checked].filter(([id]) =>
+      index.games.get(id).missingWindow === "First six hours"));
+  } catch {
+    return null;
+  }
+}
+
+function reminderForecastFilter(prefix, rows, forecasts) {
+  const control = $(prefix + "Forecast");
+  if (!control) return;
+  const help = $(prefix + "ForecastHelp");
+  const selected = control.value;
+  control.closest("label").hidden = !forecasts?.size;
+  help.hidden = !forecasts?.size && forecasts !== null;
+  if (!forecasts?.size) {
+    control.replaceChildren();
+    if (forecasts === null)
+      setTiming(help, "Forecast checks unavailable. Check the weekly and archive evidence.");
+    return;
+  }
+  setTiming(help, "These checks describe the archive and live log for games in their first six hours at build time. They cannot verify a result or establish publication time.");
+  // Keep zero-count choices as games move between the two lists.
+  const counts = new Map([...new Set(forecasts.values())].sort().map(label => [label, 0]));
+  let total = 0;
+  for (const row of rows) {
+    const label = forecasts.get(row.id);
+    if (label) {
+      counts.set(label, counts.get(label) + 1);
+      total++;
+    }
+  }
+  control.replaceChildren(
+    new Option(`All games (${rows.length})`, ""),
+    new Option(`With a forecast check (${total})`, "checked"),
+    ...[...counts].map(([label, n]) => new Option(`${label} (${n})`, label)),
+  );
+  if (selected === "checked" || counts.has(selected)) control.value = selected;
+}
+
+function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
   const early = prefix === "earlyScore";
   const list = $(prefix + "Checks").querySelector("ol");
   const count = rows.length;
+  reminderForecastFilter(prefix, rows, forecasts);
   if (!count) {
     list.replaceChildren();
+    if (early) movedReminder(exactEventId($("earlyScoreQuery").value.trim().toLowerCase()));
     return;
   }
   const filter = $(prefix + "Frozen");
@@ -983,11 +1066,16 @@ function renderScoreList(prefix, rows, files, roster, validated) {
     ...rows.map((reminder) => {
       const { id, check } = reminder;
       const item = scoreCheckItem(reminder, files, early);
+      const forecast = forecasts?.get(id);
+      if (forecast) {
+        item.dataset.forecast = forecast;
+        item.append(" · Ungraded forecast · " + forecast);
+      }
       const archive = item.dataset.archive;
       if (archive) archives.set(archive, (archives.get(archive) || 0) + 1);
       const timing = item.dataset.timingGroup;
       if (timing) times.set(timing, (times.get(timing) || 0) + 1);
-      const searchRow = { reminder };
+      const searchRow = { reminder, indexed: Boolean(files) };
       reminderRows.set(item, searchRow);
       if (roster) {
         const group = frozenGroup(roster, id, reminder);
@@ -3751,9 +3839,11 @@ function scoreFilters(prefix) {
     <label>Weekly file age ${period}<select id="${prefix}Age" aria-describedby="${prefix}TimeHelp">${options(early ? scoreFileAges : reminderFileAges)}</select></label>
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
+    <label hidden>Ungraded forecast ${period}<select id="${prefix}Forecast" aria-describedby="${prefix}ForecastHelp"></select></label>
     <label>Search ${early ? "first six hours" : "score reminders"}<input type="search" id="${prefix}Query" aria-describedby="${prefix}QueryHelp"></label>
     <button type="button" id="${early ? "clearEarlyScoreQuery" : "clearScoreQuery"}" hidden>Clear ${early ? "first six hours" : "reminder"} search</button>
   </div>
+  <p id="${prefix}ForecastHelp" hidden></p>
   <p id="${prefix}TimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.${early ? " File age at the six-hour check assumes no update. Refresh before the 24-hour limit if it comes first." : " Compare the weekly file age at the six-hour check with its age now. Exactly 24 hours still counts as recent."}</p>
   <p id="${prefix}TimeMissing" hidden>Weekly file time unavailable. This review has no validated weekly inventory.</p>
   <p id="${prefix}QueryHelp">Enter a team code or part of an event ID. For an exact match, type Event followed by a space and the full ID.</p>
@@ -4666,6 +4756,7 @@ function resultSummary(a) {
   <p>These games have no weekly score in this file. The device clock places them between scheduled kickoff and the six-hour check. Choose <strong>Next check</strong> to see games due at the earliest check time. The selection advances as each deadline passes. Check a newer review at the listed time. Archive evidence alone cannot confirm a final.</p>
   ${scoreFilters("earlyScore")}
   <ol></ol></details>
+  <button type="button" id="movedReminder" aria-controls="scoreChecks" hidden></button>
   <details id="scoreChecks" hidden><summary></summary>
   <p>These weekly games had no score in this file. According to this device’s clock, each game reached six hours past scheduled kickoff after this review was built. Check a newer snapshot for schedule changes or results. Archive evidence, overdue counts and grades stay fixed at build time.</p>
   ${scoreFilters("score")}
@@ -5669,7 +5760,7 @@ function showScoreCheck(id) {
   if (!prefix) return $("nextScoreCheck").focus();
   $(prefix + "Checks").open = true;
   // Direct navigation can reuse a list already filtered for another game.
-  for (const suffix of ["Timing", "Archive", "Frozen", "Age", "Window"]) {
+  for (const suffix of ["Timing", "Archive", "Frozen", "Age", "Window", "Forecast"]) {
     const control = $(prefix + suffix);
     if (control) control.value = "";
   }
@@ -7649,6 +7740,12 @@ document.addEventListener("click", (e) => {
       freshness: "old",
     });
   if (x.laterWeek !== undefined) return openListings("later", x.laterWeek);
+  if (b.id === "movedReminder") {
+    const id = x.event;
+    updateScoreChecks(reviewClock());
+    if (id && !b.hidden && x.event === id) showScoreCheck(id);
+    return;
+  }
   if (b.id === "clearScoreQuery" || b.id === "clearEarlyScoreQuery") {
     const prefix = b.id === "clearScoreQuery" ? "score" : "earlyScore";
     $(prefix + "Query").value = "";
@@ -8024,7 +8121,7 @@ document.addEventListener("change", (e) => {
     return filterScoreChecks("earlyScore");
   for (const prefix of ["score", "earlyScore"]) {
     if (
-      ["Frozen", "Timing", "Archive", "Age"].some(
+      ["Frozen", "Timing", "Archive", "Age", "Forecast"].some(
         (key) => e.target.id === prefix + key,
       )
     )

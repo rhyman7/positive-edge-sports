@@ -379,6 +379,12 @@ progress {
   max-height: 55vh;
   overflow: auto;
 }
+#movedReminder {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#earlyScoreChecks label,
+#scoreChecks label,
 #bookConflicts label,
 #forwardAudit label,
 #laterStarts label,
@@ -387,6 +393,8 @@ progress {
   min-width: 0;
   margin-bottom: 10px;
 }
+#earlyScoreChecks select,
+#scoreChecks select,
 #bookConflicts select,
 #forwardAudit select,
 #laterStarts select,
