@@ -1700,3 +1700,9 @@ In Data health → Weekly schedule since revision, inspect Missing weekly IDs wi
 Run `PYTHONPATH=tests python -m unittest test_evaluation test_refresh test_coverage test_matchup_freshness -k unverified_forecast -k pending_forecast -k ungraded_forecast -k recent_result`. Use synthetic weekly finals with absent, incomplete, invalid and conflicting archive scores. Check that the warning remains visible past 24 hours and that no outcome, grade or probability exclusion is counted before agreement. After agreement, verify the result and retain any applicable forecast exclusion.
 
 Compare two private reviews through a weekly score arrival and withdrawal. Verify that the overdue and unverified filters remain separate and that older reviews missing the new field show only the recorded side. Reject extra IDs, unknown labels, partial sets and checks assigned to the wrong score status. Check that command output contains only aggregate counts.
+
+## Score checks in later refresh windows · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh -k weekly_score_plan`. Exercise Week 0, tied checks, an untimed game, a different week and both sources. Check reminders exactly at the schedule minimum and one microsecond before, at and after the first affected kickoff. The latest eligible check sets the combined minimum. Checks tied with the deadline require separate review.
+
+In Data health, open the later windows with a search that hides all games. Verify that the plan still covers the full schedule. Advance across a daylight saving change and the instant the last kickoff enters the rolling day. The daily plan should take over without losing the combined time. An inconsistent weekly inventory must suppress score advice.

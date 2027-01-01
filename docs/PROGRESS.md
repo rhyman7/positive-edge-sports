@@ -3222,3 +3222,11 @@ At 12:53 p.m. Eastern, a private 74-file replay used NFL `19237266a7`, college `
 All 15 NFL and six college starts in the next seven days matched the board. Both sources were within 24 hours for each at review time. Only the two remaining January 1 starts meet that limit at kickoff without updates. No weekly scores were overdue. The standalone build and all 710 automated tests passed, including 16 focused checks. The release and weekly browser suites could not launch because Chromium was unavailable.
 
 Next, check the January 1 noon college start at 6 p.m. Eastern and reconcile any weekly finals with the original archive. For January 2, recheck both college sources generated at or after 7:30 p.m. Eastern January 1 before the first noon start. Refresh the NFL board and Week 17 before the first 4:30 p.m. Eastern start.
+
+## Coordinate later weekly refreshes with score checks · January 1, 2027
+
+The seven-day planner now identifies score checks that a file generated at the earliest schedule time would miss. It gives a combined generation time and keeps the pregame deadline. Checks due exactly at the deadline require a separate review.
+
+At 1:57 p.m. Eastern a private 74-file replay used NFL `19237266a7`, college `47a63a4353` and board `f3700c6bb8`. All 15 NFL and six college starts in the next seven days matched the board. No weekly scores were overdue. Both normalized league snapshots matched the prior code at the same instant, preserving the 30 NFL and 37 college entries, exclusions, adverse results and grading. The standalone build, 713 automated tests and 26 focused checks passed. The release and weekly browser suites could not launch because Chromium was unavailable.
+
+Next, check the noon college start at 6 p.m. Eastern January 1. For the four January 2 college starts, both schedule sources need generation times at or after 7:30 p.m. January 1 and collection before noon January 2. The command and Node page check also identified Week 20 score checks at 10 p.m. January 1 and 2 a.m. January 2. A weekly file generated at or after 2 a.m. and obtained before noon covers all those timing requirements. Verify each final against the original archive. Check the first January 2 NFL start separately before 4:30 p.m. All times are Eastern.

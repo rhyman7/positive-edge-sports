@@ -1897,6 +1897,28 @@ function refreshFilePlan(starts, files, groups, now) {
     }).join("\n");
 }
 
+// Only reminders strictly inside the window can raise the generation
+// minimum. A check at the deadline cannot use a pregame file.
+function laterScoreWindow(checks, minimum, first) {
+  let count = 0, next, last, tied = 0;
+  for (const { due, count: games } of checks) {
+    if (due <= minimum) continue;
+    if (due >= first) {
+      if (due === first) tied = games;
+      break;
+    }
+    next ??= due;
+    last = due;
+    count += games;
+  }
+  let note = "";
+  if (count) {
+    note = ` ${count} score ${count === 1 ? "check" : "checks"} after the schedule minimum. First due · ${bookUTC(next)}. To cover the schedule and these checks, use a file generated at or after ${bookUTC(last)} and obtained before ${bookUTC(first)}.`;
+  }
+  if (tied) note += ` Score ${tied === 1 ? "check" : "checks"} · ${tied} due at the deadline. Plan a separate score review.`;
+  return note;
+}
+
 // Group by elapsed time, keeping the first affected kickoff as a strict
 // deadline. Windows entirely inside the rolling day already have a plan.
 function refreshWindowText(starts, files, now) {
@@ -1918,15 +1940,18 @@ function refreshWindowText(starts, files, now) {
         const split = second < j
           ? ` Or refresh the first ${second - i} separately and use the same generation minimum for the remaining ${j - second} before ${stamp(times[second])} (${bookUTC(times[second])}).`
           : "";
-        windows.push({ first, key, source, minimum: preciseInstant(last, -24), count: j - i, today, split });
+        const minimum = preciseInstant(last, -24);
+        const checks = scheduleGroups.get(starts)?.checks?.get(key);
+        const note = checks ? laterScoreWindow(checks, minimum, first) : "";
+        windows.push({ first, key, source, minimum, count: j - i, today, split, note });
       }
       i = j;
     }
   }
   if (!windows.length) return "No later refresh windows remain in this review.";
   return windows.sort((a, b) => a.first.localeCompare(b.first) || a.key - b.key)
-    .map(({ source, first, minimum, count, today, split }) =>
-      `${source} · ${count} ${count === 1 ? "start" : "starts"} · ${today} in next 24h. Generated at or after ${stamp(minimum)} (${bookUTC(minimum)}). Obtain before ${stamp(first)} (${bookUTC(first)}).${split}`)
+    .map(({ source, first, minimum, count, today, split, note }) =>
+      `${source} · ${count} ${count === 1 ? "start" : "starts"} · ${today} in next 24h. Generated at or after ${stamp(minimum)} (${bookUTC(minimum)}). Obtain before ${stamp(first)} (${bookUTC(first)}).${split}${note}`)
     .join("\n");
 }
 
@@ -2369,7 +2394,7 @@ function startTable({ starts, hidden, matched }) {
   ${hasPreview ? `<details><summary>Later refresh windows for the seven-day schedule</summary>
     <p>Each line groups starts one file could cover, including at least one beyond the next 24 hours. Starts in the next 24 hours also appear in the daily plan. Keep the earlier deadline and refresh separately if the shared window is too short.</p>
     <ul id="startRefreshWindows"></ul>
-    <p>These times cover file age only. Recheck scores separately. The list uses all remaining starts from this review, regardless of filters.</p>
+    <p>Weekly reminders flag six-hour checks later than the schedule minimum, up to the first affected kickoff. Keep each reminder and verify scores against the archive even when the file is recent. The list uses all remaining starts from this review, regardless of filters.</p>
   </details>` : ""}
   <details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}

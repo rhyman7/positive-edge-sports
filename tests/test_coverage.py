@@ -440,6 +440,34 @@ class RefreshCoverage(unittest.TestCase):
             ])
         self.assertEqual(data, original)
 
+    def test_later_refresh_warns_when_schedule_minimum_misses_same_week_score_checks(self):
+        # Hour 6 covers the last kickoff at hour 30. Collect before hour 22.
+        tick = timedelta(microseconds=1)
+        rows = {str(i): dict(event(h), week=0) for i, h in enumerate(
+            [0, 1, 14, 14, 16, 16, 22, 30, None]
+        )}
+        rows["before"] = dict(event(16), week=0, time=event(16)["time"] - tick)
+        rows["after"] = dict(event(16), week=0, time=event(16)["time"] + tick)
+        rows["other"] = dict(event(14), week=1)
+        for row in rows.values():
+            row["generated"] = event(-3)["time"]
+        data = score_evidence(rows, {})
+        games = [dict(game("7", 30), weeklyAt=rows["7"]["generated"].isoformat())]
+        data["audit"].update(schedule_audit(rows, games, {"7"}, NOW,
+                                             {k: "withheld" for k in rows if k != "7"}))
+        data.update(games=games, weeklyListings=[], generated=NOW.isoformat(), undatedBoard=0)
+        original = deepcopy(data)
+        for league in ("nfl", "cfb"):
+            lines = schedule_coverage_lines(league, data, NOW)
+            self.assertEqual([s for s in lines if "Later weekly" in s], [
+                "    Later weekly checks | Week 0 | 4 after schedule minimum | "
+                "first 2026-12-13T19:00:00+00:00 | combined generation minimum "
+                "2026-12-14T09:59:59.999999+00:00 | obtain before 2026-12-14T10:00:00+00:00",
+                "    Later weekly deadline | Week 0 | 2 due at 2026-12-14T10:00:00+00:00 | "
+                "separate score review required",
+            ])
+        self.assertEqual(data, original)
+
     def test_identical_weekly_file_tracks_schedule_minimum_without_refreshing(self):
         data = self.schedule_data()
         audit = data["audit"]

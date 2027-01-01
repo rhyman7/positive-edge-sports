@@ -2273,6 +2273,56 @@ assert.doesNotMatch(fields.startPriorityHelp.textContent,/Week 10/);
 assert.match(fields.startRefreshWindows.textContent,/Check weekly file assignments/);
 """)
 
+    def test_later_refresh_score_checks_move_to_daily_plan_and_preserve_deadline(self):
+        self.run_script(r"""
+league="cfb";
+data.built="2026-10-31T12:00:00.000001+00:00";
+const updated="2026-10-31T09:00:00+00:00";
+const times=["2026-10-31T12:00:00+00:00","2026-10-31T13:00:00+00:00","2026-11-01T02:00:00+00:00",
+  "2026-11-01T02:00:00+00:00","2026-11-01T03:59:59.999999+00:00","2026-11-01T04:00:00+00:00",
+  "2026-11-01T04:00:00+00:00","2026-11-01T04:00:00.000001+00:00",
+  "2026-11-01T10:00:00+00:00","2026-11-01T18:00:00+00:00"];
+d.weeklyV1=times.map((time,i)=>[String(i),0,"A","B",time,null]);
+const starts=times.slice(1).map((time,i)=>({id:String(i+1),time,weeklyAt:updated,away:"A",home:"B",
+  status:"Absent",reason:"Unresolved teams",hidden:true}));
+d.games=d.weeklyListings=[];
+d.evaluation={finals:0};
+d.audit={starts,weeklyCount:10,verified:0,overdue:0,matched:0,hidden:9,
+  inventory:{weeks:[{week:0,games:10,missing:10,overdue:0,unverified:0,verified:0,updated}]}};
+const original=JSON.stringify(d);
+const fields={startPriority:{value:"",options:[]},startPriorityHelp:{},
+  startRefreshFiles:{parentElement:{}},startRefreshWindows:{},startQuery:{value:"none"},
+  startDate:{value:""},startStatus:{value:""},startFreshness:{value:""},startCount:{}};
+document.getElementById=id=>fields[id];
+document.querySelectorAll=()=>[];
+startTable(d.audit);
+const plan=at=>{
+  filterStarts([],preciseInstant(at));
+  return fields.startRefreshWindows.innerHTML;
+};
+const initial=plan(built);
+assert.match(initial,/4 score checks after the schedule minimum.*19:00:00 UTC.*09:59:59.999999 UTC.*10:00:00 UTC/);
+assert.match(initial,/2 due at the deadline.*separate score review/);
+assert.equal(plan("2026-10-31T17:59:59.999999Z"),initial);
+assert.match(plan("2026-10-31T18:00:00Z"),/No later/);
+assert.match(fields.startRefreshFiles.textContent,/Combined file window.*09:59:59.999999 UTC/);
+assert.equal(plan(built),initial);
+assert.equal(JSON.stringify(d),original);
+d.audit.inventory.weeks[0].missing--;
+startTable(d.audit);
+assert.doesNotMatch(plan(built),/score checks after|due at the deadline/);
+""")
+
+    def test_later_refresh_keeps_deadline_only_checks_separate(self):
+        self.run_script(r"""
+const minimum=preciseInstant(built,12), first=preciseInstant(built,30);
+const checks=[{due:minimum,count:3},{due:first,count:1},{due:preciseInstant(first,1),count:2}];
+const note=laterScoreWindow(checks,minimum,first);
+assert.match(note,/Score check · 1 due at the deadline. Plan a separate score review/);
+assert.doesNotMatch(note,/generated at or after/);
+assert.equal(laterScoreWindow(checks,minimum,preciseInstant(first,-1)),"");
+""")
+
     def test_refresh_windows_use_elapsed_hours_and_regroup_after_kickoff(self):
         self.run_script(r"""
 const starts = ["2026-11-01T09:00:00-05:00","2026-10-31T10:00:00-04:00",

@@ -1537,3 +1537,9 @@ The weekly change alert already counts weeks with missing IDs. Keep that alert a
 A weekly final ends the wait for a weekly score. It can still disagree with the original archive. Keep the pregame check visible for a unique original entry with matching event ID, ordered teams and kickoff. Record only a fixed diagnostic label. A verified score ends the diagnostic and leaves the existing grading and exclusion rules in control.
 
 Keep separate optional fields for missing scores and unverified finals so older reviews retain their original meaning. Validate each supplied set against its weekly status. Compare checks across a score arrival or withdrawal only for the same elapsed listing. A change in score status alone cannot establish a change in the pregame record.
+
+## Keep score checks inside the weekly refresh window · January 1, 2027
+
+For each later group of kickoffs, the schedule minimum is the last kickoff minus 24 elapsed hours. A same-week score reminder strictly after that minimum and before the first kickoff raises the generation time needed to cover both tasks. Show the first such reminder and the latest required time. A check exactly at the minimum is already covered by the timing rule. A check exactly at the first kickoff requires a separate review because the schedule file must arrive earlier.
+
+Keep these notes alongside the original deadlines. They add no alerts, change no scores and never extend a schedule deadline. Use the validated weekly reminders only. The board has no weekly score assignment.

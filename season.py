@@ -2357,7 +2357,7 @@ def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks, board_co
                    f"first {follow_up.isoformat()} ({separate.count(follow_up)}){collision}")
 
 
-def _later_refresh_lines(deadlines, now):
+def _later_refresh_lines(deadlines, now, pending_checks):
     """Group each file's affected starts by a shared pregame generation window."""
     through = now + FILE_LIMIT
     windows = []
@@ -2386,6 +2386,20 @@ def _later_refresh_lines(deadlines, now):
         noun = "start" if count == 1 else "starts"
         yield (f"  Later refresh window | {source} | {count} {noun}, {today} in next 24h | "
                f"generated at or after {minimum.isoformat()} | obtain before {first.isoformat()}{split}")
+
+        # The schedule minimum is in the future, so it already covers the
+        # timing of every overdue check and any reminder exactly at the minimum.
+        if week == -1:
+            continue
+        checks = pending_checks.get(week, ())
+        later = [due for due in checks if minimum < due < first]
+        if later:
+            yield (f"    Later weekly checks | {source} | {len(later)} after schedule minimum | "
+                   f"first {min(later).isoformat()} | combined generation minimum {max(later).isoformat()} | "
+                   f"obtain before {first.isoformat()}")
+        if tied := checks.count(first):
+            yield (f"    Later weekly deadline | {source} | {tied} due at {first.isoformat()} | "
+                   "separate score review required")
 
 
 def _unmatched_start_lines(gaps, now):
@@ -2590,7 +2604,7 @@ def schedule_coverage_lines(league, data, now):
     lines.extend(_refresh_file_lines(deadlines, now, overdue_checks, pending_checks,
                                      board_commit, _schedule_commit(audit, inventory, now),
                                      _identical_weekly_files(audit, inventory)))
-    lines.extend(_later_refresh_lines(deadlines, now))
+    lines.extend(_later_refresh_lines(deadlines, now, pending_checks))
     lines.extend(_unmatched_start_lines(gaps, now))
     lines.extend(_entry_preview_lines(entries, data, inventory, board, now))
     pending = audit.get("inventory", {}).get("pendingRounds")
