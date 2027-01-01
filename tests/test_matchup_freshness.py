@@ -2359,6 +2359,32 @@ assert.doesNotMatch(note,/generated at or after/);
 assert.equal(laterScoreWindow(checks,minimum,preciseInstant(first,-1)),"");
 """)
 
+    def test_refresh_window_split_balances_remaining_time_and_rechecks_scores(self):
+        self.run_script(r"""
+const at=h=>preciseInstant(built,h);
+const times=[25,28,28,45,45,48].map(at);
+assert.equal(refreshSplit(times,built),3);
+assert.equal(refreshSplit([at(25),at(25)],built),null);
+assert.equal(refreshSplit([at(25),at(31),at(37)],built),2);
+const almost=[at(25),preciseInstant("2026-11-01T19:00:00.000002Z"),at(37)];
+assert.equal(refreshSplit(almost,built),1);
+assert.equal(refreshSplit(almost,at(23)),2);
+const starts=times.map(time=>({time})), indexes=[5,4,3,2,1,0];
+const files=[{key:0,source:"Week 0",indexes},{key:-1,source:"Board",indexes}];
+const checks=[{due:at(25),count:2},{due:at(31),count:1},
+  {due:preciseInstant("2026-11-02T09:00:00Z"),count:1},{due:at(45),count:1},{due:at(46),count:1}];
+scheduleGroups.set(starts,{checks:new Map([[0,checks]])});
+const before=JSON.stringify({starts,files,checks});
+const [boardLine,weekLine]=refreshWindowText(starts,files,built).split("\n\n");
+for(const line of [boardLine,weekLine]){
+  assert.ok(line.includes("first 3") && line.includes("remaining 3"));
+  for(const h of [4,25,24,45]) assert.ok(line.includes(bookUTC(at(h))));
+}
+assert.doesNotMatch(boardLine,/score check/i);
+assert.match(weekLine,/4 score checks between deadlines.*09:00:00 UTC.*1 due at the second deadline/);
+assert.equal(JSON.stringify({starts,files,checks}),before);
+""")
+
     def test_refresh_windows_use_elapsed_hours_and_regroup_after_kickoff(self):
         self.run_script(r"""
 const starts = ["2026-11-01T09:00:00-05:00","2026-10-31T10:00:00-04:00",
@@ -2366,11 +2392,11 @@ const starts = ["2026-11-01T09:00:00-05:00","2026-10-31T10:00:00-04:00",
 const files = [{key:0,source:"Week 0",indexes:[0,1,2,3]}];
 const original=JSON.stringify({starts,files});
 const text=refreshWindowText(starts,files,built);
-assert.equal(text.split("\n").length,2);
-assert.match(text.split("\n")[0],/first 1 separately.*remaining 1 before.*13:59:59.999999 UTC/);
-assert.doesNotMatch(text.split("\n")[1],/separately/);
+assert.equal(text.split("\n\n").length,2);
+assert.match(text.split("\n\n")[0],/first 1 .*remaining 1,.*before.*13:59:59.999999 UTC/s);
+assert.doesNotMatch(text.split("\n\n")[1],/Split schedule/);
 const tied=[{...files[0],indexes:[1,0,2,3,4]}];
-assert.match(refreshWindowText([...starts,{...starts[1]}],tied,built),/first 2 separately.*remaining 1 before/);
+assert.match(refreshWindowText([...starts,{...starts[1]}],tied,built),/first 2 .*remaining 1,.*before/s);
 assert.match(text,/Week 0 · 2 starts.*1 in next 24h.*13:59:59.999999 UTC.*14:00:00 UTC/);
 assert.match(text,/Week 0 · 2 starts.*0 in next 24h.*10-31 14:00:00 UTC.*11-01 14:00:00 UTC/);
 assert.match(refreshWindowText(starts,files,preciseInstant("2026-10-31T13:59:59.999999Z")),/2 starts.*0 in next 24h/);

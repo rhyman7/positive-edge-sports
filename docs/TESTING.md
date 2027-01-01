@@ -1718,3 +1718,9 @@ In Data health, open a review with unverified finals and no overdue games. Combi
 Run `PYTHONPATH=tests python -m unittest test_coverage test_evaluation test_refresh test_matchup_freshness -k archive_mismatch -k scored_kickoff -k forecast_survives -k freeze -k missing_score_source_links -k archive_conflict`.
 
 In a synthetic review with differing kickoffs and identical teams, filter **Archive status** by the freeze timing and expand **Kickoff only**. Check both kickoff orders, exact equality and a one-microsecond difference. Check that reversed teams, ambiguous IDs, reconstructed scores and old reviews without timing evidence never gain a timing label. Verify the weekly summaries omit raw freeze minutes and the games remain ungraded.
+
+## Split schedule windows · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_coverage test_matchup_freshness -k refresh -k later_score -k next_refresh_entry -k weekly_visibility_age`.
+
+Check both the command summary and the seven-day Data health plan. Include a tight group with several distinct starts, all-tied games, a tied best split, a one-microsecond change and a clock advance that changes the preferred split. Confirm that tied starts never separate. A weekly reminder at the first deadline counts toward the second update, one at the second deadline stays separate and another week’s reminders never enter the plan. Confirm no score reminders appear on board files.

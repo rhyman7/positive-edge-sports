@@ -2406,6 +2406,18 @@ def _refresh_file_lines(deadlines, now, overdue_checks, pending_checks, board_co
                    f"first {follow_up.isoformat()} ({separate.count(follow_up)}){collision}")
 
 
+def _refresh_split(times, now):
+    """Maximize the shorter remaining schedule window across distinct kickoffs."""
+    def room(k):
+        first = times[0] - max(now, times[k - 1] - FILE_LIMIT)
+        second = times[k] - max(now, times[-1] - FILE_LIMIT)
+        # Prefer a later second deadline when the smaller window is tied.
+        return min(first, second), times[k]
+
+    cuts = (k for k in range(1, len(times)) if times[k - 1] != times[k])
+    return max(cuts, key=room, default=None)
+
+
 def _later_refresh_lines(deadlines, now, pending_checks):
     """Group each file's affected starts by a shared pregame generation window."""
     through = now + FILE_LIMIT
@@ -2423,18 +2435,22 @@ def _later_refresh_lines(deadlines, now, pending_checks):
             last = times[j - 1]
             if last > through:
                 today = sum(t <= through for t in times[i:j])
-                second = next((k for k in range(i + 1, j) if times[k] > first), None)
-                split = ""
-                if second is not None:
-                    split = (f" | split option · first {second - i} separately, remaining {j - second} "
-                             f"before {times[second].isoformat()} using the same minimum")
-                windows.append((first, -1 if week is None else week, last - FILE_LIMIT, j - i, today, split))
+                group = times[i:j]
+                windows.append((first, -1 if week is None else week, last - FILE_LIMIT, group, today))
             i = j
-    for first, week, minimum, count, today, split in sorted(windows):
+    for first, week, minimum, group, today in sorted(windows):
+        count = len(group)
+        split = _refresh_split(group, now)
         source = "Board" if week == -1 else f"Week {week}"
         noun = "start" if count == 1 else "starts"
         yield (f"  Later refresh window | {source} | {count} {noun}, {today} in next 24h | "
-               f"generated at or after {minimum.isoformat()} | obtain before {first.isoformat()}{split}")
+               f"generated at or after {minimum.isoformat()} | obtain before {first.isoformat()}")
+        if split is not None:
+            earlier = group[split - 1] - FILE_LIMIT
+            second = group[split]
+            yield (f"    Split schedule | {source} | first {split} generated at or after {earlier.isoformat()} "
+                   f"and obtained before {first.isoformat()} | remaining {count - split} generated at or after "
+                   f"{minimum.isoformat()} and obtained before {second.isoformat()}")
 
         # The schedule minimum is in the future, so it already covers the
         # timing of every overdue check and any reminder exactly at the minimum.
@@ -2449,6 +2465,16 @@ def _later_refresh_lines(deadlines, now, pending_checks):
         if tied := checks.count(first):
             yield (f"    Later weekly deadline | {source} | {tied} due at {first.isoformat()} | "
                    "separate score review required")
+
+        if split is not None:
+            # A reminder exactly at the first deadline can use the second file.
+            between = [due for due in checks if first <= due < second]
+            if between:
+                yield (f"    Split weekly checks | {source} | {len(between)} from first deadline to before second | "
+                       f"combined generation minimum {max(between).isoformat()}")
+            if tied := checks.count(second):
+                yield (f"    Split weekly deadline | {source} | {tied} due at {second.isoformat()} | "
+                       "separate score review required")
 
 
 def _unmatched_start_lines(gaps, now):

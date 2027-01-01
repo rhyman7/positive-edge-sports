@@ -1919,6 +1919,57 @@ function laterScoreWindow(checks, minimum, first) {
   return note;
 }
 
+// Canonical UTC instants have nine fractional digits. Subtract whole seconds
+// first so the difference within a single day stays an exact integer.
+function remainingNanos(start, end) {
+  const seconds = t => Date.parse(t.slice(0, 19) + "Z") / 1000;
+  const fraction = t => Number(t.slice(20, 29));
+  return (seconds(end) - seconds(start)) * 1e9 + fraction(end) - fraction(start);
+}
+
+function refreshSplit(times, now) {
+  let split = null, best = -1;
+  const minimum = preciseInstant(times.at(-1), -24);
+  for (let k = 1; k < times.length; k++) {
+    if (times[k - 1] === times[k]) continue;
+    const earlier = preciseInstant(times[k - 1], -24);
+    const room = Math.min(
+      remainingNanos(earlier > now ? earlier : now, times[0]),
+      remainingNanos(minimum > now ? minimum : now, times[k]),
+    );
+    // On a tie, allow more time before the second deadline.
+    if (room >= best) {
+      best = room;
+      split = k;
+    }
+  }
+  return split;
+}
+
+function splitSchedule(times, now, minimum, checks) {
+  const k = refreshSplit(times, now);
+  if (k === null) return "";
+  const earlier = preciseInstant(times[k - 1], -24);
+  const second = times[k];
+  let note = `\nSplit schedule · first ${k} · Use a file generated at or after ${stamp(earlier)} (${bookUTC(earlier)}) and obtained before ${bookUTC(times[0])}.`;
+  note += `\nFor the remaining ${times.length - k}, use the original schedule minimum (${bookUTC(minimum)}) and obtain the file before ${stamp(second)} (${bookUTC(second)}).`;
+  let count = 0, last, tied = 0;
+  for (const group of checks || []) {
+    if (group.due < times[0]) continue;
+    if (group.due >= second) {
+      if (group.due === second) tied = group.count;
+      break;
+    }
+    count += group.count;
+    last = group.due;
+  }
+  if (count)
+    note += ` For ${count} score ${count === 1 ? "check" : "checks"} between deadlines, use a second file generated at or after ${stamp(last)} (${bookUTC(last)}).`;
+  if (tied)
+    note += ` Score ${tied === 1 ? "check" : "checks"} · ${tied} due at the second deadline. Plan a separate score review.`;
+  return note;
+}
+
 // Group by elapsed time, keeping the first affected kickoff as a strict
 // deadline. Windows entirely inside the rolling day already have a plan.
 function refreshWindowText(starts, files, now) {
@@ -1935,14 +1986,10 @@ function refreshWindowText(starts, files, now) {
       const last = times[j - 1];
       if (last > through) {
         const today = times.slice(i, j).filter(t => t <= through).length;
-        let second = i + 1;
-        while (second < j && times[second] === first) second++;
-        const split = second < j
-          ? ` Or refresh the first ${second - i} separately and use the same generation minimum for the remaining ${j - second} before ${stamp(times[second])} (${bookUTC(times[second])}).`
-          : "";
         const minimum = preciseInstant(last, -24);
         const checks = scheduleGroups.get(starts)?.checks?.get(key);
         const note = checks ? laterScoreWindow(checks, minimum, first) : "";
+        const split = splitSchedule(times.slice(i, j), now, minimum, checks);
         windows.push({ first, key, source, minimum, count: j - i, today, split, note });
       }
       i = j;
@@ -1951,8 +1998,8 @@ function refreshWindowText(starts, files, now) {
   if (!windows.length) return "No later refresh windows remain in this review.";
   return windows.sort((a, b) => a.first.localeCompare(b.first) || a.key - b.key)
     .map(({ source, first, minimum, count, today, split, note }) =>
-      `${source} · ${count} ${count === 1 ? "start" : "starts"} · ${today} in next 24h. Generated at or after ${stamp(minimum)} (${bookUTC(minimum)}). Obtain before ${stamp(first)} (${bookUTC(first)}).${split}${note}`)
-    .join("\n");
+      `${source} · ${count} ${count === 1 ? "start" : "starts"} · ${today} in next 24h. Generated at or after ${stamp(minimum)} (${bookUTC(minimum)}). Obtain before ${stamp(first)} (${bookUTC(first)}).${note}${split}`)
+    .join("\n\n");
 }
 
 function startFilterFocus() {
@@ -1984,7 +2031,7 @@ function filterStarts(ages, now) {
     if (windows) {
       const lines = refreshWindowText(starts, files, now);
       if (windows.textContent !== lines)
-        windows.innerHTML = lines.split("\n").map(line => `<li>${esc(line)}</li>`).join("\n");
+        windows.innerHTML = lines.split("\n\n").map(line => `<li>${esc(line)}</li>`).join("\n\n");
     }
     const plan = $("startRefreshFiles");
     if (plan) {
@@ -2394,7 +2441,7 @@ function startTable({ starts, hidden, matched }) {
   ${hasPreview ? `<details><summary>Later refresh windows for the seven-day schedule</summary>
     <p>Each line groups starts one file could cover, including at least one beyond the next 24 hours. Starts in the next 24 hours also appear in the daily plan. Keep the earlier deadline and refresh separately if the shared window is too short.</p>
     <ul id="startRefreshWindows"></ul>
-    <p>Weekly reminders flag six-hour checks later than the schedule minimum, up to the first affected kickoff. Keep each reminder and verify scores against the archive even when the file is recent. The list uses all remaining starts from this review, regardless of filters.</p>
+    <p>The split option keeps tied games together and gives the shorter of the two schedule windows as much time as possible. Score checks due at the first deadline can use the second update. Checks at the second deadline need another review. Keep each reminder and verify scores against the archive even when the file is recent. The list uses all remaining starts from this review, regardless of filters.</p>
   </details>` : ""}
   <details id="scheduleStarts"><summary>Review ${starts.length} scheduled starts and source ages</summary>
     ${priorities.length > 1 ? "<p>Kickoff priority counts use the whole build window before filters and advance with the device clock.</p>" : ""}

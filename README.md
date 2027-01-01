@@ -86,7 +86,9 @@ For the rest of the seven-day schedule, open **Data health → Later refresh win
 
 For weekly files, **Later weekly checks** flags six-hour score reminders that fall after the schedule minimum and before the first affected kickoff. To cover both tasks with one update, use a file generated at or after the last of those reminders and obtain it before kickoff. **Later weekly deadline** counts reminders due exactly at kickoff. Review those scores separately. Keep the individual reminders even if you plan a combined update. The timing alone cannot verify a score.
 
-If the window is short, refresh the first kickoff and all its ties separately. For the remaining games, use the same generation minimum and the second deadline shown. Keep the daily deadlines and score checks even if a later file is unavailable. The page recalculates the groups as kickoffs pass. Rebuild to check new files or schedule changes.
+If the shared window is short, use **Split schedule**. The planner tries every break between distinct kickoffs and picks the one that gives the shorter update window the most remaining time. Games starting together stay together. Each group has its own earliest acceptable generation time and strict collection deadline. The page recalculates the split as time passes. Rebuild to check actual file updates.
+
+Keep the original score reminders. The first split file can be older than the single-file minimum, so check its timestamp against each earlier reminder. **Split weekly checks** gives the latest check time from the first deadline up to, but excluding, the second. A second file generated at or after that time can cover those checks. A reminder due exactly at the second deadline needs a separate review. Never delay a pregame refresh to wait for scores.
 
 Look for **Next entry into 24h refresh plan** in coverage or Data health to see the first affected kickoff beyond the current day. The entry time is exactly 24 elapsed hours before kickoff. A replacement generated at that instant still meets the age limit at kickoff. Keep any earlier deadlines for games already in the plan.
 

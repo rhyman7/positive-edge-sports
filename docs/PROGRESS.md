@@ -3250,3 +3250,15 @@ At 3:53 p.m. Eastern, a private 74-file replay used NFL `ee7e47ad83`, college `4
 After removing the new timing labels, both normalized snapshots matched the previous code at the same instant, including the original 30 NFL and 37 college entries, exclusions and adverse results. Models and grading remain unchanged. The standalone build, 718 automated tests, 24 focused checks and Node checks on both private reviews passed. The release and weekly browser suites could not launch without Chromium.
 
 Next, recheck the noon college start at 6 p.m. Eastern January 1. For the four January 2 college starts and the two later January 1 games’ score checks, look for a board generated at or after 7:30 p.m. January 1 and a Week 20 file generated at or after 2 a.m. January 2. Obtain both before noon Eastern January 2 and verify results separately.
+
+## Give tight schedule updates more time · January 1, 2027
+
+The football coverage command and Data health now compare all possible two-update splits for each later refresh window. Both show generation times and collection deadlines, keep simultaneous games together and distinguish weekly checks that can use the second file from checks due at its deadline.
+
+At 4:54 p.m. Eastern, the private 74-file replay used NFL `ee7e47ad83`, college `90e3b23f67` and board `b84476b5d9`. All 15 NFL and five college starts in the next seven days matched the board. Two college starts awaited weekly finals and none were overdue. Six older kickoff conflicts remain unverified.
+
+The first 13 affected NFL starts had a five-minute shared refresh window. Splitting after the two Saturday starts gives the first group 20 hours 30 minutes and the remaining 11 starts 20 hours 35 minutes for schedule updates. This assumes timely source generation. Both league snapshots matched the prior code at the same instant, preserving all 67 prospective entries, exclusions, adverse results and grading.
+
+The standalone build, 720 automated tests and 26 focused tests passed. Python and Node matched an independent calculation across 6,107 synthetic schedule and clock combinations. Node also checked the private replay. Chromium was unavailable for the release and weekly browser suites.
+
+Next, recheck the January 1 noon college start at 6 p.m. Eastern and require exact archive agreement. For January 2, obtain a college Week 20 file generated at or after 2 a.m. and a board generated at or after 7:30 p.m. January 1 before noon. For both Saturday NFL games, look for a board and Week 17 file generated at or after 8 p.m. January 1 and obtained before 4:30 p.m. January 2. All times are Eastern.

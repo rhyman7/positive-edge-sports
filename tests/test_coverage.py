@@ -12,6 +12,8 @@ from unittest.mock import patch
 from evaluation import ArchiveEntry, ArchiveWeeks
 from preflight import SourceFormatError, inspect, utc
 from season import (
+    _later_refresh_lines,
+    _refresh_split,
     adjacent_starts,
     check_team_results,
     check_week_inventory,
@@ -424,11 +426,14 @@ class RefreshCoverage(unittest.TestCase):
         for league in ("nfl", "cfb"):
             lines = schedule_coverage_lines(league, data, NOW)
             windows = [s for s in lines if "Later refresh window" in s]
+            self.assertEqual([s for s in lines if "Split schedule" in s], [
+                f"    Split schedule | Week 0 | first 2 generated at or after {event(-23)['time'].isoformat()} "
+                f"and obtained before {event(1)['time'].isoformat()} | remaining 1 generated at or after "
+                f"{(event(1)['time'] - tick).isoformat()} and obtained before {(event(25)['time'] - tick).isoformat()}"
+            ])
             self.assertEqual(windows, [
                 f"  Later refresh window | {source} | {count} {noun}, {today} in next 24h | "
                 f"generated at or after {minimum.isoformat()} | obtain before {event(first)['time'].isoformat()}"
-                + (f" | split option · first 2 separately, remaining 1 before "
-                   f"{(event(25)['time'] - tick).isoformat()} using the same minimum" if first == 1 else "")
                 for source, count, noun, today, minimum, first in (
                     ("Week 0", 3, "starts", 2, event(1)["time"] - tick, 1),
                     ("Board", 1, "start", 0, event(1)["time"], 25),
@@ -439,6 +444,39 @@ class RefreshCoverage(unittest.TestCase):
                 )
             ])
         self.assertEqual(data, original)
+
+    def test_refresh_window_split_balances_remaining_time_and_keeps_ties(self):
+        def at(h):
+            return NOW + timedelta(hours=h)
+
+        times = [at(h) for h in (25, 28, 28, 45, 45, 48)]
+        self.assertEqual(_refresh_split(times, NOW), 3)
+        self.assertIsNone(_refresh_split([at(25), at(25)], NOW))
+        # With two equal bottlenecks prefer the later second deadline.
+        self.assertEqual(_refresh_split([at(25), at(31), at(37)], NOW), 2)
+        tick = timedelta(microseconds=1)
+        almost = [at(25), at(31) + tick, at(37)]
+        self.assertEqual(_refresh_split(almost, NOW), 1)
+        # Only two hours remain before the first game. Neither option can
+        # recover the elapsed time, so keep more room for the second file.
+        self.assertEqual(_refresh_split(almost, at(23)), 2)
+        checks = {0: [at(25), at(25), at(31), at(45) - tick, at(45), at(46)],
+                  1: [at(41)]}
+        deadlines = {(NOW, 0): times[::-1], (NOW, None): times}
+        before = deepcopy((deadlines, checks))
+        lines = list(_later_refresh_lines(deadlines, NOW, checks))
+        self.assertEqual([s for s in lines if "Split schedule" in s], [
+            f"    Split schedule | {file} | first 3 generated at or after {at(4).isoformat()} "
+            f"and obtained before {at(25).isoformat()} | remaining 3 generated at or after "
+            f"{at(24).isoformat()} and obtained before {at(45).isoformat()}"
+            for file in ("Board", "Week 0")
+        ])
+        self.assertEqual([s for s in lines if "Split weekly" in s], [
+            f"    Split weekly checks | Week 0 | 4 from first deadline to before second | "
+            f"combined generation minimum {(at(45)-tick).isoformat()}",
+            f"    Split weekly deadline | Week 0 | 1 due at {at(45).isoformat()} | separate score review required",
+        ])
+        self.assertEqual((deadlines, checks), before)
 
     def test_later_refresh_warns_when_schedule_minimum_misses_same_week_score_checks(self):
         # Hour 6 covers the last kickoff at hour 30. Collect before hour 22.

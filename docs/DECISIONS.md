@@ -1555,3 +1555,9 @@ Keep disagreement counts limited to complete recorded scores on the same matchup
 A shared event ID and matching opponents can still refer to different starts. Compare the recorded freeze with both kickoffs only for a unique original archive entry with an elapsed start, a complete valid score and identical ordered team codes. Keep flagged minutes separate and treat unreadable times as unavailable. Count equality as late for that listing.
 
 Keep only the timing category in the private result gap. A freeze before both starts cannot establish publication, validate the prediction or resolve which schedule is correct. Require the existing exact agreement for grading.
+
+## Split tight schedule windows by available time · January 1, 2027
+
+The earlier fallback always separated the first kickoff. That leaves little time for the second update when the next game starts soon afterward. For each later refresh window, consider every split between distinct kickoff times in chronological order. A group needs a file generated no earlier than its last kickoff minus 24 elapsed hours and collected strictly before its first kickoff. Measure remaining time from the later of the generation minimum and the review clock. Maximize the smaller of the two durations and break ties in favor of the later second deadline.
+
+Apply this calculation independently to each file. Keep the single-update option and all score reminders. A weekly check at the first deadline can use the second update, while a check at the second deadline needs another review. Schedule windows describe timing only. File availability, score agreement and forecast eligibility require independent checks.
