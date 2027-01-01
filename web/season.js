@@ -241,6 +241,7 @@ function details(g, overlap) {
     ${archiveStartWarning(g)}
     ${football && g.matched ? matchScoreButton : ""}
     <div class="versus">${pairing.map((t) => `<div><strong>${name(t)}</strong><p>${rank(t)} · ${metrics[0]} ${display(d.teams[t][0], 0)}</p></div>`).join("<em>vs</em>")}</div>
+    ${ratingCoverage(pairing)}
     ${evidence(g)}
     <section><h2>${football ? "EPA per play" : "Possession efficiency"}</h2>
     <p>${coverage()}</p>${compare([3, 8, 6, 11])}
@@ -272,7 +273,7 @@ function details(g, overlap) {
     <textarea id="note" aria-label="Research note" ${scheduleWarning ? 'aria-describedby="savedSchedule"' : ""} maxlength="1500" placeholder="What could change this comparison?"></textarea>
     <button id="write">Save entry</button><span role="status" id="message"></span>
     <p>Browser storage only. Personal estimates are editable and excluded from model evaluation.</p></details>
-    <p class="tiny">Ratings generated ${stamp(d.ratedAt)} · <button data-page="Health">Sources and limits ↗</button></p></article>`;
+    <p class="tiny">${football ? "" : "Ratings generated " + stamp(d.ratedAt) + " · "}<button data-page="Health">Sources and limits ↗</button></p></article>`;
 }
 function startPassed(time, now = reviewClock()) {
   const start = preciseInstant(time);
@@ -5598,6 +5599,76 @@ function openTeamSchedule(button) {
   showReview(dialog, button);
 }
 
+// Keep the rating clock independent of the board and the device. Recheck
+// the ordered matchup and source evidence before opening a result dialog.
+function ratingEvidence(id, away, home, start) {
+  const check = d.notebookChecks?.[id];
+  const rated = preciseInstant(d.ratedAt), at = preciseInstant(start);
+  if (!rated || !at || at < rated || !check || check.time !== start ||
+      !archiveLabels.has(check.archive) || d.outcomes?.[id] ||
+      !Object.hasOwn(d.teams, away) || !Object.hasOwn(d.teams, home)) return;
+  const link = weeklyResultEvidence(id, { away, home, start }, check);
+  if (link && (link.gap.final || check.reason === bookMissingReason(check.updated, at)))
+    return link;
+}
+
+function ratingCoverage(teams) {
+  if (!football) return "";
+  const rated = preciseInstant(d.ratedAt), built = preciseInstant(data.built);
+  if (!rated || !built || rated > built)
+    return '<p class="warning">Ratings time unavailable.</p>';
+  const heading = `<p>Ratings generated ${stamp(d.ratedAt)}</p>`;
+  if (!d.audit?.inventory || !d.weeklyV1 || !d.notebookChecks || !d.outcomes) return heading;
+  if (!teams.length) return heading;
+  const index = reminderIndex();
+  const unavailable = heading + '<p class="warning">Rating comparison unavailable. Check weekly evidence in Data health.</p>';
+  if (!index) return unavailable;
+  const selectedTeams = new Set(teams);
+  const rows = [];
+  let verified = 0;
+  for (const [id, game] of index.games) {
+    const { start, week, result } = game;
+    const at = preciseInstant(start);
+    if (!at || at < rated || at >= built) continue;
+    const outcome = d.outcomes[id], check = d.notebookChecks[id];
+    // A verified score can lack a team mapping. Never guess from codes.
+    if (outcome && (!Array.isArray(outcome) || outcome.length !== 5)) return unavailable;
+    const pair = outcome ? outcome.slice(1, 3) : check?.pair;
+    if (pair === null) continue;
+    if (!Array.isArray(pair)) return unavailable;
+    if (!pair.some(team => selectedTeams.has(team))) continue;
+    const [away, home] = pair;
+    if (!sameBookTeams({ away, home }, pair) || unresolvedTeams(game.away, game.home) ||
+        !pair.every(team => Object.hasOwn(d.teams, team))) return unavailable;
+    let status;
+    if (Array.isArray(result)) {
+      if (check || !outcome || outcome[0] !== start ||
+          outcome[3] !== result[0] || outcome[4] !== result[1]) return unavailable;
+      verified++;
+      status = (result[0] === result[1] ? "Verified tie" : "Verified final") +
+        " · " + result.join("–");
+    } else {
+      const link = ratingEvidence(id, away, home, start);
+      if (!link) return unavailable;
+      const label = link.gap.final ? "Unverified final" : link.early ? "First six hours" : "Overdue score";
+      status = `<span class="warning">${label}</span>
+        <button type="button" aria-haspopup="dialog" data-rating-event="${esc(id)}"
+          data-rating-away="${name(away)}" data-rating-home="${name(home)}" data-rating-start="${esc(start)}"
+          aria-label="Review result evidence for event ${esc(id)}">Review result evidence</button>`;
+    }
+    rows.push({ id, at, html: `<li><strong>${schedulePair(away, home)}</strong>
+      · Week ${week} · Event ${esc(id)}<br>${exactKickoff(start)}<br>${status}</li>` });
+  }
+  if (!rows.length) return heading;
+  rows.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  return heading + `<details><summary>Weekly starts since ratings update · ${rows.length}
+    <br><small>${verified} verified · ${rows.length - verified} unresolved</small></summary>
+    <p>These games were scheduled to start at or after ${bookUTC(d.ratedAt)} and before this review.
+    Do not assume the ratings include these games. An earlier kickoff alone cannot confirm inclusion.
+    Only games with both teams identified are shown, away team first. Status is fixed at build time.</p>
+    <ul>${rows.map(row => row.html).join("")}</ul></details>`;
+}
+
 function rankings() {
   const schedules = football && d.audit?.inventory && d.weeklyV1 && d.notebookChecks;
   const field = Number($("sort").value),
@@ -5609,19 +5680,19 @@ function rankings() {
     if (x == null || y == null) return Number(x == null) - Number(y == null);
     return (x - y) * (lower ? 1 : -1);
   });
+  const visible = all.filter((t) => t.toLowerCase().includes(q));
   const cols = [...new Set([field, 0, 3, 8, 6, 11])];
   return `<article><h2>${metrics[field]} · ${lower ? "lowest" : "highest"} first</h2><p>${coverage()} · Rank always refers to ${metrics[0].toLowerCase()}.</p>
+    ${ratingCoverage(visible)}
     ${table(
       ["Team", "Rank", ...(schedules ? ["Weekly games"] : []), ...cols.map((i) => metrics[i])],
-      all
-        .filter((t) => t.toLowerCase().includes(q))
-        .map((t) => [
-          `<button class="tableButton" data-team="${esc(t)}">${name(t)}</button>`,
-          rank(t),
-          ...(schedules ? [`<button type="button" class="tableButton" data-team-schedule="${name(t)}"
-            aria-haspopup="dialog" aria-label="Schedule and result checks for ${name(t)}">Schedule</button>`] : []),
-          ...cols.map((i) => display(d.teams[t][i], i)),
-        ]),
+      visible.map((t) => [
+        `<button class="tableButton" data-team="${esc(t)}">${name(t)}</button>`,
+        rank(t),
+        ...(schedules ? [`<button type="button" class="tableButton" data-team-schedule="${name(t)}"
+          aria-haspopup="dialog" aria-label="Schedule and result checks for ${name(t)}">Schedule</button>`] : []),
+        ...cols.map((i) => display(d.teams[t][i], i)),
+      ]),
     )}
     <p>${method()}</p></article>`;
 }
@@ -7266,6 +7337,11 @@ document.addEventListener("click", (e) => {
       $("teamSchedule").close();
       openMatchupCard(row.card);
     }
+    return;
+  }
+  if (x.ratingEvent !== undefined) {
+    const link = ratingEvidence(x.ratingEvent, x.ratingAway, x.ratingHome, x.ratingStart);
+    if (link) showGapReview(b, link, "nearby");
     return;
   }
   if (x.nearbyEvent !== undefined) {

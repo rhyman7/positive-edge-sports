@@ -3146,3 +3146,13 @@ The standalone build and 686 automated tests passed, including three new checks 
 At 3:52 a.m. Eastern, college `81971faf3c` had the same index and all 16 weekly files were byte-identical to `7bf3769b60`. The 74-file review with NFL `9e78cd1683` and board `81b68ad944` passed original forecast history and exclusion checks, retained all 30 NFL and 37 college cohort entries and matched all 22 weekly starts in the next seven days. Four December 31 college games and one NFL game still lacked both scores.
 
 Next, check for a Week 20 update generated at or after 1:30 a.m. Eastern and obtained before noon on January 1. The 8 p.m. start still needs a newer board. Reconcile incoming scores against unique original archive entries across weeks.
+
+## Check games since the football ratings update · January 1, 2027
+
+Football Rankings and rated matchup cards now show the ratings timestamp alongside weekly starts since that update. Team search narrows the list. Verified results stay separate from first-six-hour checks, overdue scores and unverified finals. The result dialog checks the team order, kickoff and evidence before opening. No model, ranking, grading, exclusion or cohort changes.
+
+The standalone build and 689 automated tests passed, including three new synthetic tests. The release and context browser suites could not launch because Chromium was missing. A Node check of the private page matched the evidence links against mapped starts for both leagues and every board matchup without changing the snapshot.
+
+At 4:59 a.m. Eastern, a 74-file replay using NFL `9e78cd1683`, college `81971faf3c` and board `a4e9c535af` passed the original forecast history and exclusion checks. It retained the 30 NFL and 37 college cohort entries. All 22 weekly starts in the next seven days matched the board. The new panel linked all five unresolved December 31 games. Both sources still lacked scores.
+
+Next, reconcile incoming weekly and archive results against unique original entries across weeks. Check for a January 1 college Week 20 file generated at or after 1:30 a.m. Eastern and collected before noon. The 8 p.m. start also needs a newer board.

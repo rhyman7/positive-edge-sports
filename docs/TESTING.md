@@ -1652,3 +1652,9 @@ Use equivalent UTC offsets for the ratings and NFL report clocks. Keep fractions
 Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k week_file_warnings`. Check two snapshots with identical events and changes to gaps, padded aliases and files outside the indexed range. Test Week 0, pending NFL rounds, duplicate filenames, an alias alongside its canonical file, missing legacy metadata and a malformed second upload after a valid comparison. Verify the original notebook and verified counts remain intact.
 
 In a browser, open Data health → Compare weekly schedules and results. Check that changed warnings expand automatically and that unchanged warnings can be opened with the keyboard. Verify each affected week has a row heading and that the table scrolls inside its labeled region on a narrow display.
+
+## Football ratings and subsequent starts · January 1, 2027
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k rating_starts`. Cover the microsecond before generation, the generation instant with an equivalent time offset, simultaneous starts, the six-hour reminder boundary, the build instant and missing kickoff times. Verify scores in away–home order, including a loss and a tie. Check that a changed score or mismatched gap prevents an unsupported result or link.
+
+In Rankings, narrow the team search and expand **Weekly starts since ratings update**. Verify that a shared game appears once. In a rated matchup with an unsaved draft, open **Review result evidence** with Enter. Escape should return to the trigger without changing the draft. Confirm that other teams’ games stay out of the matchup and that basketball is unaffected.

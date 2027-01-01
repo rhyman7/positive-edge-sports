@@ -1489,3 +1489,9 @@ Apply the weekly file clock rule to ratings and the NFL injury report from the s
 A week can change from a gap to an excluded file without adding a single game. Compare the warnings recorded in each private review. Group numeric filenames by week while retaining leading zeros, count each week once and include empty NFL playoff rounds in the index range. Only call a week a gap between two indexed weeks.
 
 Recompute gaps before displaying imported evidence. Reject contradictory or malformed lists and clear the prior comparison on failure. If an older review lacks both lists, keep the event comparison available. No excluded file supplies teams, scores or forecast evidence.
+
+## Compare scheduled starts with the football ratings clock · January 1, 2027
+
+A board refresh can leave the ratings unchanged. Show games scheduled at or after the rating timestamp and strictly before the build. This is a timing check. Neither source timestamps nor week numbers establish which plays contributed to a rating.
+
+Use one weekly event ID per row, even when both teams are selected. Keep simultaneous meetings separate and omit unresolved team mappings. Require agreement between the verified weekly score and the mapped outcome before showing points. Recheck the exact kickoff, teams and weekly evidence before opening a result dialog. Keep these checks separate from forecasts, ranking order and notebook grading.

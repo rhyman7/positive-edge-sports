@@ -31,6 +31,95 @@ const built = preciseInstant(data.built);
         subprocess.run(["node"], input=stubs + setup + fixture + checks,
                        text=True, check=True)
 
+    def run_rating_starts(self, checks):
+        self.run_script(r"""
+league="cfb";
+const when=s=>"2026-10-31T"+s+"+00:00", boundary=when("05:00:00.000001");
+const updated=data.built=when("12:00:00.000001");
+const other="<Beta>", pair=["Alpha",other];
+const outcomes={},notebookChecks={},gaps=[];
+const rows=[
+  ["1",when("05:00:00"),[3,7]],["2",boundary,[0,7]],["3",boundary,[7,7]],
+  ["4",when("06:00:00.000001"),null],["5",when("06:00:00.000002"),null],
+  ["6",when("09:00:00"),"unverified"],["7",updated,null],["8",null,null],
+  ["9",when("10:00:00"),null],["10",when("13:00:00"),null]
+];
+for(const [id,time,result] of rows){
+  if(Array.isArray(result)){outcomes[id]=[time,...pair,...result];continue;}
+  const final=result==="unverified", overdue=id==="4";
+  const reason=final?"Score conflict":"Post-kickoff file missing score";
+  const archive=final?"Score recorded":"No score";
+  notebookChecks[id]={time,updated,pair:id==="9"?null:pair,reason,overdue,archive};
+  if(overdue||final) gaps.push({id,week:7,away:"A",home:"B",time,updated,pair,reason,archive,final});
+}
+const file={week:7,updated,games:10,verified:3,unverified:1,missing:6,overdue:1,undated:1};
+Object.assign(d,{ratedAt:boundary,week:6,plays:42,teams:{Alpha:[],[other]:[],Else:[]},
+  weeklyV1:rows.map(([id,time,result])=>[id,7,"A","B",time,result]),
+  audit:{weeklyCount:10,verified:3,overdue:1,undated:1,inventory:{weeks:[file]},gaps},
+  evaluation:{finals:4},notebookChecks,outcomes});
+const original=JSON.stringify([d,notes]);
+const view=()=>ratingCoverage(pair);
+""" + checks)
+
+    def test_rating_starts_compare_exact_times_and_keep_distinct_verified_games(self):
+        self.run_rating_starts(r"""
+const html=view();
+assert.match(html,/Weekly starts since ratings update · 5/);
+assert.match(html,/2 verified · 3 unresolved/);
+assert.match(html,/Event 2<.*Verified final · 0–7.*Event 3<.*Verified tie · 7–7/s);
+assert.match(html,/Event 4<.*Overdue score.*Event 5<.*First six hours.*Event 6<.*Unverified final/s);
+assert.doesNotMatch(html,/Event (1|7|8|9|10)<|<Beta>/);
+assert.match(html,/&lt;Beta&gt;/);
+assert.equal((html.match(/data-rating-event=/g)||[]).length,3);
+assert.equal(JSON.stringify([d,notes]),original);
+d.ratedAt="2026-10-31T01:00:00.000001-04:00";
+assert.match(view(),/Weekly starts since ratings update · 5/);
+d.ratedAt=when("05:00:00.000002");
+assert.match(view(),/0 verified · 3 unresolved/);
+d.ratedAt=when("12:00:00.000002");
+assert.match(view(),/Ratings time unavailable/);
+football=false;
+assert.equal(view(),"");
+""")
+
+    def test_rating_starts_scope_rankings_and_matchups_to_visible_teams(self):
+        self.run_rating_starts(r"""
+const fields={sort:{value:"8"},search:{value:"alp"}};
+document.getElementById=id=>fields[id];
+metrics=Array(12).fill("Metric");
+d.teams.Alpha=Array(12).fill(1);
+d.teams[other]=Array(12).fill(2);
+d.teams.Else=Array(12).fill(3);
+d.history={Alpha:[],[other]:[]};
+assert.match(rankings(),/Weekly starts since ratings update · 5/);
+fields.search.value="else";
+assert.doesNotMatch(rankings(),/Event 4<|data-rating-event/);
+assert.match(details({...game,home:other}),/Weekly starts since ratings update · 5/);
+outcomes["2"][3]=17;
+assert.doesNotMatch(view(),/Verified final · 17–7|Verified final · 0–7/);
+assert.match(view(),/Rating comparison unavailable/);
+""")
+
+    def test_rating_starts_recheck_evidence_before_opening_and_keep_drafts(self):
+        self.run_rating_starts(r"""
+dirty=true;
+let opened;
+showGapReview=(b,link,source)=>{opened=[link.gap.id,source]};
+const dataset={ratingEvent:"4",ratingAway:"Alpha",ratingHome:other,ratingStart:rows[3][1]};
+const click=()=>handlers.click({target:{closest:()=>({dataset})}});
+click();
+assert.deepEqual(opened,["4","nearby"]);
+assert.equal(JSON.stringify([d,notes]),original);
+assert.equal(dirty,true);
+opened=null;
+dataset.ratingAway="Else"; click(); assert.equal(opened,null);
+dataset.ratingAway="Alpha";
+d.ratedAt=when("06:00:00.000002"); click(); assert.equal(opened,null);
+d.ratedAt=boundary;
+gaps[0].time=when("06:00:00"); click(); assert.equal(opened,null);
+assert.doesNotMatch(view(),/data-rating-event="4"/);
+""")
+
     def test_week_file_warnings_survive_zero_event_changes(self):
         self.run_script(r"""
 league="cfb";

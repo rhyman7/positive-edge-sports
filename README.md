@@ -386,6 +386,12 @@ Choose **Open game** on an eligible row, then **Back to coverage** to restore th
 
 A college game can have a scheduled start before either opponent is known. Look for **Opponent pending** in Data health. These listings stay out of Matchups until the teams can be identified. The kickoff may also be pending.
 
+## Check which games started since the ratings update
+
+In football **Rankings** or a rated **Matchup**, expand **Weekly starts since ratings update** when it appears. The list follows the team search in Rankings and covers the two teams on a matchup card. A meeting between two selected teams appears once per event ID. Scores are in away–home order.
+
+Compare the ratings timestamp with the scheduled kickoffs. The list covers starts at or after that timestamp and before the review was built, with both teams identified. It cannot establish which plays the ratings include. Choose **Review result evidence** for a missing or disputed final. Press Escape to return without saving a draft.
+
 ## Check one football team's weekly schedule
 
 In **Rankings**, choose **Schedule** beside an NFL or college team. The schedule groups games with known opponents by scheduled starts, college games found only on the board, pending kickoff times and unresolved results. Check **Data health** for gaps and unmapped opponents. A missing listing does not establish a bye.
