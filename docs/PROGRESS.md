@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 100222)
+Total output lines: 2672
+
 Warning: truncated output (original token count: 100147)
 Total output lines: 2667
 
@@ -1311,13 +1314,7 @@ All four normalized leagues matched the parent at the same clock. The standalone
 
 Next, recheck the overdue NFL game for a post-kickoff final and matching original archive score as sources advance. Show the current archive status alongside weekly timing in the overdue comparison so an archive score without a weekly final can be identified directly.
 
-## Compare archive status for overdue football scores · December 18, 2026
-
-Data he…147 tokens truncated…hen an empty file disappears or its timestamp regresses. Empty rounds contribute no games, reminders or grades. No changes to models, the frozen cohort or exclusions.
-
-The build and 309 tests passed, including public-file checks and synthetic NFL playoff comparisons in Python and Node. The NFL weekly inputs at the two checks were identical. Replaying the 18 weeks at both review times preserved every existing comparison field against the parent. No pending playoff files were present in those inputs. Browser checks remain open because Chromium is unavailable.
-
-At 10:57 p.m. Eastern, three NFL week 16 starts lacked weekly scores and matching archive results. Two had reached six hours. Recheck both sources when they advance and at 2:15 a.m. Eastern on December 26 for the remaining start. Require matching teams, kickoff and scores before accepting a final.
+…222 tokens truncated…remaining start. Require matching teams, kickoff and scores before accepting a final.
 
 ## Reconcile football evidence on every refresh · December 25, 2026
 
@@ -2606,6 +2603,12 @@ The synthetic reminder suite now covers the explicit-null case. The next source 
 ## Label archive-status controls accessibly · January 2, 2027
 
 Archive-status filters in score reminders, result gaps and audit comparisons now reference dedicated help text. The description explains that archive status is a matchup comparison and that an archive score alone cannot verify a final or change grading. Synthetic markup assertions cover the reminder and result-gap controls. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed.
+
+## Hold newly reported CFB finals without archive corroboration · January 2, 2027
+
+The read-only CFB Week 20 source advanced to `35b0438db95a6a8d2a38af593c5f39f210350076`, generated at 14:43 UTC, with 39 finals and 8 scheduled games. The original archive remains `f95b2f835d371ba19ced554fb8cc5d67d44134d6` with 37 results, so the two newly reported finals remain unverified and are not imported into the research build. The board snapshot still reports no ESPN finals. The original 67-game cohort, exclusions, adverse results and grading remain unchanged.
+
+Next, recheck those two finals against a later original archive release or an independently matching public result source. Require exact event identity, ordered teams, kickoff and score agreement before reconciliation.
 
 ## Fail closed on impossible board snapshot clocks · January 2, 2027
 
