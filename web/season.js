@@ -520,11 +520,13 @@ function scoreFileAge(limit, now, check, early) {
 // A board commit can contain a live update even when the weekly result is
 // still missing. Keep that timing visible beside the reminder and fail closed
 // when the review did not record a commit timestamp.
-function scoreCommitTiming(start) {
+function scoreCommitTiming(start, check) {
   const commit = preciseInstant(d.audit?.boardCommittedAt);
   const kickoff = preciseInstant(start);
-  if (!commit || !kickoff) return "Timing unavailable";
-  return commit < kickoff ? "Before kickoff" : "At or after kickoff";
+  const due = preciseInstant(check);
+  if (!commit || !kickoff || !due) return "Timing unavailable";
+  if (commit < kickoff) return "Before kickoff";
+  return commit < due ? "After kickoff, before score check" : "At or after score check";
 }
 
 // Keep the destination search intact until the reader asks to follow the
@@ -804,7 +806,7 @@ function scoreCheckItem(reminder, files, early) {
   const { id, week, away, home, start, check } = reminder;
   const item = document.createElement("li");
   item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
-  const commitTiming = scoreCommitTiming(start);
+  const commitTiming = scoreCommitTiming(start, check);
   item.dataset.commitTiming = commitTiming;
   item.append(" · Review commit · " + commitTiming);
   if (!files) {
@@ -1157,7 +1159,7 @@ function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
   if (commitFilter) {
     const selectedCommit = commitFilter.value;
     commitFilter.replaceChildren(new Option(`All review commits (${count})`, ""));
-    for (const label of ["Before kickoff", "At or after kickoff", "Timing unavailable"]) {
+    for (const label of ["Before kickoff", "After kickoff, before score check", "At or after score check", "Timing unavailable"]) {
       if (!commits.has(label) && selectedCommit !== label) continue;
       commitFilter.add(new Option(`${label} (${commits.get(label) || 0})`, label));
     }

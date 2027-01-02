@@ -1570,4 +1570,4 @@ Keep independent filters for each list. Preserve selected labels with zero match
 
 ## Expose review commit timing in score reminders · January 1, 2027
 
-Score reminders now retain the board commit timing relative to each kickoff. A commit before kickoff is a pregame snapshot, while a commit at or after kickoff may include live changes even when the weekly result is still missing. Keep this as a filter and a row label, fail closed when the timestamp is absent, and never use it to verify a score, alter a forecast, or change a grade.
+Score reminders now retain the board commit timing relative to kickoff and the six-hour check. A commit before kickoff is a pregame snapshot. A commit after kickoff but before the check and one at or after the check are separate states because either may include live changes while the weekly result is still missing. Keep this as a filter and a row label, fail closed when the timestamp is absent, and never use it to verify a score, alter a forecast, or change a grade.
