@@ -3298,3 +3298,11 @@ Review commit timing now has a separate **At kickoff** state. A commit exactly m
 The latest read-only CFB source refresh added CFP availability reports at 01:17 UTC January 2 and rebuilt matchup packets at 01:19 UTC. Week 20 still reported Iowa–Notre Dame, BYU–Georgia and the January 2 slate as scheduled with no scores. The board data remained generated at 00:44 UTC. No result or forecast was promoted, and the 67-game cohort remains unchanged.
 
 Next, recheck Iowa–Notre Dame after a newer Week 20 result file appears. Require exact event ID, ordered teams, kickoff and score agreement with the original archive before any grading review. Keep availability updates separate from result evidence.
+
+## Separate forecast snapshot timing from later board commits · January 2, 2027
+
+Score reminders now expose `boardDataGeneratedAt` independently from `boardCommittedAt`. A later board commit can update market lines or availability without making the forecast snapshot newer. The reminders show and filter the data snapshot as before kickoff, at kickoff, after kickoff and before the six-hour check, at or after the check, or unavailable. This is descriptive freshness evidence only and cannot verify a result, alter forecast eligibility or change grading.
+
+The implementation adds a synthetic reminder test for a board commit after the score check with data generated exactly at kickoff. The standalone build and all 727 automated tests passed, including the four focused score-reminder tests. Browser suites remain blocked because Chromium is unavailable.
+
+Next, review the next CFB board refresh and compare the data snapshot timing with the commit timing for Iowa–Notre Dame and BYU–Georgia. Keep any missing result unverified until the event ID, ordered teams, kickoff and score agree in the weekly file and original archive.

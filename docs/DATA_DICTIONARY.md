@@ -970,7 +970,7 @@ Private `audit.archiveKickoffs` counts records by archive file `week` when the e
 
 ## Overdue result timestamps
 
-Private football reviews with overdue weekly scores and a known board commit include `audit.boardCommittedAt` in UTC. Compare this time and the weekly generation time independently with scheduled kickoff plus six hours. Equality counts as reaching the check. Older reviews without the commit time omit this comparison.
+Private football reviews with overdue weekly scores and a known board commit include `audit.boardCommittedAt` in UTC. Compare this time and the weekly generation time independently with scheduled kickoff plus six hours. Equality counts as reaching the check. The audit also records `boardDataGeneratedAt`, the selected board snapshot clock, so a later commit that only changes market lines or availability cannot be mistaken for a newer forecast snapshot. Older reviews without these timestamps omit this comparison.
 
 Optional `audit.sameScoreFiles` stores the earlier board commit time in `previous` and maps event IDs to archive file weeks in `files`. Each event has a unique original match on ID, ordered teams and kickoff with **No score**. The file is identical in the two selected revisions and the six-hour check lies strictly after the first commit and at or before the second. This subset overlaps the timing groups. Coverage emits only aggregate counts, weeks and times.
 

@@ -1044,6 +1044,9 @@ def integrate(base, league, now, *, archive_additions=None, score_revisions=None
         if changes:
             audit["sameMinuteChanges"] = changes
     audit["inventory"] = week_inventory(folder, manifest, events, verified, now)
+    # Keep the board snapshot clock separate from the Git commit clock. A later
+    # commit may update market lines or availability without changing forecasts.
+    audit["boardDataGeneratedAt"] = generated.isoformat()
     if pending_updates:
         audit["inventory"]["pendingUpdates"] = pending_updates
     audit["archiveWeekDifferences"] = archive_weeks.differences()

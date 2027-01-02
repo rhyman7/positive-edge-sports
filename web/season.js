@@ -530,6 +530,18 @@ function scoreCommitTiming(start, check) {
   return commit < due ? "After kickoff, before score check" : "At or after score check";
 }
 
+// A later board commit can carry non-forecast files. Keep the forecast
+// snapshot clock visible separately so freshness is not overstated.
+function scoreDataTiming(start, check) {
+  const generated = preciseInstant(d.audit?.boardDataGeneratedAt);
+  const kickoff = preciseInstant(start);
+  const due = preciseInstant(check);
+  if (!generated || !kickoff || !due) return "Timing unavailable";
+  if (generated < kickoff) return "Before kickoff";
+  if (generated === kickoff) return "At kickoff";
+  return generated < due ? "After kickoff, before score check" : "At or after score check";
+}
+
 // Keep the destination search intact until the reader asks to follow the
 // event. Only an indexed weekly listing can offer an exact shortcut.
 function movedReminder(exactId) {
@@ -559,6 +571,7 @@ function filterScoreChecks(prefix = "score") {
   const archive = $(prefix + "Archive").value;
   const forecast = $(prefix + "Forecast")?.value;
   const commit = $(prefix + "Commit")?.value;
+  const dataTiming = $(prefix + "Data")?.value;
   const filter = $(prefix + "Frozen");
   const invalid = filter?.closest("label").hidden;
   const group = !invalid && filter?.value;
@@ -598,6 +611,7 @@ function filterScoreChecks(prefix = "score") {
         ? !item.dataset.forecast
         : Boolean(forecast && item.dataset.forecast !== forecast)) ||
       Boolean(commit && item.dataset.commitTiming !== commit) ||
+      Boolean(dataTiming && item.dataset.dataTiming !== dataTiming) ||
       Boolean(timing && item.dataset.timingGroup !== timing);
     if (!early && hidden && !item.hidden && item.contains(document.activeElement))
       ageFilter.focus();
@@ -764,6 +778,7 @@ function openScoreReview(button, reminder, original) {
   const archive = $("scoreArchive").value;
   const forecast = $("scoreForecast")?.value;
   const commit = $("scoreCommit")?.value;
+  const dataTiming = $("scoreData")?.value;
   page = "Performance";
   configure();
   $("forwardAudit").open = true;
@@ -795,6 +810,9 @@ function openScoreReview(button, reminder, original) {
       const commitControl = $("scoreCommit");
       if (commit && commitControl && [...commitControl.options].some(o => o.value === commit))
         commitControl.value = commit;
+      const dataControl = $("scoreData");
+      if (dataTiming && dataControl && [...dataControl.options].some(o => o.value === dataTiming))
+        dataControl.value = dataTiming;
       filterScoreChecks();
     }
     focusReminder(reminder.id);
@@ -810,6 +828,9 @@ function scoreCheckItem(reminder, files, early) {
   const commitTiming = scoreCommitTiming(start, check);
   item.dataset.commitTiming = commitTiming;
   item.append(" · Review commit · " + commitTiming);
+  const dataTiming = scoreDataTiming(start, check);
+  item.dataset.dataTiming = dataTiming;
+  item.append(" · Data snapshot · " + dataTiming);
   if (!files) {
     item.append(" · Weekly file time unavailable");
     return item;
@@ -1084,6 +1105,7 @@ function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
   const archives = new Map();
   const times = new Map([["", count]]);
   const commits = new Map();
+  const dataTimings = new Map();
   const totals = { "": count, exact: 0, revised: 0, outside: 0 };
   list.replaceChildren(
     ...rows.map((reminder) => {
@@ -1098,6 +1120,8 @@ function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
       if (archive) archives.set(archive, (archives.get(archive) || 0) + 1);
       const commitTiming = item.dataset.commitTiming;
       if (commitTiming) commits.set(commitTiming, (commits.get(commitTiming) || 0) + 1);
+      const dataTiming = item.dataset.dataTiming;
+      if (dataTiming) dataTimings.set(dataTiming, (dataTimings.get(dataTiming) || 0) + 1);
       const timing = item.dataset.timingGroup;
       if (timing) times.set(timing, (times.get(timing) || 0) + 1);
       const searchRow = { reminder, indexed: Boolean(files) };
@@ -1165,6 +1189,16 @@ function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
       commitFilter.add(new Option(`${label} (${commits.get(label) || 0})`, label));
     }
     commitFilter.value = selectedCommit;
+  }
+  const dataControl = $(prefix + "Data");
+  if (dataControl) {
+    const selectedData = dataControl.value;
+    dataControl.replaceChildren(new Option(`All data snapshots (${count})`, ""));
+    for (const label of ["Before kickoff", "At kickoff", "After kickoff, before score check", "At or after score check", "Timing unavailable"]) {
+      if (!dataTimings.has(label) && selectedData !== label) continue;
+      dataControl.add(new Option(`${label} (${dataTimings.get(label) || 0})`, label));
+    }
+    dataControl.value = selectedData;
   }
   const timingFilter = $(prefix + "Timing");
   timingFilter.closest("label").hidden = !files;
@@ -3875,6 +3909,7 @@ function scoreFilters(prefix) {
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
     <label>Review commit timing ${period}<select id="${prefix}Commit"></select></label>
+    <label>Board data timing ${period}<select id="${prefix}Data"></select></label>
     <label hidden>Ungraded forecast ${period}<select id="${prefix}Forecast" aria-describedby="${prefix}ForecastHelp"></select></label>
     <label>Search ${early ? "first six hours" : "score reminders"}<input type="search" id="${prefix}Query" aria-describedby="${prefix}QueryHelp"></label>
     <button type="button" id="${early ? "clearEarlyScoreQuery" : "clearScoreQuery"}" hidden>Clear ${early ? "first six hours" : "reminder"} search</button>

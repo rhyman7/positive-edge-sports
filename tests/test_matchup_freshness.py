@@ -2894,8 +2894,10 @@ for (const prefix of ["score", "earlyScore"]) {
   fields[prefix+"Forecast"] = {id:prefix+"Forecast", value:"", options:[], closest:()=>label,
     replaceChildren(...options) {this.options=options;this.value=options[0]?.value||"";}};
   fields[prefix+"ForecastHelp"] = {};
-  for (const suffix of ["Timing", "Archive", "Commit", "TimeHelp", "TimeMissing", "Query", "CheckCount"])
+  for (const suffix of ["Timing", "Archive", "Commit", "Data", "TimeHelp", "TimeMissing", "Query", "CheckCount"])
     fields[prefix+suffix] = {value:"", options:[], closest:()=>({}), add() {}, replaceChildren() {}};
+  fields[prefix+"Data"].add = function(option) { this.options.push(option); };
+  fields[prefix+"Data"].replaceChildren = function(...options) { this.options = options; };
   fields[prefix+"Commit"] = {value:"", options:[], closest:()=>({}),
     replaceChildren(...options) {this.options=options;},
     add(option) {this.options.push(option);}};
@@ -3914,6 +3916,25 @@ d.evaluation={finals:0};
 tick("14:00:00");
 assert.match(fields.scoreCommit.options.map(o=>o.textContent).join(" "),/At kickoff .1/);
 assert.match(dueRows()[0].parts.join(""),/Review commit · At kickoff/);
+""")
+
+    def test_score_reminder_separates_board_data_snapshot_timing(self):
+        self.run_score_script(r"""
+league="cfb";
+const utc=s=>"2026-10-31T"+s+"+00:00";
+data.built=utc("12:00:00.000001");
+d.weeklyV1=[["1",0,"A","B",utc("07:00:00"),null]];
+d.notebookChecks={"1":{time:utc("07:00:00"),updated:utc("11:00:00"),overdue:false,archive:"No score"}};
+d.audit={boardCommittedAt:utc("20:00:00"),boardDataGeneratedAt:utc("07:00:00"),weeklyCount:1,verified:0,overdue:0,gaps:[],inventory:{weeks:[
+  {week:0,games:1,missing:1,verified:0,unverified:0,updated:utc("11:00:00")}]},
+  pendingForecasts:{}};
+d.evaluation={finals:0};
+tick("14:00:00");
+assert.match(fields.scoreData.options.map(o=>o.textContent).join(" "),/At kickoff .1/);
+assert.match(dueRows()[0].parts.join(""),/Data snapshot · At kickoff/);
+fields.scoreData.value="At kickoff";
+filterScoreChecks("score");
+assert.deepEqual(shownDue(),["1"]);
 """)
 
     def test_reminder_file_age_at_check_and_after_check(self):

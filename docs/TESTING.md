@@ -1732,3 +1732,7 @@ Run `PYTHONPATH=tests python -m unittest test_matchup_freshness test_coverage te
 Check exact IDs with leading zeros, distinct checks a microsecond apart, archive and forecast filters together, missing or damaged evidence, direct event links and a round trip through Performance. Advance the device clock across six hours and then reverse it. Confirm the filter follows the saved labels, count changes reflect only the displayed evidence and the snapshot never changes. Test the last exact search moving to reminders with another search already active. Keyboard focus should reach the destination search on activation or return to the check heading when the shortcut expires.
 
 Also set board commits before kickoff, exactly at kickoff, between kickoff and the six-hour check, and at or after the check. Confirm **Review commit timing** counts and filters both lists, missing commit metadata produces **Timing unavailable**, and clock movement does not alter the labels or the underlying review.
+
+## Board data snapshot timing
+
+Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k score_reminder`. Include a board commit after the six-hour check with `boardDataGeneratedAt` exactly at kickoff. Confirm the row and **Board data timing** filter say **At kickoff** even though **Review commit timing** says **At or after score check**. Confirm an older review without `boardDataGeneratedAt` says **Timing unavailable** and remains searchable. Run the full build and test suite after changes to the audit schema.

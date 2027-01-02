@@ -1562,6 +1562,10 @@ The earlier fallback always separated the first kickoff. That leaves little time
 
 Apply this calculation independently to each file. Keep the single-update option and all score reminders. A weekly check at the first deadline can use the second update, while a check at the second deadline needs another review. Schedule windows describe timing only. File availability, score agreement and forecast eligibility require independent checks.
 
+## Keep board data freshness distinct from Git commit freshness · January 2, 2027
+
+Use `audit.boardDataGeneratedAt` for the selected forecast snapshot and retain `audit.boardCommittedAt` for the Git tree. Board commits can advance for market-line or availability files without changing forecast data. Score reminders display and filter both clocks with identical kickoff and six-hour boundaries. Missing data timing remains unavailable. Neither clock can verify a score or change the 67-game cohort, exclusions, adverse results or grading.
+
 ## Retain forecast evidence across the six-hour reminder · January 1, 2027
 
 Use the weekly inventory, archive status and validated forecast labels from the same build. Limit this view to games already in their first six hours when the review was built. A device clock can move a listing between lists but cannot create a forecast check, record an overdue result, update an exclusion or change a grade. Withhold inconsistent labels without breaking the score search. Count unknown archive status separately from known missing scores.
