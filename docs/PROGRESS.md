@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 100044)
+Total output lines: 2669
+
 Warning: truncated output (original token count: 100222)
 Total output lines: 2672
 
@@ -1312,9 +1315,7 @@ Both frozen digests matched. The original 67 retained 17 graded outcomes indepen
 
 All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed.
 
-Next, recheck the overdue NFL game for a post-kickoff final and matching original archive score as sources advance. Show the current archive status alongside weekly timing in the overdue comparison so an archive score without a weekly final can be identified directly.
-
-…222 tokens truncated…remaining start. Require matching teams, kickoff and scores before accepting a final.
+Next, recheck the overdue NFL game for a post-kickoff final and matching original archive score as sources advance. Show the current archive status alongside weekly timing in the overdue …44 tokens truncated… accepting a final.
 
 ## Reconcile football evidence on every refresh · December 25, 2026
 
@@ -2606,7 +2607,7 @@ Archive-status filters in score reminders, result gaps and audit comparisons now
 
 ## Hold newly reported CFB finals without archive corroboration · January 2, 2027
 
-The read-only CFB Week 20 source advanced to `35b0438db95a6a8d2a38af593c5f39f210350076`, generated at 14:43 UTC, with 39 finals and 8 scheduled games. The original archive remains `f95b2f835d371ba19ced554fb8cc5d67d44134d6` with 37 results, so the two newly reported finals remain unverified and are not imported into the research build. The board snapshot still reports no ESPN finals. The original 67-game cohort, exclusions, adverse results and grading remain unchanged.
+The read-only CFB Week 20 source advanced to `35b0438db95a6a8d2a38af593c5f39f210350076`, generated at 14:43 UTC, with 39 finals and 8 scheduled games. Comparing the 39 weekly finals with archive `f95b2f835d371ba19ced554fb8cc5d67d44134d6` found 37 exact score matches and two archive matchup records without score records. Those two finals remain unverified and are not imported into the research build. The board snapshot still reports no ESPN finals. The original 67-game cohort, exclusions, adverse results and grading remain unchanged.
 
 Next, recheck those two finals against a later original archive release or an independently matching public result source. Require exact event identity, ordered teams, kickoff and score agreement before reconciliation.
 

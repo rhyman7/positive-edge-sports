@@ -1598,7 +1598,7 @@ Give archive-status controls in score reminders, result gaps and audit compariso
 
 ## Keep newly reported weekly finals unverified without archive agreement · January 2, 2027
 
-When the weekly CFB source gains finals that are absent from the original archive, retain them as unverified result gaps. Do not substitute the weekly score for archive corroboration, alter forecast grading, or append the result to the prospective cohort. Require exact event identity, ordered teams, kickoff and score agreement in a later source comparison.
+When the weekly CFB source gains finals whose archive matchup has no recorded score, retain them as unverified result gaps. Do not substitute the weekly score for archive corroboration, alter forecast grading, or append the result to the prospective cohort. Require exact event identity, ordered teams, kickoff and score agreement in a later source comparison.
 
 ## Retain forecast evidence across the six-hour reminder · January 1, 2027
 
