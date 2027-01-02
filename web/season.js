@@ -533,15 +533,20 @@ function scoreCommitTiming(start, check) {
 // A later board commit can carry non-forecast files. Keep the forecast
 // snapshot clock visible separately so freshness is not overstated.
 function scoreDataTiming(start, check) {
-  const generated = preciseInstant(d.audit?.boardDataGeneratedAt);
-  const built = preciseInstant(data.built);
-  const commit = preciseInstant(d.audit?.boardCommittedAt);
+  const rawGenerated = d.audit?.boardDataGeneratedAt;
+  const rawBuilt = data.built;
+  const rawCommit = d.audit?.boardCommittedAt;
+  const generated = preciseInstant(rawGenerated);
+  const built = preciseInstant(rawBuilt);
+  const commit = preciseInstant(rawCommit);
   const kickoff = preciseInstant(start);
   const due = preciseInstant(check);
   if (
     !generated ||
     !kickoff ||
     !due ||
+    (rawBuilt != null && !built) ||
+    (rawCommit != null && !commit) ||
     (built && generated > built) ||
     (commit && generated > commit)
   )

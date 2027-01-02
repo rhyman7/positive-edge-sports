@@ -3330,3 +3330,11 @@ Private `--coverage` output now names `audit.boardDataGeneratedAt` separately fr
 The coverage suite now exercises both the new line and an inconsistent snapshot clock. No source result was promoted, and the original 67-game cohort, exclusions and adverse results remain unchanged.
 
 Next, recheck the newly reported CFB Week 20 finals against the original archive. Require exact event identity, ordered teams, kickoff and final score agreement before reconciliation, and keep board-only timing context separate from result evidence.
+
+## Withhold timing for malformed audit clocks · January 2, 2027
+
+Board data timing now fails closed when an included build or board-commit timestamp cannot be parsed. A valid snapshot cannot receive a freshness category alongside malformed provenance metadata.
+
+Synthetic reminder coverage now exercises malformed build and commit clocks. No result or forecast was promoted, and the original 67-game cohort remains unchanged.
+
+Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
