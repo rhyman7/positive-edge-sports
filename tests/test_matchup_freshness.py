@@ -3924,6 +3924,7 @@ assert.match(dueRows()[0].parts.join(""),/Review commit · At kickoff/);
 league="cfb";
 const utc=s=>"2026-10-31T"+s+"+00:00";
 data.built=utc("12:00:00.000001");
+d.generated=utc("07:00:00");
 d.weeklyV1=[["1",0,"A","B",utc("07:00:00"),null]];
 d.notebookChecks={"1":{time:utc("07:00:00"),updated:utc("11:00:00"),overdue:false,archive:"No score"}};
 d.audit={boardCommittedAt:utc("20:00:00"),boardDataGeneratedAt:utc("07:00:00"),weeklyCount:1,verified:0,overdue:0,gaps:[],inventory:{weeks:[
@@ -3943,6 +3944,7 @@ assert.deepEqual(shownDue(),["1"]);
 league="cfb";
 const utc=s=>"2026-10-31T"+s+"+00:00";
 data.built=utc("12:00:00");
+d.generated=utc("07:00:00");
 d.weeklyV1=[["1",0,"A","B",utc("07:00:00"),null]];
 d.notebookChecks={"1":{time:utc("07:00:00"),updated:utc("11:00:00"),overdue:false,archive:"No score"}};
 d.audit={boardCommittedAt:utc("20:00:00"),boardDataGeneratedAt:utc("13:00:00"),weeklyCount:1,verified:0,overdue:0,gaps:[],inventory:{weeks:[
@@ -3955,6 +3957,9 @@ assert.match(dueRows()[0].parts.join(""),/Data snapshot · Timing unavailable/);
 fields.scoreData.value="Timing unavailable";
 filterScoreChecks("score");
 assert.deepEqual(shownDue(),["1"]);
+d.audit.boardDataGeneratedAt=utc("07:00:00");
+d.generated=utc("08:00:00");
+assert.equal(scoreDataTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavailable");
 """)
 
     def test_score_reminder_withholds_malformed_clock_metadata(self):
@@ -3962,6 +3967,7 @@ assert.deepEqual(shownDue(),["1"]);
 league="cfb";
 const utc=s=>"2026-10-31T"+s+"+00:00";
 data.built=utc("12:00:00");
+d.generated=utc("07:00:00");
 d.weeklyV1=[["1",0,"A","B",utc("07:00:00"),null]];
 d.notebookChecks={"1":{time:utc("07:00:00"),updated:utc("11:00:00"),overdue:false,archive:"No score"}};
 d.audit={boardCommittedAt:utc("20:00:00"),boardDataGeneratedAt:utc("07:00:00"),weeklyCount:1,verified:0,overdue:0,gaps:[],inventory:{weeks:[

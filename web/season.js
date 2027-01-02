@@ -536,16 +536,19 @@ function scoreDataTiming(start, check) {
   const rawGenerated = d.audit?.boardDataGeneratedAt;
   const rawCommit = d.audit?.boardCommittedAt;
   const generated = preciseInstant(rawGenerated);
+  const boardGenerated = preciseInstant(d.generated);
   const built = preciseInstant(data.built);
   const commit = preciseInstant(rawCommit);
   const kickoff = preciseInstant(start);
   const due = preciseInstant(check);
   if (
     !generated ||
+    !boardGenerated ||
     !built ||
     !kickoff ||
     !due ||
     (rawCommit != null && !commit) ||
+    boardGenerated !== generated ||
     (built && generated > built) ||
     (commit && generated > commit)
   )

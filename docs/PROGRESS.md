@@ -3346,3 +3346,11 @@ Board data timing now requires a valid build timestamp in addition to the snapsh
 Synthetic reminder coverage now exercises missing and malformed build metadata. No result or forecast was promoted, and the original 67-game cohort remains unchanged.
 
 Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
+
+## Tie browser snapshot timing to normalized board data · January 2, 2027
+
+Board data timing now requires the audit snapshot clock to equal the league's normalized board `generated` timestamp before a freshness label is shown. An edited or incomplete review with a valid but different snapshot clock remains searchable under **Timing unavailable**, matching the server's invariant without exposing unverified freshness.
+
+Synthetic reminder coverage now exercises a valid timestamp mismatch in addition to malformed and missing clocks. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed, and Chromium remains unavailable in this environment.
+
+Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.

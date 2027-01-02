@@ -1572,6 +1572,10 @@ Private command output now prints the same board data snapshot clock before boar
 
 Give the Board data timing select its own accessible help text. The control must explain the snapshot-versus-commit distinction without implying a result, publication proof or grading change.
 
+## Keep browser snapshot clocks tied to the normalized board · January 2, 2027
+
+The browser reminder must compare `audit.boardDataGeneratedAt` with the league's normalized `generated` clock before displaying a freshness category. Server validation already requires these values to match, but a portable review can be edited or partially copied before it reaches the browser. A mismatch is incomplete provenance and stays **Timing unavailable**. This check is descriptive only and cannot verify a result, change a forecast, or alter the 67-game cohort, exclusions, adverse results or grading.
+
 ## Retain forecast evidence across the six-hour reminder · January 1, 2027
 
 Use the weekly inventory, archive status and validated forecast labels from the same build. Limit this view to games already in their first six hours when the review was built. A device clock can move a listing between lists but cannot create a forecast check, record an overdue result, update an exclusion or change a grade. Withhold inconsistent labels without breaking the score search. Count unknown archive status separately from known missing scores.
