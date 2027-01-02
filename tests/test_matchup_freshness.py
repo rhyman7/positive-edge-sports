@@ -3974,6 +3974,9 @@ assert.match(fields.scoreData.options.map(o=>o.textContent).join(" "),/Timing un
 assert.match(dueRows()[0].parts.join(""),/Data snapshot · Timing unavailable/);
 data.built="not-a-clock";
 assert.equal(scoreDataTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavailable");
+d.audit.boardCommittedAt=utc("20:00:00");
+delete data.built;
+assert.equal(scoreDataTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavailable");
 """)
 
     def test_reminder_file_age_at_check_and_after_check(self):

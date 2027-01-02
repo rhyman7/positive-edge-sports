@@ -1566,7 +1566,7 @@ Apply this calculation independently to each file. Keep the single-update option
 
 Use `audit.boardDataGeneratedAt` for the selected forecast snapshot and retain `audit.boardCommittedAt` for the Git tree. Board commits can advance for market-line or availability files without changing forecast data. Score reminders display and filter both clocks with identical kickoff and six-hour boundaries. Missing data timing remains unavailable. Neither clock can verify a score or change the 67-game cohort, exclusions, adverse results or grading.
 
-The browser also rejects a snapshot timestamp after the build or after its board commit, and rejects malformed build or commit clocks when those fields are present. Those impossible relationships are invalid provenance, not a late forecast, so the row remains searchable under **Timing unavailable**.
+The browser also rejects a snapshot timestamp after the build or after its board commit, and rejects missing or malformed build and commit clocks when those fields are required. Those impossible or incomplete relationships are invalid provenance, not a late forecast, so the row remains searchable under **Timing unavailable**.
 
 Private command output now prints the same board data snapshot clock before board-commit timing. This keeps terminal coverage checks and browser reminders on one provenance vocabulary without treating either timestamp as score evidence.
 

@@ -534,18 +534,17 @@ function scoreCommitTiming(start, check) {
 // snapshot clock visible separately so freshness is not overstated.
 function scoreDataTiming(start, check) {
   const rawGenerated = d.audit?.boardDataGeneratedAt;
-  const rawBuilt = data.built;
   const rawCommit = d.audit?.boardCommittedAt;
   const generated = preciseInstant(rawGenerated);
-  const built = preciseInstant(rawBuilt);
+  const built = preciseInstant(data.built);
   const commit = preciseInstant(rawCommit);
   const kickoff = preciseInstant(start);
   const due = preciseInstant(check);
   if (
     !generated ||
+    !built ||
     !kickoff ||
     !due ||
-    (rawBuilt != null && !built) ||
     (rawCommit != null && !commit) ||
     (built && generated > built) ||
     (commit && generated > commit)

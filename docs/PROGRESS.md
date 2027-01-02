@@ -3338,3 +3338,11 @@ Board data timing now fails closed when an included build or board-commit timest
 Synthetic reminder coverage now exercises malformed build and commit clocks. No result or forecast was promoted, and the original 67-game cohort remains unchanged.
 
 Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
+
+## Withhold timing when build provenance is missing · January 2, 2027
+
+Board data timing now requires a valid build timestamp in addition to the snapshot timestamp. Missing build provenance can no longer receive a freshness category, while malformed build and commit clocks continue to fail closed.
+
+Synthetic reminder coverage now exercises missing and malformed build metadata. No result or forecast was promoted, and the original 67-game cohort remains unchanged.
+
+Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
