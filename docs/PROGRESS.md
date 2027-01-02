@@ -3345,6 +3345,12 @@ Browser score reminders now withhold **Review commit timing** when the recorded 
 
 Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
 
+## Separate archive identity conflict counts · January 2, 2027
+
+Private coverage output now distinguishes kickoff-only archive conflicts from team-code or order conflicts while retaining aggregate-only reporting. This gives the next reconciliation step a safe schedule diagnostic without exposing event IDs, scores or treating an archive record as a verified result. Synthetic coverage now asserts the new aggregate line. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed.
+
+Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
+
 ## Withhold timing when build provenance is missing · January 2, 2027
 
 Board data timing now requires a valid build timestamp in addition to the snapshot timestamp. Missing build provenance can no longer receive a freshness category, while malformed build and commit clocks continue to fail closed.

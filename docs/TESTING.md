@@ -1742,3 +1742,5 @@ For `--coverage`, confirm a review with `audit.boardDataGeneratedAt` prints a se
 Also set the browser's normalized board `generated` timestamp to a different valid instant from `boardDataGeneratedAt`. The **Board data timing** select and row must say **Timing unavailable**, remain searchable, and never expose the stale category. Restore equality and confirm the existing kickoff boundary labels return.
 
 For the same reminder fixtures, keep a valid snapshot and commit relation, then move the commit before the snapshot, move the snapshot after the build, and make the normalized board timestamp differ from `boardDataGeneratedAt`. Confirm both **Review commit timing** and **Board data timing** say **Timing unavailable** and the reminder remains searchable. Restore the clocks and confirm the commit timing categories return.
+
+For archive identity conflicts, include kickoff-only and team-code/order differences in synthetic reviews. Confirm `--coverage` reports both aggregate categories without event IDs, team names or scores. Keep the games unverified until the weekly event ID, ordered teams, kickoff and score agree with the original archive.

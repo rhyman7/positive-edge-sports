@@ -1688,6 +1688,7 @@ def archive_start_lines(data, now):
     seen = set()
     last = None
     upcoming = 0
+    kinds = Counter()
     for row in rows:
         check(isinstance(row, dict) and set(row) == {"id", "week", "time", "archiveWeek", "archiveTime", "codesDiffer"})
         gid, start = row["id"], utc(row["time"])
@@ -1703,7 +1704,11 @@ def archive_start_lines(data, now):
         check(type(row["codesDiffer"]) is bool and (row["codesDiffer"] or utc(row["archiveTime"]) != start))
         check(data["notebookChecks"][gid]["archive"] == "Different kickoff or teams")
         upcoming += start > now
-    return [f"  Archive score identity conflicts | upcoming {upcoming}, within six hours {len(rows) - upcoming}"]
+        kinds["team codes/order" if row["codesDiffer"] else "kickoff only"] += 1
+    return [
+        f"  Archive score identity conflicts | upcoming {upcoming}, within six hours {len(rows) - upcoming} | "
+        f"kickoff only {kinds['kickoff only']}, team codes/order {kinds['team codes/order']}"
+    ]
 
 
 def recent_board_lines(league, data, now):

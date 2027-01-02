@@ -3618,7 +3618,7 @@ class PrivateOutput(unittest.TestCase):
                              {"archive scores conflicting with weekly starts": 1})
             lines = season.coverage_lines("nfl", data, clock)
             self.assertIn(f"Archive score identity conflicts | upcoming {int(clock < start)}, "
-                          f"within six hours {int(clock >= start)}", str(lines))
+                          f"within six hours {int(clock >= start)} | kickoff only 1, team codes/order 0", str(lines))
             self.assertNotIn(gid, str(lines))
         for bad in ([row, row], [dict(row, week=True)], [dict(row, score=1)],
                     [dict(row, codesDiffer=0)], [dict(row, archiveTime=row["time"])],

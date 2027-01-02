@@ -1580,6 +1580,10 @@ The browser reminder must compare `audit.boardDataGeneratedAt` with the league's
 
 The browser must not show a trustworthy board-commit timing category when the adjacent forecast snapshot clock is malformed, later than the normalized board build, later than the recorded commit, or different from the normalized board timestamp. The commit clock remains useful context only after the snapshot relationship passes the same fail-closed checks used by the snapshot timing control. This prevents an impossible snapshot from appearing acceptable merely because its later commit timestamp is parseable. No result, forecast, cohort entry, exclusion, adverse result or grading rule changes.
 
+## Separate archive kickoff and team identity conflict counts · January 2, 2027
+
+Private coverage output now keeps archive identity conflicts aggregate-only while distinguishing kickoff-only conflicts from team-code or order conflicts. This makes schedule reconciliation actionable without printing event IDs, team names or scores, and it does not verify a result or change grading.
+
 ## Retain forecast evidence across the six-hour reminder · January 1, 2027
 
 Use the weekly inventory, archive status and validated forecast labels from the same build. Limit this view to games already in their first six hours when the review was built. A device clock can move a listing between lists but cannot create a forecast check, record an overdue result, update an exclusion or change a grade. Withhold inconsistent labels without breaking the score search. Count unknown archive status separately from known missing scores.
