@@ -1596,9 +1596,9 @@ Keep compatibility for older reviews that omit `audit.boardDataGeneratedAt`, but
 
 Give archive-status controls in score reminders, result gaps and audit comparisons dedicated help text through `aria-describedby`. The text states that archive status compares the original archive with the weekly matchup and that an archive score alone cannot verify a final or change grading. This makes the existing evidence boundary available to assistive technology without changing filters or results.
 
-## Keep newly reported weekly finals unverified without archive agreement · January 2, 2027
+## Keep weekly finals separate from result promotion · January 2, 2027
 
-When the weekly CFB source gains finals whose archive matchup has no recorded score, retain them as unverified result gaps. Do not substitute the weekly score for archive corroboration, alter forecast grading, or append the result to the prospective cohort. Require exact event identity, ordered teams, kickoff and score agreement in a later source comparison.
+When a later weekly CFB source can be reconciled to the original archive, require exact event identity, ordered teams, kickoff and score agreement before treating the source as corroborated. The January 2 Week 20 check found exact agreement for all 39 reported finals, but this source check remains separate from result promotion: do not substitute source bytes into the research build, alter forecast grading, or append a result to the prospective cohort without the normal review pipeline.
 
 ## Retain forecast evidence across the six-hour reminder · January 1, 2027
 
