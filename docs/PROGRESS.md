@@ -2607,7 +2607,7 @@ Archive-status filters in score reminders, result gaps and audit comparisons now
 
 ## Reconcile CFB Week 20 finals against the archive · January 2, 2027
 
-The read-only CFB Week 20 source advanced to `35b0438db95a6a8d2a38af593c5f39f210350076`, generated at 14:43 UTC, with 39 finals and 8 scheduled games. The original archive is now `a5043de4d79c59dc6960aed0368e70cf6ffdf08a` with 39 result records. Comparing event ID, ordered teams, kickoff and score found 39 exact matches and no identity or score mismatches. This is source reconciliation only: no result was imported or promoted into the research build, the board snapshot still reports no ESPN finals, and the original 67-game cohort, exclusions, adverse results and grading remain unchanged.
+The read-only CFB Week 20 source advanced to `35b0438db95a6a8d2a38af593c5f39f210350076`, generated at 14:43 UTC, with 39 finals and 8 scheduled games. The original archive is now `a5043de4d79c59dc6960aed0368e70cf6ffdf08a` with 39 result records. Comparing event ID, ordered teams, kickoff and score found 39 exact matches and no identity or score mismatches. This is source reconciliation only: no result was imported or promoted into the research build. The board snapshot has since advanced to `378a6de463eb5ac9cddd3332b58c0b8e21de4c8f`, generated at 16:43 UTC, and still reports no ESPN finals. The original 67-game cohort, exclusions, adverse results and grading remain unchanged.
 
 Next, keep this exact-match check separate from result promotion. Any future result still requires the normal review pipeline before it can affect the static build.
 
