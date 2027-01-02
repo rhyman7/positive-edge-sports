@@ -1542,10 +1542,17 @@ def result_coverage_lines(data, now):
         f'archive score only {archive_only}'
     ]
     lines.extend(_weekly_follow_up(waiting, now, inventory))
+    snapshot = None
+    if "boardDataGeneratedAt" in audit:
+        snapshot = utc(audit["boardDataGeneratedAt"])
+        check(snapshot == utc(data["generated"]) and snapshot <= now)
+        lines.append(f"  Board data snapshot | {snapshot.isoformat()} | forecast data generated")
     committed = None
     if "boardCommittedAt" in audit:
         committed = utc(audit["boardCommittedAt"])
         check(utc(data["generated"]) <= committed <= now)
+        if snapshot is not None:
+            check(snapshot <= committed)
         lines.extend(_overdue_snapshot_lines(waiting, committed))
     schedule = _schedule_commit(audit, inventory, now)
     identical = _identical_weekly_files(audit, inventory)

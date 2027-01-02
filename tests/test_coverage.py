@@ -1174,12 +1174,22 @@ class ResultCoverage(unittest.TestCase):
         data["generated"] = old.isoformat()
         audit = data["audit"]
         audit["boardCommittedAt"] = NOW.isoformat()
+        audit["boardDataGeneratedAt"] = old.isoformat()
         audit["scheduleCommittedAt"] = event(-1)["time"].isoformat()
-        lines = [s for s in result_coverage_lines(data, NOW) if "Schedule commit reached" in s]
+        all_lines = result_coverage_lines(data, NOW)
+        self.assertIn(f"  Board data snapshot | {old.isoformat()} | forecast data generated", all_lines)
+        lines = [s for s in all_lines if "Schedule commit reached" in s]
         self.assertEqual(len(lines), 1)
         self.assertIn("Week 0", lines[0])
         self.assertIn("need weekly only 1, both sources 1", lines[0])
         self.assertIn(old.isoformat(), lines[0])
+
+    def test_board_data_snapshot_rejects_inconsistent_clock(self):
+        data = score_evidence({"game": dict(event(-7), week=0)}, {})
+        data["generated"] = NOW.isoformat()
+        data["audit"]["boardDataGeneratedAt"] = (NOW - timedelta(hours=1)).isoformat()
+        with self.assertRaises(ValueError):
+            result_coverage_lines(data, NOW)
 
     def test_identical_weekly_file_separates_new_checks_from_existing_lag(self):
         tick = timedelta(microseconds=1)

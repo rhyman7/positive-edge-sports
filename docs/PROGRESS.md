@@ -3322,3 +3322,11 @@ Score reminders now withhold Board data timing when the recorded forecast snapsh
 The synthetic reminder suite now covers an after-build snapshot and the focused score-reminder checks pass. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed. Browser suites remain blocked because Chromium is unavailable.
 
 Next, recheck the Iowa–Notre Dame and BYU–Georgia score paths against a newer weekly source and original archive. Keep malformed timestamp relationships unavailable and require exact event identity, ordered teams, kickoff and score agreement before reconciliation.
+
+## Show board snapshot timing in coverage output · January 2, 2027
+
+Private `--coverage` output now names `audit.boardDataGeneratedAt` separately from the later board commit clock. It validates that the snapshot matches the built board and precedes any recorded commit, so source freshness remains descriptive and cannot establish a score or change grading.
+
+The coverage suite now exercises both the new line and an inconsistent snapshot clock. No source result was promoted, and the original 67-game cohort, exclusions and adverse results remain unchanged.
+
+Next, recheck the newly reported CFB Week 20 finals against the original archive. Require exact event identity, ordered teams, kickoff and final score agreement before reconciliation, and keep board-only timing context separate from result evidence.

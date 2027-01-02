@@ -1568,6 +1568,8 @@ Use `audit.boardDataGeneratedAt` for the selected forecast snapshot and retain `
 
 The browser also rejects a snapshot timestamp after the build or after its board commit. Those impossible clock relationships are invalid provenance, not a late forecast, so the row remains searchable under **Timing unavailable**.
 
+Private command output now prints the same board data snapshot clock before board-commit timing. This keeps terminal coverage checks and browser reminders on one provenance vocabulary without treating either timestamp as score evidence.
+
 Give the Board data timing select its own accessible help text. The control must explain the snapshot-versus-commit distinction without implying a result, publication proof or grading change.
 
 ## Retain forecast evidence across the six-hour reminder · January 1, 2027
