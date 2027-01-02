@@ -3339,6 +3339,12 @@ Synthetic reminder coverage now exercises malformed build and commit clocks. No 
 
 Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
 
+## Keep commit timing behind valid snapshot provenance · January 2, 2027
+
+Browser score reminders now withhold **Review commit timing** when the recorded forecast snapshot is malformed, after the normalized board build, after the board commit, or different from the normalized board timestamp. Commit timing therefore cannot look valid while the adjacent snapshot evidence is internally impossible. The new synthetic reminder test covers a valid relation, a commit before the snapshot, a snapshot after build and a normalized timestamp mismatch. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed.
+
+Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
+
 ## Withhold timing when build provenance is missing · January 2, 2027
 
 Board data timing now requires a valid build timestamp in addition to the snapshot timestamp. Missing build provenance can no longer receive a freshness category, while malformed build and commit clocks continue to fail closed.

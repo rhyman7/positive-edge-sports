@@ -3939,6 +3939,30 @@ filterScoreChecks("score");
 assert.deepEqual(shownDue(),["1"]);
 """)
 
+    def test_score_reminder_withholds_commit_timing_for_invalid_snapshot_provenance(self):
+        self.run_score_script(r"""
+league="cfb";
+const utc=s=>"2026-10-31T"+s+"+00:00";
+data.built=utc("12:00:00");
+d.generated=utc("07:00:00");
+d.weeklyV1=[["1",0,"A","B",utc("07:00:00"),null]];
+d.notebookChecks={"1":{time:utc("07:00:00"),updated:utc("11:00:00"),overdue:false,archive:"No score"}};
+d.audit={boardCommittedAt:utc("20:00:00"),boardDataGeneratedAt:utc("07:00:00"),weeklyCount:1,verified:0,overdue:0,gaps:[],inventory:{weeks:[
+  {week:0,games:1,missing:1,verified:0,unverified:0,updated:utc("11:00:00")}]},
+  pendingForecasts:{}};
+d.evaluation={finals:0};
+tick("14:00:00");
+assert.match(fields.scoreCommit.options.map(o=>o.textContent).join(" "),/At or after score check .1/);
+d.audit.boardCommittedAt=utc("06:00:00");
+assert.equal(scoreCommitTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavailable");
+d.audit.boardCommittedAt=utc("20:00:00");
+d.audit.boardDataGeneratedAt=utc("13:00:00");
+assert.equal(scoreCommitTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavailable");
+d.audit.boardDataGeneratedAt=utc("07:00:00");
+d.generated=utc("08:00:00");
+assert.equal(scoreCommitTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavailable");
+""")
+
     def test_score_reminder_withholds_invalid_board_data_timing(self):
         self.run_score_script(r"""
 league="cfb";

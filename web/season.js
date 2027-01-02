@@ -521,10 +521,21 @@ function scoreFileAge(limit, now, check, early) {
 // still missing. Keep that timing visible beside the reminder and fail closed
 // when the review did not record a commit timestamp.
 function scoreCommitTiming(start, check) {
+  const rawGenerated = d.audit?.boardDataGeneratedAt;
   const commit = preciseInstant(d.audit?.boardCommittedAt);
+  const generated = preciseInstant(rawGenerated);
+  const boardGenerated = preciseInstant(d.generated);
+  const built = preciseInstant(data.built);
   const kickoff = preciseInstant(start);
   const due = preciseInstant(check);
-  if (!commit || !kickoff || !due) return "Timing unavailable";
+  if (
+    !commit ||
+    !kickoff ||
+    !due ||
+    (rawGenerated != null &&
+      (!generated || !boardGenerated || !built || boardGenerated !== generated || generated > built || generated > commit))
+  )
+    return "Timing unavailable";
   if (commit < kickoff) return "Before kickoff";
   if (commit === kickoff) return "At kickoff";
   return commit < due ? "After kickoff, before score check" : "At or after score check";

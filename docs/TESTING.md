@@ -1740,3 +1740,5 @@ Run `PYTHONPATH=tests python -m unittest test_matchup_freshness -k score_reminde
 For `--coverage`, confirm a review with `audit.boardDataGeneratedAt` prints a separate **Board data snapshot** line and rejects a value that differs from the built board timestamp. A later **board commit** remains a Git-tree clock only.
 
 Also set the browser's normalized board `generated` timestamp to a different valid instant from `boardDataGeneratedAt`. The **Board data timing** select and row must say **Timing unavailable**, remain searchable, and never expose the stale category. Restore equality and confirm the existing kickoff boundary labels return.
+
+For the same reminder fixtures, keep a valid snapshot and commit relation, then move the commit before the snapshot, move the snapshot after the build, and make the normalized board timestamp differ from `boardDataGeneratedAt`. Confirm both **Review commit timing** and **Board data timing** say **Timing unavailable** and the reminder remains searchable. Restore the clocks and confirm the commit timing categories return.
