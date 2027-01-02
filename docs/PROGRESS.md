@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 123388)
-Total output lines: 3292
-
 # Development report · December 13, 2026
 
 **Status.** Functional private research build, not approved for commercial release. Existing website, main, source repositories and production workflows unchanged. No added infrastructure cost or paid service.
@@ -1310,7 +1307,647 @@ Next, recheck the overdue NFL game for a post-kickoff final and matching origina
 
 ## Compare archive status for overdue football scores · December 18, 2026
 
-Data health now filters unchanged overdue matchups by current archive status alongside fil…23388 tokens truncated…hed the board. Independent calculations agreed with the filter on all 52 football cards. Without further updates, 50 would have at least one source over 24 hours old at kickoff.
+Data health now filters unchanged overdue matchups by current archive status alongside file timing and delay reason. Games overdue in both reviews show both archive labels. Exact ID navigation focuses the filter hiding a match when the other filters agree.
+
+At 3:50 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two weekly files over 24 hours old covered 32 of 47 later NFL starts. Seven of 27 later college matchups still had pending opponents.
+
+The overdue NFL game still had a pre-kickoff weekly file and no score in its unique original archive entry. It was the only frozen ID among 604 result gaps. Both frozen digests matched. The original 67 retained 17 graded outcomes independently checked against post-kickoff weekly finals and original archive scores, 49 pending and one unverified. Models, exclusions and adverse outcomes were unchanged.
+
+A private replay returned the exact overdue ID with the actual No score label and again with a simulated Score recorded label. Both checks showed zero weekly changes and zero verification gains. All 12 scoped axe checks passed at 360, 768 and 1280 pixels without overflow, page errors, external requests or changes to data, notes or storage. All four normalized leagues matched the parent at the same clock.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Next, check the overdue NFL start for a post-kickoff final and matching original archive score as the sources advance. For a previously overdue game that gains an unverified weekly final, surface its current exclusion reason in the delay table and preserve the earlier archive check.
+
+## Preserve exclusion evidence for late football finals · December 18, 2026
+
+The overdue comparison now groups late unverified weekly finals by current exclusion reason. It preserves the earlier archive check, compares weekly file times and links matching frozen gaps. Games with a final leave the current delay counts. A revised kickoff or pairing cannot qualify for this comparison.
+
+A private in-memory replay supplied a synthetic post-kickoff weekly final for the overdue NFL game. The delay cleared, the missing archive score stayed visible and no grade or notebook outcome appeared. Frozen metrics and disposition counts stayed unchanged. All six scoped axe checks passed at 360, 768 and 1280 pixels with keyboard return, no external requests, page errors or overflow and no changes to notes, storage or review data. All four normalized leagues matched the parent at the same clock on unchanged inputs.
+
+At 4:55 a.m. Eastern, the actual weekly file still predated kickoff and the unique original archive entry lacked a score. The game remained the only overdue listing and the only frozen ID among 604 gaps. Both frozen digests matched. The original 67 retained 17 graded outcomes independently checked against weekly finals and original archive scores, 49 pending and one unverified. Models, exclusions and adverse outcomes were unchanged.
+
+All 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two weekly files over 24 hours old still covered 32 of 47 later NFL starts. Seven of 27 later college games had pending opponents.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. The initial context run caught a race in the saved schedule test. A delayed removal replay reproduced the failure. Waiting for the closed dialog element to be removed passed that replay, 15 focused runs and the full context rerun.
+
+Next, recheck the NFL game when weekly or archive scores advance. Preserve the earlier exclusion reason when an unverified final is withdrawn and the weekly score becomes overdue again.
+
+## Trace withdrawn football scores to their earlier exclusions · December 18, 2026
+
+The overdue comparison now separates previously verified withdrawals from earlier unverified finals. It retains the checked earlier reason and archive status, includes withdrawn scores in current timing and archive filters and links only to current frozen gap evidence. A revised matchup cannot qualify.
+
+A private replay simulated an earlier unverified final against the current scoreless weekly file. It showed the earlier missing archive score and the older current timestamp for the correct ID. The current gap opened and returned focus by keyboard. Neither review awarded a grade or notebook outcome. Frozen metrics and dispositions matched. The unchanged-source control showed zero weekly changes and one persistent delay. All 12 scoped axe checks passed at 360, 768 and 1280 pixels without external requests, page errors, overflow or changes to notes, data or storage.
+
+At 5:53 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two weekly files over 24 hours old still covered 32 of 47 later NFL starts. Seven of 27 later college matchups had pending opponents. The actual overdue NFL game still had a pre-kickoff file and no original archive score. It was the only frozen ID among 604 result gaps.
+
+Both frozen digests matched. The original 67 retained 17 graded outcomes independently checked against weekly finals and unique original archive scores, 49 pending and one unverified. Models, exclusions and adverse outcomes were unchanged. All four normalized leagues matched the parent at the same clock.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Next, recheck the NFL score and stale weekly files as sources advance. Compare weekly file freshness for unchanged matchups inside both seven-day windows even when board coverage stays the same.
+
+## Compare weekly freshness across the seven-day football window · December 18, 2026
+
+The private comparison now shows file age for unchanged matchups inside both windows, including games with unchanged board coverage. It counts distinct stale weeks and explains exclusions. Filter by age, timestamp direction and current coverage. Games entering the window have separate age and direction filters. Older files without timestamps retain coverage and show that timing is unavailable.
+
+At 6:58 a.m. Eastern, all 16 NFL and 17 college starts in the next seven days matched the board by ID, ordered teams and exact kickoff. All 33 were in both reviews and had weekly files within 24 hours at both builds. Two older weekly files covered 32 of 47 later NFL starts. Seven of 27 later college starts had pending opponents.
+
+Both frozen digests matched. The original 67 retained 17 graded games independently checked against post-kickoff weekly finals and unique original archive scores, 49 pending and one unverified. The overdue NFL game still had a pre-kickoff weekly file and no archive score. It remained the only frozen ID among 604 result gaps. The four normalized leagues matched the parent at the same clock. Models, exclusions and adverse outcomes were unchanged.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and all six Chromium suites passed. Twelve private and six synthetic scoped axe checks passed at 360, 768 and 1280 pixels. Keyboard lookup reached the intended table or blocking filter. No external requests, page errors, overflow or private replay changes to notes, storage or review data were observed.
+
+Next, recheck the overdue NFL result and stale weeks when sources advance. Connect the freshness comparisons to the current frozen roster so reviewers can isolate affected original matchups without treating a changed kickoff or team order as an exact match.
+
+## Identify original forecasts affected by stale weekly files · December 18, 2026
+
+The private comparison now counts exact frozen matchups and their stale subset for games in both seven-day windows, games entering the window and later games. A revision shows the original teams and kickoff. An invalid current roster suppresses membership labels and keeps the weekly rows available. Imported forecasts cannot determine membership.
+
+At 7:56 a.m. Eastern, all 16 NFL and 17 college starts in the next seven days matched the board by ID, ordered codes and kickoff. Of the 49 pending forecasts, 15 NFL and 16 college games matched in both windows and 18 college games matched later. None had weekly files over 24 hours old. Two stale files covered 32 of 47 later NFL starts, all outside the original sample. Seven of 27 later college starts had pending opponents. No games entered the window between the two builds, so entry behavior was tested with synthetic games.
+
+Both frozen digests matched. All 17 grades in the original 67 agreed with post-kickoff weekly finals and unique original archive scores. The only frozen ID among 604 result gaps was still unverified. Its NFL weekly file predated kickoff and neither source supplied a score. All four normalized leagues matched the parent at the same clock. Models, exclusions and adverse results stayed unchanged.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and six Chromium suites passed. Independent replay matched the ordered IDs and filters. Twelve private and 18 synthetic scoped axe checks passed at 360, 768 and 1280 pixels. Keyboard lookup reached the blocking filter. No page errors, external requests, overflow or changes to notes, storage or review data were observed.
+
+Next, recheck the missing NFL result and stale weekly files when sources advance. Follow earlier seven-day starts into result reconciliation by frozen identity, keeping revised or missing current listings separate from outcomes for the original matchup.
+
+## Reconcile earlier starts with original forecast evidence · December 18, 2026
+
+The private football comparison now filters earlier weekly starts and earlier college board-only starts by frozen identity. Grade and gap evidence require agreement among the earlier start, the current weekly listing and the current review’s original forecast. A revised listing can be inspected without attributing an outcome to it. Grade evidence rechecks the displayed matchup when opened.
+
+At 8:49 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, team order and kickoff. Two weekly files over 24 hours old covered 32 of 47 later NFL starts. Seven of 27 later college starts had pending opponents. All 49 pending forecasts matched weekly listings within the age limit.
+
+Both original digests matched. The original 67 retained 17 grades checked against post-kickoff weekly finals and unique original archive scores, 49 pending and one unverified. The overdue NFL game remained the only frozen ID among 604 result gaps. Its weekly file predated kickoff and neither source supplied a score. The four normalized leagues matched the parent at the same clock. Models, adverse results and exclusions were unchanged.
+
+The unchanged-source control had no elapsed starts. A simulated earlier schedule exercised all 17 current grades and the NFL gap, including a separate run with the three college games supplied only as earlier board cards. All 63 keyboard dialog checks returned focus. Nine private and 18 synthetic scoped axe checks passed across 360, 768 and 1280 pixels. No page errors, remote requests, overflow or changes to notes, storage or review data were observed.
+
+The standalone build, 110 unit and release tests including public-file safety, JavaScript formatting and all six Chromium suites passed. Next, recheck the NFL gap and stale files when sources advance. Connect the overdue comparison to current grade evidence when a delayed score becomes verified, preserving tie exclusions and distinguishing revised games.
+
+## Follow overdue games through verified finals · December 18, 2026
+
+The private overdue table now counts late verified results separately from those with current grade evidence. The earlier archive filter follows unchanged games through continuing delays, unverified finals and verified results. Both weekly file times remain available. Ties, changed matchups, outside IDs and incomplete evidence cannot provide a grade link.
+
+At 9:55 a.m. Eastern, all 16 NFL and 17 college starts within seven days matched the board by ID, ordered codes and kickoff. Two weekly files over 24 hours old covered 32 of 47 later NFL starts. Seven of 27 later college starts had pending opponents. All 49 pending forecasts matched current weekly schedules with files within the age limit.
+
+Both frozen digests matched. The original 67 retained 17 independently verified grades, 49 pending and one unverified. The only frozen ID among 604 result gaps was the overdue NFL game. Its weekly file predated kickoff and neither source supplied a score. All four normalized leagues matched the parent at the same clock. Models, exclusions and adverse outcomes stayed unchanged.
+
+The unchanged-source control showed zero weekly changes and one continuing delay. A simulated earlier review withheld the weekly scores for the 17 existing grades while retaining archive checks. The comparison recovered all 17 IDs and winners. All 51 keyboard dialog checks returned focus at 360, 768 and 1280 pixels. Six private and 12 synthetic scoped axe checks passed without external requests, page errors, overflow or changes to data, notes or storage. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed.
+
+Next, recheck the missing NFL result and stale weekly files as sources advance. Distinguish late verified finals with unchanged or older weekly timestamps from those backed by a newer file, so reviewers can isolate timing warnings without changing grades.
+
+## Reconcile a delayed NFL final across two source updates · December 18, 2026
+
+The private comparison now identifies new archive scores awaiting weekly finals. A weekly timestamp filter follows unchanged overdue matchups through verification. Same or older timestamps flag late finals for review without changing grades or exclusions.
+
+The archive first gained a score while the weekly file still predated kickoff. Replaying that change produced one reminder and zero new verified results. The subsequent NFL refresh changed one weekly result. The final matched the original event, ordered teams, kickoff and archive scores. Both frozen digests matched. Independent checks confirmed all 18 grades and retained the previous 17 outcomes. The original 67 now have 49 pending and none unverified. Models and exclusions stayed unchanged.
+
+At 10:59 a.m. Eastern, all 16 NFL and 17 college starts in the next seven days matched the board by ID, ordered teams and kickoff. The refresh brought all 15 pending NFL forecasts back within the 24-hour limit. All 34 pending college forecasts were also within it. The remaining 83 NFL and 520 college result gaps were outside the frozen cohort. No overdue scores remained at this build.
+
+All four normalized leagues matched the parent at the same build time. The standalone build, 110 unit and release tests including public-file safety, formatting and all six Chromium suites passed. At 360, 768 and 1280 pixels the private replay linked both earlier states to the same verified grade. Simulated delays with unchanged timestamps preserved grade evidence. Scoped axe checks found no violations in the delay panel. Keyboard focus returned after closing dialogs. No external browser requests or data, note or storage changes were observed.
+
+Next, check for schedule revisions and missing weekly finals as the 49 pending games start. Review the 208 missing archive entries by week for original evidence, keeping reconstructed records and unresolved identities excluded.
+
+## Review finals missing from the archive by week · December 18, 2026
+
+Data health now groups missing archive entries by schedule week, shows their share of unverified finals and directs reviewers to the next source check. Review opens the exact subset and the return button restores keyboard focus. Overdue starts stay separate.
+
+At 11:52 a.m. Eastern, a season-wide comparison found 81 NFL finals across six weeks and 127 college finals across eight weeks without an archive ID. Of these, 79 were in absent weeks, 122 in reconstructed weeks, four in weeks with uncertain numbering and three in available weeks. None had an exact ordered-team and kickoff match elsewhere in the supplied archive. All 208 remain excluded and outside the frozen cohort.
+
+All 16 NFL and 16 college starts in the next seven days matched the board by ID, ordered teams and kickoff. Both frozen digests matched. Independent checks confirmed 18 grades, 48 pending forecasts with weekly files within 24 hours and one unverified college start in the original 67. Its weekly file predated kickoff and the archive had no score. It had not reached the six-hour threshold. No model, exclusion or outcome rules changed.
+
+All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. All 14 week shortcuts returned the expected IDs and restored focus at 360, 768 and 1280 pixels. All 12 scoped axe checks passed. No page errors, external browser requests, page overflow or changes to review data, notes or storage occurred in that replay.
+
+Next, recheck the elapsed college start against a post-kickoff weekly final and original archive evidence when sources advance. The missing historical entries require original records before verification. Keep uncertain week mappings and reconstructed records excluded.
+
+## Inspect frozen games before the six-hour check · December 18, 2026
+
+Performance now isolates original matchups still awaiting a weekly score during the first six hours after scheduled kickoff. Weekly evidence shows the exact UTC timeline, archive status and next check. Opening the dialog revalidates the sources. The build group stays fixed across reminder changes, including when the active filter replaces the row.
+
+At 12:54 p.m. Eastern, all 16 NFL and 16 college starts in the next seven days matched the board by ID, ordered teams and kickoff. Both frozen digests matched. Independent source checks confirmed 18 grades, 48 pending games with weekly files within 24 hours and one unverified college game in the original 67. Only that game qualified for early evidence. Its weekly file still predated kickoff and neither source supplied a score. The 208 historical finals without archive entries remained excluded. A subsequent NFL revision left all 21 approved file hashes unchanged.
+
+All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. At 360, 768 and 1280 pixels, the private replay matched each timestamp and retained the same ID when the device reminder became due. Six scoped axe checks passed. Keyboard focus returned correctly without overflow, page errors, external browser requests or changes to review data, notes or storage.
+
+Next, recheck the college game when the weekly or archive source advances. Require a matching post-kickoff weekly final and original archive evidence. If the game remains scoreless at six hours, check the transition to the overdue review without changing the frozen sample or treating a delay as a result.
+
+## Find unchanged unverified forecasts across reviews · December 18, 2026
+
+Performance now supports team and exact event searches within weekly files for games still unverified. The current result filter separates early score checks, overdue games and unverified finals. Expanded games show both build statuses alongside file times. Exact searches identify blocking filters. The comparison opens current weekly evidence before a score becomes overdue.
+
+At 1:57 p.m. Eastern, 17 NFL and 16 college starts in the next seven days matched the board by ID, ordered teams and kickoff. Both frozen digests matched. Independent checks confirmed 18 grades, 48 pending forecasts with weekly files within 24 hours and one unverified college start in the original 67. Its weekly file still predated kickoff and the archive lacked a score. All 208 historical finals missing from the archive remained outside the cohort.
+
+A private comparison found that game with zero frozen changes. A separate simulation advanced only the build clock to exactly six hours after kickoff. The same ID then opened the overdue review with no grade or metric change. Both paths passed at 360, 768 and 1280 pixels, including keyboard return, 12 scoped axe checks, unchanged data and storage, no page overflow, no page errors and no external requests.
+
+All four normalized leagues matched the parent at the same clock. The standalone build, 110 unit and release tests including public-file safety, formatting and six Chromium suites passed. Next, recheck the college start when source records advance. Follow the first confirmed weekly final through the frozen comparison and preserve all exclusions if a score or identity differs.
+
+## Weekly football games awaiting scores · December 18, 2026
+
+Data health now lists games from scheduled kickoff to the six-hour check in deadline order. It includes weekly games outside the frozen sample. Early and due checks share file age, kickoff timing and validated archive evidence. Keyboard focus moves to the due summary when the last early game leaves.
+
+At 2:51 p.m. Eastern, the next seven days matched by ID, ordered teams and kickoff for 17 NFL and 15 college starts. Both original digests matched. Independent checks across the 67 forecasts confirmed 18 grades, 47 pending games with weekly files within 24 hours and two unverified college games. Both weekly files predated kickoff and neither game had an archive score.
+
+A private clock replay checked both deadlines and the additional game entering the list. The displayed IDs and order matched the weekly schedule at 360, 768 and 1280 pixels. Neither expanded list had a scoped axe violation. Stored notes and review data stayed unchanged. All four normalized leagues matched the parent at the same build time.
+
+The standalone build, 110 unit and release tests including public-file safety, and six Chromium suites passed. A repeat run missed the Notebook deadline once. The isolated test passed 12 times. The suspended-page test now pins the clock to the exact deadline before dispatching the page event. Next, reconcile both college games when the weekly and archive sources advance. Keep each ungraded until matching evidence confirms a final and inspect any game still missing a score at six hours in a new build.
+
+## Football point forecast coverage · December 18, 2026
+
+Performance now accounts for verified finals at the one-hour and 24-hour cutoffs. Reviewers can distinguish one entry used twice from a later entry with the same or a different adjusted margin. A malformed numeric value excludes the selected forecast at that step without replacing it or discarding the verified final.
+
+At 3:55 p.m. Eastern, all 17 NFL and 15 college starts in the next seven days matched by ID, ordered teams and kickoff. Both original digests matched. Independent checks confirmed 18 grades, 47 pending games with weekly files within 24 hours and two unverified college games in the original 67. Both still lacked archive scores and their weekly files predated kickoff. A later board revision left the approved input files unchanged.
+
+Independent selection from the pinned logs matched every coverage count for both leagues. All four normalized leagues matched the parent at the same instant after removing only the new coverage field. Existing metrics, exclusions and prospective outcomes stayed unchanged.
+
+The standalone build, 113 unit and release tests including public-file safety, six Chromium suites and formatting passed. Both football views passed keyboard and width checks at 360, 768 and 1280 pixels with no scoped axe violations in the retrospective section. Next, reconcile the two missing college results when source evidence advances. A reused log entry cannot establish update freshness. Independent forecast input timing still requires source lineage.
+
+## Weekly football result validation · December 18, 2026
+
+Preflight and the private season builder now validate the same weekly score candidates. The standalone check separates games in the first six hours from overdue scores and requests review for overdue games even in recent files. Malformed college completion flags, duplicate manifest IDs and invalid score pairs fail validation. Incomplete college games retain no running scores in the review.
+
+At 4:47 p.m. Eastern, independent counts matched all 1,221 games across 34 weekly files. The next seven days matched by ID, ordered teams and kickoff for 18 NFL and 15 college starts. Both frozen digests matched. The original 67 retained 18 grades, 47 pending forecasts with weekly files within 24 hours and two unverified college games. Neither had an archive score or a post-kickoff weekly file.
+
+All four normalized leagues matched the parent at the same instant. Private clock replays for each unresolved game showed no overdue gap one microsecond before six hours and an ungraded gap at six hours. These were simulations. The standalone build, 119 unit and release tests including public-file safety, and six Chromium suites passed.
+
+Next, check the two college games when source files advance. Require matching archive and weekly evidence before grading. A weekly preflight pass alone cannot verify a final.
+
+## Explain missing football results by event ID · December 18, 2026
+
+Data health now names the filters hiding an exact event. Show this event preserves the search and matching selections and focuses the table. For events outside the gap list, the checked weekly index distinguishes verified finals, unknown times, upcoming games and games in the first six hours at build. A missing or inconsistent index leaves the status unavailable.
+
+At 5:54 p.m. Eastern, all 18 NFL and 15 college starts in the next seven days matched by ID, ordered teams and kickoff. Both original digests matched. Independent checks confirmed 18 grades, 47 pending forecasts with weekly files within 24 hours and two unverified college games in the original 67. One had reached the six-hour threshold. Both weekly files predated kickoff and neither archive entry had a score.
+
+All 67 ID searches passed in the private review at 360, 768 and 1280 pixels. The overdue event reopened with its compatible week filter intact. Escape restored focus. Twelve scoped axe checks found no violations. Review data, notes and storage stayed unchanged. All four normalized leagues matched the parent at the same clock and pinned revisions.
+
+The standalone build, 119 unit and release tests including public-file safety, six Chromium suites and formatting passed. Next, check both college IDs against the next weekly and archive updates. Keep overdue games ungraded until the evidence agrees.
+
+## Compare withheld football starts · December 18, 2026
+
+Data health now shows both ordered team pairs, kickoffs and file times when the board and weekly schedule disagree. Search either listing or the difference. The weekly start determines coverage and the game remains withheld.
+
+At 6:46 p.m. Eastern, all 18 NFL and 15 college starts in the seven-day window matched by ID, team order and kickoff. All four normalized leagues matched the parent at the same time and revisions. Both frozen digests matched. Independent checks of the original 67 confirmed 18 graded, 47 pending with weekly files within 24 hours and two unverified college games. One was overdue. Both weekly files predated kickoff and both archive scores were missing.
+
+The standalone build, 121 unit and release tests including public-file safety and six Chromium suites passed. Simulated conflicts in both leagues at 360, 768 and 1280 pixels stayed withheld despite exact frozen matches. Six scoped axe checks found no violations. A second check at 6:51 p.m. Eastern found no scores for either game in the updated archive. Recheck both games after the next weekly or archive update. Keep them ungraded until the evidence agrees.
+
+## Season-wide football coverage and score delays · December 18, 2026
+
+Season preflight now counts stale seven-day starts, overdue games in stale weeks and overdue games whose file predates kickoff. It shares validation with the season build. Even a single-week check rejects college event IDs assigned to multiple weeks.
+
+At 7:55 p.m. Eastern, independent counts covered 272 NFL and 949 college games in 34 weeks. All 18 NFL and 15 college starts in the seven-day window matched the board by ID, team order and kickoff. None relied on files over 24 hours old. Both season checks flagged older weeks elsewhere. The college check also flagged unresolved pairings, four internal week-number gaps and one overdue game. Numbering gaps alone do not prove missing games.
+
+All four normalized leagues matched the parent at the same clock and revisions. Both frozen digests matched. The original 67 retained 18 grades, 47 pending forecasts and two unverified college games. Both weekly files predated kickoff and neither archive entry contained scores.
+
+At 8 p.m. Eastern, one more college kickoff passed on the same inputs. All 32 remaining seven-day starts matched and had weekly files within 24 hours. The cohort now had 18 graded, 46 pending and three unverified games, one overdue. Next, check all three college IDs for matching weekly and archive results. Keep them ungraded until the evidence agrees.
+
+The standalone build and 126 unit and release tests passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels.
+
+## Filter games awaiting weekly finals · December 18, 2026
+
+Data health now offers independent archive, weekly timing, frozen matchup and search filters during the first six hours and in later reminders. An exact search can identify a game that moved into reminders. The archive selection survives a return from Performance.
+
+At 8:49 p.m. Eastern, all 19 NFL and 14 college starts in the seven-day window matched the board by ID, kickoff and ordered teams. Their weekly files were within 24 hours. All four normalized leagues matched the parent at the same clock and revisions. Independent checks confirmed both frozen digests and 18 graded, 46 pending and three unverified games in the original 67. Two were overdue. All three weekly files predated kickoff and the archive had no scores for those events.
+
+The standalone build, 126 unit and release tests including public-file safety and all six Chromium suites passed. In a private replay at 360, 768 and 1280 pixels, advancing the device clock across the six-hour boundary preserved the review, notes and storage. Six scoped axe checks found no violations. Recorded archive scores awaiting weekly finals were tested with synthetic fixtures. Next, recheck the three college IDs when the weekly files or archive advance. Keep them ungraded until matching evidence arrives.
+
+## Locate missing football games from Matchups · December 18, 2026
+
+Exact Event searches now distinguish a card hidden by date from a game without a card. Matchups can open a withheld start, later or untimed listing, result gap or score check in Data health with the exact query focused. A verified weekly final carries no claim about grading.
+
+At 9:47 p.m. Eastern, all 19 NFL and 14 college starts in the seven-day window matched by ID, ordered teams and kickoff. Weekly files for those starts were within 24 hours. Both original digests matched. Independent checks confirmed 18 graded, 46 pending and three unverified college games in the original 67. Two were overdue. All three weekly files predated kickoff and the archive lacked scores. Next, recheck all three when weekly or archive evidence changes. Keep them ungraded until matching results arrive.
+
+All four normalized leagues matched the parent at the same clock and revisions. All 67 exact lookups passed at 360, 768 and 1280 pixels. Each unresolved game opened its own evidence by keyboard. Nine scoped axe checks on the missing-card view found no violations. Review data, notes and storage stayed unchanged. The standalone build, 126 unit and release tests including public-file safety and six Chromium suites passed.
+
+## Protect schedule and forecast imports · December 18, 2026
+
+Weekly preflight and private refresh reject repeated JSON fields before a later value can replace an event or score. The forecast and exclusion readers check required columns, header uniqueness, quoting and row width before grading. Synthetic tests cover masked exclusions, conflicting scores, escaped duplicate IDs and rejected builds. The standalone build, 131 unit and release tests including public-file safety and all six Chromium suites passed. With the same clock and source revisions the private review matched the parent byte for byte.
+
+At 10:51 p.m. Eastern all 19 NFL and 14 college starts in the next seven days matched the board by ID, ordered teams and kickoff. Their weekly files were within 24 hours. Both frozen digests matched. Independent checks confirmed 18 graded, 46 pending and three unverified college games in the original 67. Two were overdue. All three weekly files predated kickoff and the archive lacked scores. Next, recheck these IDs when weekly or archive evidence advances. Keep them ungraded until matching results arrive.
+
+## Review excluded board games · December 18, 2026
+
+Data health now lists each excluded future football board game, the first failed check and the weekly schedule for that ID when available. Exact Matchups searches open the exclusion even outside the seven-day weekly window. The board and weekly lists can overlap. Neither changes grading.
+
+At 11:51 p.m. Eastern, independent checks accounted for all 31 NFL and 34 college future board entries. None were excluded, so exclusion cases used synthetic fixtures. All 19 NFL and 14 college starts in the seven-day window matched by ID, ordered teams and kickoff. Their weekly files were within 24 hours. Both frozen digests matched. The original 67 retained 18 graded, 46 pending and three unverified college games, two overdue. All three weekly files predated kickoff and the archive lacked scores. Next, recheck the three IDs when weekly or archive evidence changes. Keep them ungraded until the sources agree.
+
+At identical revisions and build time all four leagues matched the parent except for the new exclusion lists. The standalone build, 133 unit and release tests including public-file safety and six Chromium suites passed. Nine scoped axe checks across 360, 768 and 1280 pixels found no violations. Keyboard checks confirmed exact lookup, focus and reset without changing review data, notes or storage.
+
+## Reconcile retrospective probability coverage · December 19, 2026
+
+Performance now partitions reported weekly football finals into unverified games, verified exclusions and scored games. Unverified reasons link to filtered Data health rows. Verified games distinguish missing, late and flagged freezes, missing or mismatched live entries and entries first matching after the freeze. Existing archive and log counts remain separate.
+
+At 12:51 a.m. Eastern, an independent replay reconciled all 1,114 weekly finals. All four leagues matched the parent at identical revisions and build time except for the new exclusion counts. Both original digests matched and the 67 prospective games retained 18 graded, 46 pending and three unverified. Two were overdue. The three college weekly files still predated kickoff and the archive lacked confirming scores. All 19 NFL and 14 college starts within seven days matched by ID, ordered teams and kickoff with weekly files within 24 hours. Next, recheck the three college IDs when either source advances. Require matching evidence before grading.
+
+The standalone build, 135 unit and release tests including public-file safety and all six Chromium suites passed. At 360, 768 and 1280 pixels all 18 keyboard trips to unverified final groups and back preserved counts, focus, review data, notes and storage. Six scoped axe checks found no violations.
+
+## Identify missing evidence for unverified forecasts · December 19, 2026
+
+Performance now groups unverified frozen games by which source needs confirmation and separates genuine score disagreements from unusable archive values. Each shortcut keeps the search and focuses the result filter. The breakdown requires consistent evidence for every unverified game.
+
+At 1:50 a.m. Eastern, independent checks confirmed both frozen digests and all 67 original games. The sample retained 18 graded, 46 pending and three unverified college games, two overdue at build time. All three needed both sources. The weekly updates predated kickoff and the archive lacked confirming scores. Next, recheck these IDs when the weekly or archive evidence advances. Keep them ungraded until both sources agree.
+
+All 19 NFL and 14 college starts in the seven-day window matched by ID, ordered teams and kickoff. Their weekly files were within 24 hours. All four normalized leagues matched the parent at the same time and revisions. The standalone build, 135 unit and release tests including public-file safety and all six Chromium suites passed. At 360, 768 and 1280 pixels the private review retained the same evidence, grades, notes and storage across a simulated six-hour boundary. Six scoped axe checks found no violations.
+
+## Review weekly result gaps by file age · December 19, 2026
+
+Data health now filters unverified weekly finals and overdue games by the current age of the weekly file. Team result gaps also show age. Counts include every gap before filtering. The age check preserves valid ranges, supports exact event lookup and keeps a selected group visible at zero.
+
+At 2:49 a.m. Eastern, all 19 NFL and 14 college starts in the seven-day window matched on event ID, ordered teams and kickoff with weekly files within 24 hours. Independent checks matched both frozen digests and all 67 games. The sample retained 18 graded, 46 pending and three unverified college games. All three were overdue and had weekly files within 24 hours that still predated kickoff. No matching archive score was available. Next, recheck both sources for those games when the weekly results or archive advances. Keep all three ungraded until the evidence agrees.
+
+All four normalized leagues matched the parent at the same clock and revisions. The standalone build, 135 unit and release tests including public-file safety and six Chromium suites passed. At 360, 768 and 1280 pixels the private review moved the three games between age groups without changing grades, evidence, notes or storage. Six scoped axe checks found no violations.
+
+## Protect kickoff identity and forecast cutoffs · December 19, 2026
+
+Synthetic tests reproduced distinct instants collapsing to the same kickoff through fractional truncation and offset normalization. The importer now requires exact source timestamps and fixed-width UTC forecast minutes. A malformed archive kickoff leaves the weekly final unverified without affecting other games. The standalone build, 144 unit and release tests including public-file safety and all six Chromium suites passed. A separate preflight check confirmed that the diagnostic omitted the rejected value.
+
+At 3:53 a.m. Eastern the private review matched the parent byte for byte at identical revisions and build time. Independent checks matched the 19 NFL and 14 college starts in the next seven days by ID, ordered teams and kickoff. Their weekly files were within 24 hours. Both frozen digests and all 67 original games matched. The sample retained 18 graded, 46 pending and three overdue unverified college games.
+
+Next, recheck those three games when the weekly files or archive advance. The weekly updates still predated kickoff and the archive still lacked scores. Require matching final evidence from both sources before grading.
+
+## Validate football forecast sources before grading · December 19, 2026
+
+Refresh now rejects unknown exclusion leagues, ambiguous CSV headers, unknown log sources and invalid archive reconstruction flags. The first pass checks all archive weeks in each league before accepting results. Synthetic tests reproduced a missed exclusion, fallback to an older forecast and malformed flags being treated as original evidence.
+
+Both current and pinned private reviews matched their parent builds byte for byte at the same clock. Independent checks reproduced the reconstructed, flagged or late log counts and duplicate and reconstructed archive exclusions. The standalone build, 150 unit and release tests including public-file safety and all six Chromium suites passed. The archive browser suite timed out on the notes field once during parallel execution and passed four consecutive standalone runs at 360, 768 and 1280 pixels.
+
+At 4:51 a.m. Eastern, the 19 NFL and 14 college starts in the next seven days matched by event ID, ordered teams and kickoff. Their weekly files were within 24 hours. Both frozen digests and all 67 original games matched. The cohort retained 18 graded, 46 pending and three overdue college games without confirmed results. Next, check for newer weekly finals and matching original archive scores. All three weekly updates still predated kickoff and the archive lacked scores.
+
+## Anticipate weekly file expiry and score checks · December 19, 2026
+
+Single-week and season preflight now count currently fresh seven-day listings that would have a file over 24 hours old at kickoff without another update. For games in the first six hours without a weekly final, the checks distinguish files generated before, at and after kickoff, show stale exposure and count six-hour checks due within the next hour. These advisories preserve exit status and scoring.
+
+At 5:53 p.m. Eastern, independent checks matched all 19 NFL and 16 college starts in the seven-day window on event ID, ordered teams and kickoff. All had weekly files within 24 hours. Without an update, 18 NFL and 15 college starts would exceed that limit at kickoff. The full-season checks still warned about older weeks, college pairing gaps and week numbering gaps.
+
+Compared with the 4:51 a.m. Eastern review, the three previously overdue college games had matching weekly and original archive finals. Both frozen digests and all 67 games matched. The cohort now has 21 graded, 43 pending and three newly started unverified games. No grades were withdrawn or winners reversed. All three new gaps had pregame weekly files and no archive scores. Next, recheck both sources, starting with the one college game reaching the six-hour threshold within an hour of the build. Timing alone cannot verify a result.
+
+The standalone build, 152 unit and release tests including public-file safety, 297 additional synthetic timing combinations and all six Chromium suites passed. Both league comparisons passed at 360, 768 and 1280 pixels without changing the review, notes or storage. The private HTML matched the parent byte for byte at identical source revisions and build time.
+
+## Find weekly score checks due within one hour · December 19, 2026
+
+Data health now counts and filters six-hour checks due within the next hour. A game enters this window exactly five hours after scheduled kickoff. The filter refreshes even when no game enters or leaves the early list. Search, file timing, frozen matchup and archive filters still apply.
+
+At 6:56 p.m. Eastern, all 19 NFL and 16 college starts in the next seven days matched on event ID, ordered teams and kickoff. All weekly files were within 24 hours. Without another update, files for 18 NFL and 15 college starts would exceed that age by kickoff.
+
+Compared with the 5:53 p.m. review, both frozen digests and all 67 original matchups checked out. The same 21 games were graded, 43 pending and three unverified. No grades changed. The overdue college game now has an archive score, but its weekly file predates kickoff. Next, check for a matching weekly final and recheck both sources for the two other games, whose archives still lacked scores.
+
+The standalone build, 152 unit and release tests including public-file safety and all six Chromium suites passed. Keyboard and comparison checks passed in both leagues at 360, 768 and 1280 pixels. Axe found no violations in the expanded early list at those widths. The normalized data matched the parent at identical revisions and build time.
+
+## Prevent rounded archive values from qualifying · December 19, 2026
+
+Synthetic cases in both football leagues reproduced fractional archive scores rounding into agreement with weekly finals. Archive checks now validate the exact decimal score before comparison and the exact probability range before retrospective scoring. An invalid probability preserves the independently verified final and point evaluation. College archive IDs must match the weekly format before the duplicate scan.
+
+At 7:58 p.m. Eastern, the 19 NFL and 16 college starts in the next seven days matched across sources by ID, team order and kickoff. All had weekly files within 24 hours. Without further updates, files for 18 NFL and 16 college games would exceed 24 hours at kickoff.
+
+Both original digests and all 67 frozen matchups matched. Since the 6:56 p.m. review, one college game moved from pending to unverified. The cohort has 21 graded, 42 pending and four unverified. No grade changed. Next, check the overdue college game for a weekly final matching its archive score. All four weekly files predated kickoff and the other three archive scores were absent.
+
+The standalone build, 156 unit and release tests including public-file safety, and all six Chromium suites passed. Independent rational comparisons passed for 4,530 synthetic score checks and 2,265 probability checks. Both private reviews matched their parent builds byte for byte at identical input revisions and clocks.
+
+## Locate schedule-only games from Matchups · December 19, 2026
+
+Football Matchups now filters cards by schedule source and links a schedule-only game to its exact coverage row when both views agree. Date and exact event searches explain which filters hide the game. A blocked autosave restores the previous source selection.
+
+At 8:53 p.m. Eastern, 17 of 19 NFL and all 16 college weekly starts in the seven-day window matched the board. The other two NFL starts matched at 7:58 p.m. but disappeared from the board. Their weekly teams and kickoffs were unchanged. Both remained accessible as schedule-only cards outside the original cohort. All 35 starts had weekly files within 24 hours, and all would need a newer file to stay within that limit at kickoff.
+
+Both frozen digests and all 67 original matchups matched. One NFL game moved from pending to unverified. The cohort retained 21 graded, 41 pending and five unverified games with no withdrawn grades or winner reversals. Next, recheck the two absent board entries and seek weekly finals for all five games. The overdue college game still has only an archive score. The other four lack archive scores.
+
+The standalone build, 156 unit and release tests including public-file safety, and all six Chromium suites passed. A synthetic notebook navigation test needed an empty outcomes map in its fixture. The corrected context suite passed at 360, 768 and 1280 pixels. Both schedule-only cards opened their exact coverage rows at all three widths. Axe found no violations in the tested football filters and filtered views. Comparisons in both leagues preserved notes and storage. Normalized data matched the parent for both private reviews.
+
+## Reconcile later weekly starts with the board · December 19, 2026
+
+Data health now filters weekly games beyond seven days by board coverage. Withheld listings show the first failed check, board codes and both exact kickoff times. The weekly list remains usable when coverage cannot be validated.
+
+At 11:54 p.m. Eastern, all 64 later weekly starts reconciled by ID. The NFL had 10 matched and 32 without an upcoming board entry. College had 16 matched, five without an upcoming entry and one withheld for a pending opponent.
+
+Inside seven days, 17 of 19 NFL starts and all 16 college starts matched. Both NFL games missing at 8:53 p.m. returned while two different games lost board coverage. All weekly kickoffs stayed the same. Both missing games remained available as schedule-only cards outside the frozen sample. All 35 weekly starts had files within 24 hours and would need updates to stay within that limit at kickoff.
+
+Both digests and all 67 frozen matchups matched. The cohort retained 21 graded, 41 pending and five unverified games with no grade changes. All five weekly files predated kickoff. Two overdue college games had archive scores only. One overdue NFL game and two more recent starts lacked archive scores. Next, check newer weekly files for matching finals, recheck coverage by ID and revisit the pending opponent when the teams are confirmed.
+
+The standalone build, 156 unit and release tests including public-file safety, and six Chromium suites passed. The synthetic test now waits for the filter to appear after opening the list. At 360, 768 and 1280 pixels, the filtered IDs matched the source schedules, axe found no violations in the expanded list and browsing preserved notes and storage. Normalized review data matched the parent at both snapshot times.
+
+## Check later board changes across reviews · December 20, 2026
+
+The weekly file age comparison now shows lost and gained board matches separately, including cases where the total stays the same. Games entering the seven-day window show earlier board coverage when available. Missing or inconsistent exclusion details disable the later board comparison while preserving weekly ages.
+
+Comparing 11:54 p.m. Eastern on December 19 with 12:52 a.m. on December 20, 58 of 64 later weekly starts had confirmed team codes and unchanged schedules. Across both reviews, 26 stayed matched and 32 had no upcoming entry. Six college starts had unresolved opponents. In the next seven days the same two NFL games remained schedule only. All other 33 starts matched. All 35 games had weekly files within 24 hours at the second build. Without updates, those files would exceed that age by kickoff.
+
+Both original digests and all 67 frozen matchups checked out. All 21 grades, 41 pending games and five unverified games stayed unchanged. Two overdue college games had archive scores only. An overdue NFL game and two more recent starts lacked archive scores. Next, recheck the college start approaching six hours, seek newer weekly finals for all five and compare coverage after the next board update.
+
+The standalone build and 156 unit and release tests passed, including public-file safety. All six Chromium suites passed at 360, 768 and 1280 pixels after changing the duplicate schedule test to wait for the expected two rows and rerunning the season suite. Independent source checks matched every eligible ID at each width. Axe found no violations in the expanded later comparison. Browsing preserved notes and storage, and both normalized snapshots matched the parent at fixed build times.
+
+## Prevent verification with unresolved team codes · December 20, 2026
+
+A synthetic final with identical missing team codes in the weekly file and archive passed verification before this fix. The two sides now need distinct usable codes. Affected finals stay in result gaps with the score hidden. Board and schedule-only cards use the same check. Duplicate and reconstructed archive exclusions keep precedence.
+
+At 1:51 a.m. Eastern the same two NFL starts remained schedule only. The other 17 NFL and all 16 college starts within seven days matched. All 35 had weekly files within 24 hours. Both original digests and all 67 prospective matchups matched. The 21 grades, 41 pending games and five unverified games remained unchanged from 12:52 a.m. A third college game crossed six hours without a weekly final. Two overdue college games had archive scores only. The remaining college game and both NFL games lacked archive scores. Next, check the second NFL game approaching six hours and seek fresh weekly finals and matching archive scores for all five.
+
+Independent checks confirmed distinct codes and matching archive scores for all 514 verified weekly finals. Both normalized reviews matched the parent at identical clocks and input revisions. The standalone build, 161 unit and release tests including public-file safety, 65,536 synthetic code comparisons and all six Chromium suites passed. The context suite passed on rerun with a text assertion replacing a script wait blocked by the page security policy. At 360, 768 and 1280 pixels, axe found no violations in the expanded result gaps. Comparing grades preserved notes and storage.
+
+## Group overdue football scores by week and evidence · December 20, 2026
+
+Data health now lists weeks with overdue games in order of earliest outstanding kickoff. Choose a count to review games needing a weekly final alone or evidence from both sources. The evidence filter also separates unverified finals needing archive confirmation from genuine score disagreements. Keyboard navigation returns to the selected week and source.
+
+At 2:50 a.m. Eastern the second NFL game had reached six hours without a weekly score. Both overdue NFL games and one college game needed both sources. Two other college games still had archive scores only. All five weekly updates predated kickoff. Both frozen digests and all 67 original matchups matched. The 21 graded, 41 pending and five unverified games retained their dispositions and winners from 1:51 a.m.
+
+The same two NFL games remained schedule only. All other 33 weekly starts within seven days matched the board. All 35 had files within 24 hours. Next, seek post-kickoff weekly finals for all five overdue games, matching archive scores for the three lacking them and a board update for the two missing NFL entries.
+
+Independent source checks accounted for all 608 result gaps across both leagues, including 603 unverified weekly finals. Both normalized reviews matched the parent at the same inputs and clocks. The standalone build, 161 unit and release tests including public-file safety and six Chromium suites passed. Axe caught a mismatch between the visible and accessible button names. After correction, the expanded overdue and result gap sections passed axe and keyboard checks at 360, 768 and 1280 pixels. The context suite passed again. Notes and storage stayed unchanged.
+
+## Flag unusable team codes before building a football review · December 20, 2026
+
+Synthetic checks reproduced both a preflight pass followed by a missing college abbreviation error and a passing NFL season check with repeated codes. Weekly and season preflight now count affected games and flag them for review. An omitted abbreviation preserves the scheduled game without enabling a matchup or a verified result.
+
+At 5:48 a.m. Eastern, independent counts across 272 NFL and 949 college listings found six affected games, all college starts with pending opponents beyond seven days. All 35 nearer starts had usable codes and weekly files within 24 hours. The board matched 17 of 19 NFL and all 16 college starts. Both frozen digests and all 67 original matchups checked out. The cohort retained 21 grades, 41 pending and five unverified games. All five were overdue with pre-kickoff weekly files. Two had archive scores only.
+
+The standalone build and 164 tests passed, including the public-file check. The private football HTML matched the parent byte for byte with the same inputs and clock. Browser suites were unavailable because the Chromium executable was missing and the Playwright download returned HTTP 403.
+
+Next, recheck the two missing NFL board entries and six pending college opponents. Seek post-kickoff weekly finals for all five overdue games and archive scores for the three still missing them.
+
+## Prioritize football files for rechecking · December 20, 2026
+
+Season preflight now supports `--recheck` to group schedule and missing-score warnings by week. Immediate problems come first. Remaining weeks follow the earliest approaching check. The command reads local files only.
+
+At 6:48 a.m. Eastern, independent source counts matched the queue. NFL week 15 had two overdue scores and 13 upcoming starts needing a refresh before kickoff. Week 16 had six such starts. College week 20 had three overdue scores and 16 such starts. All 35 starts still had files within 24 hours. The same two NFL starts remained schedule only.
+
+Compared with 5:48 a.m., one more college archive score appeared. All three overdue college games now have archive scores only. The two overdue NFL games still need both sources. All five weekly updates predated kickoff. Both frozen digests and all 67 original matchups matched. All outcomes and grades stayed unchanged with 21 graded, 41 pending and five unverified.
+
+The standalone build and 168 tests passed, including public-file safety. The private football HTML matched the parent byte for byte using identical inputs and clock. Chromium was unavailable for browser checks.
+
+Next, seek post-kickoff weekly finals for all five games and archive confirmation for both NFL games. Recheck the two NFL board gaps and file ages when the weekly sources update.
+
+## Preserve paired football errors across numeric extremes · December 20, 2026
+
+Synthetic tests reproduced malformed point cells entering the sample and finite errors yielding zero or infinite root mean square errors. The evaluator now checks the selected cells, rescales extreme errors without dropping games and reconciles the paired counts. Only the 24-hour comparison is excluded if the change itself cannot be represented.
+
+At 7:53 a.m. Eastern, the board matched all 19 NFL and 16 college starts within seven days. The two NFL gaps from 6:48 a.m. closed without changes to IDs, teams or kickoff times. Weekly files for all 35 were within 24 hours but would exceed that age by kickoff without updates.
+
+Both overdue NFL games gained archive scores. All five overdue games now have archive scores only and weekly files generated before kickoff. Both frozen digests and all 67 original matchups matched. The 21 graded, 41 pending and five unverified games retained their dispositions and outcomes. Next, seek post-kickoff weekly finals for all five, check archive agreement before grading and recheck weekly freshness before the upcoming starts.
+
+The standalone build and 172 tests passed, including public-file safety. Private football HTML matched the parent byte for byte using identical inputs and clock. Chromium was unavailable for browser checks.
+
+## Reject contradictory college football results · December 20, 2026
+
+A synthetic in-progress score previously passed as a weekly final when its completion flag was true. Weekly validation now rejects conflicting status and completion evidence before archive matching. Single-week, season and recheck commands rejected the synthetic conflict without printing records or partial counts.
+
+At 8:54 a.m. Eastern, all 949 college listings had consistent status and completion fields. The board matched all 19 NFL and 16 college starts within seven days. All 35 weekly listings still had files within 24 hours but would exceed that age by kickoff without updates. Both frozen digests and all 67 matchups checked out. Compared with 7:53 a.m., all 21 graded, 41 pending and five unverified games retained their dispositions and outcomes.
+
+The standalone build and 175 tests passed, including public-file safety. The complete private football HTML matched the parent byte for byte with the same inputs and clock. Chromium was unavailable for browser checks.
+
+Next, recheck weekly freshness and seek post-kickoff weekly finals for all five overdue games. All five still had archive scores only. Require status consistency and matching evidence before grading.
+
+## Reconcile previously overdue football games · December 20, 2026
+
+Season preflight now compares two local snapshots with `--recheck --compare`. It follows the original overdue games across weeks, separates new weekly scores from changes in identity or file time and keeps missing listings visible. The comparison uses aggregate counts and does not grade games.
+
+At 9:48 a.m. Eastern, all three college games overdue at 8:54 a.m. had newer weekly finals. Independent checks confirmed exact frozen matchups, unique original archive entries and matching scores. The two overdue NFL games still had archive scores only and unchanged weekly files from before kickoff. Both frozen digests and all 67 matchups matched. The cohort now has 24 graded, 41 pending and two unverified games. The 21 previously graded games retained their weekly scores.
+
+All 19 NFL and 16 college starts within seven days matched the board. Every weekly file covering these starts was within 24 hours but would exceed that age by kickoff without an update. Next, recheck NFL weeks 15 and 16 as their files reach 24 hours around 10:52 a.m. Eastern and seek post-kickoff finals for both overdue games. Require archive agreement before grading.
+
+The standalone build and 179 tests passed, including public-file safety. Both normalized football reviews matched the parent with identical inputs and clock. The browser suite could not launch because Chromium was missing.
+
+## Reconcile schedule freshness across seven-day windows · December 20, 2026
+
+Season preflight now includes `schedule_7d` with `--recheck --compare`. It separates changes in weekly file age from games entering or leaving the window, replaced listings and revised matchups. An older timestamp for a shared start triggers review even when both files are recent.
+
+Compared with 9:48 a.m. Eastern, the NFL revision available at 10:53 a.m. had crossed the 24-hour limit for all 19 upcoming starts. The next revision appeared at 10:55 a.m. with files generated at 10:51 a.m. The comparison correctly moved all 19 back to recent with newer timestamps. The 16 college starts remained recent. Both checks matched all 35 starts to the board.
+
+Both overdue NFL games gained weekly finals. Independent checks confirmed both scores against unique original archive entries, exact kickoffs and ordered teams. Both frozen digests and all 67 matchups matched. All previously graded scores were retained. The cohort now has 26 graded, 41 pending and none unverified. This is a partial sample.
+
+The standalone build and 182 tests passed, including public-file safety. Both normalized football reviews matched the parent at each fixed clock with the corresponding inputs. Chromium was unavailable for the browser suite.
+
+Next, recheck the seven NFL and 16 college starts whose files would exceed 24 hours by kickoff. Check subsequent results against both sources after kickoff and retain all exclusions.
+
+## Flag changed or withdrawn weekly football scores · December 20, 2026
+
+A synthetic winner reversal passed the previous season comparison with an empty recheck queue. The same input now flags the affected week and exits nonzero. The optional comparison also detects changes involving ties, score revisions with the same winner, withdrawals before six hours and older files. A new final cannot offset a lost one in the diagnostic.
+
+Independent comparison of the 10:53 a.m. and 11:52 a.m. Eastern snapshots confirmed 209 unchanged NFL weekly scores, two additions and 911 unchanged college weekly scores. At 11:54 a.m. all 1,122 weekly candidates remained unchanged. These are source counts only. Separate archive and frozen roster checks retained 26 grades and 41 pending matchups across the original 67 games. Both frozen digests matched.
+
+All 19 NFL and 16 college starts within seven days matched the board and had recent weekly files. Next, recheck the seven NFL and 16 college starts whose files would exceed 24 hours by kickoff. Review any score changes against the original archives before grading.
+
+The standalone build and 185 tests passed, including public-file safety. Both normalized football reviews matched the parent at both fixed clocks with the corresponding inputs. The browser suite could not launch because Chromium was missing.
+
+## Prevent silent fallback to older football forecasts · December 20, 2026
+
+A newer synthetic forecast with a trailing space in its ID previously left an older prediction eligible. The evaluator now rejects malformed live keys and season fields before cutoff selection. It checks all archive identities before verification and rejects files changed between validation and scoring. Existing exclusions and the original prospective panel remain intact.
+
+At 12:52 p.m. Eastern, independent checks covered 13,303 log rows and 980 archive entries. Both normalized football reviews matched the parent at the same clock and inputs. Both frozen digests and all 67 matchups checked out, with 26 graded and 41 pending. All 19 NFL and 16 college starts within seven days matched the board and had recent weekly files.
+
+The standalone build and 190 tests passed, including public-file safety. Chromium was unavailable for browser checks. Next, check the afternoon starts for post-kickoff weekly finals and archive agreement. Recheck the seven NFL and 16 college starts whose weekly files would exceed 24 hours by kickoff.
+
+## Show pending weekly score checks from kickoff · December 20, 2026
+
+The local recheck queue previously omitted score deadlines more than an hour away. It now shows each week's earliest six-hour check from kickoff, how many games reach it together and whether weekly files predate, coincide with or follow kickoff. Early reminders remain advisory.
+
+At 1:53 p.m. Eastern, eight NFL games had reached kickoff with pre-kickoff weekly files and no archive scores. Independent timing checks confirmed a shared deadline 307 minutes away. Both frozen digests and all 67 original matchups matched. The cohort retained 26 grades, with 33 pending and eight unverified. None was overdue. All 17 NFL and 16 college starts within seven days matched the board with recent weekly files.
+
+The standalone build and 193 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
+
+Next, seek post-kickoff weekly finals and matching original archive scores for all eight games. If still missing, their six-hour checks fall at 7 p.m. Eastern. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.
+
+## Track previously unscored starts across weekly updates · December 20, 2026
+
+A synthetic replacement game kept the first-six-hour total unchanged and previously passed the comparison. Season preflight now flags the missing original listing. The optional comparison follows each earlier unscored start by original week and distinguishes revised matchups, new weekly scores, games still waiting and games reaching six hours.
+
+At 2:54 p.m. Eastern, all eight NFL starts awaiting scores at 1:53 p.m. still had the same pre-kickoff weekly timestamps and no archive scores. None was overdue. Both frozen digests and all 67 original matchups matched. The cohort retained 26 grades, 33 pending and eight unverified games. All 17 NFL and 16 college starts within seven days matched the board with recent weekly files.
+
+The standalone build and 196 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
+
+Next, verify any new weekly finals against matching original archive scores. The eight NFL games reach six hours at 7 p.m. Eastern if still unscored. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.
+
+## Withhold football cards with conflicting team names · December 20, 2026
+
+A synthetic longer school name previously passed the board check for a shorter school. Missing and nontext labels could also stop the whole review. The builder now withholds the affected card and keeps the original weekly identity. Independent checks matched all 80 displayed team labels at 3:53 p.m. Eastern, including nine college labels where a shorter rated name also fit.
+
+Compared with 2:54 p.m., 12 NFL week 16 games disappeared from the board. All 12 retained their IDs, ordered teams and kickoff times and remained visible as schedule-only cards. The board matched the other five NFL and all 16 college starts within seven days. All 33 starts had recent weekly files. Both frozen digests and all 67 matchups checked out. The cohort retained 26 grades, 33 pending and eight unverified games. The eight still had pre-kickoff weekly files and no archive scores.
+
+The standalone build and 200 tests passed, including public-file safety. Both normalized football reviews matched the parent at the same clock and inputs. Chromium was unavailable for browser checks.
+
+Next, check whether the 12 NFL board entries return and seek matching weekly and archive finals for the eight earlier starts. Recheck the 13 NFL and 16 college starts whose files would exceed 24 hours by kickoff.
+
+## Show football coverage when a private review is saved · December 20, 2026
+
+Added `--coverage` to the refresh and local season commands. After a successful save, the summary shows board matches, schedule-only cards, hidden games and weekly file age by week. It also separates early and overdue missing finals and identifies how many have only an archive score.
+
+At 4:51 p.m. Eastern, all 14 NFL week 16 starts within seven days were missing from the board and visible as schedule-only cards. The other two NFL and all 16 college starts matched. All 32 starts had recent files. Fifteen NFL and 16 college starts would exceed 24 hours by kickoff without an update.
+
+Both frozen digests and all 67 matchups checked out. The cohort retained 26 grades, 30 pending and 11 unverified. The eight earlier NFL games and three later starts still had pre-kickoff weekly files and no archive scores. None was overdue.
+
+The standalone build and 204 tests passed, including public-file safety. Independent counts matched the summary. The private football HTML matched the parent byte for byte at a fixed clock. Chromium was unavailable for browser checks.
+
+Next, seek matching weekly and archive finals for all 11 games and recheck week 16 board coverage. The first eight games reach six hours at 7 p.m. Eastern if still unscored.
+
+## Validate football board IDs and kickoff evidence · December 20, 2026
+
+Closed a path that let placeholder college IDs produce board-only cards. Invalid supplied IDs and malformed times now stop the review. Elapsed and undated copies of the same event give a consistent reason in either order. A single upcoming copy still takes precedence.
+
+At 5:47 p.m. Eastern, the seven-day check found 14 NFL week 16 starts absent from the board. All 14 remained visible as schedule-only cards. The other two NFL starts and all 16 college starts matched. All 32 weekly listings had files within 24 hours. Without updates, 15 NFL and 16 college listings would exceed that limit by kickoff.
+
+Verified the frozen digests, all 67 matchups and the 26 grades against weekly and archive evidence. Thirty remained pending. All 11 unverified starts had pre-kickoff weekly files and no archive score. No grades, exclusions or models changed.
+
+The standalone build and 208 tests passed, including public-file checks. At a fixed clock both normalized football reviews and the private HTML matched the parent byte for byte. Chromium was unavailable for browser checks.
+
+Next, recheck week 16 board coverage and seek matching weekly and archive finals. If still missing, eight scores reach the six-hour threshold at 7 p.m. Eastern, one at 10:05 p.m. and two at 10:25 p.m.
+
+## Reconcile season and frozen football result counts on refresh · December 20, 2026
+
+The optional `--coverage` summary now distinguishes games awaiting weekly scores from weekly finals without archive agreement. It gives the next six-hour check in UTC, counts simultaneous starts and groups unverified weekly finals by evidence and week. A separate frozen panel count preserves every disposition, including ties and schedule changes. No changes to grades, models, exclusions or HTML.
+
+At 6:54 p.m. Eastern the season audit identified 603 unverified weekly finals across both leagues. Independent checks found 208 missing archive entries, 388 reconstructed records, five kickoff or team discrepancies and two ambiguous identities. These season totals are separate from the 67-game prospective panel.
+
+The standalone build and 212 tests passed, including public-file checks. The private HTML matched the parent byte for byte at a fixed clock. A replay from one microsecond before the six-hour threshold to the exact deadline moved eight starts into the overdue count without changing grades. Browser checks could not run because Chromium was unavailable.
+
+At 7 p.m. Eastern the three source heads were unchanged. Both frozen digests and all 67 matchups checked out. The panel retained 26 grades, 30 pending and 11 unverified. Eight NFL games were overdue and three remained within six hours. All 11 still had pre-kickoff weekly files and no archive score. Fourteen NFL week 16 starts remained visible as schedule-only cards. The other two NFL and 16 college starts matched the board.
+
+Next, seek updated week 15 files and matching original archive finals. The next six-hour check is at 10:05 p.m. Eastern if the score remains missing. Recheck the week 16 board and the 31 weekly listings that would exceed 24 hours by kickoff without updates.
+
+## Catch older weekly files at kickoff and seven-day entry · December 20, 2026
+
+Fixed two cases where preflight accepted an older file for an unchanged matchup. The comparison now checks timestamps as games reach kickoff or enter the seven-day window and lists affected weeks on either side. It separates starts with a new weekly score from those still awaiting one before or after the six-hour threshold.
+
+At 7:55 p.m. Eastern all 16 NFL and 16 college starts in the next seven days matched the board, including the 14 previously missing NFL week 16 entries. Weekly files were within 24 hours for all 32. Without updates, 31 would exceed that limit by kickoff. A fixed-input replay from 12:59 p.m. to 7:55 p.m. agreed with independent counts of eight NFL starts entering the window and 11 reaching kickoff.
+
+Both frozen digests and all 67 matchups checked out. The panel retained 26 grades, 30 pending and 11 unverified. Eight overdue NFL games now had matching original archive entries with scores, but their weekly files still predated kickoff. The other three had neither score source. No grade, exclusion or model changed.
+
+The standalone build and 215 tests passed, including public-file safety. At the same clock the private football HTML and save summary matched the parent byte for byte. Chromium was unavailable for browser checks.
+
+Next, compare the next NFL week 15 update with the eight archive scores. Keep unresolved results ungraded. Recheck the three later starts, beginning at 10:05 p.m. Eastern if scores are still missing, and monitor the 31 listings due for a refresh.
+
+## Prevent stale football verification on retry · December 20, 2026
+
+Fixed two failures in the reusable evaluator. A score conflict could leave an earlier verification in a reused set. An error later in the review could expose partial evidence. A successful call now replaces all four evidence outputs after calculation. A failed call leaves them unchanged. Synthetic tests cover withdrawal, restoration, missing archive weeks and interrupted replays. The normal season builder already used fresh outputs. No model, exclusion or grade changed.
+
+At 8:50 p.m. Eastern all 16 NFL and 16 college starts in the next seven days matched the board. All 32 starts had weekly files within 24 hours at review time. Without an update, all 32 would have files older than 24 hours by kickoff.
+
+Independent checks matched all verified season IDs, both frozen digests and all 67 prospective matchups. The panel retained 26 grades, 29 pending and 12 unverified. Eleven NFL starts had only archive scores, including all eight overdue games. One newer start had neither score. All 12 weekly listings still predated kickoff.
+
+The standalone build and 221 tests passed, including public-file safety. Normalized football reviews, coverage output and private HTML matched the parent at a fixed clock. Chromium was unavailable for browser checks.
+
+Next, check a newer NFL week 15 file against the 11 archive scores and seek both sources for the latest start. Recheck the next six-hour threshold at 10:05 p.m. Eastern if still unscored.
+
+## Validate NFL kickoff timestamps against Eastern listings · December 20, 2026
+
+Added a consistency check for the Eastern date and minute supplied with NFL weekly starts. Conflicts stop preflight and the season build before a schedule or score can rely on them. Pending kickoffs still take precedence. Both the current and pinned NFL snapshots passed an independent reconstruction of all 272 starts each.
+
+At 9:54 p.m. Eastern all 16 NFL and 16 college starts in the next seven days matched the board. All 32 had weekly files within 24 hours and would exceed 24 hours by kickoff without updates. Both frozen digests, all 67 matchups and the verified season IDs checked out. The cohort retained 26 grades, 29 pending and 12 unverified. Eleven NFL games had only archive scores, including all eight overdue games. The latest start still had neither score. No model, grade or exclusion changed.
+
+The standalone build and 227 tests passed, including public-file checks. Normalized football reviews, coverage summary and private HTML matched the parent at the same clock. Chromium was unavailable. The missing time zone diagnostic was tested with a simulated failure. Windows was not tested.
+
+Next, seek matching NFL week 15 scores from a newer weekly file and recheck the next six-hour deadline at 10:05 p.m. Eastern. Monitor file age for all 32 upcoming starts.
+
+## Show missing score sources and weekly file timing together · December 20, 2026
+
+Added weekly follow-up counts to `--coverage`. For each delay group, the summary separates games needing only a weekly score from those needing both sources and shows whether the weekly update preceded kickoff. The check rejects duplicate event IDs and inconsistent result evidence. The default output and grading rules are unchanged.
+
+At 10:49 p.m. Eastern all 11 overdue NFL games had matching original archive scores. One later start still needed both sources. The week 15 file predated all 12 starts. The latest NFL revision changed only the injury file among the reviewed inputs. Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. All 32 upcoming starts matched the board and had recent weekly files. All would exceed 24 hours by kickoff without updates.
+
+The standalone build and 231 tests passed, including public-file checks. The private command reproduced the independent counts. Normalized football reviews and HTML matched the parent byte for byte at a fixed clock. Chromium was unavailable for browser checks.
+
+Next, compare a newer week 15 file with the 11 archive scores. Recheck the later game for both sources. Its six-hour threshold is 2:20 a.m. Eastern on December 21 if still unscored.
+
+## Show upcoming board and weekly refresh deadlines · December 20, 2026
+
+The optional `--coverage` summary now orders schedule sources by their 24-hour limits and counts affected starts separately. At 11:53 p.m. Eastern all 16 NFL and 16 college starts in the next seven days matched. Without updates, weekly files would exceed 24 hours by all 32 kickoffs and the boards by 30. Independent counts matched all five source lines.
+
+Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. All 11 overdue NFL starts still had only archive scores. One later start needed both sources. No models, grades or exclusions changed.
+
+The standalone build and 234 tests passed, including public-file safety. At a fixed clock, the normalized football data, private HTML and all previous summary lines matched the parent. Browser checks could not launch because Chromium was unavailable.
+
+Next, compare a newer NFL week 15 file with the archive and recheck the remaining start at 2:20 a.m. Eastern on December 21. The first upcoming weekly file reaches 24 hours shortly after 9:36 a.m. Eastern that day if unchanged.
+
+## Bind prospective grades to the verified weekly score · December 20, 2026
+
+Reproduced a stale verification with synthetic data. A weekly score edited after evaluation could reverse the prospective winner while retaining the old verified ID. The season review now checks the exact confirmed pair and agreement evidence for wins and ties. Corrected scores require a fresh evaluation. The confirmation stays in memory.
+
+The build and 239 tests passed, including public-file checks. The fixed-clock replay matched the preceding commit for normalized football data, HTML and coverage output. Independent verification again matched the season IDs and all 67 frozen matchups. No grades, models, exclusions or adverse results changed. Chromium remains unavailable.
+
+Next, recheck the NFL week 15 source and archive for the 12 unverified starts. Eleven need weekly confirmation and one still needs both scores. The next six-hour check is 2:20 a.m. Eastern on December 21 if that start remains unscored.
+
+## Catch missing later and untimed football games · December 21, 2026
+
+Season preflight now follows earlier listings beyond seven days and those without kickoff times. The comparison flags a lost final week even if the remaining files pass standalone checks. It reports missing IDs by original week and reconciles all earlier groups against the full manifest.
+
+At 12:50 a.m. Eastern the NFL and college weekly inputs matched the preceding review. Independent checks accounted for all 55 later starts. All 33 NFL and 19 college matchups agreed. Three college listings in week 20 still had unresolved team codes. No listings disappeared. All 32 starts in the next seven days matched the board.
+
+The build and 245 tests passed, including public-file safety. Normalized football data, coverage lines and private HTML matched the parent at a fixed clock. Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. Models, exclusions and adverse results were unchanged. Chromium was unavailable for browser checks.
+
+Next, check college week 20 for resolved opponents and compare NFL week 15 against the archive. Eleven overdue games need weekly scores. One later start needs both sources and reaches six hours at 2:20 a.m. Eastern on December 21.
+
+## Guard retrospective replay times and frozen panel completeness · December 21, 2026
+
+A direct replay could count a synthetic final timestamped at kickoff or after the review. The evaluator now checks the weekly clock and score pair for every candidate. A separate local replay with only one frozen file previously produced a partial panel. The normal 2026 refresh now requires both panels and a local build with an incomplete pair stops before rendering.
+
+At 1:52 a.m. Eastern, independent checks confirmed the timing of all 1,122 weekly score candidates, the verified season IDs, the 32 upcoming board matches and both frozen digests. The original 67 games retained 26 grades, 29 pending and 12 unverified. All 32 approved board input files were unchanged across the two latest reviewed revisions. No models, exclusions or adverse results changed.
+
+The build and 251 tests passed, including public-file checks. At the same clock, normalized league data, HTML and coverage lines matched the parent. The partial private replay failed with no coverage lines. Chromium was unavailable for browser checks.
+
+Next, recheck the later NFL start at the 2:20 a.m. Eastern six-hour threshold on December 21. It still needs both sources. Eleven overdue starts need weekly confirmation against the archive. Continue watching college week 20 for resolved opponents.
+
+## Keep NFL playoff placeholders from blocking refreshes · December 21, 2026
+
+The NFL source can publish playoff weeks with no games yet. Preflight now accepts its explicit empty format for weeks 19 through 22. Data health and `--coverage` identify pending rounds separately. Missing files and withdrawn listings still trigger review.
+
+The build and 256 tests passed, including public-file safety and a Node check of the inventory renderer and weekly comparison. A private simulation with four empty rounds preserved all game and evaluation fields. Current and pinned NFL preflight and inventory matched the parent across 272 games each. Chromium could not launch, so full browser testing remains open.
+
+At 2:57 a.m. Eastern all 32 upcoming starts matched the board. Both frozen digests, all 67 matchups and verified season IDs checked out. The panel retained 26 grades, 29 pending and 12 unverified. All 12 NFL starts are now overdue. Eleven have only archive scores and one still needs both sources. Models, exclusions and adverse results were unchanged.
+
+Next, compare fresh NFL week 15 results with the archive and watch for the first actual playoff files. Recheck the college week 20 schedule before its weekly file reaches 24 hours at about 9:37 a.m. Eastern on December 21.
+
+## Reject conflicting NFL team assignments · December 21, 2026
+
+Preflight and the season builder now reject double bookings, bye conflicts, inconsistent regular-season rosters and conflicting code-to-name assignments. The current and pinned NFL schedules each had 272 games and the same 32 clubs accounted for in all 18 regular-season weeks.
+
+At 3:53 a.m. Eastern, all 32 upcoming seven-day starts matched the board and their weekly files were within 24 hours. Independent checks confirmed the verified season IDs, both frozen digests and all 67 original matchups. The cohort retained 26 grades, 29 pending and 12 overdue NFL games without verified results. Models, exclusions and adverse results were unchanged.
+
+The build and 264 tests passed, including public-file safety. At the same clock, current and pinned NFL preflight reports, coverage, normalized league data and private HTML matched the parent. Chromium was unavailable for browser checks.
+
+Next, compare a fresh NFL week 15 file against the archive. Eleven overdue games need weekly corroboration and one needs both sources. Recheck college week 20 before the file reaches 24 hours at about 9:37 a.m. Eastern on December 21.
+
+## Flag games first observed at or after kickoff · December 21, 2026
+
+Football preflight comparisons now count all newly observed IDs by week and status. A game first seen after kickoff triggers review immediately, including during the first six hours. Additions without a newer weekly timestamp also require review, including the first game in an empty NFL playoff round.
+
+The build and 267 tests passed, including public-file checks. At 4:49 a.m. Eastern, a private replay of the unchanged football inputs matched the parent for coverage, normalized league data and HTML. Both frozen digests and all original IDs checked out. The 67 games retained 26 grades, 29 pending and 12 overdue unverified NFL starts. All 32 upcoming seven-day starts matched the board. No models, exclusions or adverse results changed. Chromium was unavailable for browser tests.
+
+Next, compare NFL week 15 with the archive when the sources update. Eleven starts need weekly confirmation and one needs both sources. College week 20 reaches 24 hours at about 9:37 a.m. Eastern on December 21, followed by NFL weeks 15 and 16 at about 10:52 a.m.
+
+## Report rejected board games even with full weekly coverage · December 21, 2026
+
+The football refresh now accounts for every timed future board ID and reports excluded games by board window and weekly status. Hidden starts shared with the weekly window remain counted once in weekly coverage.
+
+At 5:56 a.m. Eastern, all 52 timed future board entries were accounted for with no exclusions. All 32 weekly starts in the next seven days matched. Both frozen digests and all 67 original IDs checked out. The cohort retained 26 grades, 29 pending and 12 overdue unverified NFL starts. Models, exclusions and adverse results were unchanged.
+
+The build and 270 tests passed, including public-file checks. Coverage, normalized football data and private HTML matched the parent at the same clock. A synthetic extra NFL entry with no weekly listing added just the expected warning to the coverage summary. Chromium remained unavailable.
+
+Next, recheck NFL week 15 against the archive when either source changes. Eleven starts need weekly confirmation and one needs both sources. Recheck college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. Eastern when the files reach 24 hours.
+
+## Reconcile weekly kickoffs with the season calendar · December 21, 2026
+
+Preflight and private season builds now reject NFL and college weekly files that contradict the season index's Eastern date range. Pending times remain unconfirmed. Corrected one synthetic playoff date that used the UTC day.
+
+At 6:48 a.m. Eastern all 34 current and 33 pinned football weeks matched their date bounds. Preflight reports, coverage, normalized football data and private HTML matched the parent. An inconsistent college week 20 range stopped a private simulation before rendering or reporting. The build and 275 tests passed, including public-file safety. Chromium remained unavailable.
+
+All 32 upcoming seven-day starts matched the board. Both frozen digests and all 67 IDs checked out with 26 grades, 29 pending and 12 overdue unverified NFL starts. Models, exclusions and adverse results stayed unchanged.
+
+Next, check college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. when the files reach 24 hours. Compare new week 15 results with the archive. Eleven games need weekly confirmation and one needs both sources.
+
+## Separate frozen result follow-up from season totals · December 21, 2026
+
+The optional football coverage summary now distinguishes missing weekly evidence, missing archive confirmation, games needing both sources and conflicting scores within the frozen cohort. It checks each unverified row against the weekly and result evidence before printing counts.
+
+At 7:47 a.m. Eastern the updated archive supplied the last outstanding record. All 12 overdue NFL games had unique original archive records matching the frozen teams and kickoffs. The week 15 file still lacked all 12 finals. Both frozen digests and all 67 original matchups checked out with 26 graded, 29 pending and 12 unverified. All 32 upcoming seven-day starts matched the board. No models, exclusions or adverse results changed.
+
+The build and 278 tests passed, including public-file checks. The private replay matched the parent for normalized data and HTML. Only the NFL follow-up line changed in the summary. Chromium remained unavailable.
+
+Next, check a newer NFL week 15 file against all 12 archive records before grading. College week 20 reaches 24 hours at about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 at about 10:52 a.m.
+
+## Show football schedule deadlines before kickoff · December 21, 2026
+
+The selected matchup now shows when its board or weekly schedule will reach 24 hours before kickoff. Each source follows its own clock. The list keeps its shorter warnings and the detail updates in place.
+
+At 8:49 a.m. Eastern all 32 upcoming seven-day starts matched the board. Without another update, all 32 weekly listings and 29 board listings would be over 24 hours old by kickoff. The original 67 matchups and frozen digests checked out with 26 grades, 29 pending and 12 overdue NFL starts awaiting weekly confirmation. No changes to models, exclusions or adverse results.
+
+The build and 281 tests passed, including public-file checks. Node exercised the combined script and synthetic timing transitions. Independent deadline calculations agreed for every displayed football game. Normalized data and coverage matched the parent. Chromium was unavailable, so viewport, keyboard and screen-reader checks remain open.
+
+Next, recheck college week 20 before about 9:37 a.m. Eastern on December 21 and NFL weeks 15 and 16 before about 10:52 a.m. Compare a fresh week 15 file against the 12 archive records before grading.
+
+## Find football games needing newer schedules · December 21, 2026
+
+Matchups now filters by schedule age at kickoff across all dates. Source-specific groups may overlap. The combined filter counts each card once. Age works with search, date and source filters and stays fixed while a note is open.
+
+At 9:50 a.m. Eastern the new college week 20 file preserved all 47 IDs, kickoff times, ordered codes and score states. All 32 upcoming seven-day starts matched the board. Independent calculations agreed with the filter on all 52 football cards. Without further updates, 50 would have at least one source over 24 hours old at kickoff.
 
 The build and 284 tests passed, including public-file checks and Node tests of filter combinations, focus recovery and draft protection. Chromium was unavailable for browser checks. Coverage and normalized data matched the parent. Both frozen digests and all 67 matchups checked out with 26 grades, 29 pending and 12 unverified. Models, exclusions and adverse results were unchanged.
 
