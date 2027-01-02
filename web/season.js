@@ -3935,13 +3935,14 @@ function scoreFilters(prefix) {
     <label>Weekly file age ${period}<select id="${prefix}Age" aria-describedby="${prefix}TimeHelp">${options(early ? scoreFileAges : reminderFileAges)}</select></label>
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
-    <label>Review commit timing ${period}<select id="${prefix}Commit"></select></label>
+    <label>Review commit timing ${period}<select id="${prefix}Commit" aria-describedby="${prefix}CommitHelp"></select></label>
     <label>Board data timing ${period}<select id="${prefix}Data" aria-describedby="${prefix}DataHelp"></select></label>
     <label hidden>Ungraded forecast ${period}<select id="${prefix}Forecast" aria-describedby="${prefix}ForecastHelp"></select></label>
     <label>Search ${early ? "first six hours" : "score reminders"}<input type="search" id="${prefix}Query" aria-describedby="${prefix}QueryHelp"></label>
     <button type="button" id="${early ? "clearEarlyScoreQuery" : "clearScoreQuery"}" hidden>Clear ${early ? "first six hours" : "reminder"} search</button>
   </div>
   <p id="${prefix}ForecastHelp" hidden></p>
+  <p id="${prefix}CommitHelp">This clock dates the board review commit, which may be later than the forecast snapshot. It cannot verify a score or change grading.</p>
   <p id="${prefix}DataHelp">This clock dates the selected forecast snapshot, not later market-line or availability commits. It cannot verify a score or change grading.</p>
   <p id="${prefix}TimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.${early ? " File age at the six-hour check assumes no update. Refresh before the 24-hour limit if it comes first." : " Compare the weekly file age at the six-hour check with its age now. Exactly 24 hours still counts as recent."}</p>
   <p id="${prefix}TimeMissing" hidden>Weekly file time unavailable. This review has no validated weekly inventory.</p>

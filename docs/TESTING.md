@@ -1744,3 +1744,5 @@ Also set the browser's normalized board `generated` timestamp to a different val
 For the same reminder fixtures, keep a valid snapshot and commit relation, then move the commit before the snapshot, move the snapshot after the build, and make the normalized board timestamp differ from `boardDataGeneratedAt`. Confirm both **Review commit timing** and **Board data timing** say **Timing unavailable** and the reminder remains searchable. Restore the clocks and confirm the commit timing categories return.
 
 For archive identity conflicts, include kickoff-only and team-code/order differences in synthetic reviews. Confirm `--coverage` reports both aggregate categories without event IDs, team names or scores. Keep the games unverified until the weekly event ID, ordered teams, kickoff and score agree with the original archive.
+
+Confirm the **Review commit timing** select in both reminder lists has an `aria-describedby` reference to its dedicated help text. The text must explain the commit-versus-snapshot distinction and state that it cannot verify a score or change grading.

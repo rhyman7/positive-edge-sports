@@ -3351,6 +3351,12 @@ Private coverage output now distinguishes kickoff-only archive conflicts from te
 
 Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
 
+## Label review commit timing accessibly · January 2, 2027
+
+The score-reminder **Review commit timing** control now points to dedicated help text describing the review commit clock separately from the forecast snapshot clock. The explanation is available to assistive technology and states that commit timing cannot verify a score or change grading. Synthetic markup coverage now checks the new reference. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed.
+
+Next, recheck the CFB Week 20 finals against the original archive and retain them as unverified until exact event identity, ordered teams, kickoff and score agreement is available.
+
 ## Withhold timing when build provenance is missing · January 2, 2027
 
 Board data timing now requires a valid build timestamp in addition to the snapshot timestamp. Missing build provenance can no longer receive a freshness category, while malformed build and commit clocks continue to fail closed.
