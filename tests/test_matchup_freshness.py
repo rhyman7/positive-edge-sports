@@ -2894,8 +2894,11 @@ for (const prefix of ["score", "earlyScore"]) {
   fields[prefix+"Forecast"] = {id:prefix+"Forecast", value:"", options:[], closest:()=>label,
     replaceChildren(...options) {this.options=options;this.value=options[0]?.value||"";}};
   fields[prefix+"ForecastHelp"] = {};
-  for (const suffix of ["Timing", "Archive", "TimeHelp", "TimeMissing", "Query", "CheckCount"])
+  for (const suffix of ["Timing", "Archive", "Commit", "TimeHelp", "TimeMissing", "Query", "CheckCount"])
     fields[prefix+suffix] = {value:"", options:[], closest:()=>({}), add() {}, replaceChildren() {}};
+  fields[prefix+"Commit"] = {value:"", options:[], closest:()=>({}),
+    replaceChildren(...options) {this.options=options;},
+    add(option) {this.options.push(option);}};
 }
 const picker = fields.earlyScoreWindow = {value:"next",
   options:checkWindows.map(([key])=>({value:key}))};
@@ -3851,6 +3854,34 @@ d.notebookChecks["1"].updated="2026-10-31T12:00:00+00:00";
 tick("12:00:00.000001");
 assert.match(fields.earlyScoreCheckCount.textContent,/Archive status unavailable .1/);
 assert.doesNotMatch(fields.earlyScoreCheckCount.textContent,/Both sources needed .1/);
+""")
+
+    def test_score_reminder_exposes_board_commit_timing(self):
+        self.run_score_script(r"""
+league="cfb";
+const utc=s=>"2026-10-31T"+s+"+00:00";
+data.built=utc("12:00:00.000001");
+d.weeklyV1=[["1",0,"A","B",utc("07:00:00"),null],["2",0,"C","D",utc("13:00:00"),null]];
+d.notebookChecks=Object.fromEntries(d.weeklyV1.map(([id,,away,home,time])=>
+  [id,{time,updated:utc("11:00:00"),overdue:false,archive:"No score"}]));
+d.audit={boardCommittedAt:utc("12:00:00"),weeklyCount:2,verified:0,overdue:0,gaps:[],inventory:{weeks:[
+  {week:0,games:2,missing:2,verified:0,unverified:0,updated:utc("11:00:00")}]},
+  pendingForecasts:{}};
+d.evaluation={finals:0};
+const before=JSON.stringify(d);
+tick("13:00:00.000002");
+assert.match(fields.earlyScoreCommit.options.map(o=>o.textContent).join(" "),/Before kickoff .1/);
+assert.doesNotMatch(fields.earlyScoreCommit.options.map(o=>o.textContent).join(" "),/At or after kickoff/);
+fields.earlyScoreCommit.value="Before kickoff";
+filterScoreChecks("earlyScore");
+assert.deepEqual(visible(),["2"]);
+assert.match(rows()[0].parts.join(""),/Review commit · Before kickoff/);
+tick("20:00:00");
+assert.match(fields.scoreCommit.options.map(o=>o.textContent).join(" "),/Before kickoff .1.*At or after kickoff .1/);
+fields.scoreCommit.value="At or after kickoff";
+filterScoreChecks("score");
+assert.deepEqual(shownDue(),["1"]);
+assert.equal(JSON.stringify(d),before);
 """)
 
     def test_reminder_file_age_at_check_and_after_check(self):

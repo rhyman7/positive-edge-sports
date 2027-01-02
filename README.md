@@ -513,6 +513,8 @@ Use **Search first six hours** to find an event by team code or ID. Combine it w
 
 Choose **Weekly file timing for reminders** to see which files were updated before, at or after the listed kickoff. Compare the two UTC times and check whether the file is over 24 hours old. A post-kickoff file can still lack a final score. The menu counts all due reminders, including games outside the frozen sample. If the weekly inventory cannot be validated, the timing filter is unavailable and you can still search the reminders.
 
+Use **Review commit timing for reminders** to separate snapshots committed before kickoff from those committed at or after kickoff. The latter may contain live forecast changes even when the weekly result is still missing. **Timing unavailable** means the review did not record a board commit and cannot establish this boundary. Commit timing is evidence only and does not verify a score or change grading.
+
 Use **Weekly file age for reminders** to distinguish a file already over 24 hours old at the six-hour check from one that passed the limit later. **Within 24 hours now** includes the exact limit. Each reminder shows that deadline in Eastern time and UTC when the weekly inventory is valid. The counts cover all reminders. File age alone cannot confirm a score.
 
 Use **Search score reminders** to find a team code or part of an event ID. Type `Event 1` to match ID 1 exactly and leave out ID 10. Where **Compare schedules** is available, you can also search by the original team code or a change such as `kickoff changed`. **Clear reminder search** keeps the filters. Returning from Performance restores the reminder search and filters.

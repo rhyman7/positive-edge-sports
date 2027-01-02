@@ -1567,3 +1567,7 @@ Apply this calculation independently to each file. Keep the single-update option
 Use the weekly inventory, archive status and validated forecast labels from the same build. Limit this view to games already in their first six hours when the review was built. A device clock can move a listing between lists but cannot create a forecast check, record an overdue result, update an exclusion or change a grade. Withhold inconsistent labels without breaking the score search. Count unknown archive status separately from known missing scores.
 
 Keep independent filters for each list. Preserve selected labels with zero matches when games move. Offer an exact ID shortcut only for indexed listings and change the destination filters only on explicit navigation. Recheck the clock on activation so a clock correction cannot open a stale link.
+
+## Expose review commit timing in score reminders · January 1, 2027
+
+Score reminders now retain the board commit timing relative to each kickoff. A commit before kickoff is a pregame snapshot, while a commit at or after kickoff may include live changes even when the weekly result is still missing. Keep this as a filter and a row label, fail closed when the timestamp is absent, and never use it to verify a score, alter a forecast, or change a grade.

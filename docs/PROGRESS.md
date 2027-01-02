@@ -3272,3 +3272,13 @@ At 6 p.m. Eastern, a fresh 74-file replay found no source changes. The board sti
 The standalone build and 723 automated tests passed. Node also checked clock changes on the private reviews. The release, context and weekly browser suites could not launch because Chromium was unavailable.
 
 Next, recheck the noon game against a newer Week 20 file and the original board archive. Require the same event, ordered teams, kickoff and final score before verification. Check the 4 p.m. start at 10 p.m. January 1 and the 8 p.m. start at 2 a.m. January 2. The January 2 schedule refresh windows above still apply. All times are Eastern.
+
+## Show board commit timing in score reminders · January 1, 2027
+
+Score reminders now show and filter the board review commit relative to kickoff. A pre-kickoff commit remains distinguishable from a snapshot committed at or after kickoff, which may contain live forecast changes while the weekly score is still missing. Missing commit metadata is labeled unavailable and cannot pass the filter as pregame evidence. The timing is descriptive only and does not verify a score, change a forecast, or alter grading.
+
+The latest read-only source check used NFL `5bc2be1613a6d25afaa6b9bbd0aa2d6e95a6b286`, college `90e3b23f67dfffc9141c7382654f0a22a6e2b834` and board `b84476b5d9fa63dbbec48bbe70059719babc572f`. NFL Week 17 and Week 18 weekly bytes were identical to the prior NFL revision, and the board matched 15 NFL and seven college starts in the next seven days by event ID, ordered teams and kickoff. College Week 20 still has no weekly final for Iowa–Notre Dame at the six-hour check. BYU–Georgia remains within its first six hours. The archive score for Baylor–Missouri agrees with its weekly final. No new result was promoted to the 67-game cohort.
+
+The standalone build, 724 automated tests and 582 release, forward, refresh, coverage, evaluation and freshness checks passed. Browser suites remain blocked because Chromium is unavailable in the environment.
+
+Next, recheck the Iowa–Notre Dame final against a newer Week 20 file and the original archive. Check BYU–Georgia at its 3 a.m. Eastern six-hour deadline. For January 2, obtain a board generated at or after 7:30 p.m. January 1 and a Week 20 file generated at or after 2 a.m. before noon, then verify each final by exact event, ordered teams, kickoff and score.

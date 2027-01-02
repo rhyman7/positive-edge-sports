@@ -517,6 +517,16 @@ function scoreFileAge(limit, now, check, early) {
   return check > limit ? "expiring" : "recent";
 }
 
+// A board commit can contain a live update even when the weekly result is
+// still missing. Keep that timing visible beside the reminder and fail closed
+// when the review did not record a commit timestamp.
+function scoreCommitTiming(start) {
+  const commit = preciseInstant(d.audit?.boardCommittedAt);
+  const kickoff = preciseInstant(start);
+  if (!commit || !kickoff) return "Timing unavailable";
+  return commit < kickoff ? "Before kickoff" : "At or after kickoff";
+}
+
 // Keep the destination search intact until the reader asks to follow the
 // event. Only an indexed weekly listing can offer an exact shortcut.
 function movedReminder(exactId) {
@@ -545,6 +555,7 @@ function filterScoreChecks(prefix = "score") {
   const timing = $(prefix + "Timing").value;
   const archive = $(prefix + "Archive").value;
   const forecast = $(prefix + "Forecast")?.value;
+  const commit = $(prefix + "Commit")?.value;
   const filter = $(prefix + "Frozen");
   const invalid = filter?.closest("label").hidden;
   const group = !invalid && filter?.value;
@@ -583,6 +594,7 @@ function filterScoreChecks(prefix = "score") {
       (forecast === "checked"
         ? !item.dataset.forecast
         : Boolean(forecast && item.dataset.forecast !== forecast)) ||
+      Boolean(commit && item.dataset.commitTiming !== commit) ||
       Boolean(timing && item.dataset.timingGroup !== timing);
     if (!early && hidden && !item.hidden && item.contains(document.activeElement))
       ageFilter.focus();
@@ -748,6 +760,7 @@ function openScoreReview(button, reminder, original) {
   const age = $("scoreAge").value;
   const archive = $("scoreArchive").value;
   const forecast = $("scoreForecast")?.value;
+  const commit = $("scoreCommit")?.value;
   page = "Performance";
   configure();
   $("forwardAudit").open = true;
@@ -776,6 +789,9 @@ function openScoreReview(button, reminder, original) {
       const control = $("scoreForecast");
       if (forecast && control && [...control.options].some(o => o.value === forecast))
         control.value = forecast;
+      const commitControl = $("scoreCommit");
+      if (commit && commitControl && [...commitControl.options].some(o => o.value === commit))
+        commitControl.value = commit;
       filterScoreChecks();
     }
     focusReminder(reminder.id);
@@ -788,6 +804,9 @@ function scoreCheckItem(reminder, files, early) {
   const { id, week, away, home, start, check } = reminder;
   const item = document.createElement("li");
   item.textContent = `Week ${week} · ${away || "Unknown"} vs ${home || "Unknown"} · ${id} · Kickoff ${stamp(start)} · Check from ${bookUTC(check)}`;
+  const commitTiming = scoreCommitTiming(start);
+  item.dataset.commitTiming = commitTiming;
+  item.append(" · Review commit · " + commitTiming);
   if (!files) {
     item.append(" · Weekly file time unavailable");
     return item;
@@ -1061,6 +1080,7 @@ function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
   const checks = early ? null : frozenScoreTimes(validated);
   const archives = new Map();
   const times = new Map([["", count]]);
+  const commits = new Map();
   const totals = { "": count, exact: 0, revised: 0, outside: 0 };
   list.replaceChildren(
     ...rows.map((reminder) => {
@@ -1073,6 +1093,8 @@ function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
       }
       const archive = item.dataset.archive;
       if (archive) archives.set(archive, (archives.get(archive) || 0) + 1);
+      const commitTiming = item.dataset.commitTiming;
+      if (commitTiming) commits.set(commitTiming, (commits.get(commitTiming) || 0) + 1);
       const timing = item.dataset.timingGroup;
       if (timing) times.set(timing, (times.get(timing) || 0) + 1);
       const searchRow = { reminder, indexed: Boolean(files) };
@@ -1130,6 +1152,16 @@ function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
       );
     }
     archiveFilter.value = selected;
+  }
+  const commitFilter = $(prefix + "Commit");
+  if (commitFilter) {
+    const selectedCommit = commitFilter.value;
+    commitFilter.replaceChildren(new Option(`All review commits (${count})`, ""));
+    for (const label of ["Before kickoff", "At or after kickoff", "Timing unavailable"]) {
+      if (!commits.has(label) && selectedCommit !== label) continue;
+      commitFilter.add(new Option(`${label} (${commits.get(label) || 0})`, label));
+    }
+    commitFilter.value = selectedCommit;
   }
   const timingFilter = $(prefix + "Timing");
   timingFilter.closest("label").hidden = !files;
@@ -3839,6 +3871,7 @@ function scoreFilters(prefix) {
     <label>Weekly file age ${period}<select id="${prefix}Age" aria-describedby="${prefix}TimeHelp">${options(early ? scoreFileAges : reminderFileAges)}</select></label>
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
     <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
+    <label>Review commit timing ${period}<select id="${prefix}Commit"></select></label>
     <label hidden>Ungraded forecast ${period}<select id="${prefix}Forecast" aria-describedby="${prefix}ForecastHelp"></select></label>
     <label>Search ${early ? "first six hours" : "score reminders"}<input type="search" id="${prefix}Query" aria-describedby="${prefix}QueryHelp"></label>
     <button type="button" id="${early ? "clearEarlyScoreQuery" : "clearScoreQuery"}" hidden>Clear ${early ? "first six hours" : "reminder"} search</button>
@@ -5760,7 +5793,7 @@ function showScoreCheck(id) {
   if (!prefix) return $("nextScoreCheck").focus();
   $(prefix + "Checks").open = true;
   // Direct navigation can reuse a list already filtered for another game.
-  for (const suffix of ["Timing", "Archive", "Frozen", "Age", "Window", "Forecast"]) {
+  for (const suffix of ["Timing", "Archive", "Frozen", "Age", "Window", "Forecast", "Commit"]) {
     const control = $(prefix + suffix);
     if (control) control.value = "";
   }
@@ -8121,7 +8154,7 @@ document.addEventListener("change", (e) => {
     return filterScoreChecks("earlyScore");
   for (const prefix of ["score", "earlyScore"]) {
     if (
-      ["Frozen", "Timing", "Archive", "Age", "Forecast"].some(
+      ["Frozen", "Timing", "Archive", "Age", "Forecast", "Commit"].some(
         (key) => e.target.id === prefix + key,
       )
     )
