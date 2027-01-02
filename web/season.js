@@ -526,6 +526,7 @@ function scoreCommitTiming(start, check) {
   const due = preciseInstant(check);
   if (!commit || !kickoff || !due) return "Timing unavailable";
   if (commit < kickoff) return "Before kickoff";
+  if (commit === kickoff) return "At kickoff";
   return commit < due ? "After kickoff, before score check" : "At or after score check";
 }
 
@@ -1159,7 +1160,7 @@ function renderScoreList(prefix, rows, files, roster, validated, forecasts) {
   if (commitFilter) {
     const selectedCommit = commitFilter.value;
     commitFilter.replaceChildren(new Option(`All review commits (${count})`, ""));
-    for (const label of ["Before kickoff", "After kickoff, before score check", "At or after score check", "Timing unavailable"]) {
+    for (const label of ["Before kickoff", "At kickoff", "After kickoff, before score check", "At or after score check", "Timing unavailable"]) {
       if (!commits.has(label) && selectedCommit !== label) continue;
       commitFilter.add(new Option(`${label} (${commits.get(label) || 0})`, label));
     }

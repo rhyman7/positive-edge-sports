@@ -3290,3 +3290,11 @@ Score reminders now distinguish board commits before kickoff, after kickoff but 
 At the latest read-only source check, board `39a012c2f58e5cc965b20e1c7b7a56001d0ef377` generated the college file at 00:44 UTC January 2 and still matched all seven college starts in the next seven days. Iowa–Notre Dame had no weekly or archive score after its 23:00 UTC check. BYU–Georgia had no score and remains before its 03:00 UTC check. The board update was after Iowa’s check and before BYU’s check, so the new categories preserve that distinction. Baylor–Missouri still agrees between weekly and archive sources. NFL Week 17 and Week 18 weekly bytes remain identical across the latest NFL source commit. No score or model result was promoted.
 
 Next, recheck Iowa–Notre Dame against a newer Week 20 file and archive. Check BYU–Georgia at 10 p.m. Eastern January 1, then verify any result only after exact event ID, ordered teams, kickoff and score agree. For January 2 starts, use board generated at or after 7:30 p.m. Eastern January 1 and Week 20 at or after 2 a.m. Eastern January 2 before noon.
+
+## Preserve the exact kickoff boundary in board timing · January 1, 2027
+
+Review commit timing now has a separate **At kickoff** state. A commit exactly matching the scheduled kickoff is not treated as pregame evidence and is not lumped into later post-kickoff commits. The six-hour score-check category remains distinct. Timing remains descriptive only and cannot verify a result or change grading.
+
+The latest read-only CFB source refresh added CFP availability reports at 01:17 UTC January 2 and rebuilt matchup packets at 01:19 UTC. Week 20 still reported Iowa–Notre Dame, BYU–Georgia and the January 2 slate as scheduled with no scores. The board data remained generated at 00:44 UTC. No result or forecast was promoted, and the 67-game cohort remains unchanged.
+
+Next, recheck Iowa–Notre Dame after a newer Week 20 result file appears. Require exact event ID, ordered teams, kickoff and score agreement with the original archive before any grading review. Keep availability updates separate from result evidence.
