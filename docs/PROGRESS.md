@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 100147)
+Total output lines: 2667
+
 Warning: truncated output (original token count: 125914)
 Total output lines: 3380
 
@@ -1310,11 +1313,7 @@ Next, recheck the overdue NFL game for a post-kickoff final and matching origina
 
 ## Compare archive status for overdue football scores · December 18, 2026
 
-Data health now filters unchanged overdue matchups by current archive status alongside fil…25914 tokens truncated…tern on December 25 and 2:15 a.m. on December 26. Confirm identity, kickoff and score agreement before accepting a result.
-
-## NFL playoff coverage before matchups are listed · December 25, 2026
-
-Preflight and Data health now compare pending playoff files even when there are no changed game IDs. The private review retains the validated UTC update time for each empty round. Reviewers can distinguish the first listings in an existing file from a newly indexed week and see when an empty file disappears or its timestamp regresses. Empty rounds contribute no games, reminders or grades. No changes to models, the frozen cohort or exclusions.
+Data he…147 tokens truncated…hen an empty file disappears or its timestamp regresses. Empty rounds contribute no games, reminders or grades. No changes to models, the frozen cohort or exclusions.
 
 The build and 309 tests passed, including public-file checks and synthetic NFL playoff comparisons in Python and Node. The NFL weekly inputs at the two checks were identical. Replaying the 18 weeks at both review times preserved every existing comparison field against the parent. No pending playoff files were present in those inputs. Browser checks remain open because Chromium is unavailable.
 
@@ -2603,6 +2602,10 @@ Next, recheck the Iowa–Notre Dame and BYU–Georgia score paths against a newe
 Score reminders now distinguish an absent legacy `boardDataGeneratedAt` field from an explicitly recorded null value. When the field is present but null, Review commit timing is **Timing unavailable** rather than presenting a commit category without valid snapshot provenance. Older reviews that never recorded the field retain their existing compatibility behavior. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed.
 
 The synthetic reminder suite now covers the explicit-null case. The next source check should still compare CFB Week 20 against the original archive and require exact event identity, ordered teams, kickoff and final score agreement before reconciliation.
+
+## Label archive-status controls accessibly · January 2, 2027
+
+Archive-status filters in score reminders, result gaps and audit comparisons now reference dedicated help text. The description explains that archive status is a matchup comparison and that an archive score alone cannot verify a final or change grading. Synthetic markup assertions cover the reminder and result-gap controls. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed.
 
 ## Fail closed on impossible board snapshot clocks · January 2, 2027
 

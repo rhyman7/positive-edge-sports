@@ -2944,7 +2944,7 @@ function archiveFilter(id, rows) {
     items.size
       ? `<optgroup label="${label}">${options(choices(items))}</optgroup>`
       : "";
-  return `<label>Archive status<select id="${id}">${options([["", "All archive statuses"], ...choices(counts)])}${group("Scores added since the previous board", additions)}${group("Changed archive files", missing)}${group("Matchup differences", differences)}${group("Archive freeze when kickoffs differ", freezes)}${group("No entry by archive week", weeks)}</select></label>`;
+  return `<label>Archive status<select id="${id}" aria-describedby="${id}Help">${options([["", "All archive statuses"], ...choices(counts)])}${group("Scores added since the previous board", additions)}${group("Changed archive files", missing)}${group("Matchup differences", differences)}${group("Archive freeze when kickoffs differ", freezes)}${group("No entry by archive week", weeks)}</select></label><p id="${id}Help">Archive status compares the original archive with the weekly matchup. A recorded archive score alone cannot verify a final or change grading.</p>`;
 }
 // Never infer a frozen match from team names, kickoff or an ID prefix.
 function linkedGap(id) {
@@ -3936,7 +3936,7 @@ function scoreFilters(prefix) {
     ${early ? `<label>Time until score check<select id="earlyScoreWindow" aria-describedby="nextScoreCheck">${options(checkWindows)}</select></label>` : ""}
     <label>Weekly file age ${period}<select id="${prefix}Age" aria-describedby="${prefix}TimeHelp">${options(early ? scoreFileAges : reminderFileAges)}</select></label>
     <label>Weekly file timing ${period}<select id="${prefix}Timing" aria-describedby="${prefix}TimeHelp">${options(["", "Before kickoff", "At kickoff", "After kickoff"].map((key) => [key, key || "All file times"]))}</select></label>
-    <label>Archive status ${period}<select id="${prefix}Archive"></select></label>
+    <label>Archive status ${period}<select id="${prefix}Archive" aria-describedby="${prefix}ArchiveHelp"></select></label>
     <label>Review commit timing ${period}<select id="${prefix}Commit" aria-describedby="${prefix}CommitHelp"></select></label>
     <label>Board data timing ${period}<select id="${prefix}Data" aria-describedby="${prefix}DataHelp"></select></label>
     <label hidden>Ungraded forecast ${period}<select id="${prefix}Forecast" aria-describedby="${prefix}ForecastHelp"></select></label>
@@ -3944,6 +3944,7 @@ function scoreFilters(prefix) {
     <button type="button" id="${early ? "clearEarlyScoreQuery" : "clearScoreQuery"}" hidden>Clear ${early ? "first six hours" : "reminder"} search</button>
   </div>
   <p id="${prefix}ForecastHelp" hidden></p>
+  <p id="${prefix}ArchiveHelp">Archive status compares the original archive with the weekly matchup. A recorded archive score alone cannot verify a final or change grading.</p>
   <p id="${prefix}CommitHelp">This clock dates the board review commit, which may be later than the forecast snapshot. It cannot verify a score or change grading.</p>
   <p id="${prefix}DataHelp">This clock dates the selected forecast snapshot, not later market-line or availability commits. It cannot verify a score or change grading.</p>
   <p id="${prefix}TimeHelp">Times compare the weekly update with the listed kickoff. A later file without a score cannot confirm a final.${early ? " File age at the six-hour check assumes no update. Refresh before the 24-hour limit if it comes first." : " Compare the weekly file age at the six-hour check with its age now. Exactly 24 hours still counts as recent."}</p>

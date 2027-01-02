@@ -1592,6 +1592,10 @@ The score-reminder **Review commit timing** control now references dedicated hel
 
 Keep compatibility for older reviews that omit `audit.boardDataGeneratedAt`, but fail closed when a review explicitly includes that field with a null value. A present-but-null snapshot clock is malformed provenance, not evidence that the commit clock can stand alone. This preserves the descriptive-only timing rule and does not alter grading, results or the prospective cohort.
 
+## Associate archive-status filters with verification guidance · January 2, 2027
+
+Give archive-status controls in score reminders, result gaps and audit comparisons dedicated help text through `aria-describedby`. The text states that archive status compares the original archive with the weekly matchup and that an archive score alone cannot verify a final or change grading. This makes the existing evidence boundary available to assistive technology without changing filters or results.
+
 ## Retain forecast evidence across the six-hour reminder · January 1, 2027
 
 Use the weekly inventory, archive status and validated forecast labels from the same build. Limit this view to games already in their first six hours when the review was built. A device clock can move a listing between lists but cannot create a forecast check, record an overdue result, update an exclusion or change a grade. Withhold inconsistent labels without breaking the score search. Count unknown archive status separately from known missing scores.

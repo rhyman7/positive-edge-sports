@@ -1411,6 +1411,10 @@ const gaps=[{...base,id:"02"},{...base,id:"2",time:"2026-10-31T04:00:00.000001+0
 d.audit={boardCommittedAt:current,gaps,overdue:3};
 d.generated=previous;
 const optionsHtml=()=>archiveFilter("gapArchive",gaps);
+assert.match(optionsHtml(),/id="gapArchive" aria-describedby="gapArchiveHelp"/);
+assert.match(optionsHtml(),/id="gapArchiveHelp">Archive status compares/);
+assert.match(archiveFilter("auditArchive",gaps),/id="auditArchive" aria-describedby="auditArchiveHelp"/);
+assert.match(archiveFilter("auditArchive",gaps),/id="auditArchiveHelp">Archive status compares/);
 assert.doesNotMatch(optionsHtml(),/No score at either commit/);
 const links={"02":0,"2":0,"3":1};
 d.audit.changedArchiveGaps={previous,files:links};
@@ -3731,6 +3735,8 @@ assert.match(scoreFilters("earlyScore"),/earlyScoreForecast.*aria-describedby="e
 assert.match(scoreFilters("score"),/scoreForecast.*aria-describedby="scoreForecastHelp"/);
 assert.match(scoreFilters("score"),/scoreCommit.*aria-describedby="scoreCommitHelp"/);
 assert.match(scoreFilters("score"),/scoreData.*aria-describedby="scoreDataHelp"/);
+assert.match(scoreFilters("score"),/scoreArchive.*aria-describedby="scoreArchiveHelp"/);
+assert.match(scoreFilters("score"),/id="scoreArchiveHelp">Archive status compares/);
 const choose=(control,value)=>{control.value=value;handlers.change({target:control});};
 const labels=control=>control.options.map(o=>o.textContent).join(" ");
 tick("12:00:00.000002");

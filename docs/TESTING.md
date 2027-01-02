@@ -1748,3 +1748,5 @@ For archive identity conflicts, include kickoff-only and team-code/order differe
 Confirm the **Review commit timing** select in both reminder lists has an `aria-describedby` reference to its dedicated help text. The text must explain the commit-versus-snapshot distinction and state that it cannot verify a score or change grading.
 
 For commit-timing provenance, cover both a legacy review with no `boardDataGeneratedAt` property and a review that explicitly sets the property to `null`. The former keeps compatibility; the latter must remain **Timing unavailable** and searchable rather than receiving a commit timing category. Restore a valid snapshot and confirm the existing kickoff and six-hour boundary labels return.
+
+Confirm archive-status selects in score reminders, result gaps and audit comparisons reference their dedicated help paragraphs with `aria-describedby`. The text must explain that archive status compares the original archive with the weekly matchup and that an archive score alone cannot verify a final or change grading. Keyboard and screen-reader users should receive the same evidence boundary as the surrounding prose.
