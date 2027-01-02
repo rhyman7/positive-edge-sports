@@ -3729,6 +3729,7 @@ const early=fields.earlyScoreForecast, due=fields.scoreForecast;
 picker.value="";
 assert.match(scoreFilters("earlyScore"),/earlyScoreForecast.*aria-describedby="earlyScoreForecastHelp"/);
 assert.match(scoreFilters("score"),/scoreForecast.*aria-describedby="scoreForecastHelp"/);
+assert.match(scoreFilters("score"),/scoreData.*aria-describedby="scoreDataHelp"/);
 const choose=(control,value)=>{control.value=value;handlers.change({target:control});};
 const labels=control=>control.options.map(o=>o.textContent).join(" ");
 tick("12:00:00.000002");

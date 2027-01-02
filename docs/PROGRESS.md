@@ -3306,3 +3306,11 @@ Score reminders now expose `boardDataGeneratedAt` independently from `boardCommi
 The implementation adds a synthetic reminder test for a board commit after the score check with data generated exactly at kickoff. The standalone build and all 727 automated tests passed, including the four focused score-reminder tests. Browser suites remain blocked because Chromium is unavailable.
 
 Next, review the next CFB board refresh and compare the data snapshot timing with the commit timing for Iowa–Notre Dame and BYU–Georgia. Keep any missing result unverified until the event ID, ordered teams, kickoff and score agree in the weekly file and original archive.
+
+## Label board freshness controls for assistive technology · January 2, 2027
+
+The new Board data timing control now references dedicated help text explaining that it dates the forecast snapshot rather than later market-line or availability commits. This keeps the distinction usable by keyboard and screen-reader users while preserving the descriptive-only rule.
+
+The latest read-only source check found board commit `439e00c05158ca3b86ed63304286f7a34a372136` with the college data snapshot generated at 03:16 UTC. Iowa–Notre Dame, BYU–Georgia and the January 2 college slate remained scheduled without scores in the selected CFB Week 20 source. No result or forecast was promoted. The build and all 727 automated tests passed, including 4 focused reminder tests and 19 filter tests. Browser suites remain blocked because Chromium is unavailable.
+
+Next, recheck the Iowa–Notre Dame and BYU–Georgia score paths against a newer weekly source and original archive. Treat availability reports and later market-line commits as context only, and require exact event identity, ordered teams, kickoff and score agreement before reconciliation.
