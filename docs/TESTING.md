@@ -1746,3 +1746,5 @@ For the same reminder fixtures, keep a valid snapshot and commit relation, then 
 For archive identity conflicts, include kickoff-only and team-code/order differences in synthetic reviews. Confirm `--coverage` reports both aggregate categories without event IDs, team names or scores. Keep the games unverified until the weekly event ID, ordered teams, kickoff and score agree with the original archive.
 
 Confirm the **Review commit timing** select in both reminder lists has an `aria-describedby` reference to its dedicated help text. The text must explain the commit-versus-snapshot distinction and state that it cannot verify a score or change grading.
+
+For commit-timing provenance, cover both a legacy review with no `boardDataGeneratedAt` property and a review that explicitly sets the property to `null`. The former keeps compatibility; the latter must remain **Timing unavailable** and searchable rather than receiving a commit timing category. Restore a valid snapshot and confirm the existing kickoff and six-hour boundary labels return.

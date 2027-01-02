@@ -1588,6 +1588,10 @@ Private coverage output now keeps archive identity conflicts aggregate-only whil
 
 The score-reminder **Review commit timing** control now references dedicated help text explaining that the commit clock may be later than the forecast snapshot and cannot verify a score or change grading. This keeps the commit-versus-snapshot distinction available to keyboard and screen-reader users without changing timing categories or evidence rules.
 
+## Treat explicit null snapshot clocks as invalid provenance · January 2, 2027
+
+Keep compatibility for older reviews that omit `audit.boardDataGeneratedAt`, but fail closed when a review explicitly includes that field with a null value. A present-but-null snapshot clock is malformed provenance, not evidence that the commit clock can stand alone. This preserves the descriptive-only timing rule and does not alter grading, results or the prospective cohort.
+
 ## Retain forecast evidence across the six-hour reminder · January 1, 2027
 
 Use the weekly inventory, archive status and validated forecast labels from the same build. Limit this view to games already in their first six hours when the review was built. A device clock can move a listing between lists but cannot create a forecast check, record an overdue result, update an exclusion or change a grade. Withhold inconsistent labels without breaking the score search. Count unknown archive status separately from known missing scores.

@@ -3962,6 +3962,9 @@ assert.equal(scoreCommitTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavaila
 d.audit.boardDataGeneratedAt=utc("07:00:00");
 d.generated=utc("08:00:00");
 assert.equal(scoreCommitTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavailable");
+d.generated=utc("07:00:00");
+d.audit.boardDataGeneratedAt=null;
+assert.equal(scoreCommitTiming(utc("07:00:00"),utc("13:00:00")),"Timing unavailable");
 """)
 
     def test_score_reminder_withholds_invalid_board_data_timing(self):

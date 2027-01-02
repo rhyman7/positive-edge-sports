@@ -521,7 +521,9 @@ function scoreFileAge(limit, now, check, early) {
 // still missing. Keep that timing visible beside the reminder and fail closed
 // when the review did not record a commit timestamp.
 function scoreCommitTiming(start, check) {
-  const rawGenerated = d.audit?.boardDataGeneratedAt;
+  const audit = d.audit ?? {};
+  const hasSnapshot = Object.prototype.hasOwnProperty.call(audit, "boardDataGeneratedAt");
+  const rawGenerated = audit.boardDataGeneratedAt;
   const commit = preciseInstant(d.audit?.boardCommittedAt);
   const generated = preciseInstant(rawGenerated);
   const boardGenerated = preciseInstant(d.generated);
@@ -532,7 +534,7 @@ function scoreCommitTiming(start, check) {
     !commit ||
     !kickoff ||
     !due ||
-    (rawGenerated != null &&
+    (hasSnapshot &&
       (!generated || !boardGenerated || !built || boardGenerated !== generated || generated > built || generated > commit))
   )
     return "Timing unavailable";
