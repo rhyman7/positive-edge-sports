@@ -3938,6 +3938,25 @@ filterScoreChecks("score");
 assert.deepEqual(shownDue(),["1"]);
 """)
 
+    def test_score_reminder_withholds_invalid_board_data_timing(self):
+        self.run_score_script(r"""
+league="cfb";
+const utc=s=>"2026-10-31T"+s+"+00:00";
+data.built=utc("12:00:00");
+d.weeklyV1=[["1",0,"A","B",utc("07:00:00"),null]];
+d.notebookChecks={"1":{time:utc("07:00:00"),updated:utc("11:00:00"),overdue:false,archive:"No score"}};
+d.audit={boardCommittedAt:utc("20:00:00"),boardDataGeneratedAt:utc("13:00:00"),weeklyCount:1,verified:0,overdue:0,gaps:[],inventory:{weeks:[
+  {week:0,games:1,missing:1,verified:0,unverified:0,updated:utc("11:00:00")}]},
+  pendingForecasts:{}};
+d.evaluation={finals:0};
+tick("14:00:00");
+assert.match(fields.scoreData.options.map(o=>o.textContent).join(" "),/Timing unavailable .1/);
+assert.match(dueRows()[0].parts.join(""),/Data snapshot · Timing unavailable/);
+fields.scoreData.value="Timing unavailable";
+filterScoreChecks("score");
+assert.deepEqual(shownDue(),["1"]);
+""")
+
     def test_reminder_file_age_at_check_and_after_check(self):
         self.run_score_script("""
 league = "cfb";

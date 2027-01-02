@@ -3314,3 +3314,11 @@ The new Board data timing control now references dedicated help text explaining 
 The latest read-only source check found board commit `439e00c05158ca3b86ed63304286f7a34a372136` with the college data snapshot generated at 03:16 UTC. Iowa–Notre Dame, BYU–Georgia and the January 2 college slate remained scheduled without scores in the selected CFB Week 20 source. No result or forecast was promoted. The build and all 727 automated tests passed, including 4 focused reminder tests and 19 filter tests. Browser suites remain blocked because Chromium is unavailable.
 
 Next, recheck the Iowa–Notre Dame and BYU–Georgia score paths against a newer weekly source and original archive. Treat availability reports and later market-line commits as context only, and require exact event identity, ordered teams, kickoff and score agreement before reconciliation.
+
+## Fail closed on impossible board snapshot clocks · January 2, 2027
+
+Score reminders now withhold Board data timing when the recorded forecast snapshot is later than the build or later than the board commit that contains it. The row remains searchable under **Timing unavailable**, preserving the distinction between invalid provenance and a legitimately late snapshot.
+
+The synthetic reminder suite now covers an after-build snapshot and the focused score-reminder checks pass. No result, forecast, cohort entry, exclusion, adverse result or grading rule changed. Browser suites remain blocked because Chromium is unavailable.
+
+Next, recheck the Iowa–Notre Dame and BYU–Georgia score paths against a newer weekly source and original archive. Keep malformed timestamp relationships unavailable and require exact event identity, ordered teams, kickoff and score agreement before reconciliation.

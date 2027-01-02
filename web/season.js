@@ -534,9 +534,18 @@ function scoreCommitTiming(start, check) {
 // snapshot clock visible separately so freshness is not overstated.
 function scoreDataTiming(start, check) {
   const generated = preciseInstant(d.audit?.boardDataGeneratedAt);
+  const built = preciseInstant(data.built);
+  const commit = preciseInstant(d.audit?.boardCommittedAt);
   const kickoff = preciseInstant(start);
   const due = preciseInstant(check);
-  if (!generated || !kickoff || !due) return "Timing unavailable";
+  if (
+    !generated ||
+    !kickoff ||
+    !due ||
+    (built && generated > built) ||
+    (commit && generated > commit)
+  )
+    return "Timing unavailable";
   if (generated < kickoff) return "Before kickoff";
   if (generated === kickoff) return "At kickoff";
   return generated < due ? "After kickoff, before score check" : "At or after score check";
